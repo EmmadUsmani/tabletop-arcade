@@ -40,7 +40,8 @@ browser check; if the command prints a login URL, give it to the owner.
 
 The supervisor loads `run.mjs` only at start. `control.sh restart-loop` creates
 `~/loop/STOP`, waits for the current turn to finish, pulls `main`, removes
-`STOP` and starts the loop again (see `ops/loop/restart-after-turn.sh`). It
+`STOP` and starts the loop again. It runs `ops/loop/restart-after-turn.sh`
+from `origin/main`, since the VM's checkout may not have pulled it yet. It
 returns at once; the restart happens when the turn ends.
 
 ## Don't

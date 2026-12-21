@@ -36,8 +36,16 @@ case "$action" in
     on_host 'box ls' | awk 'NR==1 || $1=="games"' ;;
   restart-loop)
     in_vm <<'VM'
-systemd-run --user --unit=loop-restart-after-turn --collect bash ~/tabletop-arcade/ops/loop/restart-after-turn.sh >/dev/null
-echo "Restart scheduled: the loop stops after the current turn, pulls main and starts again."
+# Use the helper from GitHub: the checkout may not have pulled it yet.
+git -C ~/tabletop-arcade fetch -q origin
+git -C ~/tabletop-arcade show origin/main:ops/loop/restart-after-turn.sh > ~/loop/restart-after-turn.sh || exit 1
+systemd-run --user --unit=loop-restart-after-turn --collect bash ~/loop/restart-after-turn.sh >/dev/null 2>&1
+sleep 2
+if systemctl --user is-active --quiet loop-restart-after-turn.service && [ -e ~/loop/STOP ]; then
+  echo "Restart scheduled: the loop stops after the current turn, pulls main and starts again."
+else
+  echo "Restart job failed to start:"; journalctl --user -u loop-restart-after-turn.service -n 3 --no-pager | tail -3
+fi
 grep -E '"(phase|turn)"' ~/loop/status/heartbeat.json | tr -d ' ,"' | tr '\n' ' '; echo
 VM
     ;;
