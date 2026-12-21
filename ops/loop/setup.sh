@@ -8,7 +8,12 @@ REPO=$HOME/tabletop-arcade
 
 command -v node >/dev/null || { echo 'ERROR: node is missing from the image' >&2; exit 1; }
 command -v box-codex >/dev/null || { echo 'ERROR: box-codex is missing; create the VM with --codex' >&2; exit 1; }
-if [[ ! -x $HOME/.bun/bin/bun ]]; then curl -fsSL https://bun.sh/install | bash >/dev/null; fi
+# The homebox GitHub proxy refuses releases/latest/download links, so install a
+# tagged release.
+if [[ ! -x $HOME/.bun/bin/bun ]]; then
+    bun_tag=$(gh api repos/oven-sh/bun/releases/latest --jq .tag_name)
+    curl -fsSL https://bun.sh/install | bash -s "$bun_tag" >/dev/null
+fi
 export PATH=$HOME/.bun/bin:$PATH
 command -v rg >/dev/null || sudo apt-get install -y -qq ripgrep >/dev/null
 
