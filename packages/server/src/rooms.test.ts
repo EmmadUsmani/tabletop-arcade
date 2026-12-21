@@ -59,12 +59,108 @@ function listedRooms(inbox: ServerMessage[]) {
   return lastListing?.rooms;
 }
 
+describe("debug rooms", () => {
+  let connect: ReturnType<typeof createArcadeTransport>;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    connect = createArcadeTransport(new RoomDirectory("debug"));
+  });
+
+  afterEach(() => vi.useRealTimers());
+
+  it("creates a private room already taking bets with three CPUs", () => {
+    const host = player(connect);
+    const { room, playerId, token } = enteredRoom(
+      host.request({ type: "create_debug_room", game: "blackjack" }),
+    );
+    expect(room).toMatchObject({
+      game: "blackjack",
+      hostId: playerId,
+      visibility: "private",
+      status: "playing",
+      hands: 5,
+      players: [
+        { id: playerId, kind: "human", connected: true },
+        { kind: "cpu", nickname: "CPU 1" },
+        { kind: "cpu", nickname: "CPU 2" },
+        { kind: "cpu", nickname: "CPU 3" },
+      ],
+      blackjack: { phase: "betting", round: 1 },
+    });
+    host.close();
+    vi.advanceTimersByTime(1_500);
+
+    const returning = player(connect);
+    const rejoined = enteredRoom(
+      returning.request({ type: "rejoin_room", code: room.code, token }),
+    );
+    expect(rejoined.playerId).toBe(playerId);
+    expect(
+      rejoined.room.blackjack?.players.map(({ hands }) => hands.length),
+    ).toEqual([0, 1, 1, 1]);
+    expect(
+      blackjack(returning.request({ type: "blackjack_bet", round: 1, bet: 10 }))
+        .players[0]?.hands[0]?.bet,
+    ).toBe(10);
+  });
+
+  it("isolates room codes, rejoin tokens and public listings across endpoints", () => {
+    const regular = createArcadeTransport();
+    const normalHost = player(regular);
+    const browser = player(regular);
+    const debugHost = player(connect);
+    const debugGuest = player(connect);
+    const normal = enteredRoom(normalHost.request(createBlackjack));
+    browser.request({ type: "list_rooms" });
+    const debugRequest = { type: "create_debug_room", game: "blackjack" };
+    const debug = enteredRoom(debugHost.request(debugRequest));
+
+    expect(browser.request(debugRequest)).toMatchObject({
+      code: "invalid_message",
+    });
+    expect(debugGuest.request(createBlackjack)).toMatchObject({
+      code: "invalid_message",
+    });
+    expect(debugGuest.request({ type: "list_rooms" })).toMatchObject({
+      code: "invalid_message",
+    });
+    expect(listedRooms(browser.inbox)).toMatchObject([
+      { code: normal.room.code },
+    ]);
+    expect(
+      browser.inbox.filter(({ type }) => type === "rooms_listed"),
+    ).toHaveLength(1);
+
+    for (const [guest, other] of [
+      [browser, debug],
+      [debugGuest, normal],
+    ] as const) {
+      const code = other.room.code;
+      expect(
+        guest.request({ type: "join_room", code, nickname: "Guest" }),
+      ).toMatchObject({
+        code: "room_not_found",
+      });
+      expect(
+        guest.request({ type: "rejoin_room", code, token: other.token }),
+      ).toMatchObject({
+        code: "seat_unavailable",
+      });
+    }
+    expect(normalHost.inbox).toEqual([normal]);
+    expect(debugHost.inbox).toEqual([debug]);
+  });
+});
+
 describe("blackjack rooms", () => {
   let connect: ReturnType<typeof createArcadeTransport>;
 
   beforeEach(() => {
     vi.useFakeTimers();
-    connect = createArcadeTransport(new RoomDirectory(undefined, grace));
+    connect = createArcadeTransport(
+      new RoomDirectory("regular", undefined, grace),
+    );
   });
 
   afterEach(() => {

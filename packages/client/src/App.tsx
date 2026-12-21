@@ -1,4 +1,6 @@
+import { debugPath } from "@tabletop-arcade/shared";
 import { Component, lazy, type ReactNode, Suspense } from "react";
+import { DebugGameList } from "./DebugGameList";
 import { RoomEntry, RoomView } from "./Rooms";
 import type { ConnectionStatus } from "./transport";
 import { useRooms } from "./useRooms";
@@ -31,6 +33,8 @@ class PreviewBoundary extends Component<
 }
 
 export function App() {
+  const { pathname } = window.location;
+  const debug = pathname === debugPath || pathname === `${debugPath}/`;
   const {
     act,
     browserError,
@@ -41,7 +45,7 @@ export function App() {
     notice,
     restoring,
     rooms,
-  } = useRooms();
+  } = useRooms(debug);
   const disabled = connection !== "connected" || busy;
   const game = membership?.room.blackjack;
 
@@ -72,6 +76,8 @@ export function App() {
           />
         ) : restoring ? (
           <p className="seat-restoring">Rejoining your seat…</p>
+        ) : debug ? (
+          <DebugGameList disabled={disabled} notice={notice} act={act} />
         ) : (
           <RoomEntry
             act={(intent) => void act(intent)}

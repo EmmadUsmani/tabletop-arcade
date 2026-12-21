@@ -1,10 +1,12 @@
 import { randomInt } from "node:crypto";
 import {
+  blackjackDebugSetup,
   blackjackSeatCount,
   type ClientMessage,
   type RoomError,
   type RoomListing,
   type RoomPlayer,
+  type RoomSettings,
   type RoomSnapshot,
   roomCodeAlphabet,
   roomCodeLength,
@@ -69,6 +71,20 @@ function createRoomCode() {
   ).join("");
 }
 
+function createHuman(nickname: string): HumanSeat {
+  return {
+    id: crypto.randomUUID(),
+    token: crypto.randomUUID(),
+    nickname,
+    kind: "human",
+    connected: true,
+  };
+}
+
+function createCpu(number: number): Extract<Seat, { kind: "cpu" }> {
+  return { id: crypto.randomUUID(), nickname: `CPU ${number}`, kind: "cpu" };
+}
+
 function findHost(room: Room) {
   return room.players.find((player) => player.kind === "human");
 }
@@ -104,6 +120,7 @@ export class RoomDirectory {
   private cpuTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
   constructor(
+    private scope: "regular" | "debug" = "regular",
     private store: RoomStore = new MemoryRoomStore(),
     private graceMs = roomGraceMs,
   ) {}
@@ -115,6 +132,7 @@ export class RoomDirectory {
     };
 
     if (request.type === "list_rooms") {
+      if (this.scope === "debug") return fail("invalid_message");
       this.browsers.add(connection);
       connection.send({ type: "rooms_listed", requestId, rooms: this.list() });
       return;
@@ -150,22 +168,23 @@ export class RoomDirectory {
     if (connection.seat) return fail("already_seated");
 
     switch (request.type) {
-      case "create_room": {
-        let code = createRoomCode();
-        while (this.store.get(code)) code = createRoomCode();
-
-        const room: Room = {
-          code,
-          name: request.name,
-          game: request.game,
-          status: "waiting",
-          visibility: request.visibility,
-          hands: request.hands,
-          players: [],
-        };
-        this.join(connection, room, request.nickname, requestId);
+      case "create_room":
+        if (this.scope !== "regular") return fail("invalid_message");
+        this.createRoom(connection, request.nickname, request, requestId);
         break;
-      }
+      case "create_debug_room":
+        if (this.scope !== "debug") return fail("invalid_message");
+        this.createRoom(
+          connection,
+          "Player",
+          {
+            name: "Blackjack debug room",
+            visibility: "private",
+            hands: blackjackDebugSetup.hands,
+          },
+          requestId,
+        );
+        break;
       case "join_room": {
         const room = this.store.get(request.code);
         if (!room) return fail("room_not_found");
@@ -192,6 +211,37 @@ export class RoomDirectory {
         break;
       }
     }
+  }
+
+  private createRoom(
+    connection: RoomConnection,
+    nickname: string,
+    { name, visibility, hands }: RoomSettings,
+    requestId: number,
+  ) {
+    let code = createRoomCode();
+    while (this.store.get(code)) code = createRoomCode();
+
+    const host = createHuman(nickname);
+    const room: Room = {
+      code,
+      name,
+      visibility,
+      hands,
+      game: "blackjack",
+      status: "waiting",
+      players: [host],
+    };
+    if (this.scope === "debug") {
+      for (let number = 1; number <= blackjackDebugSetup.cpuCount; number++) {
+        room.players.push(createCpu(number));
+      }
+      room.blackjack = new RoomBlackjack(room.players, room.hands);
+      room.status = "playing";
+    }
+    this.attach(connection, room, host, requestId);
+    if (room.visibility === "public") this.publishListings();
+    this.scheduleCpuMove(room);
   }
 
   private controlRoom(
@@ -231,11 +281,7 @@ export class RoomDirectory {
         );
         let number = 1;
         while (cpuNames.has(`CPU ${number}`)) number += 1;
-        room.players.push({
-          id: crypto.randomUUID(),
-          nickname: `CPU ${number}`,
-          kind: "cpu",
-        });
+        room.players.push(createCpu(number));
         break;
       }
       case "remove_cpu": {
@@ -343,13 +389,7 @@ export class RoomDirectory {
   ) {
     clearTimeout(this.emptyTimers.get(room.code));
     this.emptyTimers.delete(room.code);
-    const player: HumanSeat = {
-      id: crypto.randomUUID(),
-      token: crypto.randomUUID(),
-      nickname,
-      kind: "human",
-      connected: true,
-    };
+    const player = createHuman(nickname);
     room.players.push(player);
     this.attach(connection, room, player, requestId);
     if (room.visibility === "public") this.publishListings();

@@ -16,6 +16,8 @@ import {
 } from "./rooms";
 
 export const webSocketPath = "/ws";
+export const debugPath = "/debug";
+export const debugWebSocketPath = `${debugPath}/ws`;
 
 const requestIdSchema = z.int().positive();
 
@@ -24,6 +26,11 @@ export const requestReferenceSchema = z.object({ requestId: requestIdSchema });
 export const clientMessageSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("heartbeat"), requestId: requestIdSchema }),
   z.strictObject({ type: z.literal("list_rooms"), requestId: requestIdSchema }),
+  z.strictObject({
+    type: z.literal("create_debug_room"),
+    requestId: requestIdSchema,
+    game: z.literal("blackjack"),
+  }),
   z.strictObject({
     type: z.literal("create_room"),
     requestId: requestIdSchema,

@@ -1,4 +1,5 @@
 import {
+  debugWebSocketPath,
   type RoomError,
   type RoomListing,
   type RoomSnapshot,
@@ -13,8 +14,6 @@ import {
   connectArcade,
   type RoomIntent,
 } from "./transport";
-
-const seatKey = "tabletop-arcade-seat";
 
 const roomErrors: Record<RoomError, string> = {
   invalid_message: "Check the room details and try again.",
@@ -42,7 +41,7 @@ export function roomLink(code?: string) {
   return url;
 }
 
-function readSeat() {
+function readSeat(seatKey: string) {
   try {
     const stored = sessionStorage.getItem(seatKey);
     return stored
@@ -53,7 +52,7 @@ function readSeat() {
   }
 }
 
-function storeSeat(seat?: SeatClaim) {
+function storeSeat(seatKey: string, seat?: SeatClaim) {
   try {
     if (seat) sessionStorage.setItem(seatKey, JSON.stringify(seat));
     else sessionStorage.removeItem(seatKey);
@@ -62,10 +61,10 @@ function storeSeat(seat?: SeatClaim) {
   }
 }
 
-function readInitialRoom() {
+function readInitialRoom(seatKey: string) {
   const linkCode = new URLSearchParams(window.location.search).get("room");
   const code = roomCodeSchema.safeParse(linkCode?.trim().toUpperCase()).data;
-  const savedSeat = readSeat();
+  const savedSeat = readSeat(seatKey);
   return {
     code,
     seat: linkCode === null || code === savedSeat?.code ? savedSeat : undefined,
@@ -74,8 +73,9 @@ function readInitialRoom() {
   };
 }
 
-export function useRooms() {
-  const [initial] = useState(readInitialRoom);
+export function useRooms(debug: boolean) {
+  const seatKey = debug ? "tabletop-arcade-debug-seat" : "tabletop-arcade-seat";
+  const [initial] = useState(() => readInitialRoom(seatKey));
   const [connection, setConnection] = useState<ConnectionStatus>("connecting");
   const [invite, setInvite] = useState(initial.code);
   const [membership, setMembership] = useState<Membership>();
@@ -90,9 +90,9 @@ export function useRooms() {
 
   const clearSeat = useCallback(() => {
     seat.current = undefined;
-    storeSeat();
+    storeSeat(seatKey);
     setMembership(undefined);
-  }, []);
+  }, [seatKey]);
 
   const updateRoom = useCallback((room: RoomSnapshot) => {
     setMembership((current) =>
@@ -116,7 +116,7 @@ export function useRooms() {
           case "room_entered": {
             const { room, playerId, token } = reply;
             seat.current = { code: room.code, token };
-            storeSeat(seat.current);
+            storeSeat(seatKey, seat.current);
             window.history.replaceState(null, "", roomLink(room.code));
             setInvite(room.code);
             setMembership({ room, playerId });
@@ -152,11 +152,14 @@ export function useRooms() {
         }
       }
     },
-    [clearSeat, updateRoom],
+    [clearSeat, seatKey, updateRoom],
   );
 
   useEffect(() => {
-    const url = new URL(webSocketPath, window.location.href);
+    const url = new URL(
+      debug ? debugWebSocketPath : webSocketPath,
+      window.location.href,
+    );
     url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
     const client = connectArcade(
       url,
@@ -164,18 +167,20 @@ export function useRooms() {
         setConnection(status);
         if (status !== "connected") return;
 
-        setBrowserError("");
-        void client
-          .request({ type: "list_rooms" })
-          .then((reply) => {
-            if (transport.current !== client) return;
-            if (reply.type === "rooms_listed") setRooms(reply.rooms);
-            else setBrowserError("The public room list is unavailable.");
-          })
-          .catch(() => {
-            if (transport.current === client)
-              setBrowserError("The public room list is unavailable.");
-          });
+        if (!debug) {
+          setBrowserError("");
+          void client
+            .request({ type: "list_rooms" })
+            .then((reply) => {
+              if (transport.current !== client) return;
+              if (reply.type === "rooms_listed") setRooms(reply.rooms);
+              else setBrowserError("The public room list is unavailable.");
+            })
+            .catch(() => {
+              if (transport.current === client)
+                setBrowserError("The public room list is unavailable.");
+            });
+        }
         if (seat.current) void act({ type: "rejoin_room", ...seat.current });
       },
       (message) => {
@@ -201,7 +206,7 @@ export function useRooms() {
       pending.current = false;
       client.close();
     };
-  }, [act, clearSeat, updateRoom]);
+  }, [act, clearSeat, debug, updateRoom]);
 
   return {
     act,

@@ -1,6 +1,7 @@
 import {
   blackjackHandCounts,
   blackjackSeatCount,
+  debugPath,
   nicknameSchema,
   type RoomListing,
   type RoomSettings,
@@ -212,12 +213,17 @@ export function RoomEntry({
         </button>
       </form>
       {!invite && (
-        <PublicRooms
-          rooms={rooms}
-          error={browserError}
-          disabled={disabled}
-          join={join}
-        />
+        <>
+          <PublicRooms
+            rooms={rooms}
+            error={browserError}
+            disabled={disabled}
+            join={join}
+          />
+          <a className="back-link debug-link" href={debugPath}>
+            Debug games
+          </a>
+        </>
       )}
     </div>
   );

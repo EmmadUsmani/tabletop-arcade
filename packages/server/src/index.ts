@@ -1,7 +1,13 @@
 import { fileURLToPath } from "node:url";
 import { serveStatic, upgradeWebSocket, websocket } from "@hono/bun";
-import { serverMessageSchema, webSocketPath } from "@tabletop-arcade/shared";
+import {
+  debugPath,
+  debugWebSocketPath,
+  serverMessageSchema,
+  webSocketPath,
+} from "@tabletop-arcade/shared";
 import { createApp } from "./app";
+import { RoomDirectory } from "./rooms";
 import { createArcadeTransport } from "./transport";
 
 const client = new URL("../../client/dist/", import.meta.url);
@@ -10,28 +16,41 @@ if (!(await Bun.file(new URL("index.html", client)).exists())) {
 }
 
 const app = createApp();
-const connect = createArcadeTransport();
+const sockets = [
+  [webSocketPath, createArcadeTransport()],
+  [debugWebSocketPath, createArcadeTransport(new RoomDirectory("debug"))],
+] as const;
+
+for (const [path, connect] of sockets) {
+  app.get(
+    path,
+    upgradeWebSocket(() => {
+      let connection: ReturnType<typeof connect>;
+      return {
+        onOpen: (_, socket) => {
+          connection = connect((message) => {
+            if (socket.readyState === 1) {
+              socket.send(JSON.stringify(serverMessageSchema.parse(message)));
+            }
+          });
+        },
+        onMessage: ({ data }) => connection?.receive(data),
+        onClose: () => connection?.close(),
+      };
+    }),
+    (context) =>
+      context.text("WebSocket upgrade required", 426, { Upgrade: "websocket" }),
+  );
+}
 
 app.get(
-  webSocketPath,
-  upgradeWebSocket(() => {
-    let connection: ReturnType<typeof connect>;
-    return {
-      onOpen: (_, socket) => {
-        connection = connect((message) => {
-          if (socket.readyState === 1) {
-            socket.send(JSON.stringify(serverMessageSchema.parse(message)));
-          }
-        });
-      },
-      onMessage: ({ data }) => connection?.receive(data),
-      onClose: () => connection?.close(),
-    };
+  "/*",
+  serveStatic({
+    root: fileURLToPath(client),
+    rewriteRequestPath: (path) =>
+      path === debugPath || path === `${debugPath}/` ? "/index.html" : path,
   }),
-  (context) =>
-    context.text("WebSocket upgrade required", 426, { Upgrade: "websocket" }),
 );
-app.get("/*", serveStatic({ root: fileURLToPath(client) }));
 
 Bun.serve({
   fetch: app.fetch,

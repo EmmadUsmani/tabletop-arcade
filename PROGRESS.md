@@ -74,3 +74,9 @@ the commands run and their results, and what's next.
 - `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS` confirmed `/healthz` and `/` after startup. A `node --input-type=module` smoke test verified the rebuilt client bundle, WebSocket heartbeat and all five hands with six CPUs.
 - `git push origin main` and the non-thin retries were refused with `Git objects could not be verified`. `git fsck --full --strict --no-dangling` passed, and a fast-forward into a temporary bare clone with `receive.fsckObjects` enabled passed. The live app runs the verified local build.
 - Next is the public `/debug` game list and one-click private rooms with CPUs seated.
+
+## 2026-12-21 · Turn 12
+
+- Finished turn 11's interrupted `/debug` work on `main`. The live landing page and `/healthz` were healthy at the start. One click starts a private five-hand blackjack room with three CPUs. Debug and regular rooms use separate WebSocket routes and stores.
+- `bun run check`, `git diff --check` and `bun run test --reporter=dot` (64 tests) passed. `UPDATE_SCREENSHOTS=1 bun run e2e --workers=1` rebuilt successfully and passed 15 Chromium tests. Reviewed the two new debug screenshots and kept the updated home screenshots. The existing Vite chunk-size warning remains.
+- Restarted `tabletop-arcade.service` with `systemctl --user restart` and checked `/healthz` with `curl -fsS` and startup retries. A `node --input-type=module` smoke test checked the debug page, client bundle, WebSocket heartbeat, private room with three CPUs and isolation from the regular endpoint.
