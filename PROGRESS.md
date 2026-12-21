@@ -378,3 +378,13 @@ the commands run and their results, and what's next.
 - `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` confirmed live `/healthz` after one startup retry. `systemctl --user is-active tabletop-arcade.service` returned `active`.
 - `sha256sum --check --quiet` matched all 29 runtime files to the tested build. Two `node --input-type=module` checks matched all 28 served client files to the build and confirmed the live desktop and narrow landing pages rendered and connected over WebSocket.
 - All tracked tasks are complete. This turn updates the verification and status records.
+
+## 2026-12-21 · Turn 40
+
+- Started from clean `main` at `4532f0b`. `git fetch origin main` and `git rev-list --left-right --count HEAD...origin/main` confirmed both refs matched. The live home and `/healthz` returned HTTP 200.
+- `bun run check` and `bun run test --reporter=dot` passed all checks and 186 unit tests.
+- `bun run e2e --workers=1` rebuilt the app and passed all 40 Playwright tests. The build reported the existing Vite chunk-size warning.
+- `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` confirmed live `/healthz` after one startup retry. `systemctl --user is-active tabletop-arcade.service` returned `active`.
+- `sha256sum --check --quiet` matched all 29 runtime files to the tested build. A `node --input-type=module` comparison matched all 28 served client files to the build.
+- The first live Playwright smoke check sampled the canvas before it resized. A `node --input-type=module` retry waited for full-viewport sizing and verified desktop and narrow rendering and WebSocket connection.
+- All tracked tasks are complete, with no active blockers. This turn updates the verification and status records.

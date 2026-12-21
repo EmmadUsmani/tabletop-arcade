@@ -1,11 +1,11 @@
 # Status report
 
-Updated 2026-12-21 after turn 39.
+Updated 2026-12-21 after turn 40.
 
-All tracked tasks are complete. Static checks, 186 unit tests and 40 Playwright
-tests passed. The live app passed its health check and served all 28 client
-files from the tested build. The desktop and narrow landing pages rendered
-and connected over WebSocket.
+All tracked tasks are complete. The build, static checks, 186 unit tests and
+40 Playwright tests passed. The restarted app passed its health check and
+served all 28 client files from the tested build. Desktop and narrow landing
+pages rendered and connected over WebSocket.
 
 ## Air hockey
 
