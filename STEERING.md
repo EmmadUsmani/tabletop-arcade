@@ -6,6 +6,52 @@ turn and must not edit it. Newer entries win over older ones and over
 
 ## Current
 
+### 2026-12-21: air hockey CPU and speed, pool shot camera
+
+Why: owner play-testing. The air hockey CPU gives up when the puck gets
+behind it, the puck is far too fast, and in pool the shot starts before
+the camera has settled.
+
+Priority: part of "the games play better", in its air hockey and pool
+items.
+
+1. **Air hockey CPU recovers.** When the puck is behind its mallet or
+   stuck near its own rails and corners, it gets back goal-side, defends
+   the goal, then clears the puck. It never freezes or wanders. Defend a
+   little better overall, but keep it beatable: no perfect saves, and
+   keep the reaction delay and aim noise.
+2. **Air hockey is slower overall**, beyond the friction already asked
+   for. Lower the puck's top speed to about half of today's 8.5 m/s, and
+   lower the speed that mallet hits and push shots give the puck, so a
+   typical rally is easy to follow. Tune by playing CPU matches, and
+   record typical and top puck speeds in PROGRESS.md.
+3. **Pool shot sequence.** When a player shoots, everyone's camera first
+   flies smoothly to its shot view, then holds for about half a second,
+   and only then does the shot play. All clients start playback at the
+   same moment.
+4. **Pool shot camera modes**, chosen per player in the HUD and
+   remembered in the browser:
+   - **Overhead** (the default): the sequence above, watched from above.
+   - **Follow:** a camera low over the table follows the cue ball, then
+     switches to the first ball it hits. When the followed ball is
+     pocketed or stops, it moves to another ball still in motion. When
+     everything stops, it flies back to overhead and shows the result.
+   - Every switch is a smooth flight, never a cut. Keep the follow camera
+     steady: damp turns, stay above the cloth and out of the rails, and
+     don't swing too fast.
+
+Don't: add air hockey difficulty levels yet.
+
+Done when:
+- a unit test shows the air hockey CPU recovering a puck behind its
+  mallet in each corner;
+- tests check the slower speeds;
+- a Playwright test runs a pool shot in each camera mode;
+- the screenshots show the follow camera.
+
+Later, not now: easy, medium and hard air hockey CPUs as a room setting,
+built from the existing reaction, speed and aim-noise settings.
+
 ### 2026-12-21: pool shot preview
 
 Why: aiming is hard to judge in first person. The owner wants a modest
