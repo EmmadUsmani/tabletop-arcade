@@ -1,11 +1,31 @@
 import { expect, type Page } from "@playwright/test";
 
-export async function expectReadableTableLabels(page: Page, count: number) {
+export async function expectReadableTableLabels(
+  page: Page,
+  expected: number | { dealtSeats: number },
+) {
   const labels = page.locator(".table-label");
-  await expect(labels).toHaveCount(count);
   await expect
     .poll(() =>
-      labels.evaluateAll((elements) => {
+      labels.evaluateAll((elements, expected) => {
+        let count: number;
+        if (typeof expected === "number") {
+          count = expected;
+        } else {
+          const seats = elements.filter((element) =>
+            element.classList.contains("table-seat-label"),
+          ).length;
+          const hands = document.querySelectorAll(
+            '[aria-label="Player hands"] .blackjack-hand [aria-label="Cards"]',
+          ).length;
+          if (seats !== expected.dealtSeats || hands < seats) {
+            return [`Expected ${expected.dealtSeats} dealt seats`];
+          }
+          count = 1 + seats + hands;
+        }
+        if (elements.length !== count) {
+          return [`Expected ${count} table labels, found ${elements.length}`];
+        }
         const boxes = elements.map((element) => ({
           name: element.textContent,
           box: element.getBoundingClientRect(),
@@ -46,7 +66,7 @@ export async function expectReadableTableLabels(page: Page, count: number) {
           }
           return problems;
         });
-      }),
+      }, expected),
     )
     .toEqual([]);
 }

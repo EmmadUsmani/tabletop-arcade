@@ -123,7 +123,7 @@ test("a narrow room keeps the scene fixed while a full waiting panel scrolls", a
   await tableText.click();
   await expect(textView).not.toBeInViewport();
   await page.getByRole("button", { name: "Place bet" }).click();
-  await expectReadableTableLabels(page, 15);
+  await expectReadableTableLabels(page, { dealtSeats: 7 });
   if (process.env.UPDATE_SCREENSHOTS === "1") {
     await page.screenshot({
       path: "docs/screenshots/blackjack-full-table-narrow.png",
@@ -182,7 +182,7 @@ test("the last seat at a full table can read every label on a narrow screen", as
     await page.getByRole("button", { name: "Place bet" }).click();
     await guest.getByRole("button", { name: "Place bet" }).click();
     await expect(guestSeat).toContainText("10 bet");
-    await expectReadableTableLabels(guest, 15);
+    await expectReadableTableLabels(guest, { dealtSeats: 7 });
 
     if (process.env.UPDATE_SCREENSHOTS === "1") {
       await guest.screenshot({
@@ -191,16 +191,21 @@ test("the last seat at a full table can read every label on a narrow screen", as
     }
     await guest.setViewportSize({ width: 320, height: 568 });
     await expectFullScreenRoom(guest);
-    await expectReadableTableLabels(guest, 15);
+    await expectReadableTableLabels(guest, { dealtSeats: 7 });
     await guest.setViewportSize({ width: 568, height: 320 });
     await expectFullScreenRoom(guest);
-    await expectReadableTableLabels(guest, 15);
+    await expectReadableTableLabels(guest, { dealtSeats: 7 });
     const hostStand = page.getByRole("button", { name: "Stand", exact: true });
+    await expect(
+      hostStand.or(
+        page.getByText(/^(Lee at the Blackjack Bar’s turn|Hand complete)$/),
+      ),
+    ).toBeVisible();
     if (await hostStand.isVisible()) await hostStand.click();
     const stand = guest.getByRole("button", { name: "Stand", exact: true });
     const complete = guest.getByText("Hand complete", { exact: true });
     await expect(stand.or(complete)).toBeInViewport();
-    await expectReadableTableLabels(guest, 15);
+    await expectReadableTableLabels(guest, { dealtSeats: 7 });
     if (process.env.UPDATE_SCREENSHOTS === "1") {
       await guest.screenshot({
         path: "docs/screenshots/blackjack-full-table-guest-landscape.png",
