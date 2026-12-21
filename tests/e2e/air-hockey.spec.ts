@@ -3,6 +3,7 @@ import { airHockeyStepsPerSecond } from "../../packages/shared/src/air-hockey";
 import {
   decodeWebSocketJson,
   serverMessageSchema,
+  webSocketPath,
 } from "../../packages/shared/src/protocol";
 
 function observe(page: Page) {
@@ -342,6 +343,112 @@ test("single-player air hockey resumes after refresh and plays to seven", async 
   ).toBeVisible({ timeout: 25_000 });
   await expect(cpuScore).toHaveText("7");
 });
+
+for (const [layout, viewport] of [
+  ["desktop", { width: 1440, height: 900 }],
+  ["narrow", { width: 390, height: 844 }],
+] as const) {
+  test(`the air hockey CPU gets back and clears a bank shot on ${layout}`, async ({
+    browser,
+    baseURL,
+  }) => {
+    const context = await browser.newContext({
+      baseURL,
+      viewport,
+      hasTouch: layout === "narrow",
+      isMobile: layout === "narrow",
+      reducedMotion: "reduce",
+    });
+    try {
+      const page = await context.newPage();
+      const capture = process.env.UPDATE_SCREENSHOTS === "1";
+      let cornerTick: number | undefined;
+      let guarded = false;
+      let clearTick: number | undefined;
+      await page.routeWebSocket(`**${webSocketPath}`, (socket) => {
+        const server = socket.connectToServer();
+        const target = { x: 0.015, y: 0.26 };
+        let positioned = false;
+        let shot = false;
+        server.onMessage((message) => {
+          const data = serverMessageSchema.safeParse(
+            decodeWebSocketJson(message),
+          ).data;
+          if (
+            capture &&
+            clearTick !== undefined &&
+            (data?.type === "air_hockey_frame" || data?.type === "room_updated")
+          )
+            return;
+          socket.send(message);
+          if (data?.type !== "air_hockey_frame" || data.frame.rally !== 0)
+            return;
+          const { tick, puck, mallets, rally } = data.frame;
+
+          // Time the opening bank to server frames so browser rendering speed
+          // doesn't change the shot. The server still moves both mallets.
+          if (!positioned) {
+            positioned = true;
+            server.send(
+              JSON.stringify({
+                type: "air_hockey_move",
+                requestId: 9_001,
+                rally,
+                target,
+              }),
+            );
+          }
+          if (!shot && mallets[0].y === target.y && mallets[0].x === target.x) {
+            shot = true;
+            server.send(
+              JSON.stringify({
+                type: "air_hockey_move",
+                requestId: 9_002,
+                rally,
+                target,
+                push: true,
+              }),
+            );
+          }
+
+          if (
+            shot &&
+            Math.abs(puck.x) > 0.51 &&
+            puck.y < -0.935 &&
+            puck.y < mallets[1].y - 0.06
+          ) {
+            cornerTick ??= tick;
+          }
+          if (cornerTick === undefined) return;
+          guarded ||= mallets[1].y < -0.85;
+          if (guarded && puck.y > -0.44) clearTick ??= tick;
+        });
+      });
+
+      await page.goto("/");
+      await page.getByRole("button", { name: "Single player" }).click();
+      await page.getByLabel("Game").selectOption("air_hockey");
+      await page.getByRole("button", { name: "Play air hockey" }).click();
+      await expect(rink(page).locator("canvas")).toBeVisible();
+      await expect.poll(() => clearTick).toBeDefined();
+      if (clearTick === undefined || cornerTick === undefined) {
+        throw new Error(
+          "Expected the CPU to clear the first rally from its corner",
+        );
+      }
+      expect(clearTick - cornerTick).toBeLessThan(120);
+      if (capture) {
+        await expect(score(page, "You")).toHaveText("0");
+        await expect(score(page, "CPU 1")).toHaveText("0");
+        await page.screenshot({
+          path: `docs/screenshots/air-hockey-recovery-${layout}.png`,
+        });
+      }
+    } finally {
+      await context.close();
+    }
+  });
+}
 
 test("both Air hockey seats resume at the same score after a corner stall", async ({
   page: host,

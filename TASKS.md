@@ -38,7 +38,7 @@ it's bigger than one turn, and keep this list current.
   other players' shots, with Classic, Immersive and Custom presets.
 - [x] Slow air hockey with friction, a puck speed cap around half the
   current cap, and gentler hits and pushes. Measure rally and peak speeds.
-- [ ] Improve air hockey CPU recovery behind its mallet and along the rails.
+- [x] Improve air hockey CPU recovery behind its mallet and along the rails.
   Keep the reaction delay and aim noise.
 - [ ] Add an air hockey overhead view with a smooth transition from
   first-person.

@@ -1,6 +1,7 @@
 import {
   type AirHockeyState,
   airHockeyStepsPerSecond,
+  airHockeyTable,
   createAirHockey,
   stepAirHockey,
 } from "@tabletop-arcade/shared";
@@ -34,14 +35,57 @@ it("reacts to a delayed puck position and limits the CPU's travel per tick", () 
   expect(cpu.move({ ...changed, tick: 13 })).toEqual(initial);
 });
 
-it("returns a loose puck that stopped behind the CPU at the back rail", () => {
+it.each([
+  { seat: 0, x: -0.52, depth: 0.97 },
+  { seat: 0, x: 0.52, depth: 0.97 },
+  { seat: 1, x: -0.52, depth: 0.97 },
+  { seat: 1, x: 0.52, depth: 0.97 },
+  {
+    seat: 1,
+    x: 0.48,
+    depth: airHockeyTable.length / 2 - airHockeyTable.puckRadius,
+  },
+  {
+    seat: 1,
+    x: airHockeyTable.width / 2 - airHockeyTable.puckRadius,
+    depth: 0.76,
+  },
+  { seat: 1, x: 0.1, depth: 0.75 },
+] as const)(
+  "seat $seat gets back and clears a loose puck from x=$x, depth=$depth",
+  ({ seat, x, depth }) => {
+    const cpu = new AirHockeyCpu(seat);
+    const side = seat === 0 ? 1 : -1;
+    let state = { ...createAirHockey(), puck: { x, y: side * depth } };
+    let gotBack = false;
+    while (state.tick < 120 && state.rally === 0 && side * state.puck.y > 0.3) {
+      const targets: [...AirHockeyState["mallets"]] = [...state.mallets];
+      targets[seat] = cpu.move(state);
+      state = stepAirHockey(state, targets);
+      gotBack ||= side * state.mallets[seat].y > 0.9;
+    }
+    expect(gotBack).toBe(true);
+    expect(state.rally).toBe(0);
+    expect(side * state.puck.y).toBeLessThan(0.3);
+    expect(side * state.velocity.y).toBeLessThan(0);
+  },
+);
+
+it("returns an incoming shot after it banks off a side rail", () => {
   const cpu = new AirHockeyCpu(1);
-  const start = { x: 0.4, y: -0.97 };
-  let state = { ...createAirHockey(), puck: start };
-  for (let step = 0; step < 150; step += 1) {
+  let state = {
+    ...createAirHockey(),
+    puck: { x: 0.44, y: -0.14 },
+    velocity: { x: 2.2, y: -2.6 },
+  };
+  let bounced = false;
+  while (state.tick < 75 && state.rally === 0 && state.velocity.y < 0) {
     state = stepAirHockey(state, [state.mallets[0], cpu.move(state)]);
+    bounced ||= state.velocity.x < 0;
   }
-  expect(Math.abs(state.puck.x - start.x)).toBeGreaterThan(0.1);
+  expect(bounced).toBe(true);
+  expect(state.rally).toBe(0);
+  expect(state.velocity.y).toBeGreaterThan(0.1);
 });
 
 it("takes an off-center shot and leaves time for a human to score first", () => {
