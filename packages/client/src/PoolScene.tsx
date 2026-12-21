@@ -21,10 +21,11 @@ import {
   PerspectiveCamera,
   SRGBColorSpace,
 } from "three";
+import PoolTable from "./PoolTable";
 import { poolBallColor } from "./poolBallColors";
+import { poolRailWidth } from "./poolTableGeometry";
 
-const { length, width, ballRadius, cushions, pockets } = poolTable;
-const railWidth = 0.1;
+const { length, width, ballRadius } = poolTable;
 const tableCenter = { x: length / 2, y: width / 2 };
 
 export type PoolHudInsets = { top: number; bottom: number };
@@ -113,8 +114,8 @@ function PoolCamera({
         : defaultHeight;
       const height =
         Math.max(
-          (onScreenWidth + 2 * railWidth) / (aspect * 0.86),
-          (onScreenHeight + 2 * railWidth) / tableHeight,
+          (onScreenWidth + 2 * poolRailWidth) / (aspect * 0.86),
+          (onScreenHeight + 2 * poolRailWidth) / tableHeight,
         ) /
         (2 * Math.tan((Math.PI * camera.fov) / 360));
       camera.position.set(tableCenter.x, height, -tableCenter.y);
@@ -137,106 +138,6 @@ function PoolCamera({
   }, [camera, cue, direction, hudInsets, invalidate, size.width, size.height]);
 
   return null;
-}
-
-function Felt({ onDraw }: { onDraw?: () => void }) {
-  return (
-    <>
-      <mesh position={[tableCenter.x, -0.76, -tableCenter.y]}>
-        <boxGeometry args={[24, 0.06, 24]} />
-        <meshStandardMaterial color="#312b23" roughness={0.94} />
-      </mesh>
-      {[-1, 1].map((side) => (
-        <mesh
-          key={side}
-          position={[tableCenter.x + side * 0.87, -0.41, -tableCenter.y]}
-        >
-          <boxGeometry args={[0.25, 0.67, 0.82]} />
-          <meshStandardMaterial color="#34251f" roughness={0.64} />
-        </mesh>
-      ))}
-      <mesh position={[tableCenter.x, -0.077, -tableCenter.y]}>
-        <boxGeometry args={[length + 0.15, 0.114, width + 0.15]} />
-        <meshStandardMaterial color="#492b20" roughness={0.62} />
-      </mesh>
-      <mesh
-        rotation={[-Math.PI / 2, 0, 0]}
-        position={[tableCenter.x, 0, -tableCenter.y]}
-        onAfterRender={onDraw}
-      >
-        <planeGeometry args={[length + 0.085, width + 0.085]} />
-        <meshStandardMaterial color="#165e47" roughness={0.98} />
-      </mesh>
-      <mesh position={[length / 4, 0.0005, -tableCenter.y]}>
-        <boxGeometry args={[0.0015, 0.001, width]} />
-        <meshBasicMaterial color="#a5c3a7" transparent opacity={0.28} />
-      </mesh>
-      {[length / 4, (3 * length) / 4].map((x) => (
-        <mesh
-          key={x}
-          position={[x, 0.0012, -tableCenter.y]}
-          rotation={[-Math.PI / 2, 0, 0]}
-        >
-          <circleGeometry args={[0.0065, 12]} />
-          <meshBasicMaterial color="#b8c7a5" />
-        </mesh>
-      ))}
-      {cushions.map(({ start, end, inward }) => {
-        const alongX = start.y === end.y;
-        const span = alongX ? end.x - start.x : end.y - start.y;
-        return (
-          <group
-            key={`${start.x},${start.y}`}
-            position={[(start.x + end.x) / 2, 0, -(start.y + end.y) / 2]}
-            rotation={[0, alongX ? 0 : Math.PI / 2, 0]}
-          >
-            <group scale={[1, 1, alongX ? inward.y : -inward.x]}>
-              <mesh position={[0, -0.007, 0.063]}>
-                <boxGeometry args={[span + 0.034, 0.126, 0.097]} />
-                <meshStandardMaterial color="#643c29" roughness={0.61} />
-              </mesh>
-              <mesh position={[0, 0.029, 0.014]}>
-                <boxGeometry args={[span + 0.014, 0.058, 0.028]} />
-                <meshStandardMaterial color="#184737" roughness={0.86} />
-              </mesh>
-              <mesh position={[0, 0.056, 0.108]}>
-                <boxGeometry args={[span + 0.03, 0.004, 0.007]} />
-                <meshStandardMaterial
-                  color="#be8a54"
-                  metalness={0.38}
-                  roughness={0.4}
-                />
-              </mesh>
-              {[-0.25, 0, 0.25].map((mark) => (
-                <mesh
-                  key={mark}
-                  position={[span * mark, 0.057, 0.064]}
-                  rotation={[-Math.PI / 2, 0, Math.PI / 4]}
-                >
-                  <planeGeometry args={[0.012, 0.012]} />
-                  <meshBasicMaterial color="#ead8ac" />
-                </mesh>
-              ))}
-            </group>
-          </group>
-        );
-      })}
-      {pockets.map(({ id, center, captureRadius }) => (
-        <group key={id} position={[center.x, 0, -center.y]}>
-          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.0017, 0]}>
-            <circleGeometry args={[captureRadius + 0.003, 28]} />
-            <meshBasicMaterial color="#0f1412" />
-          </mesh>
-          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.0019, 0]}>
-            <ringGeometry
-              args={[captureRadius - 0.003, captureRadius + 0.004, 28]}
-            />
-            <meshStandardMaterial color="#493c30" roughness={0.55} />
-          </mesh>
-        </group>
-      ))}
-    </>
-  );
 }
 
 function ballTexture(number: number) {
@@ -497,7 +398,7 @@ export default function PoolScene({
           position={[0.8, 3.5, 1.35]}
         />
         <PoolCamera cue={cue} direction={direction} hudInsets={hudInsets} />
-        <Felt onDraw={ready ? undefined : () => setReady(true)} />
+        <PoolTable onDraw={ready ? undefined : () => setReady(true)} />
         <PoolBalls
           balls={balls}
           playback={playback}

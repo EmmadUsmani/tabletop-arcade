@@ -23,7 +23,7 @@ it's bigger than one turn, and keep this list current.
 - [x] Make the solo nickname optional with a "Me" placeholder and default.
   Remember a previously typed name and verify that a blank name seats Me.
 - [x] Add a persistent compact scoreboard to blackjack, pool and air hockey.
-- [ ] Close the pool rails and pocket housings, including the corners.
+- [x] Close the pool rails and pocket housings, including the corners.
 - [ ] Support shot power, spin and cue placement directly on the table, with
   the HUD and keyboard as backups. Add a physics-based first-contact aim
   guide for both camera views, visible to everyone while human and CPU

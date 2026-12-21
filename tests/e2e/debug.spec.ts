@@ -573,6 +573,76 @@ async function joinDebugRoom(page: Page, link: string, name: string) {
   await expect(debugTools(page)).toHaveCount(0);
 }
 
+async function expectPoolPocketHousings(page: Page) {
+  const table = page.getByRole("figure", { name: "Pool table" });
+  await expect(table).toHaveAttribute("data-view", "overhead");
+  await expect
+    .poll(async () => {
+      const png = await table.locator("canvas").screenshot({ scale: "css" });
+      return page.evaluate(async (base64) => {
+        const bytes = Uint8Array.from(atob(base64), (byte) =>
+          byte.charCodeAt(0),
+        );
+        const frame = await createImageBitmap(new Blob([bytes]));
+        const { width, height } = frame;
+        const context = new OffscreenCanvas(width, height).getContext("2d", {
+          willReadFrequently: true,
+        });
+        if (!context) throw new Error("Could not read the pool frame");
+        context.drawImage(frame, 0, 0);
+        frame.close();
+
+        const isWood = (red: number, green: number) =>
+          red > 85 && red - green > 20;
+        function railBounds(pixels: Uint8ClampedArray) {
+          let first = -1;
+          let last = -1;
+          for (let i = 0; i < pixels.length; i += 4) {
+            if (isWood(pixels[i] ?? 0, pixels[i + 1] ?? 0)) {
+              if (first < 0) first = i / 4;
+              last = i / 4;
+            }
+          }
+          return [first, last] as const;
+        }
+        // The camera fits the table around the HUD, so locate its edges first.
+        const [left, right] = railBounds(
+          context.getImageData(0, height / 2, width, 1).data,
+        );
+        const [top, bottom] = railBounds(
+          context.getImageData(width / 2, 0, 1, height).data,
+        );
+        if (left === right || top === bottom) return [];
+
+        return [-1, 1].flatMap((end) =>
+          [-1, 0, 1].map((side) => {
+            const read = (xInset: number, yInset: number) =>
+              context.getImageData(
+                Math.round(
+                  (left + right) / 2 + side * (0.5 - xInset) * (right - left),
+                ),
+                Math.round(
+                  (top + bottom) / 2 + end * (0.5 - yInset) * (bottom - top),
+                ),
+                1,
+                1,
+              ).data;
+            const [openingRed = 255, openingGreen = 255] = read(0.057, 0.097);
+            const [railRed = 0, railGreen = 0] = read(
+              0.023,
+              side === 0 ? 0.017 : 0.032,
+            );
+            return {
+              darkOpening: openingRed < 45 && openingGreen < 35,
+              woodBehind: isWood(railRed, railGreen),
+            };
+          }),
+        );
+      }, png.toString("base64"));
+    })
+    .toEqual(Array(6).fill({ darkOpening: true, woodBehind: true }));
+}
+
 test("8-ball pool debug presets and a copied invite share the same rack through a CPU win", async ({
   page,
   context,
@@ -656,8 +726,8 @@ test("8-ball pool debug presets and a copied invite share the same rack through 
         board.getByRole("img", { name: "Ball 11", exact: true }),
       ).toHaveCount(0);
     }
+    await page.keyboard.press("Escape");
     if (process.env.UPDATE_SCREENSHOTS === "1") {
-      await page.keyboard.press("Escape");
       for (const [viewer, size] of [
         [page, "desktop"],
         [guest, "narrow"],
@@ -669,8 +739,16 @@ test("8-ball pool debug presets and a copied invite share the same rack through 
           path: `docs/screenshots/pool-scoreboard-${size}.png`,
         });
       }
-      await debugTools(page).click();
     }
+    await controls.getByRole("button", { name: "Overhead view" }).click();
+    await expectPoolPocketHousings(page);
+    if (process.env.UPDATE_SCREENSHOTS === "1") {
+      await page.screenshot({
+        path: "docs/screenshots/pool-rails-overhead.png",
+      });
+    }
+    await controls.getByRole("button", { name: "Aim view" }).click();
+    await debugTools(page).click();
     const speed = page.getByRole("combobox", { name: "Auto-play speed" });
     await expect(speed).toHaveValue("normal");
     await speed.selectOption("fast");

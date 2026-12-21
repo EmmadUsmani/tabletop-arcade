@@ -1,26 +1,18 @@
 # Status report
 
-Updated 2026-12-21 for turn 47.
+Updated 2026-12-21 for turn 48.
 
-- Blackjack lists each player's place, current chip balance and total bet,
-  including split hands and doubles. Tied balances share a place. Rows slide
-  when the order changes and respect reduced motion.
-  [Desktop](docs/screenshots/blackjack-cpu-betting.png) ·
-  [Narrow](docs/screenshots/blackjack-cpu-betting-narrow.png)
-- Pool shows groups in 8-ball, the target ball in 9-ball, pocketed ball
-  icons, and whose turn it is. On narrow screens the overhead view fits
-  the table between the scoreboard and controls.
-  [Desktop](docs/screenshots/pool-scoreboard-desktop.png) ·
+- Pool has a continuous wooden frame around all six pockets, with shaped
+  cushion ends and recessed pocket wells. The openings follow the table's
+  shared physics dimensions. The overhead view accounts for the wider frame.
+  [Overhead](docs/screenshots/pool-rails-overhead.png) ·
+  [At cue height](docs/screenshots/pool-scoreboard-desktop.png) ·
   [Narrow](docs/screenshots/pool-scoreboard-narrow.png)
-- Air hockey shows both scores in one compact panel with colors matched to
-  the mallets.
-  [Desktop](docs/screenshots/air-hockey-desktop.png) ·
-  [Narrow](docs/screenshots/air-hockey-narrow.png)
 
-Static checks, 217 unit tests and 54 Playwright tests passed. The live app
-matches the tested build, passes `/healthz` and opens all three scoreboards
-in narrow Chromium. Vite still reports its existing chunk-size warning.
+Static checks, 223 unit tests and 54 Playwright tests passed. Two browser
+contexts saw the same rack end with a corner-pocket win. The live app
+matches the tested build and passes `/healthz`. Vite still reports its
+existing chunk-size warning.
 
-Next is closing the pool rails and pocket housings, including the corners.
-The in-scene controls and first-contact guide are tracked together. Pool
-shot summaries and camera choices are also queued.
+Next is in-scene pool shot power, spin and cue-ball placement with a
+physics-based first-contact guide for shooters and watchers.
