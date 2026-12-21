@@ -30,4 +30,5 @@ the commands run and their results, and what's next.
 - Final `bun run check`, `bun run test` (25 tests) and `git diff --check` passed.
 - `UPDATE_SCREENSHOTS=1 bun run e2e --workers=1` rebuilt successfully and passed 8 Chromium tests. Three contexts verified private sharing and host handover, and public listing updates and seat recovery. Reviewed the desktop, narrow and room screenshots. The existing Vite 3D chunk-size warning remains.
 - `systemctl --user restart tabletop-arcade.service` succeeded. After startup, `curl -fsS` confirmed HTTP 200 for `/healthz` and `/`. A `node --input-type=module` WebSocket smoke test confirmed heartbeat and room-list replies.
+- The first `git push origin main` was rejected because an owner update had advanced the remote. Fetched and merged that update without conflicts. The tested app files were identical after the merge.
 - Next are host room settings and CPU seats, with owner input unnecessary.
