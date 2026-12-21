@@ -42,3 +42,13 @@ the commands run and their results, and what's next.
 - `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS` confirmed `/healthz` and `/`. A `node --input-type=module` smoke test verified the live client asset, WebSocket heartbeat, and settings and CPU changes in a private room.
 - `git push origin main` and a non-thin retry were refused with `Git objects could not be verified`. `git fsck --full --strict --no-dangling` passed, as did a local fast-forward push with `receive.fsckObjects` enabled. The live app runs the local `main` build.
 - Next is the shared blackjack rules engine. Publication is pending resolution of the GitHub push failure.
+
+## 2026-12-21 · Turn 7
+
+- Started from clean local `main`. Baseline `/healthz`, `bun run check`, `bun run test` (29 tests) and `bun run e2e --workers=1` (9 tests and build) passed.
+- Added the shared six-deck blackjack engine with soft 17, 3:2 naturals, doubles, up to four hands per seat, negative balances and final standings for 5, 10, 15 or 20 rounds.
+- Splits use equal card values and allow normal play on split aces. The shoe refreshes between rounds below 78 cards, and earlier discards cover a long round if needed. Tied scores share a place.
+- `bun run check` initially caught unchecked array accesses and later a test-formatting issue. The final check, `bun run test` (56 tests) and `git diff --check` passed, including a 20-round match with seven seats.
+- `bun run e2e --workers=1` ran `bun run build` successfully and passed 9 Chromium tests. The existing 3D chunk-size warning remains. Existing screenshots still depict the current UI.
+- `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS` confirmed `/healthz` and `/` after startup. A `node --input-type=module` smoke test confirmed the live client bundle and WebSocket heartbeat.
+- Next is server-authoritative gameplay in blackjack rooms, including betting, the turn timer and standings.

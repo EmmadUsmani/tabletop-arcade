@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+export * from "./blackjack";
 export * from "./protocol";
 export * from "./rooms";
 

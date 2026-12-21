@@ -20,7 +20,7 @@ it's bigger than one turn, and keep this list current.
 
 ## Blackjack
 
-- [ ] Rules engine in `shared`: shoe, totals, dealer play, doubles, splits,
+- [x] Rules engine in `shared`: shoe, totals, dealer play, doubles, splits,
   payouts, negative chips, hand count and final standings. Thorough unit
   tests.
 - [ ] Server game flow: host starts the game, betting, turns, turn timer,

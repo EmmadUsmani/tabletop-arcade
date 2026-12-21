@@ -1,0 +1,90 @@
+const suits = ["clubs", "diamonds", "hearts", "spades"] as const;
+const ranks = [
+  "A",
+  "2",
+  "3",
+  "4",
+  "5",
+  "6",
+  "7",
+  "8",
+  "9",
+  "10",
+  "J",
+  "Q",
+  "K",
+] as const;
+const deckCount = 6;
+const shoeSize = deckCount * suits.length * ranks.length;
+
+export interface BlackjackCard {
+  readonly suit: (typeof suits)[number];
+  readonly rank: (typeof ranks)[number];
+}
+
+export function cardValue({ rank }: BlackjackCard): number {
+  if (rank === "A") return 1;
+  if (rank === "J" || rank === "Q" || rank === "K") return 10;
+  return Number(rank);
+}
+
+export function blackjackTotal(cards: readonly BlackjackCard[]) {
+  const minimum = cards.reduce((total, card) => total + cardValue(card), 0);
+  const soft = minimum <= 11 && cards.some((card) => card.rank === "A");
+  return { total: minimum + (soft ? 10 : 0), soft };
+}
+
+export class BlackjackShoe {
+  private remaining: BlackjackCard[];
+  private discards: BlackjackCard[] = [];
+  private inPlay: BlackjackCard[] = [];
+
+  constructor(private readonly random: () => number = Math.random) {
+    this.remaining = this.freshCards();
+  }
+
+  startRound() {
+    if (this.remaining.length < shoeSize / 4) {
+      this.remaining = this.freshCards();
+      this.discards = [];
+    } else {
+      this.discards.push(...this.inPlay);
+    }
+    this.inPlay = [];
+  }
+
+  draw(): BlackjackCard {
+    // If a long round reaches the end of the shoe, only recycle cards from
+    // earlier rounds. Cards already on the table stay out of the draw pile.
+    if (this.remaining.length === 0) {
+      this.remaining = this.shuffle(this.discards);
+      this.discards = [];
+    }
+    const card = this.remaining.pop();
+    if (!card) throw new Error("Blackjack shoe exhausted");
+    this.inPlay.push(card);
+    return card;
+  }
+
+  private freshCards() {
+    return this.shuffle(
+      Array.from({ length: deckCount }, () =>
+        suits.flatMap((suit) => ranks.map((rank) => ({ suit, rank }))),
+      ).flat(),
+    );
+  }
+
+  private shuffle(cards: BlackjackCard[]) {
+    for (let index = cards.length - 1; index > 0; index -= 1) {
+      const other = Math.floor(this.random() * (index + 1));
+      const card = cards[index];
+      const otherCard = cards[other];
+      if (!card || !otherCard) {
+        throw new RangeError("Blackjack shuffle needs random values in [0, 1)");
+      }
+      cards[index] = otherCard;
+      cards[other] = card;
+    }
+    return cards;
+  }
+}
