@@ -19,11 +19,11 @@ and vary their aim, power and spin.
   marks a foul on that contact. The amber and teal lines show the object
   ball's direction and the cue ball's response. Open Overhead view to
   plan and return to Aim view to shoot.
-- Open **Camera** between shots to choose a preset. Classic watches shots
-  from overhead. Immersive follows shots from low over the cloth and shows
-  the shooter's live aim. Custom lets you set your own shots, other
-  players' aim and other players' shots separately. Choose Stay to hold
-  your current view through a shot. The browser remembers your settings.
+- Immersive is the starting camera preset. It follows shots from low over
+  the cloth and shows the shooter's live aim. Open **Camera** between shots
+  to choose Classic for overhead coverage or Custom to set each situation
+  separately. Choose Stay to hold your current view through a shot. The
+  browser remembers the preset and any custom settings you choose.
 - After you shoot, the camera flies to the selected view and holds for
   half a second. Everyone's replay starts on the same server schedule.
   If you return during a shot, playback resumes from the current point.

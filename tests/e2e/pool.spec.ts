@@ -403,6 +403,7 @@ test("cue and spin drags share the aim guide and a narrow ball drag places it", 
     await host.getByRole("button", { name: "Start game" }).click();
     await expectPoolScene(host, "aim");
     await expectPoolScene(guest, "overhead");
+    await expect(table(guest)).toHaveAttribute("data-camera", "shooter");
     await expect
       .poll(() => aimUpdates.at(-1)?.shot)
       .toMatchObject({ power: 0.8 });
@@ -981,7 +982,7 @@ test("a Pool shot plays from the same server frames in three browsers", async ({
   }
 });
 
-test("pool camera presets save per browser and follow the shooter", async ({
+test("pool defaults to Immersive and saves camera presets per browser", async ({
   page: host,
   browser,
 }) => {
@@ -1004,6 +1005,7 @@ test("pool camera presets save per browser and follow the shooter", async ({
       expectPoolScene(host, "aim"),
       expectPoolScene(guest, "overhead"),
     ]);
+    await expect(table(guest)).toHaveAttribute("data-camera", "shooter");
 
     const cameraMenu = async (page: Page) => {
       await page.getByRole("button", { name: "Camera", exact: true }).click();
@@ -1011,26 +1013,25 @@ test("pool camera presets save per browser and follow the shooter", async ({
     };
     const hostMenu = await cameraMenu(host);
     const hostPreset = hostMenu.getByLabel("Preset");
-    await expect(hostPreset).toHaveValue("classic");
+    await expect(hostPreset).toHaveValue("immersive");
+    await expect(hostMenu.getByLabel("My shots")).toHaveCount(0);
     if (capture) {
-      await hostPreset.selectOption("custom");
-      await hostMenu.getByLabel("My shots").selectOption("follow");
-      await hostMenu.getByLabel("Watching others aim").selectOption("shooter");
-      await hostMenu.getByLabel("Others’ shots").selectOption("follow");
-      await hostPreset.blur();
       await host.screenshot({
         path: "docs/screenshots/pool-camera-menu-desktop.png",
       });
     }
-    await hostPreset.selectOption("immersive");
-    await expect(hostMenu.getByLabel("My shots")).toHaveCount(0);
     await host.keyboard.press("Escape");
 
     const guestMenu = await cameraMenu(guest);
     const guestPreset = guestMenu.getByLabel("Preset");
+    await expect(guestPreset).toHaveValue("immersive");
+    await guestPreset.selectOption("classic");
+    await expect(table(guest)).toHaveAttribute("data-camera", "overhead");
+    await guest.reload();
+    await expectPoolScene(guest, "overhead");
+    await expect(table(guest)).toHaveAttribute("data-camera", "overhead");
+    await cameraMenu(guest);
     await expect(guestPreset).toHaveValue("classic");
-    await guestPreset.selectOption("immersive");
-    await expect(table(guest)).toHaveAttribute("data-camera", "shooter");
     await guestPreset.selectOption("custom");
     await guestMenu.getByLabel("Watching others aim").selectOption("shooter");
     await guestMenu.getByLabel("Others’ shots").selectOption("stay");
@@ -1138,7 +1139,7 @@ test("pool camera presets save per browser and follow the shooter", async ({
   }
 });
 
-test("a spectator sees the cue ball spots turn over a steady cloth shadow", async ({
+test("a spectator sees the cue ball emblem turn over a steady cloth shadow", async ({
   page: host,
   browser,
 }) => {
@@ -1205,6 +1206,7 @@ test("a spectator sees the cue ball spots turn over a steady cloth shadow", asyn
       .getByRole("button", { name: "Shoot", exact: true })
       .click();
     await expectPoolScene(guest, "watch");
+    await expect(table(guest)).toHaveAttribute("data-camera", "follow");
     await expect(table(guest)).toHaveAttribute("data-shot-phase", "rolling");
 
     const canvas = table(guest).locator("canvas");
@@ -1237,16 +1239,24 @@ test("a spectator sees the cue ball spots turn over a steady cloth shadow", asyn
             const neighbors = [0, -4, 4, -4 * width, 4 * width];
             const isCloth = (pixels: Uint8ClampedArray, index: number) =>
               (pixels[index + 1] ?? 0) - (pixels[index] ?? 0) > 15;
-            let spotsChanged = 0;
+            const isCueColor = (pixels: Uint8ClampedArray, index: number) => {
+              const red = pixels[index] ?? 0;
+              const green = pixels[index + 1] ?? 0;
+              return (
+                red > green && red - green < 25 && (pixels[index + 2] ?? 0) > 55
+              );
+            };
+            let emblemChanged = 0;
             let clothChanged = 0;
             for (let index = 0; index < still.length; index += 4) {
               const red = still[index] ?? 0;
               const green = still[index + 1] ?? 0;
               const nextRed = spun[index] ?? 0;
               const nextGreen = spun[index + 1] ?? 0;
-              if (Math.abs(red - nextRed) + Math.abs(green - nextGreen) < 25)
+              if (Math.abs(red - nextRed) + Math.abs(green - nextGreen) < 16)
                 continue;
-              if (red - green > 25 || nextRed - nextGreen > 25) spotsChanged++;
+              if (isCueColor(still, index) && isCueColor(spun, index))
+                emblemChanged++;
               // Ignore antialiasing where the turning sphere meets the cloth.
               if (
                 neighbors.every(
@@ -1257,12 +1267,12 @@ test("a spectator sees the cue ball spots turn over a steady cloth shadow", asyn
               )
                 clothChanged++;
             }
-            return { spotsTurned: spotsChanged > 4, clothChanged };
+            return { emblemTurned: emblemChanged > 40, clothChanged };
           },
           [before.toString("base64"), after.toString("base64")] as const,
         );
       })
-      .toEqual({ spotsTurned: true, clothChanged: 0 });
+      .toEqual({ emblemTurned: true, clothChanged: 0 });
   } finally {
     await context.close();
   }

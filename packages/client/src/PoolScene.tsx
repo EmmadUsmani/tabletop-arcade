@@ -72,20 +72,14 @@ function ballTexture(number: number) {
       context.fillText(String(number), x, 65);
     }
   } else {
-    context.fillStyle = "#a63a36";
-    for (const [x, y] of [
-      [0, 64],
-      [64, 64],
-      [128, 64],
-      [192, 64],
-      [256, 64],
-      [32, 25],
-      [160, 103],
-    ] as const) {
-      context.beginPath();
-      context.arc(x, y, 5, 0, 2 * Math.PI);
-      context.fill();
-    }
+    context.fillStyle = "#c8bea6";
+    context.beginPath();
+    context.moveTo(128, 55);
+    context.quadraticCurveTo(131, 61, 137, 64);
+    context.quadraticCurveTo(131, 67, 128, 73);
+    context.quadraticCurveTo(125, 67, 119, 64);
+    context.quadraticCurveTo(125, 61, 128, 55);
+    context.fill();
   }
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
@@ -120,7 +114,8 @@ function Ball({
         />
       </mesh>
       <group ref={sphereRef} position={[0, ballRadius, 0]}>
-        <mesh rotation={[0.64, 0.28, 0.47]}>
+        {/* The cue emblem starts just to the side of the break's strike point. */}
+        <mesh rotation={number ? [0.64, 0.28, 0.47] : [0, Math.PI - 0.38, 0]}>
           <sphereGeometry args={[ballRadius, 32, 24]} />
           <meshStandardMaterial
             map={texture}

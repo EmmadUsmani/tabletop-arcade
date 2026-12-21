@@ -606,3 +606,15 @@ the commands run and their results, and what's next.
 - `systemctl --user restart tabletop-arcade.service`, the live `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` health check, and `systemctl --user is-active` passed. `diff -qr` matched both live build directories to the tested artifacts. `curl -fsS` and `cmp` matched the served home page, `/debug` and the blackjack scene bundle.
 - The first `git push origin main` was rejected because remote `main` advanced. `git fetch origin main` and `git merge --no-ff --no-commit origin/main` integrated the owner's steering commit `c4b662e`. The incoming commit changes only steering.
 - Next is the pool cue ball emblem and Immersive as the default for players without a saved camera choice. No owner action is needed.
+
+## 2026-12-21 · Turn 58
+
+- Started from clean `main` at `d2f5eb2`. Live home, `/debug` and `/healthz` responded. Baseline `bun run check` and `bun run test --reporter=dot` passed (270 tests).
+- Replaced the cue ball’s dots with a single warm-gray diamond that turns with the simulated spin. The break pose puts the mark beside the strike point. Immersive is the default for browsers without a saved preset, and all three saved presets still load.
+- The first `bun run check` found unchecked pixel array indexes. The initial normal-speed screenshot run passed two of three tests. Its color threshold missed the cue emblem in shadow, so the pixel assertion now checks the cue ball’s shaded tones.
+- Final `bun run check`, `bun run test --reporter=dot` (276 tests) and `git diff --check` passed.
+- Isolated `TABLETOP_FAST_MOTION=0 UPDATE_SCREENSHOTS=1 bun run e2e tests/e2e/pool.spec.ts --workers=1 --reporter=dot -g 'defaults to Immersive|cue ball emblem|cue and spin drags|same server frames in three browsers'` rebuilt the app and passed all four cases. Reviewed desktop and narrow captures in aim, Shooter’s view and Follow.
+- In a transient user service, isolated `UPDATE_SCREENSHOTS=1 bun run e2e --workers=1 --reporter=dot` rebuilt the app and passed all 60 cases. Refreshed the pool gameplay screenshots, including overhead. Vite emitted its existing chunk-size warning.
+- `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` passed live `/healthz` after one startup retry, and `systemctl --user is-active` returned `active`.
+- `diff -qr` matched the live server and client builds to the tested artifacts. `curl -fsS` and `cmp` matched the served home page, `/debug` and pool scene bundle.
+- Next is the table models and blackjack seating. No owner action is needed.

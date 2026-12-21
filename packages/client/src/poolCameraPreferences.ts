@@ -63,14 +63,16 @@ export function choosePoolCamera(
 }
 
 export function readPoolCameraPreferences(): PoolCameraPreferences {
-  const defaults = { preset: "classic", custom: presets.classic } as const;
+  const defaults = { preset: "immersive", custom: presets.classic } as const;
   try {
     const saved = JSON.parse(localStorage.getItem(preferenceKey) ?? "null");
     const preset = saved?.preset;
     const custom = saved?.custom;
     return {
       preset:
-        preset === "immersive" || preset === "custom" ? preset : "classic",
+        preset === "classic" || preset === "immersive" || preset === "custom"
+          ? preset
+          : defaults.preset,
       custom:
         poolShotCameras.includes(custom?.myShots) &&
         poolWatchCameras.includes(custom?.watchingAim) &&
