@@ -2,14 +2,12 @@
 
 Updated 2026-12-21 after turn 38.
 
-All tracked tasks are complete. The latest build passed static checks,
-186 unit tests and 40 Playwright tests. The live app passed its health
-check after restart and served the tested build.
+All tracked tasks are complete. Static checks, 186 unit tests and 40 Playwright
+tests passed. The live app passed its health check and serves the tested build.
 
 ## Air hockey
 
-Invite a friend or choose **Add CPU** to play to seven from behind your
-own goal. The medium CPU reacts with a delay and aims slightly off center.
+Invite a friend or choose **Add CPU** to play to seven from behind your own goal.
 
 When the puck barely moves in a back corner for 1.5 seconds, the rink
 resets for a center face-off. Both players keep their score.
