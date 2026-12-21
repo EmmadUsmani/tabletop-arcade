@@ -25,7 +25,10 @@ three browser contexts. The production build passed with the existing Vite
 size warning for the lazy-loaded 3D preview. The restarted service passed
 `/healthz` and a live WebSocket smoke test for the new controls.
 
+The app is live from local `main`. GitHub refused the push because it could
+not verify the Git objects. Local Git integrity checks and a separate
+fast-forward push with object verification enabled passed.
+
 ## Next
 
 Build the shared blackjack rules engine, then wire it into server gameplay.
-No owner input is needed.

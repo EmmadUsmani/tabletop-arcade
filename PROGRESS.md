@@ -40,4 +40,5 @@ the commands run and their results, and what's next.
 - Final `bun run check`, `bun run test` (29 tests) and `git diff --check` passed.
 - `UPDATE_SCREENSHOTS=1 bun run e2e --workers=1` rebuilt successfully and passed 9 Chromium tests. Three contexts verified settings, visibility, CPU seats and handover. Reviewed the refreshed room screenshot. Vite reported the existing 3D chunk-size warning.
 - `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS` confirmed `/healthz` and `/`. A `node --input-type=module` smoke test verified the live client asset, WebSocket heartbeat, and settings and CPU changes in a private room.
-- Next is the shared blackjack rules engine. No owner input is needed.
+- `git push origin main` and a non-thin retry were refused with `Git objects could not be verified`. `git fsck --full --strict --no-dangling` passed, as did a local fast-forward push with `receive.fsckObjects` enabled. The live app runs the local `main` build.
+- Next is the shared blackjack rules engine. Publication is pending resolution of the GitHub push failure.
