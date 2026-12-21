@@ -1,0 +1,139 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color: #f7eed9;
+  background: #181a13;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+.arcade {
+  max-width: 1560px;
+  min-height: 100svh;
+  margin: 0 auto;
+  padding: 0 clamp(1.25rem, 5vw, 5rem);
+}
+
+.masthead {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 5rem;
+  border-bottom: 1px solid #464739;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.17em;
+  text-transform: uppercase;
+}
+
+.arcade-mark {
+  color: #e5ad75;
+  font-size: 1.15rem;
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr);
+  align-items: center;
+  gap: clamp(1.25rem, 3vw, 3.5rem);
+  min-height: clamp(34rem, 75svh, 52rem);
+  padding: 2.5rem 0;
+}
+
+.hero-copy h1 {
+  margin: 0 0 1rem;
+  font-family: Georgia, serif;
+  font-size: clamp(3.5rem, 7.45vw, 7.5rem);
+  font-weight: 400;
+  line-height: 0.95;
+  letter-spacing: -0.075em;
+}
+
+.hero-copy p {
+  max-width: 29ch;
+  margin: 0;
+  color: #d0c6ac;
+  font-size: clamp(1rem, 1.4vw, 1.22rem);
+  line-height: 1.65;
+}
+
+.preview {
+  position: relative;
+  height: clamp(25rem, 59svh, 40rem);
+  overflow: hidden;
+  isolation: isolate;
+  margin: 0;
+  border: 1px solid #55513c;
+  border-radius: 0.45rem;
+  background: radial-gradient(
+    ellipse at 50% 44%,
+    #5e573b 0%,
+    #313425 52%,
+    #24261c 86%
+  );
+}
+
+.preview-scene {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.preview-scene > * {
+  grid-area: 1 / 1;
+}
+
+.preview figcaption {
+  position: absolute;
+  right: 1.3rem;
+  bottom: 1.1rem;
+  padding: 0.48rem 0.65rem;
+  border: 1px solid #948665;
+  border-radius: 0.2rem;
+  background: #24261c;
+  color: #f2d4a5;
+  font-size: 0.63rem;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.preview-status {
+  z-index: 1;
+  color: #f7eed9;
+  text-align: center;
+}
+
+@media (max-width: 760px) {
+  .masthead {
+    min-height: 4rem;
+  }
+
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: auto;
+    gap: 1.75rem;
+    padding: 2.5rem 0 1.25rem;
+  }
+
+  .hero-copy h1 {
+    font-size: clamp(3.25rem, 12.5vw, 5rem);
+  }
+
+  .preview {
+    height: clamp(15rem, 72vw, 26rem);
+  }
+
+  .preview figcaption {
+    right: 0.65rem;
+    bottom: 0.65rem;
+  }
+}

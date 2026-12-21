@@ -1,0 +1,24 @@
+{
+  "name": "tabletop-arcade",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/shared",
+    "packages/server",
+    "packages/client"
+  ],
+  "scripts": {
+    "build": "bun run --filter '*' build",
+    "start": "bun run --filter @tabletop-arcade/server start",
+    "check": "bun run --filter '*' typecheck && tsc -p tsconfig.tools.json && biome check .",
+    "test": "node ./node_modules/vitest/vitest.mjs run",
+    "e2e": "bun run build && node ./node_modules/@playwright/test/cli.js test"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.11",
+    "@playwright/test": "1.66.1",
+    "@types/node": "24.19.5",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
+  "files": {
+    "includes": [
+      "**/*.json",
+      "**/*.ts",
+      "**/*.tsx",
+      "**/*.css",
+      "**/*.html",
+      "!ops/loop"
+    ]
+  },
+  "formatter": {
+    "indentStyle": "space"
+  },
+  "linter": {
+    "enabled": true
+  }
+}

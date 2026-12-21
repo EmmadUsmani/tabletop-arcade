@@ -5,7 +5,7 @@ it's bigger than one turn, and keep this list current.
 
 ## Foundation
 
-- [ ] Scaffold the Bun workspace (`shared`, `server`, `client`), TypeScript
+- [x] Scaffold the Bun workspace (`shared`, `server`, `client`), TypeScript
   strict, lint and format, Vitest, Playwright, and the root scripts in
   `AGENTS.md`. The server serves the built client and `GET /healthz`. The
   live service starts and the page loads.
