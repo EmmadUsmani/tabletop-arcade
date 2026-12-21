@@ -14,7 +14,8 @@ or pacing.
 | `tabletop-loop.service` | User service that runs the supervisor |
 | `tabletop-arcade.service` | User service that builds and runs the live app on port 8000 |
 | `setup.sh` | Idempotent guest setup: Bun, Playwright's Chromium, Git identity, services, lingering |
-| `run.test.mjs` | Offline tests with a stub Codex: `node --test ops/loop/run.test.mjs` |
+| `watch.mjs` | Read-only live view of the current turn (see below) |
+| `run.test.mjs`, `watch.test.mjs` | Offline tests: `node --test ops/loop/` |
 
 ## Each turn
 
@@ -59,6 +60,32 @@ systemctl --user start tabletop-loop.service
 - **Play:** open the VM's published port 8000 from any device on the home
   network (`box open --print games` on the host shows the URL).
 - **Steer:** edit `STEERING.md` on GitHub.
+
+## Watching Codex live
+
+`watch.mjs` follows the newest turn's Codex log and prints it readably:
+- the agent's messages;
+- its reasoning summaries ("thinking");
+- each command with the end of its output;
+- file edits;
+- token use when the turn ends.
+
+It moves to the next turn by itself. It only reads, so it can't affect the
+loop. Ctrl-C stops watching.
+
+```sh
+ssh games -t node tabletop-arcade/ops/loop/watch.mjs              # from the laptop
+box ssh games -- node tabletop-arcade/ops/loop/watch.mjs          # on the host
+node ~/tabletop-arcade/ops/loop/watch.mjs --lines 20              # more output per command
+node ~/tabletop-arcade/ops/loop/watch.mjs --turn 42               # replay a turn, then follow
+node ~/tabletop-arcade/ops/loop/watch.mjs --stats                 # token use and summary share per turn
+```
+
+The loop asks Codex for reasoning summaries (`REASONING_SUMMARY=auto`), so
+the viewer can show why it acts. These are the summaries Codex shows in its
+own UI, not its hidden reasoning. They add a little output; `--stats` shows
+how much. Set `Environment=REASONING_SUMMARY=none` in a unit override to turn
+them off.
 
 ## Watching it (in the guest)
 

@@ -16,6 +16,8 @@ const CODEX = env.CODEX_BIN ?? "box-codex";
 const MODEL = env.MODEL ?? "gpt-6.2-sol";
 const FALLBACK_MODEL = env.FALLBACK_MODEL ?? "gpt-6-sol";
 const EFFORT = env.REASONING_EFFORT ?? "high";
+// Reasoning summaries make turns readable in watch.mjs; "none" turns them off.
+const REASONING_SUMMARY = env.REASONING_SUMMARY ?? "auto";
 const TURN_TIMEOUT_MS = minutes(env.TURN_TIMEOUT_MIN ?? "75");
 const RETRY_WAIT_MS = minutes(env.RETRY_WAIT_MIN ?? "5");
 const HEALTH_URL = env.HEALTH_URL ?? "http://127.0.0.1:8000/healthz";
@@ -161,6 +163,7 @@ function runCodex(promptFile, prefix, model, timeoutMs) {
       "-o", `${prefix}.final.md`,
       "-m", model,
       "-c", `model_reasoning_effort="${EFFORT}"`,
+      "-c", `model_reasoning_summary="${REASONING_SUMMARY}"`,
       "-",
     ];
     const fds = [fs.openSync(promptFile, "r"), fs.openSync(`${prefix}.jsonl`, "w"), fs.openSync(`${prefix}.err`, "w")];
