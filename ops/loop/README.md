@@ -22,8 +22,9 @@ or pacing.
 2. Run Codex (`gpt-6.2-sol`, high reasoning effort) with the rendered prompt,
    capped at 75 minutes. If the provider refuses the model, rerun the turn
    on `gpt-6-sol`.
-3. Revert any agent edits to `MISSION.md`, `STEERING.md` or `ops/loop/` with
-   a new commit (history is never rewritten).
+3. Merge any owner commits that reached `origin/main` during the turn. Then
+   make `MISSION.md`, `STEERING.md` and `ops/loop/` match `origin/main`,
+   undoing agent edits with a new commit (history is never rewritten).
 4. Push unpushed commits.
 5. If the turn committed, restart the live app; then check `/healthz`.
 6. Save the turn's summary for the next prompt and update the heartbeat.

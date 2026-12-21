@@ -212,15 +212,32 @@ function readTail(file, bytes = 20_000) {
   }
 }
 
-function guardOwnerFiles(base) {
-  const committed = git(["diff", "--name-only", base, "HEAD", "--", ...OWNER_PATHS]).out;
+// Merge owner commits that landed on origin/main during the turn.
+function mergeOrigin() {
+  git(["fetch", "--quiet", "origin"], { timeout: 120_000, allowFail: true });
+  const behind = git(["rev-list", "--count", "main..origin/main"], { allowFail: true });
+  if (!behind.ok || Number(behind.out) === 0) return;
+  const merge = git(["merge", "--no-edit", "--quiet", "origin/main"], { allowFail: true });
+  if (merge.ok) {
+    log(`Merged ${behind.out} commit(s) from origin/main.`);
+  } else {
+    git(["merge", "--abort"], { allowFail: true });
+    log(`WARNING: merging origin/main failed; the next turn must merge it. ${merge.err}`);
+  }
+}
+
+// Owner files change only through the owner's pushes, so they always mirror
+// origin/main. Any other difference is an agent edit, undone with a new commit
+// (history is never rewritten).
+function guardOwnerFiles() {
+  const committed = git(["diff", "--name-only", "origin/main", "HEAD", "--", ...OWNER_PATHS]).out;
   const dirty = git(["status", "--porcelain", "--", ...OWNER_PATHS]).out;
   if (!committed && !dirty) return;
-  log(`WARNING: the agent changed owner files; restoring them.\n${committed}\n${dirty}`);
-  git(["restore", `--source=${base}`, "--staged", "--worktree", "--", ...OWNER_PATHS]);
+  log(`WARNING: owner files differ from origin/main; restoring them.\n${committed}\n${dirty}`);
+  git(["restore", "--source=origin/main", "--staged", "--worktree", "--", ...OWNER_PATHS]);
   git(["clean", "-fdq", "--", ...OWNER_PATHS]);
   if (committed) {
-    git(["-c", "core.hooksPath=/dev/null", "commit", "-q", "-m", "Restore owner files changed by the build agent", "--", ...OWNER_PATHS]);
+    git(["-c", "core.hooksPath=/dev/null", "commit", "-q", "-m", "Restore owner files from origin/main", "--", ...OWNER_PATHS]);
   }
 }
 
@@ -284,7 +301,8 @@ async function turnOnce() {
   if (stopping) return "stopped";
 
   heartbeat({ phase: "publishing" });
-  guardOwnerFiles(base);
+  mergeOrigin();
+  guardOwnerFiles();
   const commits = Number(git(["rev-list", "--count", `${base}..HEAD`]).out);
   pushAhead();
   if (commits > 0) await restartApp();
