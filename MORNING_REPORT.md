@@ -1,16 +1,16 @@
 # Status report
 
-Updated 2026-12-21 after turn 38.
+Updated 2026-12-21 after turn 39.
 
 All tracked tasks are complete. Static checks, 186 unit tests and 40 Playwright
-tests passed. The live app passed its health check and serves the tested build.
+tests passed. The live app passed its health check and served all 28 client
+files from the tested build. The desktop and narrow landing pages rendered
+and connected over WebSocket.
 
 ## Air hockey
 
-Invite a friend or choose **Add CPU** to play to seven from behind your own goal.
-
-When the puck barely moves in a back corner for 1.5 seconds, the rink
-resets for a center face-off. Both players keep their score.
+Play to seven against a friend or choose **Add CPU**. If the puck stalls in a
+back corner for 1.5 seconds, a center face-off resumes play at the same score.
 
 Click the rink to lock the mouse and click again to push. Use arrow keys
 and Space or drag and tap **Push shot** on a touch screen.
