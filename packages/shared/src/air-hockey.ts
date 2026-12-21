@@ -1,0 +1,282 @@
+import {
+  along,
+  circleContactTime,
+  difference,
+  dot,
+  magnitude,
+  type Vector2,
+} from "./physics-2d";
+
+export type { Vector2 };
+export type AirHockeySeat = 0 | 1;
+export const airHockeySeatCount = 2;
+export const airHockeyStepsPerSecond = 60;
+export const airHockeyStepMs = 1_000 / airHockeyStepsPerSecond;
+export const airHockeyFrameSteps = 3;
+export const airHockeyWinningScore = 7;
+
+export const airHockeyTable = {
+  width: 1.2,
+  length: 2.05,
+  goalWidth: 0.48,
+  puckRadius: 0.043,
+  malletRadius: 0.087,
+} as const;
+
+const { width, length, goalWidth, puckRadius, malletRadius } = airHockeyTable;
+const halfWidth = width / 2;
+const halfLength = length / 2;
+const halfGoal = goalWidth / 2;
+const stepSeconds = 1 / airHockeyStepsPerSecond;
+const malletSpeed = 3.8;
+const puckSpeed = 8.5;
+const restitution = 0.87;
+const zero = { x: 0, y: 0 };
+const rails = [
+  { normal: { x: -1, y: 0 }, limit: halfWidth },
+  { normal: { x: 1, y: 0 }, limit: halfWidth },
+  { normal: { x: 0, y: -1 }, limit: halfLength },
+  { normal: { x: 0, y: 1 }, limit: halfLength },
+] as const;
+const posts = [-halfLength, halfLength].flatMap((y) =>
+  [-halfGoal, halfGoal].map((x) => ({ x, y })),
+);
+
+export interface AirHockeyFrame {
+  readonly tick: number;
+  readonly puck: Vector2;
+  readonly mallets: readonly [Vector2, Vector2];
+  readonly score: readonly [number, number];
+  readonly serveTicks: number;
+  readonly lastGoal: AirHockeySeat | null;
+  readonly winner: AirHockeySeat | null;
+}
+
+export interface AirHockeyState extends AirHockeyFrame {
+  readonly velocity: Vector2;
+}
+
+export function otherAirHockeySeat(seat: AirHockeySeat): AirHockeySeat {
+  return seat === 0 ? 1 : 0;
+}
+
+export function createAirHockey(): AirHockeyState {
+  return {
+    tick: 0,
+    puck: zero,
+    velocity: zero,
+    mallets: [
+      { x: 0, y: halfLength * 0.68 },
+      { x: 0, y: -halfLength * 0.68 },
+    ],
+    score: [0, 0],
+    serveTicks: 0,
+    lastGoal: null,
+    winner: null,
+  };
+}
+
+export function clampAirHockeyMallet(
+  seat: AirHockeySeat,
+  target: Vector2,
+): Vector2 {
+  const sign = seat === 0 ? 1 : -1;
+  const side = halfWidth - malletRadius;
+  return {
+    x: Math.max(-side, Math.min(side, target.x)),
+    y:
+      sign *
+      Math.max(
+        malletRadius,
+        Math.min(halfLength - malletRadius, sign * target.y),
+      ),
+  };
+}
+
+export function moveAirHockeyMallet(
+  from: Vector2,
+  target: Vector2,
+  seconds: number,
+) {
+  const offset = difference(target, from);
+  const distance = magnitude(offset);
+  const travel = malletSpeed * seconds;
+  return distance <= travel ? target : along(from, offset, travel / distance);
+}
+
+type Contact =
+  | { time: number; goal: AirHockeySeat }
+  | { time: number; normal: Vector2; velocity: Vector2 };
+
+function circleContact(
+  puck: Vector2,
+  velocity: Vector2,
+  center: Vector2,
+  centerVelocity: Vector2,
+  radius: number,
+  limit: number,
+): Contact | undefined {
+  const offset = difference(puck, center);
+  const relativeVelocity = difference(velocity, centerVelocity);
+  const time = circleContactTime(offset, relativeVelocity, radius);
+  if (time > limit) return;
+  const atContact = along(offset, relativeVelocity, time);
+  const distance = magnitude(atContact);
+  if (distance > 0) {
+    return {
+      time,
+      normal: { x: atContact.x / distance, y: atContact.y / distance },
+      velocity: centerVelocity,
+    };
+  }
+}
+
+function firstContact(
+  puck: Vector2,
+  velocity: Vector2,
+  mallets: AirHockeyFrame["mallets"],
+  malletVelocities: AirHockeyFrame["mallets"],
+  seconds: number,
+): Contact | undefined {
+  let contact: Contact | undefined;
+  for (const { normal, limit } of rails) {
+    const toward = -dot(velocity, normal);
+    if (toward <= 0) continue;
+    const time = Math.max(0, (limit - puckRadius + dot(puck, normal)) / toward);
+    if (time > (contact?.time ?? seconds)) continue;
+    const endRail = normal.y !== 0;
+    const xAtRail = puck.x + velocity.x * time;
+    if (endRail && Math.abs(xAtRail) < halfGoal) {
+      const crossing = Math.max(0, (limit + dot(puck, normal)) / toward);
+      if (
+        crossing <= (contact?.time ?? seconds) &&
+        Math.abs(puck.x + velocity.x * crossing) <= halfGoal
+      ) {
+        contact = { time: crossing, goal: normal.y > 0 ? 0 : 1 };
+      }
+      continue;
+    }
+    contact = { time, normal, velocity: zero };
+  }
+  // Rounded ends of the rails and the moving mallets can be hit between fixed steps.
+  for (const post of posts) {
+    contact =
+      circleContact(
+        puck,
+        velocity,
+        post,
+        zero,
+        puckRadius,
+        contact?.time ?? seconds,
+      ) ?? contact;
+  }
+  for (const seat of [0, 1] as const) {
+    contact =
+      circleContact(
+        puck,
+        velocity,
+        mallets[seat],
+        malletVelocities[seat],
+        puckRadius + malletRadius,
+        contact?.time ?? seconds,
+      ) ?? contact;
+  }
+  return contact;
+}
+
+function scoreGoal(
+  state: AirHockeyState,
+  goal: AirHockeySeat,
+  serveDelayTicks: number,
+): AirHockeyState {
+  const score: [number, number] = [...state.score];
+  score[goal] += 1;
+  const winner = score[goal] >= airHockeyWinningScore ? goal : null;
+  return {
+    ...createAirHockey(),
+    ...(winner !== null && { puck: state.puck, mallets: state.mallets }),
+    tick: state.tick,
+    score,
+    serveTicks: winner === null ? serveDelayTicks : 0,
+    lastGoal: goal,
+    winner,
+  };
+}
+
+export function stepAirHockey(
+  state: AirHockeyState,
+  targets: AirHockeyFrame["mallets"],
+  serveDelayTicks = airHockeyStepsPerSecond,
+): AirHockeyState {
+  if (state.winner !== null) return state;
+  const tick = state.tick + 1;
+  if (state.serveTicks > 0) {
+    return { ...state, tick, serveTicks: state.serveTicks - 1 };
+  }
+
+  const nextMallets = [
+    moveAirHockeyMallet(
+      state.mallets[0],
+      clampAirHockeyMallet(0, targets[0]),
+      stepSeconds,
+    ),
+    moveAirHockeyMallet(
+      state.mallets[1],
+      clampAirHockeyMallet(1, targets[1]),
+      stepSeconds,
+    ),
+  ] as const;
+  const mallets: [Vector2, Vector2] = [...state.mallets];
+  const malletVelocities = [
+    along(
+      zero,
+      difference(nextMallets[0], mallets[0]),
+      airHockeyStepsPerSecond,
+    ),
+    along(
+      zero,
+      difference(nextMallets[1], mallets[1]),
+      airHockeyStepsPerSecond,
+    ),
+  ] as const;
+  let puck = state.puck;
+  let velocity = along(zero, state.velocity, 1 - 0.32 * stepSeconds);
+  let remaining = stepSeconds;
+  // Bound the work even when the puck is pinned between a mallet and a rail.
+  for (let hits = 0; remaining > 0 && hits < 12; hits += 1) {
+    const contact = firstContact(
+      puck,
+      velocity,
+      mallets,
+      malletVelocities,
+      remaining,
+    );
+    const travel = contact?.time ?? remaining;
+    puck = along(puck, velocity, travel);
+    if (!contact) {
+      remaining = 0;
+      break;
+    }
+    if ("goal" in contact) {
+      return scoreGoal(
+        { ...state, tick, puck, mallets: nextMallets },
+        contact.goal,
+        serveDelayTicks,
+      );
+    }
+    remaining -= travel;
+    mallets[0] = along(mallets[0], malletVelocities[0], travel);
+    mallets[1] = along(mallets[1], malletVelocities[1], travel);
+    const approach = dot(
+      difference(velocity, contact.velocity),
+      contact.normal,
+    );
+    velocity = along(velocity, contact.normal, -(1 + restitution) * approach);
+    const speed = magnitude(velocity);
+    if (speed > puckSpeed) velocity = along(zero, velocity, puckSpeed / speed);
+    puck = along(puck, contact.normal, 1e-8);
+  }
+  // A trapped puck can resume as soon as one of the contact surfaces moves away.
+  if (remaining > 0) velocity = zero;
+  return { ...state, tick, puck, velocity, mallets: nextMallets };
+}

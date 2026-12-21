@@ -1,5 +1,8 @@
 import { randomInt } from "node:crypto";
 import {
+  type AirHockeyRoomSnapshot,
+  airHockeySeatCount,
+  airHockeyStepMs,
   type BlackjackRoomSnapshot,
   blackjackDebugSetup,
   blackjackSeatCount,
@@ -7,7 +10,6 @@ import {
   type CpuPersonality,
   createPoolGame,
   type PoolPlayback,
-  type PoolRoomSettings,
   type PoolRoomSnapshot,
   type PoolState,
   type PoolView,
@@ -22,10 +24,17 @@ import {
   roomCodeAlphabet,
   roomCodeLength,
   type ServerMessage,
+  type TableRoomSettings,
 } from "@tabletop-arcade/shared";
+import { RoomAirHockey } from "./air-hockey";
 import { type BlackjackRequest, RoomBlackjack } from "./blackjack";
 
 const roomGraceMs = 60_000;
+const roomCapacity = {
+  blackjack: blackjackSeatCount,
+  pool: poolSeatCount.max,
+  air_hockey: airHockeySeatCount,
+} as const;
 const cpuPersonalities: readonly CpuPersonality[] = [
   "cautious",
   "balanced",
@@ -46,10 +55,14 @@ type Room =
   | (Omit<PoolRoomSnapshot, "hostId" | "players" | "pool"> & {
       players: HumanSeat[];
       pool?: Omit<PoolView, "playback"> & { pending?: PendingPoolShot };
+    })
+  | (Omit<AirHockeyRoomSnapshot, "hostId" | "players" | "airHockey"> & {
+      players: HumanSeat[];
+      airHockey?: RoomAirHockey;
     });
 type RoomSetup =
   | ({ game: "blackjack" } & RoomSettings)
-  | ({ game: "pool" } & PoolRoomSettings);
+  | ({ game: "pool" | "air_hockey" } & TableRoomSettings);
 type RoomRequest = Exclude<ClientMessage, { type: "heartbeat" }>;
 type PoolRequest = Extract<
   RoomRequest,
@@ -61,10 +74,12 @@ type HostRequest = Extract<
     type:
       | "update_room_settings"
       | "update_pool_room_settings"
+      | "update_air_hockey_room_settings"
       | "add_cpu"
       | "remove_cpu"
       | "start_blackjack"
-      | "start_pool";
+      | "start_pool"
+      | "start_air_hockey";
   }
 >;
 
@@ -183,6 +198,14 @@ function snapshot(room: Room, host: HumanSeat): RoomSnapshot {
       players: room.players.map(publicHuman),
     };
   }
+  if (room.game === "air_hockey") {
+    return {
+      ...common,
+      game: room.game,
+      airHockey: room.airHockey?.view ?? null,
+      players: room.players.map(publicHuman),
+    };
+  }
   return {
     ...common,
     game: room.game,
@@ -206,6 +229,7 @@ export class RoomDirectory {
   private emptyTimers = new Map<string, ReturnType<typeof setTimeout>>();
   private blackjackTimers = new Map<string, ReturnType<typeof setTimeout>>();
   private poolTimers = new Map<string, ReturnType<typeof setTimeout>>();
+  private airHockeyTimers = new Map<string, ReturnType<typeof setInterval>>();
 
   constructor(
     private scope: "regular" | "debug" = "regular",
@@ -270,13 +294,31 @@ export class RoomDirectory {
     if (
       request.type === "update_room_settings" ||
       request.type === "update_pool_room_settings" ||
+      request.type === "update_air_hockey_room_settings" ||
       request.type === "add_cpu" ||
       request.type === "remove_cpu" ||
       request.type === "start_blackjack" ||
-      request.type === "start_pool"
+      request.type === "start_pool" ||
+      request.type === "start_air_hockey"
     ) {
       const error = this.controlRoom(connection, request);
       if (error) fail(error);
+      return;
+    }
+
+    if (request.type === "air_hockey_move") {
+      const seat = connection.seat;
+      const room = seat && this.store.get(seat.code);
+      if (
+        !seat ||
+        room?.game !== "air_hockey" ||
+        room.status !== "playing" ||
+        !this.airHockeyTimers.has(room.code) ||
+        !room.airHockey?.move(seat.playerId, request.rally, request.target)
+      ) {
+        return fail("air_hockey_action_unavailable");
+      }
+      connection.send({ type: "air_hockey_move_ack", requestId });
       return;
     }
 
@@ -327,8 +369,7 @@ export class RoomDirectory {
         } else if (room.status !== "waiting") {
           return fail("room_already_playing");
         }
-        const capacity =
-          room.game === "pool" ? poolSeatCount.max : blackjackSeatCount;
+        const capacity = roomCapacity[room.game];
         if (room.players.length >= capacity) return fail("room_full");
         this.join(connection, room, request.nickname, requestId);
         break;
@@ -372,14 +413,14 @@ export class RoomDirectory {
       players: [host],
     };
     const room: Room =
-      settings.game === "pool"
-        ? { ...common, game: "pool" }
-        : {
+      settings.game === "blackjack"
+        ? {
             ...common,
             game: "blackjack",
             hands: settings.hands,
             autoStand: settings.autoStand,
-          };
+          }
+        : { ...common, game: settings.game };
     if (room.game === "blackjack" && this.scope === "debug") {
       for (let number = 1; number <= blackjackDebugSetup.cpuCount; number++) {
         room.players.push(createCpu(number));
@@ -409,6 +450,22 @@ export class RoomDirectory {
 
     const wasPublic = room.visibility === "public";
     switch (request.type) {
+      case "start_air_hockey": {
+        if (room.game !== "air_hockey") return "air_hockey_action_unavailable";
+        const [first, second] = room.players;
+        if (!first?.connected || !second?.connected)
+          return "air_hockey_seats_not_ready";
+        room.airHockey = new RoomAirHockey(
+          [
+            { id: first.id, nickname: first.nickname },
+            { id: second.id, nickname: second.nickname },
+          ],
+          this.fastMotion,
+        );
+        room.status = "playing";
+        this.resumeAirHockey(room);
+        break;
+      }
       case "start_pool":
         if (room.game !== "pool") return "pool_action_unavailable";
         if (
@@ -437,8 +494,18 @@ export class RoomDirectory {
         });
         room.status = "playing";
         break;
+      case "update_air_hockey_room_settings":
       case "update_pool_room_settings":
-        if (room.game !== "pool") return "pool_action_unavailable";
+        if (
+          request.type === "update_pool_room_settings" &&
+          room.game !== "pool"
+        )
+          return "pool_action_unavailable";
+        if (
+          request.type === "update_air_hockey_room_settings" &&
+          room.game !== "air_hockey"
+        )
+          return "air_hockey_action_unavailable";
         room.name = request.name;
         room.visibility = request.visibility;
         break;
@@ -450,7 +517,10 @@ export class RoomDirectory {
         room.autoStand = request.autoStand ?? room.autoStand;
         break;
       case "add_cpu": {
-        if (room.game !== "blackjack") return "pool_action_unavailable";
+        if (room.game !== "blackjack")
+          return room.game === "pool"
+            ? "pool_action_unavailable"
+            : "air_hockey_action_unavailable";
         if (room.players.length >= blackjackSeatCount) return "room_full";
         const cpuNames = new Set(
           room.players
@@ -463,7 +533,10 @@ export class RoomDirectory {
         break;
       }
       case "remove_cpu": {
-        if (room.game !== "blackjack") return "pool_action_unavailable";
+        if (room.game !== "blackjack")
+          return room.game === "pool"
+            ? "pool_action_unavailable"
+            : "air_hockey_action_unavailable";
         const index = room.players.findIndex(
           (player) => player.kind === "cpu" && player.id === request.playerId,
         );
@@ -478,6 +551,56 @@ export class RoomDirectory {
     if (wasPublic || room.visibility === "public") this.publishListings();
     this.scheduleBlackjackMove(room);
     return undefined;
+  }
+
+  private resumeAirHockey(room: Extract<Room, { game: "air_hockey" }>) {
+    const game = room.airHockey;
+    const { code } = room;
+    if (
+      !game ||
+      room.status !== "playing" ||
+      room.players.some((player) => !player.connected) ||
+      this.airHockeyTimers.has(code)
+    )
+      return;
+    game.resume(performance.now());
+    this.airHockeyTimers.set(
+      code,
+      setInterval(() => {
+        const current = this.store.get(code);
+        if (current?.game !== "air_hockey" || current.airHockey !== game) {
+          this.stopAirHockey(code);
+          return;
+        }
+        const update = game.advance(performance.now());
+        if (update === "idle") return;
+        const frame = game.frame;
+        if (frame.winner !== null) {
+          current.status = "finished";
+          this.stopAirHockey(code);
+        }
+        this.store.save(current);
+        if (update === "room") {
+          this.publishRoom(current);
+          if (frame.winner !== null && current.visibility === "public")
+            this.publishListings();
+        } else {
+          for (const { id } of current.players) {
+            this.seated.get(id)?.send({
+              type: "air_hockey_frame",
+              requestId: null,
+              code,
+              frame,
+            });
+          }
+        }
+      }, Math.floor(airHockeyStepMs)),
+    );
+  }
+
+  private stopAirHockey(code: string) {
+    clearInterval(this.airHockeyTimers.get(code));
+    this.airHockeyTimers.delete(code);
   }
 
   private playPool(
@@ -614,6 +737,10 @@ export class RoomDirectory {
 
     const { room, player } = seat;
     player.connected = false;
+    if (room.game === "air_hockey") {
+      this.stopAirHockey(room.code);
+      room.airHockey?.stop();
+    }
     this.store.save(room);
     this.publishRoom(room);
     this.seatTimers.set(
@@ -662,6 +789,7 @@ export class RoomDirectory {
       token: player.token,
     });
     this.publishRoom(room, { connection });
+    if (room.game === "air_hockey") this.resumeAirHockey(room);
   }
 
   private detach(connection: RoomConnection) {
@@ -691,6 +819,12 @@ export class RoomDirectory {
         room.blackjack?.withdraw(playerId);
         if (room.blackjack?.view.phase === "finished") room.status = "finished";
         this.scheduleBlackjackMove(room);
+      } else if (room.game === "air_hockey") {
+        this.stopAirHockey(room.code);
+        if (room.status === "playing" && room.airHockey) {
+          room.airHockey.forfeit(playerId);
+          room.status = "finished";
+        }
       } else if (room.status === "playing" && room.pool) {
         const { state, revision, pending } = room.pool;
         if (pending) {
@@ -705,6 +839,7 @@ export class RoomDirectory {
       this.publishRoom(room);
     } else {
       this.clearBlackjackMove(room.code);
+      this.stopAirHockey(room.code);
       clearTimeout(this.poolTimers.get(room.code));
       this.poolTimers.delete(room.code);
       if (room.game === "pool") delete room.pool?.pending;
@@ -744,7 +879,9 @@ export class RoomDirectory {
         rooms.push(
           game === "pool"
             ? { ...common, game, seatCount: poolSeatCount.max }
-            : { ...common, game, seatCount: blackjackSeatCount },
+            : game === "air_hockey"
+              ? { ...common, game, seatCount: airHockeySeatCount }
+              : { ...common, game, seatCount: blackjackSeatCount },
         );
       }
     }

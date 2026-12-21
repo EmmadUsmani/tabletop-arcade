@@ -1,7 +1,14 @@
-export interface PoolVector {
-  readonly x: number;
-  readonly y: number;
-}
+import {
+  along,
+  circleContactTime,
+  contactSpeedTolerance,
+  difference,
+  dot,
+  magnitude,
+  type Vector2,
+} from "./physics-2d";
+
+export type PoolVector = Vector2;
 
 export interface PoolBall {
   readonly number: number;
@@ -108,7 +115,6 @@ const rollingDeceleration = 0.2;
 const ballRestitution = 0.96;
 const cushionRestitution = 0.78;
 const cushionFriction = 0.18;
-const contactSpeedTolerance = 1e-8;
 const maxContactsPerStep = 128;
 
 type MovingBall = { -readonly [Key in keyof PoolBall]: PoolBall[Key] } & {
@@ -120,27 +126,6 @@ type Contact = { time: number } & (
   | { type: "ball-contact"; ball: MovingBall; other: MovingBall }
   | { type: "cushion-contact"; ball: MovingBall; normal: PoolVector }
 );
-
-function dot(a: PoolVector, b: PoolVector): number {
-  return a.x * b.x + a.y * b.y;
-}
-
-// Use the same calculation in Bun and browser engines for replayable steps.
-function magnitude(vector: PoolVector): number {
-  return Math.sqrt(dot(vector, vector));
-}
-
-function difference(a: PoolVector, b: PoolVector): PoolVector {
-  return { x: a.x - b.x, y: a.y - b.y };
-}
-
-function along(
-  from: PoolVector,
-  vector: PoolVector,
-  scale: number,
-): PoolVector {
-  return { x: from.x + vector.x * scale, y: from.y + vector.y * scale };
-}
 
 export function createPoolBall(number: number, position: PoolVector): PoolBall {
   return {
@@ -247,22 +232,6 @@ function applyCloth(ball: MovingBall, seconds: number): void {
     y: ball.velocity.x / ballRadius,
     z: sideSpin,
   };
-}
-
-/** First time a moving point enters a circle, or Infinity if it misses. */
-function circleContactTime(
-  offset: PoolVector,
-  velocity: PoolVector,
-  radius: number,
-): number {
-  const approach = -dot(offset, velocity);
-  if (approach <= radius * contactSpeedTolerance) return Infinity;
-  const separation = dot(offset, offset) - radius * radius;
-  if (separation <= 0) return 0;
-  const discriminant =
-    approach * approach - dot(velocity, velocity) * separation;
-  if (discriminant <= 0) return Infinity;
-  return separation / (approach + Math.sqrt(discriminant));
 }
 
 function cushionContact(ball: MovingBall, cushion: PoolCushion, limit: number) {

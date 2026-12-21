@@ -149,7 +149,7 @@ function PoolTableText({
 export function PoolRoom({
   room,
   ...viewProps
-}: Omit<RoomViewProps, "room" | "poolControls"> & { room: PoolRoomSnapshot }) {
+}: Omit<RoomViewProps, "room" | "gameControls"> & { room: PoolRoomSnapshot }) {
   const { act, disabled, playerId } = viewProps;
   const pool = room.pool;
   const state = pool?.state;
@@ -293,7 +293,7 @@ export function PoolRoom({
       <RoomView
         room={room}
         {...viewProps}
-        poolControls={
+        gameControls={
           state && (
             <>
               <section className="pool-controls" aria-label="Pool controls">

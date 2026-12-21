@@ -1,11 +1,12 @@
 import {
+  airHockeySeatCount,
+  airHockeyWinningScore,
   blackjackHandCounts,
   blackjackSeatCount,
   blackjackTurnMs,
   cpuPersonalityLabels,
   debugPath,
   nicknameSchema,
-  poolRoomSettingsSchema,
   poolSeatCount,
   type RoomGame,
   type RoomListing,
@@ -15,6 +16,7 @@ import {
   roomGameSchema,
   roomSettingsSchema,
   type ServerMessage,
+  tableRoomSettingsSchema,
 } from "@tabletop-arcade/shared";
 import {
   type FormEvent,
@@ -35,8 +37,8 @@ function readRoomSettings(form: HTMLFormElement, game: RoomGame) {
     name: fields.get("name"),
     visibility: fields.get("visibility"),
   };
-  if (game === "pool") {
-    const result = poolRoomSettingsSchema.safeParse(common);
+  if (game !== "blackjack") {
+    const result = tableRoomSettingsSchema.safeParse(common);
     return result.success ? { game, ...result.data } : undefined;
   }
   const result = roomSettingsSchema.safeParse({
@@ -240,6 +242,7 @@ export function RoomEntry({
               >
                 <option value="blackjack">Blackjack</option>
                 <option value="pool">Pool</option>
+                <option value="air_hockey">Air hockey</option>
               </select>
             </label>
           </div>
@@ -377,7 +380,14 @@ function RoomSettingsForm({
             hands: next.hands,
             autoStand: next.autoStand,
           })
-        : await act({ type: "update_pool_room_settings", ...fields });
+        : await act({
+            type:
+              game === "pool"
+                ? "update_pool_room_settings"
+                : "update_air_hockey_room_settings",
+            name: fields.name,
+            visibility: fields.visibility,
+          });
     setSaved(reply?.type === "room_updated");
   }
 
@@ -456,7 +466,7 @@ export interface RoomViewProps {
   playerId: string;
   act: (intent: RoomAction) => Promise<ServerMessage | undefined>;
   blackjackControls: BlackjackControls;
-  poolControls?: ReactNode;
+  gameControls?: ReactNode;
   disabled: boolean;
   notice: string;
   connectionStatus: ReactNode;
@@ -467,7 +477,7 @@ export function RoomView({
   playerId,
   act,
   blackjackControls,
-  poolControls,
+  gameControls,
   disabled,
   notice,
   connectionStatus,
@@ -479,6 +489,8 @@ export function RoomView({
   const debugHost = debugRoom && room.hostId === playerId;
   const waitingForPoolPlayer =
     room.game === "pool" && room.players.length < poolSeatCount.min;
+  const waitingForAirHockeyPlayer =
+    room.game === "air_hockey" && room.players.length < airHockeySeatCount;
   const waitingForReconnect = room.players.some(
     (player) => player.kind === "human" && !player.connected,
   );
@@ -486,7 +498,9 @@ export function RoomView({
     ? "Wait for players to reconnect before starting."
     : waitingForPoolPlayer
       ? "Pool needs at least two players."
-      : "";
+      : waitingForAirHockeyPlayer
+        ? "Air hockey needs two players."
+        : "";
   const poolMode =
     room.game === "pool"
       ? (room.pool?.state.mode ??
@@ -510,6 +524,8 @@ export function RoomView({
             ·{" "}
             {room.game === "pool" ? (
               <span className="pool-mode">{poolMode}</span>
+            ) : room.game === "air_hockey" ? (
+              `First to ${airHockeyWinningScore}`
             ) : (
               `${room.hands} hands`
             )}
@@ -563,8 +579,8 @@ export function RoomView({
           controls={blackjackControls}
           disabled={disabled}
         />
-      ) : room.game === "pool" && room.pool ? (
-        poolControls
+      ) : gameControls ? (
+        gameControls
       ) : (
         <section className="waiting-panel" aria-label="Waiting room">
           <section
@@ -585,7 +601,9 @@ export function RoomView({
                     {room.players.length}/
                     {room.game === "pool"
                       ? poolSeatCount.max
-                      : blackjackSeatCount}
+                      : room.game === "air_hockey"
+                        ? airHockeySeatCount
+                        : blackjackSeatCount}
                   </span>
                 </h2>
                 {canManage && room.game === "blackjack" && (
@@ -654,7 +672,11 @@ export function RoomView({
                 onClick={() =>
                   void act({
                     type:
-                      room.game === "pool" ? "start_pool" : "start_blackjack",
+                      room.game === "pool"
+                        ? "start_pool"
+                        : room.game === "air_hockey"
+                          ? "start_air_hockey"
+                          : "start_blackjack",
                   })
                 }
               >

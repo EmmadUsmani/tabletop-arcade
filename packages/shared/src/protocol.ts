@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { airHockeyFrameSchema, airHockeyVectorSchema } from "./air-hockey-view";
 import {
   blackjackActionSchema,
   blackjackBetSchema,
@@ -14,13 +15,13 @@ import {
   blackjackDebugScenarioSchema,
   nicknameSchema,
   playerIdSchema,
-  poolRoomSettingsSchema,
   rejoinTokenSchema,
   roomCodeSchema,
   roomListingSchema,
   roomSettingsSchema,
   roomSnapshotSchema,
   seatClaimSchema,
+  tableRoomSettingsSchema,
 } from "./rooms";
 
 export const webSocketPath = "/ws";
@@ -67,7 +68,12 @@ export const clientMessageSchema = z.discriminatedUnion("type", [
     z.strictObject({
       ...createRoomFields,
       game: z.literal("pool"),
-      ...poolRoomSettingsSchema.shape,
+      ...tableRoomSettingsSchema.shape,
+    }),
+    z.strictObject({
+      ...createRoomFields,
+      game: z.literal("air_hockey"),
+      ...tableRoomSettingsSchema.shape,
     }),
   ]),
   z.strictObject({
@@ -91,7 +97,12 @@ export const clientMessageSchema = z.discriminatedUnion("type", [
   z.strictObject({
     type: z.literal("update_pool_room_settings"),
     requestId: requestIdSchema,
-    ...poolRoomSettingsSchema.shape,
+    ...tableRoomSettingsSchema.shape,
+  }),
+  z.strictObject({
+    type: z.literal("update_air_hockey_room_settings"),
+    requestId: requestIdSchema,
+    ...tableRoomSettingsSchema.shape,
   }),
   z.strictObject({ type: z.literal("add_cpu"), requestId: requestIdSchema }),
   z.strictObject({
@@ -119,6 +130,16 @@ export const clientMessageSchema = z.discriminatedUnion("type", [
     type: z.literal("blackjack_next_round"),
     requestId: requestIdSchema,
     round: blackjackRoundSchema,
+  }),
+  z.strictObject({
+    type: z.literal("start_air_hockey"),
+    requestId: requestIdSchema,
+  }),
+  z.strictObject({
+    type: z.literal("air_hockey_move"),
+    requestId: requestIdSchema,
+    rally: z.int().nonnegative(),
+    target: airHockeyVectorSchema,
   }),
   z.strictObject({ type: z.literal("start_pool"), requestId: requestIdSchema }),
   z.strictObject({
@@ -148,6 +169,8 @@ const roomErrorSchema = z.enum([
   "blackjack_action_unavailable",
   "pool_seats_not_ready",
   "pool_action_unavailable",
+  "air_hockey_seats_not_ready",
+  "air_hockey_action_unavailable",
 ]);
 
 export const serverMessageSchema = z.discriminatedUnion("type", [
@@ -176,6 +199,16 @@ export const serverMessageSchema = z.discriminatedUnion("type", [
     type: z.literal("room_updated"),
     requestId: requestIdSchema.nullable(),
     room: roomSnapshotSchema,
+  }),
+  z.strictObject({
+    type: z.literal("air_hockey_frame"),
+    requestId: z.null(),
+    code: roomCodeSchema,
+    frame: airHockeyFrameSchema,
+  }),
+  z.strictObject({
+    type: z.literal("air_hockey_move_ack"),
+    requestId: requestIdSchema,
   }),
   z.strictObject({ type: z.literal("room_left"), requestId: requestIdSchema }),
   z.strictObject({ type: z.literal("seat_replaced"), requestId: z.null() }),

@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+export * from "./air-hockey";
+export * from "./air-hockey-view";
 export * from "./blackjack";
 export * from "./blackjack-timeline";
 export type { BlackjackView } from "./blackjack-view";

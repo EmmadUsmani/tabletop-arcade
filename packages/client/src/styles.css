@@ -1375,3 +1375,122 @@ body {
     width: min(45vw, 21rem);
   }
 }
+
+.air-hockey-screen {
+  --room-panel: rgb(14, 28, 44);
+  background: radial-gradient(
+    ellipse at 50% 44%,
+    #294965,
+    #101e30 68%,
+    #0b1421
+  );
+}
+
+.air-hockey-stage {
+  container-type: size;
+  position: absolute;
+  inset: clamp(9.4rem, 19dvh, 10.25rem) 0 4rem;
+  display: grid;
+  place-items: center;
+}
+
+.air-hockey-rink {
+  display: grid;
+  place-items: center;
+  inline-size: min(94cqw, 60.46cqh);
+  aspect-ratio: 1.3 / 2.15;
+  border-radius: 0.45rem;
+  touch-action: none;
+}
+
+.air-hockey-rink[data-active="true"] {
+  cursor: crosshair;
+}
+
+.air-hockey-rink:focus-visible {
+  outline: 2px solid #a2eefa;
+  outline-offset: 0.25rem;
+}
+
+.air-hockey-rink > * {
+  grid-area: 1 / 1;
+}
+
+.air-hockey-hud {
+  display: contents;
+}
+
+.air-hockey-board {
+  position: absolute;
+  inset-block-start: clamp(5.5rem, 11dvh, 5.85rem);
+  inset-inline: 0;
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.air-hockey-score {
+  --seat-color: #ff9966;
+  inline-size: clamp(7.25rem, 30vw, 10.5rem);
+  display: flex;
+  justify-content: space-between;
+  gap: 0.45rem;
+  align-items: center;
+  padding: 0.3rem 0.65rem;
+  border: 1px solid #526d87;
+  border-block-end: 3px solid var(--seat-color);
+  border-radius: 0.4rem;
+  background: #111f30;
+  color: #e3edf5;
+}
+
+.air-hockey-score[data-seat="1"] {
+  --seat-color: #65e4eb;
+}
+
+.air-hockey-score-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.air-hockey-score dd {
+  margin: 0;
+  font-weight: 700;
+  color: var(--seat-color);
+  font-size: 1.6rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.air-hockey-status {
+  position: absolute;
+  inset: 50% 0 auto;
+  inline-size: fit-content;
+  max-inline-size: 90%;
+  margin: 0 auto;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid #86a6c0;
+  border-radius: 0.4rem;
+  background: #111f30;
+  color: #fff;
+  text-align: center;
+}
+
+.air-hockey-instructions {
+  position: absolute;
+  inset: auto 0 0;
+  margin: 0;
+  text-align: center;
+  font-size: 0.875rem;
+  color: #d9e7f5;
+}
+
+.air-hockey-screen:has(.waiting-panel) .air-hockey-stage {
+  inset: 3rem 0;
+}
+
+.air-hockey-status:empty,
+.air-hockey-instructions:empty {
+  display: none;
+}

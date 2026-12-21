@@ -17,8 +17,8 @@ bun run build
 bun run start
 ```
 
-Open http://localhost:8000 to create a Blackjack or Pool room, join a
-public room or use a friend's room code. Set `HOST` or `PORT` to change
+Open http://localhost:8000 to create a Blackjack, Pool or Air hockey room,
+join a public room or use a friend's room code. Set `HOST` or `PORT` to change
 where the server listens. The readiness endpoint is `GET /healthz`.
 
 ## Verify

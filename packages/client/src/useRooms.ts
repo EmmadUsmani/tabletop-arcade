@@ -6,9 +6,11 @@ import {
   roomCodeSchema,
   type SeatClaim,
   seatClaimSchema,
+  type Vector2,
   webSocketPath,
 } from "@tabletop-arcade/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AirHockeyUpdates } from "./airHockeyUpdates";
 import { BlackjackUpdates } from "./blackjackUpdates";
 import {
   type ConnectionStatus,
@@ -32,12 +34,16 @@ const roomErrors: Record<RoomError, string> = {
   pool_seats_not_ready: "Pool needs at least two connected players to start.",
   pool_action_unavailable:
     "That Pool action is unavailable. Check the turn or cue ball position.",
+  air_hockey_seats_not_ready:
+    "Air hockey needs two connected players to start.",
+  air_hockey_action_unavailable: "That Air hockey action is unavailable.",
 };
 
 type Membership = {
   room: RoomSnapshot;
   playerId: string;
   blackjack: BlackjackUpdates | null;
+  airHockey: AirHockeyUpdates | null;
 };
 export type RoomAction = Exclude<RoomIntent, { type: "list_rooms" }>;
 
@@ -96,6 +102,7 @@ export function useRooms(debug: boolean) {
   const transport = useRef<ReturnType<typeof connectArcade>>(null);
   const seat = useRef(initial.seat);
   const pending = useRef(false);
+  const malletRequest = useRef<Promise<unknown>>(null);
 
   const clearSeat = useCallback(() => {
     seat.current = undefined;
@@ -112,9 +119,43 @@ export function useRooms(debug: boolean) {
       if (blackjack) blackjack.publish(room.blackjack);
       else blackjack = new BlackjackUpdates(room.blackjack);
     }
-    const updated = { ...current, room, blackjack };
+    let airHockey = current.airHockey;
+    if (room.game === "air_hockey" && room.airHockey) {
+      if (airHockey) airHockey.refresh(room.airHockey.frame);
+      else airHockey = new AirHockeyUpdates(room.airHockey.frame);
+    }
+    const updated = { ...current, room, blackjack, airHockey };
     latestMembership.current = updated;
     setMembership(updated);
+  }, []);
+
+  const moveMallet = useCallback((target: Vector2) => {
+    const client = transport.current;
+    const room = latestMembership.current?.room;
+    if (
+      !client ||
+      !room ||
+      room.game !== "air_hockey" ||
+      !room.airHockey ||
+      room.status !== "playing" ||
+      pending.current ||
+      malletRequest.current
+    )
+      return false;
+
+    const [first, second] = room.airHockey.frame.score;
+    const sending = client.request({
+      type: "air_hockey_move",
+      rally: first + second,
+      target,
+    });
+    malletRequest.current = sending;
+    void sending
+      .catch(() => {})
+      .finally(() => {
+        if (malletRequest.current === sending) malletRequest.current = null;
+      });
+    return true;
   }, []);
 
   const act = useCallback(
@@ -142,6 +183,10 @@ export function useRooms(debug: boolean) {
               blackjack:
                 room.game === "blackjack" && room.blackjack
                   ? new BlackjackUpdates(room.blackjack)
+                  : null,
+              airHockey:
+                room.game === "air_hockey" && room.airHockey
+                  ? new AirHockeyUpdates(room.airHockey.frame)
                   : null,
             };
             latestMembership.current = entered;
@@ -222,6 +267,12 @@ export function useRooms(debug: boolean) {
           case "room_updated":
             updateRoom(message.room);
             break;
+          case "air_hockey_frame": {
+            const current = latestMembership.current;
+            if (current?.room.code === message.code)
+              current.airHockey?.publish(message.frame);
+            break;
+          }
           case "seat_replaced":
             clearSeat();
             setNotice("This seat is now open in another tab.");
@@ -234,6 +285,7 @@ export function useRooms(debug: boolean) {
     return () => {
       transport.current = null;
       pending.current = false;
+      malletRequest.current = null;
       client.close();
     };
   }, [act, clearSeat, debug, updateRoom]);
@@ -245,6 +297,7 @@ export function useRooms(debug: boolean) {
     connection,
     invite,
     membership,
+    moveMallet,
     notice,
     restoring,
     rooms,

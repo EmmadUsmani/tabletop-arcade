@@ -1844,3 +1844,186 @@ describe("Pool rooms", () => {
     ]);
   });
 });
+
+describe("Air hockey rooms", () => {
+  const createHockey = {
+    type: "create_room",
+    game: "air_hockey",
+    nickname: "Rae",
+    name: "Center Ice",
+    visibility: "public",
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers({
+      toFake: [
+        "setTimeout",
+        "clearTimeout",
+        "setInterval",
+        "clearInterval",
+        "performance",
+      ],
+    });
+  });
+
+  afterEach(() => vi.useRealTimers());
+
+  function setup() {
+    const connect = createArcadeTransport(
+      new RoomDirectory("regular", undefined, grace, true),
+    );
+    const host = player(connect);
+    const guest = player(connect);
+    const entered = host.request(createHockey);
+    if (entered?.type !== "room_entered")
+      throw new Error("Expected the host to enter");
+    const { code } = entered.room;
+    expect(host.request({ type: "start_air_hockey" })).toMatchObject({
+      code: "air_hockey_seats_not_ready",
+    });
+    const joined = guest.request({ type: "join_room", code, nickname: "Lee" });
+    if (joined?.type !== "room_entered")
+      throw new Error("Expected the guest to enter");
+    expect(guest.request({ type: "start_air_hockey" })).toMatchObject({
+      code: "host_only",
+    });
+    expect(host.request({ type: "start_air_hockey" })).toMatchObject({
+      type: "room_updated",
+      room: {
+        status: "playing",
+        airHockey: { frame: { tick: 0, score: [0, 0] } },
+      },
+    });
+    return { connect, host, guest, code, token: joined.token };
+  }
+
+  function frames(client: ReturnType<typeof player>) {
+    return client.inbox.filter(
+      (message) => message.type === "air_hockey_frame",
+    );
+  }
+
+  it("streams the same fixed-step positions to both seats with compact movement replies", () => {
+    const { connect, host, guest, code } = setup();
+    const outsider = player(connect);
+    const move = { type: "air_hockey_move", rally: 0, target: { x: 5, y: 5 } };
+    expect(outsider.request(move)).toMatchObject({
+      code: "air_hockey_action_unavailable",
+    });
+    expect(host.request({ ...move, score: [7, 0] })).toMatchObject({
+      code: "invalid_message",
+    });
+    expect(guest.request(move)).toMatchObject({ type: "air_hockey_move_ack" });
+    vi.advanceTimersByTime(1_000);
+    expect(frames(guest)).toEqual(frames(host));
+    expect(frames(guest)).toHaveLength(19);
+    expect(frames(host).at(-1)).toMatchObject({
+      code,
+      frame: {
+        tick: 57,
+        mallets: [{ x: 0 }, { x: 0.513, y: -0.087 }],
+        score: [0, 0],
+      },
+    });
+
+    expect(
+      host.request({
+        type: "air_hockey_move",
+        rally: 0,
+        target: { x: 0, y: 0 },
+      }),
+    ).toMatchObject({ type: "air_hockey_move_ack" });
+    vi.advanceTimersByTime(800);
+    const results = host.inbox.filter(
+      (message) =>
+        message.type === "room_updated" &&
+        message.room.game === "air_hockey" &&
+        message.room.airHockey?.frame.score[0] === 1,
+    );
+    expect(results).toHaveLength(2);
+    expect(host.request(move)).toMatchObject({
+      code: "air_hockey_action_unavailable",
+    });
+    expect(host.request({ ...move, rally: 1 })).toMatchObject({
+      type: "air_hockey_move_ack",
+    });
+    expect(results[0]).toMatchObject({
+      room: {
+        airHockey: { frame: { lastGoal: 0, serveTicks: expect.any(Number) } },
+      },
+    });
+    expect(results[1]).toMatchObject({
+      room: { airHockey: { frame: { serveTicks: 0, puck: { x: 0, y: 0 } } } },
+    });
+  });
+
+  it("publishes the seventh goal and stops the match clock", () => {
+    const { connect, host, guest, code } = setup();
+    const browser = player(connect);
+    for (let rally = 0; rally < 7; rally += 1) {
+      guest.request({
+        type: "air_hockey_move",
+        rally,
+        target: { x: 0.5, y: -0.7 },
+      });
+      vi.advanceTimersByTime(250);
+      host.request({ type: "air_hockey_move", rally, target: { x: 0, y: 0 } });
+      vi.advanceTimersByTime(750);
+    }
+    expect(host.inbox.at(-1)).toMatchObject({
+      type: "room_updated",
+      room: {
+        code,
+        status: "finished",
+        airHockey: { frame: { winner: 0, score: [7, 0] } },
+      },
+    });
+    expect(browser.request({ type: "list_rooms" })).toMatchObject({
+      rooms: [
+        {
+          code,
+          status: "finished",
+          game: "air_hockey",
+          seatsTaken: 2,
+          seatCount: 2,
+        },
+      ],
+    });
+    const finished = frames(host).length;
+    vi.advanceTimersByTime(1_000);
+    expect(frames(host)).toHaveLength(finished);
+  });
+
+  it("freezes during reconnect and ends on seat expiry without sending further frames", () => {
+    const { connect, host, guest, code, token } = setup();
+    vi.advanceTimersByTime(190);
+    guest.close();
+    const frozenFrameCount = frames(host).length;
+    vi.advanceTimersByTime(250);
+    expect(frames(host)).toHaveLength(frozenFrameCount);
+    const paused = host.inbox.at(-1);
+    if (paused?.type !== "room_updated" || paused.room.game !== "air_hockey")
+      throw new Error("Expected match pause");
+    const returning = player(connect);
+    expect(
+      returning.request({ type: "rejoin_room", code, token }),
+    ).toMatchObject({
+      type: "room_entered",
+      room: { airHockey: paused.room.airHockey },
+    });
+    vi.advanceTimersByTime(250);
+    expect(frames(host).length).toBeGreaterThan(frozenFrameCount);
+    returning.close();
+    vi.advanceTimersByTime(grace);
+    expect(host.inbox.at(-1)).toMatchObject({
+      type: "room_updated",
+      room: {
+        status: "finished",
+        airHockey: { frame: { winner: 0, lastGoal: null } },
+      },
+    });
+    const finishedFrameCount = frames(host).length;
+    vi.advanceTimersByTime(1_000);
+    expect(frames(host)).toHaveLength(finishedFrameCount);
+  });
+});

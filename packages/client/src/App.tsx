@@ -1,5 +1,6 @@
 import { debugPath } from "@tabletop-arcade/shared";
 import { lazy, useEffect } from "react";
+import { AirHockeyRoom } from "./AirHockeyRoom";
 import { DebugGameList } from "./DebugGameList";
 import { PoolRoom } from "./PoolRoom";
 import { RoomEntry, RoomView } from "./Rooms";
@@ -33,6 +34,7 @@ export function App() {
     connection,
     invite,
     membership,
+    moveMallet,
     notice,
     restoring,
     rooms,
@@ -62,6 +64,16 @@ export function App() {
     };
     if (room.game === "pool")
       return <PoolRoom key={room.code} room={room} {...viewProps} />;
+    if (room.game === "air_hockey")
+      return (
+        <AirHockeyRoom
+          key={room.code}
+          room={room}
+          updates={membership.airHockey}
+          moveMallet={moveMallet}
+          {...viewProps}
+        />
+      );
     return (
       <main className="room-screen">
         <figure className="room-scene" aria-label="Blackjack table">

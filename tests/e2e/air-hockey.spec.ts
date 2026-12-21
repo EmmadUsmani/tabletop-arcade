@@ -1,0 +1,155 @@
+import { expect, type Page, test } from "@playwright/test";
+import { airHockeyTable } from "../../packages/shared/src/air-hockey";
+import {
+  decodeWebSocketJson,
+  serverMessageSchema,
+} from "../../packages/shared/src/protocol";
+
+function observe(page: Page) {
+  const frames: Extract<
+    ReturnType<typeof serverMessageSchema.parse>,
+    { type: "air_hockey_frame" }
+  >[] = [];
+  page.on("websocket", (socket) => {
+    socket.on("framereceived", ({ payload }) => {
+      const parsed = serverMessageSchema.safeParse(
+        decodeWebSocketJson(payload),
+      );
+      if (parsed.success && parsed.data.type === "air_hockey_frame")
+        frames.push(parsed.data);
+    });
+  });
+  return frames;
+}
+
+function rink(page: Page) {
+  return page.getByRole("region", { name: "Mallet controls" });
+}
+
+function score(page: Page, name: string) {
+  return page
+    .getByRole("region", { name: "Air hockey score" })
+    .locator(".air-hockey-score")
+    .filter({ hasText: name })
+    .locator("dd");
+}
+
+async function dragMallet(page: Page, x: number, y: number) {
+  const bounds = await rink(page).boundingBox();
+  if (!bounds) throw new Error("Air hockey rink is missing");
+  const { width, length } = airHockeyTable;
+  const startX = bounds.x + bounds.width * 0.5;
+  const startY = bounds.y + bounds.height * (0.5 + 0.697 / (length + 0.1));
+  await page.mouse.move(startX, startY);
+  await page.mouse.down();
+  await page.mouse.move(
+    bounds.x + bounds.width * (0.5 + x / (width + 0.1)),
+    bounds.y + bounds.height * (0.5 + y / (length + 0.1)),
+    { steps: 4 },
+  );
+  await page.mouse.up();
+}
+
+test("both Air hockey seats see the same puck and score and can resume after refresh", async ({
+  page: host,
+  browser,
+}) => {
+  await host.setViewportSize({ width: 1440, height: 900 });
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+    reducedMotion: "reduce",
+  });
+  const guest = await context.newPage();
+  const hostFrames = observe(host);
+  const guestFrames = observe(guest);
+  try {
+    await host.goto("/");
+    await host.getByLabel("Game").selectOption("air_hockey");
+    await host.getByLabel("Your nickname").fill("Rae");
+    await host.getByLabel("Room name").fill("Center Ice");
+    await host.getByRole("button", { name: "Create air hockey room" }).click();
+    const start = host.getByRole("button", { name: "Start game" });
+    await expect(start).toBeDisabled();
+    await expect(host.getByText("Air hockey needs two players.")).toBeVisible();
+    const invite = await host
+      .getByRole("textbox", { name: "Invite link" })
+      .inputValue();
+
+    await guest.goto("/");
+    await expect(
+      guest.getByRole("listitem").filter({ hasText: "Center Ice" }),
+    ).toContainText("Air hockey · waiting · 1/2 seats");
+
+    await guest.goto(invite);
+    await guest.getByLabel("Your nickname").fill("Lee");
+    await guest.getByRole("button", { name: "Join room", exact: true }).click();
+    await expect(
+      guest.getByRole("heading", { name: "Players 2/2" }),
+    ).toBeVisible();
+    await start.click();
+
+    for (const page of [host, guest]) {
+      await expect(rink(page).locator("canvas")).toBeVisible();
+      await expect(rink(page)).toHaveAttribute("data-active", "true");
+      await expect(score(page, "You")).toHaveText("0");
+    }
+
+    const original = await rink(host).locator("canvas").screenshot();
+    await rink(guest).focus();
+    await guest.keyboard.press("ArrowLeft");
+    await expect
+      .poll(() => guestFrames.at(-1)?.frame.mallets[1].x ?? 0)
+      .toBeGreaterThan(0.04);
+    await expect
+      .poll(async () =>
+        original.equals(await rink(host).locator("canvas").screenshot()),
+      )
+      .toBe(false);
+    await dragMallet(guest, -0.47, 0.697);
+    await expect
+      .poll(() => hostFrames.at(-1)?.frame.mallets[1].x ?? 0)
+      .toBeGreaterThan(0.4);
+
+    await dragMallet(host, 0, 0.087);
+    await expect(score(host, "You")).toHaveText("1");
+    await expect(score(guest, "Rae")).toHaveText("1");
+    await expect
+      .poll(() =>
+        hostFrames.find(
+          ({ frame }) => frame.puck.y < -0.2 && frame.score[0] === 0,
+        ),
+      )
+      .toBeDefined();
+    for (const observed of hostFrames.filter(
+      ({ frame }) => frame.puck.y < -0.2,
+    )) {
+      expect(
+        guestFrames.find(({ frame }) => frame.tick === observed.frame.tick),
+      ).toEqual(observed);
+    }
+    await expect(rink(host)).toHaveAttribute("data-active", "true");
+
+    if (process.env.UPDATE_SCREENSHOTS === "1") {
+      await host.screenshot({
+        path: "docs/screenshots/air-hockey-desktop.png",
+      });
+      await guest.screenshot({
+        path: "docs/screenshots/air-hockey-narrow.png",
+      });
+    }
+    const beforeRefresh = guestFrames.at(-1)?.frame.tick ?? 0;
+    await guest.reload();
+    await expect(score(guest, "Rae")).toHaveText("1");
+    await expect(rink(guest)).toHaveAttribute("data-active", "true");
+    await expect
+      .poll(() => guestFrames.at(-1)?.frame.tick ?? 0)
+      .toBeGreaterThan(beforeRefresh);
+    await guest.getByRole("button", { name: "Leave room" }).click();
+    await expect(host.getByText("You win!", { exact: false })).toBeVisible();
+    await expect(rink(host)).toHaveAttribute("data-active", "false");
+  } finally {
+    await context.close();
+  }
+});
