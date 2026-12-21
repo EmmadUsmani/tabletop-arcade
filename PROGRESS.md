@@ -484,3 +484,16 @@ the commands run and their results, and what's next.
 - `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` confirmed live `/healthz` after one startup retry, and `systemctl --user is-active tabletop-arcade.service` returned `active`.
 - `sha256sum --check --quiet` matched all 29 runtime files to the tested build. A `node --input-type=module` smoke check matched 28 served client files and both entry routes. The first two browser attempts had incorrect selectors for the game picker and exit destination. The corrected run rendered both narrow pool views and returned to solo setup.
 - Next is in-scene pool power, spin and cue-ball placement with the shared first-contact guide. No owner action is needed.
+
+## 2026-12-21 · Turn 49
+
+- Started from clean `main` at `31da0b8`. Live home, `/debug` and `/healthz` responded. Baseline `bun run check` and `bun run test --reporter=dot` (223 tests) passed. The baseline full Playwright run received SIGTERM after 22 cases.
+- Added cue pull and release, an in-scene spin dot, and cue-ball drags that preview legality and commit on release. Kept the HUD controls and adjusted the narrow aiming view so the cue can be grabbed above the controls.
+- The browser uses shared physics for the first-contact guide. The server relays human aim at a bounded rate and publishes the planned CPU shot during its think pause. Shot requests still determine playback.
+- `bun run test packages/shared/src/pool-physics.test.ts --reporter=dot` passed 23 tests. `bun run test packages/server/src/rooms.test.ts --reporter=dot` passed 59. Static checks caught a test type narrowing issue, which was corrected.
+- `UPDATE_SCREENSHOTS=1 bun run e2e tests/e2e/{pool,debug}.spec.ts --workers=1 --reporter=dot -g 'Pool|pool|8-ball|9-ball'` passed all ten selected cases. Two browsers rendered both legal and foul guides. Chromium exercised cue and spin drags and touch placement, and screenshots were refreshed and reviewed.
+- Final `git diff --check`, `bun run check` and `bun run test --reporter=dot` passed (229 unit tests). The first full Playwright run on the change received SIGTERM, so the leftover test servers were stopped and the command was repeated in a detached session.
+- The detached `bun run e2e --workers=1 --reporter=dot` rebuilt the app and passed all 55 tests. The existing Vite chunk-size warning remains.
+- `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` confirmed live `/healthz` after one startup retry and `systemctl --user is-active tabletop-arcade.service` returned `active`.
+- `sha256sum --check --quiet` matched all 30 runtime files to the tested build. A `node --input-type=module` smoke check matched 29 served files and both entry routes. Narrow Chromium rendered both pool views, placed and shot the cue ball, received the CPU aim and returned to solo setup.
+- Next is recording pool ball spin for playback and checking that light and shadows stay fixed. No owner action is needed.

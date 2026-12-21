@@ -175,6 +175,12 @@ export const clientMessageSchema = z.discriminatedUnion("type", [
   }),
   z.strictObject({ type: z.literal("start_pool"), requestId: requestIdSchema }),
   z.strictObject({
+    type: z.literal("pool_aim"),
+    requestId: requestIdSchema,
+    revision: poolRevisionSchema,
+    shot: poolShotSchema.nullable(),
+  }),
+  z.strictObject({
     type: z.literal("pool_place_cue"),
     requestId: requestIdSchema,
     revision: poolRevisionSchema,
@@ -241,6 +247,17 @@ export const serverMessageSchema = z.discriminatedUnion("type", [
   z.strictObject({
     type: z.literal("air_hockey_move_ack"),
     requestId: requestIdSchema,
+  }),
+  z.strictObject({
+    type: z.literal("pool_aim_ack"),
+    requestId: requestIdSchema,
+  }),
+  z.strictObject({
+    type: z.literal("pool_aim_updated"),
+    requestId: z.null(),
+    code: roomCodeSchema,
+    revision: poolRevisionSchema,
+    shot: poolShotSchema.nullable(),
   }),
   z.strictObject({ type: z.literal("room_left"), requestId: requestIdSchema }),
   z.strictObject({ type: z.literal("seat_replaced"), requestId: z.null() }),

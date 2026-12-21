@@ -1,6 +1,7 @@
 import {
   type PoolFoul,
   type PoolRoomSnapshot,
+  type PoolShot,
   type PoolState,
   type PoolVector,
   placePoolCueBall,
@@ -9,8 +10,9 @@ import {
 } from "@tabletop-arcade/shared";
 import {
   lazy,
-  type PointerEvent,
+  useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -153,9 +155,11 @@ function PoolTableText({
 
 export function PoolRoom({
   room,
+  sendAim,
   ...viewProps
 }: Omit<RoomViewProps, "room" | "gameControls" | "gameScoreboard"> & {
   room: PoolRoomSnapshot;
+  sendAim?: (revision: number, shot: PoolShot | null) => void;
 }) {
   const { act, disabled, playerId } = viewProps;
   const pool = room.pool;
@@ -219,7 +223,6 @@ export function PoolRoom({
     useState<RevisionValue<PoolVector>>();
   const [power, setPower] = useState(80);
   const [tip, setTip] = useState<PoolVector>({ x: 0, y: 0 });
-  const drag = useRef<{ id: number; x: number }>(null);
   const aim =
     selectedAim?.revision === revision
       ? selectedAim.value
@@ -235,8 +238,14 @@ export function PoolRoom({
         : requestedView?.revision === revision
           ? requestedView.value
           : "aim";
-  const angle = aim * degreesToRadians;
-  const direction = { x: Math.cos(angle), y: Math.sin(angle) };
+  const shot = useMemo(() => {
+    const angle = aim * degreesToRadians;
+    return {
+      direction: { x: Math.cos(angle), y: Math.sin(angle) },
+      power: power / 100,
+      tipOffset: { x: tip.x / 100, y: tip.y / 100 },
+    };
+  }, [aim, power, tip]);
   const maxX = state?.isBreak ? headSpot.x : length - ballRadius;
   const position =
     selectedPosition?.revision === revision
@@ -246,8 +255,33 @@ export function PoolRoom({
     view === "place" &&
     !!state &&
     !!placePoolCueBall(state, playerId, position);
-  const showCue = view === "aim" && !!cue;
-  const canShoot = showCue && !disabled;
+  const canAim = ownTurn && cue !== undefined && view !== "place";
+  const showShotControls = view === "aim" && canAim;
+  const canShoot = showShotControls && !disabled;
+  const shownShot = playback
+    ? undefined
+    : ownTurn
+      ? canAim
+        ? shot
+        : undefined
+      : pool?.aim;
+  const latestAim = useRef<PoolShot | null>(null);
+  const canShareAim = ownTurn && !!cue;
+  useLayoutEffect(() => {
+    latestAim.current = canAim ? shot : null;
+  }, [canAim, shot]);
+  useEffect(() => {
+    if (!sendAim || !canShareAim) return;
+    let sent: PoolShot | null = null;
+    const timer = window.setInterval(() => {
+      if (sent === latestAim.current) return;
+      sent = latestAim.current;
+      sendAim(revision, sent);
+    }, 100);
+    return () => window.clearInterval(timer);
+  }, [canShareAim, revision, sendAim]);
+
+  const targets = useMemo(() => (state ? poolShotTargets(state) : []), [state]);
 
   function changeAim(next: number) {
     setSelectedAim({ revision, value: wrapAngle(next) });
@@ -261,24 +295,23 @@ export function PoolRoom({
     setSelectedPosition({ revision, value: next });
   }
 
-  function dragStart(event: PointerEvent<HTMLDivElement>) {
-    if (!canShoot || event.button !== 0 || !event.isPrimary) return;
-    event.currentTarget.setPointerCapture(event.pointerId);
-    drag.current = { id: event.pointerId, x: event.clientX };
+  function shoot(nextPower: number) {
+    if (canShoot)
+      void act({
+        type: "pool_shoot",
+        revision,
+        shot: { ...shot, power: nextPower / 100 },
+      });
   }
 
-  function dragAim(event: PointerEvent<HTMLDivElement>) {
-    const motion = drag.current;
-    if (!canShoot || motion?.id !== event.pointerId) return;
-    const delta = event.clientX - motion.x;
-    motion.x = event.clientX;
-    if (delta === 0) return;
-    setSelectedAim((previous) => ({
-      revision,
-      value: wrapAngle(
-        (previous?.revision === revision ? previous.value : aim) - delta * 0.15,
-      ),
-    }));
+  function confirmPlacement(next: PoolVector) {
+    if (
+      !disabled &&
+      view === "place" &&
+      state &&
+      placePoolCueBall(state, playerId, next)
+    )
+      void act({ type: "pool_place_cue", revision, position: next });
   }
 
   function updateTip(axis: "x" | "y", value: number) {
@@ -303,31 +336,48 @@ export function PoolRoom({
   return (
     <main ref={screen} className="room-screen pool-screen">
       <figure className="room-scene" aria-label="Pool table" data-view={view}>
-        <div
-          className="pool-stage"
-          onPointerDown={dragStart}
-          onLostPointerCapture={() => {
-            drag.current = null;
-          }}
-          onPointerMove={dragAim}
-        >
+        <div className="pool-stage">
           <ScenePreview>
             <PoolScene
               balls={state?.balls}
               playback={playback}
               playbackClock={playbackClock}
-              cue={showCue ? cue : undefined}
-              direction={direction}
+              cue={cue}
+              aimCamera={view === "aim"}
+              shot={shownShot}
+              targets={targets}
               hudInsets={inGame ? hudInsets : undefined}
-              power={power / 100}
-              tipOffset={{ x: tip.x / 100, y: tip.y / 100 }}
+              controls={
+                canShoot
+                  ? {
+                      mode: "aim",
+                      aim,
+                      onAim: changeAim,
+                      onPower: setPower,
+                      onTip: setTip,
+                      onShoot: shoot,
+                      onStartPlacement:
+                        canPlace && cue
+                          ? () => {
+                              changePosition(cue);
+                              setView("place");
+                            }
+                          : undefined,
+                    }
+                  : view === "place" && !disabled
+                    ? {
+                        mode: "place",
+                        position,
+                        onPreview: changePosition,
+                        onPlace: confirmPlacement,
+                      }
+                    : undefined
+              }
+              revision={revision}
               placement={
                 view === "place"
                   ? { position, legal: legalPosition }
                   : undefined
-              }
-              onPlace={
-                view === "place" && !disabled ? changePosition : undefined
               }
             />
           </ScenePreview>
@@ -380,18 +430,13 @@ export function PoolRoom({
                     id="pool-placement"
                     onSubmit={(event) => {
                       event.preventDefault();
-                      if (!disabled && legalPosition)
-                        void act({
-                          type: "pool_place_cue",
-                          revision,
-                          position,
-                        });
+                      confirmPlacement(position);
                     }}
                   >
                     <p className="pool-hint">
                       {state.isBreak
-                        ? "Place behind the head string."
-                        : "Choose an open spot on the cloth."}
+                        ? "Drag the ball behind the head string."
+                        : "Drag the ball to an open spot."}
                     </p>
                     <div className="pool-range-grid">
                       <label>
@@ -436,24 +481,18 @@ export function PoolRoom({
                       </label>
                     </div>
                   </form>
-                ) : showCue ? (
+                ) : showShotControls ? (
                   <form
                     id="pool-shot"
                     onSubmit={(event) => {
                       event.preventDefault();
-                      if (canShoot)
-                        void act({
-                          type: "pool_shoot",
-                          revision,
-                          shot: {
-                            direction,
-                            power: power / 100,
-                            tipOffset: { x: tip.x / 100, y: tip.y / 100 },
-                          },
-                        });
+                      shoot(power);
                     }}
                   >
-                    <p className="pool-hint">Drag on the table to aim.</p>
+                    <p className="pool-hint">
+                      Drag the cloth to aim, the dot for spin, or pull and
+                      release the cue.
+                    </p>
                     <div className="pool-range-grid">
                       <label>
                         <span>
@@ -569,7 +608,7 @@ export function PoolRoom({
                       )}
                     </>
                   )}
-                  {showCue && (
+                  {showShotControls && (
                     <>
                       <button
                         type="submit"

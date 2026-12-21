@@ -40,6 +40,7 @@ export function App() {
     notice,
     restoring,
     rooms,
+    sendPoolAim,
   } = useRooms(debug);
   const disabled = connection !== "connected" || busy;
   const blackjackControls = useBlackjackControls(
@@ -65,7 +66,14 @@ export function App() {
       connectionStatus,
     };
     if (room.game === "pool")
-      return <PoolRoom key={room.code} room={room} {...viewProps} />;
+      return (
+        <PoolRoom
+          key={room.code}
+          room={room}
+          sendAim={connection === "connected" ? sendPoolAim : undefined}
+          {...viewProps}
+        />
+      );
     if (room.game === "air_hockey")
       return (
         <AirHockeyRoom

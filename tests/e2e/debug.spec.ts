@@ -643,6 +643,49 @@ async function expectPoolPocketHousings(page: Page) {
     .toEqual(Array(6).fill({ darkOpening: true, woodBehind: true }));
 }
 
+async function poolGuidePixels(page: Page, color: "cue" | "foul") {
+  const frame = await page
+    .getByRole("figure", { name: "Pool table" })
+    .locator("canvas")
+    .screenshot({ scale: "css" });
+  return page.evaluate(
+    async ({ base64, color }) => {
+      const bytes = Uint8Array.from(atob(base64), (byte) => byte.charCodeAt(0));
+      const image = await createImageBitmap(new Blob([bytes]));
+      const { width, height } = image;
+      const context = new OffscreenCanvas(width, height).getContext("2d", {
+        willReadFrequently: true,
+      });
+      if (!context) throw new Error("Could not read the pool guide");
+      context.drawImage(image, 0, 0);
+      image.close();
+      const { data } = context.getImageData(
+        width * 0.15,
+        height * 0.2,
+        width * 0.7,
+        height * 0.55,
+      );
+      let count = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        const red = data[i] ?? 0;
+        const green = data[i + 1] ?? 0;
+        const blue = data[i + 2] ?? 0;
+        const matches =
+          color === "cue"
+            ? red > 95 &&
+              green > 165 &&
+              blue > 150 &&
+              green - red > 25 &&
+              blue - red > 20
+            : red > 215 && green < 130 && blue < 115;
+        if (matches) count++;
+      }
+      return count;
+    },
+    { base64: frame.toString("base64"), color },
+  );
+}
+
 test("8-ball pool debug presets and a copied invite share the same rack through a CPU win", async ({
   page,
   context,
@@ -727,6 +770,35 @@ test("8-ball pool debug presets and a copied invite share the same rack through 
       ).toHaveCount(0);
     }
     await page.keyboard.press("Escape");
+    const aim = controls.getByRole("slider", { name: "Aim", exact: true });
+    const spin = controls.getByRole("slider", { name: "Top / back spin" });
+    const power = controls.getByRole("slider", { name: "Power", exact: true });
+    const straight = await aim.inputValue();
+    await power.fill("75");
+    await spin.fill("-70");
+    await aim.fill(String(Number(straight) + 4.5));
+    await aim.blur();
+    for (const [viewer, size] of [
+      [page, "desktop"],
+      [guest, "narrow"],
+    ] as const) {
+      await expect
+        .poll(() => poolGuidePixels(viewer, "cue"))
+        .toBeGreaterThan(5);
+      if (process.env.UPDATE_SCREENSHOTS === "1") {
+        await viewer.screenshot({
+          path: `docs/screenshots/pool-guide-${size}.png`,
+        });
+      }
+    }
+    await aim.fill("190.7");
+    for (const viewer of [page, guest]) {
+      await expect
+        .poll(() => poolGuidePixels(viewer, "foul"))
+        .toBeGreaterThan(5);
+    }
+    await aim.fill(straight);
+    await spin.fill("0");
     if (process.env.UPDATE_SCREENSHOTS === "1") {
       for (const [viewer, size] of [
         [page, "desktop"],
@@ -759,6 +831,7 @@ test("8-ball pool debug presets and a copied invite share the same rack through 
     ).toHaveCount(0);
     await expect(controls.getByText("You win the rack")).toBeVisible();
     await expect(guest.getByText("Player wins the rack")).toBeVisible();
+    await expect.poll(() => poolGuidePixels(guest, "cue")).toBe(0);
   } finally {
     await guestContext.close();
   }

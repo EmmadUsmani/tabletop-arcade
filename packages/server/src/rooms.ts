@@ -55,16 +55,20 @@ type PendingPoolShot = Omit<PoolPlayback, "elapsedMs"> & {
   startedAt: number;
   state: PoolState;
 };
+type PoolRoom = Omit<PoolRoomSnapshot, "hostId" | "players" | "pool"> & {
+  players: Seat[];
+  pool?: Omit<PoolView, "playback"> & {
+    pending?: PendingPoolShot;
+    lastAimAt?: number;
+  };
+  fastMotion?: boolean;
+};
 type Room =
   | (Omit<BlackjackRoomSnapshot, "hostId" | "players" | "blackjack"> & {
       players: Seat[];
       blackjack?: RoomBlackjack;
     })
-  | (Omit<PoolRoomSnapshot, "hostId" | "players" | "pool"> & {
-      players: Seat[];
-      pool?: Omit<PoolView, "playback"> & { pending?: PendingPoolShot };
-      fastMotion?: boolean;
-    })
+  | PoolRoom
   | (Omit<AirHockeyRoomSnapshot, "hostId" | "players" | "airHockey"> & {
       players: Seat[];
       airHockey?: RoomAirHockey;
@@ -221,10 +225,11 @@ function publicSeat(player: Seat): RoomPlayer {
   return player.kind === "human" ? publicHuman(player) : player;
 }
 
-function poolSnapshot(pool: Extract<Room, { game: "pool" }>["pool"]) {
+function poolSnapshot(pool: PoolRoom["pool"]) {
   if (!pool) return null;
-  const { revision, state, pending } = pool;
+  const { revision, state, pending, aim } = pool;
   const view: PoolView = { revision, state };
+  if (aim) view.aim = aim;
   if (pending) {
     view.playback = {
       frames: pending.frames,
@@ -375,6 +380,12 @@ export class RoomDirectory {
     if (request.type === "pool_place_cue" || request.type === "pool_shoot") {
       const error = this.playPool(connection, request);
       if (error) fail(error);
+      return;
+    }
+
+    if (request.type === "pool_aim") {
+      this.updatePoolAim(connection, request);
+      connection.send({ type: "pool_aim_ack", requestId });
       return;
     }
 
@@ -746,6 +757,52 @@ export class RoomDirectory {
     this.airHockeyTimers.delete(code);
   }
 
+  private updatePoolAim(
+    connection: RoomConnection,
+    { revision, shot }: Extract<RoomRequest, { type: "pool_aim" }>,
+  ) {
+    const seat = connection.seat;
+    const room = seat && this.store.get(seat.code);
+    if (
+      !seat ||
+      room?.game !== "pool" ||
+      room.status !== "playing" ||
+      room.debugAutoplay ||
+      room.pool?.revision !== revision ||
+      room.pool.pending ||
+      room.pool.state.turnId !== seat.playerId ||
+      !room.pool.state.balls.some(({ number }) => number === 0) ||
+      this.seated.get(seat.playerId) !== connection
+    )
+      return;
+    const now = performance.now();
+    const pool = room.pool;
+    if (pool.lastAimAt !== undefined && now - pool.lastAimAt < 65) return;
+    pool.lastAimAt = now;
+    this.publishPoolAim(room, pool, shot, seat.playerId);
+  }
+
+  private publishPoolAim(
+    room: PoolRoom,
+    pool: NonNullable<PoolRoom["pool"]>,
+    shot: PoolShot | null,
+    excludeId?: string,
+  ) {
+    if (!shot && !pool.aim) return;
+    pool.aim = shot ?? undefined;
+    this.store.save(room);
+    for (const { id } of room.players) {
+      if (id === excludeId) continue;
+      this.seated.get(id)?.send({
+        type: "pool_aim_updated",
+        requestId: null,
+        code: room.code,
+        revision: pool.revision,
+        shot,
+      });
+    }
+  }
+
   private playPool(
     connection: RoomConnection,
     request: PoolRequest,
@@ -778,11 +835,7 @@ export class RoomDirectory {
     return undefined;
   }
 
-  private shootPool(
-    room: Extract<Room, { game: "pool" }>,
-    shooterId: string,
-    shot: PoolShot,
-  ) {
+  private shootPool(room: PoolRoom, shooterId: string, shot: PoolShot) {
     const pool = room.pool;
     if (!pool || pool.pending) return false;
     const { state, revision } = pool;
@@ -821,7 +874,7 @@ export class RoomDirectory {
     this.schedulePoolCpu(room);
   }
 
-  private poolFastMotion(room: Extract<Room, { game: "pool" }>) {
+  private poolFastMotion(room: PoolRoom) {
     return (
       this.fastMotion ||
       room.fastMotion === true ||
@@ -841,14 +894,18 @@ export class RoomDirectory {
     if (!pool || room.status !== "playing") return;
     const { state, revision } = pool;
     const shooter = state.turnId;
-    if (
-      shooter === null ||
-      (!room.debugAutoplay &&
-        !room.players.some(({ id, kind }) => id === shooter && kind === "cpu"))
-    )
+    const player = room.players.find(({ id }) => id === shooter);
+    if (shooter === null || !player) return;
+    if (!room.debugAutoplay && player.kind !== "cpu") {
+      if (room.debugAutoplay === false && pool.lastAimAt === undefined)
+        this.publishPoolAim(room, pool, null);
       return;
-    const placed =
-      state.ballInHand && state.balls.some(({ number }) => number === 0);
+    }
+    const hasCue = state.balls.some(({ number }) => number === 0);
+    const shot = hasCue ? choosePoolCpuShot(state) : undefined;
+    if (hasCue && !shot) return;
+    delete pool.lastAimAt;
+    if (shot) this.publishPoolAim(room, pool, shot);
 
     this.poolTimers.set(
       code,
@@ -858,7 +915,7 @@ export class RoomDirectory {
           const current = this.store.get(code);
           if (current?.game !== "pool" || current.pool !== pool) return;
 
-          if (state.ballInHand && !placed) {
+          if (!shot) {
             const position = choosePoolCpuPlacement(state);
             const next = position && placePoolCueBall(state, shooter, position);
             if (!next) return;
@@ -867,13 +924,12 @@ export class RoomDirectory {
             this.publishRoom(current);
             this.schedulePoolCpu(current);
           } else {
-            const shot = choosePoolCpuShot(state);
-            if (!shot || !this.shootPool(current, shooter, shot)) return;
+            if (!this.shootPool(current, shooter, shot)) return;
             this.store.save(current);
             this.publishRoom(current);
           }
         },
-        poolCpuThinkMs(this.poolFastMotion(room), placed),
+        poolCpuThinkMs(this.poolFastMotion(room), state.ballInHand && hasCue),
       ),
     );
   }
@@ -956,6 +1012,14 @@ export class RoomDirectory {
     if (room.game === "air_hockey") {
       this.stopAirHockey(room.code);
       room.airHockey?.stop();
+    }
+    if (
+      room.game === "pool" &&
+      room.pool?.state.turnId === player.id &&
+      !room.debugAutoplay
+    ) {
+      delete room.pool.aim;
+      delete room.pool.lastAimAt;
     }
     this.store.save(room);
     this.publishRoom(room);

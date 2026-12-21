@@ -1,5 +1,6 @@
 import {
   debugWebSocketPath,
+  type PoolShot,
   type RoomError,
   type RoomListing,
   type RoomSnapshot,
@@ -160,6 +161,15 @@ export function useRooms(debug: boolean) {
     return true;
   }, []);
 
+  const sendPoolAim = useCallback((revision: number, shot: PoolShot | null) => {
+    const room = latestMembership.current?.room;
+    if (room?.game === "pool" && room.pool?.revision === revision) {
+      void transport.current
+        ?.request({ type: "pool_aim", revision, shot })
+        .catch(() => {});
+    }
+  }, []);
+
   const act = useCallback(
     async (intent: RoomAction) => {
       const client = transport.current;
@@ -276,6 +286,21 @@ export function useRooms(debug: boolean) {
               current.airHockey?.publish(message.frame);
             break;
           }
+          case "pool_aim_updated": {
+            const room = latestMembership.current?.room;
+            if (
+              room?.game === "pool" &&
+              room.code === message.code &&
+              room.pool?.revision === message.revision &&
+              !room.pool.playback
+            ) {
+              updateRoom({
+                ...room,
+                pool: { ...room.pool, aim: message.shot ?? undefined },
+              });
+            }
+            break;
+          }
           case "seat_replaced":
             clearSeat();
             setNotice("This seat is now open in another tab.");
@@ -304,5 +329,6 @@ export function useRooms(debug: boolean) {
     notice,
     restoring,
     rooms,
+    sendPoolAim,
   };
 }

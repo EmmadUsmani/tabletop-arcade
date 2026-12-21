@@ -1408,9 +1408,13 @@ body {
   pointer-events: none;
 }
 
-.pool-screen .room-scene[data-view="aim"] .pool-stage {
-  cursor: ew-resize;
+.pool-screen .room-scene[data-view="aim"] canvas,
+.pool-screen .room-scene[data-view="place"] canvas {
   touch-action: none;
+}
+
+.pool-screen .room-scene[data-view="aim"] canvas {
+  cursor: ew-resize;
 }
 
 .pool-screen .room-scene[data-view="place"] canvas {

@@ -6,6 +6,7 @@ import {
   type PoolShot,
   poolStepSeconds,
   poolTable,
+  previewPoolAim,
   stepPoolPhysics,
   strikePoolCueBall,
 } from "./index";
@@ -291,6 +292,92 @@ describe("pool cloth and cue spin", () => {
     expect(rightBounce.balls[0]?.velocity.x).toBeLessThan(-0.3);
     const spinInPlace = { ...cue, spin: { x: 0, y: 0, z: 120 } };
     expect(advance([spinInPlace], 600)).toEqual({ balls: [cue], events: [] });
+  });
+});
+
+describe("first-contact aim preview", () => {
+  it.each([
+    { name: "straight", cut: 0, spin: 0, power: 0.58 },
+    { name: "cut", cut: 0.038, spin: 0.25, power: 0.55 },
+    { name: "draw", cut: 0, spin: -1, power: 0.65 },
+    { name: "follow", cut: 0, spin: 1, power: 0.48 },
+  ])(
+    "matches ghost, contact and both paths on a $name shot",
+    ({ cut, spin, power }) => {
+      const cue = createPoolBall(0, { x: 0.5, y: middle });
+      const object = createPoolBall(1, { x: 0.94, y: middle + cut });
+      const shot = {
+        direction: { x: 1, y: 0 },
+        power,
+        tipOffset: { x: 0, y: spin },
+      };
+      const preview = previewPoolAim([object, cue], shot);
+      if (!preview) throw new Error("Expected a first-contact preview");
+      const ghostX = object.position.x - Math.sqrt(diameter ** 2 - cut ** 2);
+      expect(preview.objectBall).toBe(1);
+      expect(preview.ghost.x).toBeCloseTo(ghostX, 10);
+      expect(preview.ghost.y).toBeCloseTo(middle, 10);
+      expect(preview.contact.x).toBeCloseTo(
+        (ghostX + object.position.x) / 2,
+        10,
+      );
+      expect(preview.contact.y).toBeCloseTo(middle + cut / 2, 10);
+
+      let balls: readonly PoolBall[] = [strikePoolCueBall(cue, shot), object];
+      let first: ReturnType<typeof stepPoolPhysics> | undefined;
+      for (let i = 0; i < 60; i++) {
+        const next = stepPoolPhysics(balls);
+        balls = next.balls;
+        if (next.events.length) {
+          first = next;
+          break;
+        }
+      }
+      expect(first?.events).toMatchObject([
+        { type: "ball-contact", balls: [0, 1] },
+      ]);
+      const velocity = balls[1]?.velocity;
+      if (!velocity) throw new Error("Expected object ball velocity");
+      const dx = preview.objectEnd.x - preview.contact.x;
+      const dy = preview.objectEnd.y - preview.contact.y;
+      expect(dx * velocity.y - dy * velocity.x).toBeCloseTo(0, 10);
+      expect(dx * velocity.x + dy * velocity.y).toBeGreaterThan(0);
+
+      const [ghost, ...path] = preview.cuePath;
+      expect(ghost).toEqual(preview.ghost);
+      expect(path.length).toBeGreaterThan(5);
+      for (const point of path.slice(0, -1)) {
+        expect(point.x).toBeCloseTo(balls[0]?.position.x ?? NaN, 10);
+        expect(point.y).toBeCloseTo(balls[0]?.position.y ?? NaN, 10);
+        balls = stepPoolPhysics(balls).balls;
+      }
+      if (spin === -1) expect(path.at(-1)?.x).toBeLessThan(ghostX);
+      if (spin === 1) expect(path.at(-1)?.x).toBeGreaterThan(ghostX);
+      if (cut) expect(path.at(-1)?.y).toBeLessThan(middle);
+    },
+  );
+
+  it("stops at a cushion or pocket and leaves a short miss without a guide", () => {
+    const cue = createPoolBall(0, { x: 0.5, y: middle });
+    const object = createPoolBall(1, { x: 0.94, y: middle });
+    const shot = {
+      direction: { x: 1, y: 0 },
+      power: 1,
+      tipOffset: { x: 0, y: 0 },
+    };
+    expect(
+      previewPoolAim([cue, object], { ...shot, power: 0.01 }),
+    ).toBeUndefined();
+    expect(
+      previewPoolAim([cue, object], { ...shot, direction: { x: -1, y: 0 } }),
+    ).toBeUndefined();
+    const sidePocket = createPoolBall(0, { x: length / 2, y: 0.14 });
+    expect(
+      previewPoolAim([sidePocket, object], {
+        ...shot,
+        direction: { x: 0, y: -1 },
+      }),
+    ).toBeUndefined();
   });
 });
 

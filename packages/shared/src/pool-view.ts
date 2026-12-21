@@ -26,6 +26,7 @@ const poolFoul = z.enum([
 
 export const poolViewSchema = z.strictObject({
   revision: poolRevisionSchema,
+  aim: poolShotSchema.optional(),
   playback: poolPlaybackSchema.optional(),
   state: z.strictObject({
     mode: z.enum(["8-ball", "9-ball"]),

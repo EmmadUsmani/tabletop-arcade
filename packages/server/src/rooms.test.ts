@@ -5,6 +5,7 @@ import {
   blackjackMinBet,
   blackjackTurnMs,
   poolShotTargets,
+  recordPoolShot,
   type ServerMessage,
   serverMessageSchema,
 } from "@tabletop-arcade/shared";
@@ -2007,6 +2008,62 @@ describe("Pool rooms", () => {
     return update.room;
   }
 
+  it("relays only the current shooter's throttled aim and plays the separate shot request", () => {
+    const host = player(connect);
+    const guest = player(connect);
+    const outsider = player(connect);
+    const {
+      room: { code },
+      playerId,
+    } = enteredPool(host.request(createPool));
+    const { token } = enteredPool(
+      guest.request({ type: "join_room", code, nickname: "Lee" }),
+    );
+    host.request(start);
+    const initial = currentPool(host).pool?.state;
+    if (!initial) throw new Error("Expected a pool rack");
+    const shot = {
+      direction: { x: 1, y: 0 },
+      power: 0.8,
+      tipOffset: { x: 0.2, y: -0.4 },
+    };
+    const aim = { type: "pool_aim", revision: 0, shot };
+    const updates = (client: ReturnType<typeof player>) =>
+      client.inbox.filter((message) => message.type === "pool_aim_updated");
+    guest.request(aim);
+    outsider.request(aim);
+    host.request({ ...aim, revision: 1 });
+    expect(updates(guest)).toHaveLength(0);
+    expect(host.request(aim)).toMatchObject({ type: "pool_aim_ack" });
+    expect(updates(guest)).toEqual([
+      { type: "pool_aim_updated", requestId: null, code, revision: 0, shot },
+    ]);
+    host.request({ ...aim, shot: { ...shot, power: 0.9 } });
+    expect(updates(guest)).toHaveLength(1);
+    expect(updates(host)).toHaveLength(0);
+    expect(updates(outsider)).toHaveLength(0);
+
+    const restored = player(connect);
+    expect(
+      enteredPool(restored.request({ type: "rejoin_room", code, token })).room
+        .pool?.aim,
+    ).toEqual(shot);
+    vi.advanceTimersByTime(100);
+    host.request({ ...aim, shot: null });
+    expect(updates(restored).at(-1)?.shot).toBeNull();
+    vi.advanceTimersByTime(100);
+    host.request(aim);
+    const actual = { ...shot, direction: { x: -1, y: 0 }, power: 0.05 };
+    host.request({ type: "pool_shoot", revision: 0, shot: actual });
+    const playback = currentPool(restored).pool?.playback;
+    expect(playback?.frames).toEqual(
+      recordPoolShot(initial, playerId, actual, false)?.frames,
+    );
+    expect(currentPool(restored).pool).not.toHaveProperty("aim");
+    host.request({ ...aim, revision: 1 });
+    expect(updates(restored)).toHaveLength(2);
+  });
+
   it("validates shot and placement intents, then broadcasts the same 8-ball turn", () => {
     const host = player(connect);
     const guest = player(connect);
@@ -2186,11 +2243,21 @@ describe("Pool rooms", () => {
       state: { turnId: cpu.id, ballInHand: true },
     });
     expect(currentPool(host).pool?.state.balls[0]?.number).toBe(0);
+    const prepared = host.inbox.find(
+      (message) => message.type === "pool_aim_updated",
+    );
+    const placedState = currentPool(host).pool?.state;
+    expect(prepared).toMatchObject({ revision: 2, shot: expect.any(Object) });
+    if (!prepared?.shot || !placedState)
+      throw new Error("Expected a prepared CPU shot");
     vi.advanceTimersByTime(349);
     expect(currentPool(host).pool).not.toHaveProperty("playback");
     vi.advanceTimersByTime(1);
     const cpuPlayback = currentPool(host).pool?.playback;
     if (!cpuPlayback) throw new Error("Expected shared CPU shot playback");
+    expect(cpuPlayback.frames).toEqual(
+      recordPoolShot(placedState, cpu.id, prepared.shot, false)?.frames,
+    );
     vi.advanceTimersByTime(cpuPlayback.durationMs);
     expect(currentPool(host).pool?.state.lastShot).toMatchObject({
       shooterId: cpu.id,

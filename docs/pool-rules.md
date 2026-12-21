@@ -10,19 +10,24 @@ and vary their aim, power and spin.
 
 ## Taking a shot
 
-- Drag horizontally on the table to aim, or use the Aim slider for
-  adjustments in increments of 0.05°. The line shows the cue ball's
-  initial path. Open Overhead view to plan and return to Aim view to shoot.
-- Set Power and use Side spin and Top / back spin to move the contact point
-  on the cue ball. The cue ball icon shows where the tip will strike.
+- Drag horizontally on the cloth to aim. Drag the red dot on the cue ball
+  to set spin, then pull the cue back and release to shoot. The Aim slider
+  adjusts in 0.05° increments. Power, Side spin, Top / back spin and Shoot
+  also work from the HUD with the keyboard.
+- Everyone sees the aim guide while the shooter lines up. The ghost ring
+  shows where the cue ball will meet its first object ball, and a red ring
+  marks a foul on that contact. The amber and teal lines show the object
+  ball's direction and the cue ball's response. Open Overhead view to
+  plan and return to Aim view to shoot.
 - After you shoot, everyone watches the same overhead playback. Fouls,
   ball-in-hand and the next turn appear after the balls settle. If you
   return during the shot, playback resumes from the current point. With
   reduced motion enabled, the balls go straight to their resting positions.
-- Use Place cue ball to move it before a break or when you have ball-in-hand.
-  Click the cloth or adjust Along table and Across table, then confirm.
-  Open Table text for ball positions and the angle from the cue ball to
-  each object ball.
+- Before a break or with ball-in-hand, grab the cue ball beside the spin
+  dot or choose Place cue ball. Drag the preview to an open spot and
+  release to place it. A red cue ball marks an invalid spot. You can also
+  click the cloth or use Along table and Across table, then confirm. Open
+  Table text for ball positions and the aim angle to each object ball.
 - A disconnected player keeps their turn through the room's rejoin grace
   period. When a seat leaves or expires, rotation skips that seat. The rack
   keeps its original mode and the last remaining player wins by forfeit.

@@ -355,6 +355,13 @@ function resolveContact(contact: Contact, time: number): PoolPhysicsEvent {
 
 /** Advances one fixed step from finite, non-overlapping placements with unique ball numbers. */
 export function stepPoolPhysics(balls: readonly PoolBall[]): PoolPhysicsStep {
+  return advancePoolPhysics(balls);
+}
+
+function advancePoolPhysics(
+  balls: readonly PoolBall[],
+  stopAtFirstContact = false,
+) {
   const moving: MovingBall[] = balls
     .map((ball) => ({ ...ball, pocketed: false }))
     .sort((a, b) => a.number - b.number);
@@ -376,6 +383,7 @@ export function stepPoolPhysics(balls: readonly PoolBall[]): PoolPhysicsStep {
     if (!contact) break;
     remaining -= travel;
     events.push(resolveContact(contact, poolStepSeconds - remaining));
+    if (stopAtFirstContact) return { balls: moving, events, remaining };
   }
 
   const active: PoolBall[] = [];
@@ -390,4 +398,78 @@ export function stepPoolPhysics(balls: readonly PoolBall[]): PoolPhysicsStep {
     });
   }
   return { balls: active, events };
+}
+
+export interface PoolAimPreview {
+  readonly objectBall: number;
+  readonly ghost: PoolVector;
+  readonly contact: PoolVector;
+  readonly objectEnd: PoolVector;
+  readonly cuePath: readonly PoolVector[];
+}
+
+/** Predicts a direct first contact and the short, unimpeded response to its impulse. */
+export function previewPoolAim(
+  balls: readonly PoolBall[],
+  shot: PoolShot,
+): PoolAimPreview | undefined {
+  const cue = balls.find(({ number }) => number === 0);
+  if (!cue) return;
+  let moving: readonly PoolBall[] = balls.map((ball) =>
+    ball === cue ? strikePoolCueBall(cue, shot) : ball,
+  );
+  let speed = 1;
+  while (speed > 0) {
+    const step = advancePoolPhysics(moving, true);
+    const [contact] = step.events;
+    const struck = step.balls[0];
+    if (!struck) return;
+    if (contact) {
+      if (contact.type !== "ball-contact" || contact.balls[0] !== 0) return;
+      const object = step.balls.find(
+        ({ number }) => number === contact.balls[1],
+      );
+      if (!object) return;
+      const heading = difference(object.position, struck.position);
+      const objectSpeed = magnitude(object.velocity);
+      return {
+        objectBall: object.number,
+        ghost: struck.position,
+        contact: along(struck.position, heading, 0.5),
+        objectEnd: along(
+          object.position,
+          object.velocity,
+          (5.2 * ballRadius) / objectSpeed,
+        ),
+        cuePath: previewCuePath(struck, step.remaining ?? 0),
+      };
+    }
+    moving = step.balls;
+    speed = magnitude(struck.velocity);
+  }
+}
+
+function previewCuePath(
+  cue: PoolBall,
+  remaining: number,
+): readonly PoolVector[] {
+  const path = [cue.position];
+  const ball = { ...cue, pocketed: false };
+  let length = 5 * ballRadius;
+  let seconds = remaining;
+  // Show enough of the response to make draw and follow visible, including
+  // a nearly stationary cue ball that reverses after a straight impact.
+  for (let step = 0; step <= 36 && length > 0; step++) {
+    const speed = magnitude(ball.velocity);
+    const travel = Math.min(length, seconds * speed);
+    if (travel > 0) {
+      ball.position = along(ball.position, ball.velocity, travel / speed);
+      path.push(ball.position);
+      length -= travel;
+    }
+    applyCloth(ball, poolStepSeconds / 2);
+    applyCloth(ball, poolStepSeconds / 2);
+    seconds = poolStepSeconds;
+  }
+  return path;
 }

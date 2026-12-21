@@ -5,6 +5,7 @@ import {
   type ClientMessage,
   clientMessageSchema,
   decodeWebSocketJson,
+  type ServerMessage,
   serverMessageSchema,
 } from "../../packages/shared/src/protocol";
 
@@ -83,6 +84,20 @@ function observePool(page: Page) {
     });
   });
   return views;
+}
+
+function observePoolAim(page: Page) {
+  const updates: Extract<ServerMessage, { type: "pool_aim_updated" }>[] = [];
+  page.on("websocket", (socket) => {
+    socket.on("framereceived", ({ payload }) => {
+      const parsed = serverMessageSchema.safeParse(
+        decodeWebSocketJson(payload),
+      );
+      if (parsed.success && parsed.data.type === "pool_aim_updated")
+        updates.push(parsed.data);
+    });
+  });
+  return updates;
 }
 
 test("two players aim and shoot 8-ball, then place the cue after a foul", async ({
@@ -300,6 +315,146 @@ async function missPoolBreak(page: Page) {
   await hud.getByRole("button", { name: "Shoot", exact: true }).click();
 }
 
+test("cue and spin drags share the aim guide and a narrow ball drag places it", async ({
+  page: host,
+  browser,
+}) => {
+  await host.setViewportSize({ width: 1440, height: 900 });
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    reducedMotion: "reduce",
+  });
+  try {
+    const guest = await context.newPage();
+    const aimUpdates = observePoolAim(guest);
+    const shots: Extract<ClientMessage, { type: "pool_shoot" }>[] = [];
+    const guestViews = observePool(guest);
+    host.on("websocket", (socket) => {
+      socket.on("framesent", ({ payload }) => {
+        const parsed = clientMessageSchema.safeParse(
+          decodeWebSocketJson(payload),
+        );
+        if (parsed.success && parsed.data.type === "pool_shoot")
+          shots.push(parsed.data);
+      });
+    });
+    const invite = await createPool(host, "private");
+    await joinPool(guest, invite, "Lee");
+    await host.getByRole("button", { name: "Start game" }).click();
+    await expectPoolScene(host, "aim");
+    await expectPoolScene(guest, "overhead");
+    await expect
+      .poll(() => aimUpdates.at(-1)?.shot)
+      .toMatchObject({ power: 0.8 });
+
+    const hostHud = controls(host);
+    const hostCanvas = table(host).locator("canvas");
+    const guestCanvas = table(guest).locator("canvas");
+    const cursor = (page: Page) =>
+      table(page)
+        .locator("canvas")
+        .evaluate((canvas) => getComputedStyle(canvas).cursor);
+    const power = hostHud.getByRole("slider", { name: "Power", exact: true });
+    const side = hostHud.getByRole("slider", { name: "Side spin" });
+    const vertical = hostHud.getByRole("slider", { name: "Top / back spin" });
+    const aim = hostHud.getByRole("slider", { name: "Aim", exact: true });
+
+    await host.mouse.move(720, 638);
+    await expect.poll(() => cursor(host)).toBe("grab");
+    await host.mouse.down();
+    await host.mouse.move(746, 614, { steps: 5 });
+    await host.mouse.up();
+    const sideOffset = Number(await side.inputValue());
+    const topOffset = Number(await vertical.inputValue());
+    expect(sideOffset).toBeGreaterThan(20);
+    expect(topOffset).toBeGreaterThan(10);
+    await expect(aim).toHaveValue("0");
+    await expect
+      .poll(() => aimUpdates.at(-1)?.shot?.tipOffset)
+      .toEqual({
+        x: sideOffset / 100,
+        y: topOffset / 100,
+      });
+
+    await aim.fill("0.85");
+    await expect
+      .poll(() => aimUpdates.at(-1)?.shot?.direction.y)
+      .toBeGreaterThan(0.01);
+    await hostHud.getByRole("button", { name: "Overhead view" }).click();
+    await expectPoolScene(host, "overhead");
+    const guideFrame = await guestCanvas.screenshot();
+    await hostHud.getByRole("button", { name: "Aim view" }).click();
+    await host.mouse.move(666, 606);
+    await expect.poll(() => cursor(host)).toBe("grab");
+    await host.mouse.down();
+    await expectPoolScene(host, "place");
+    await host.mouse.up();
+    await expect.poll(() => aimUpdates.at(-1)?.shot).toBeNull();
+    await expect
+      .poll(async () => guideFrame.equals(await guestCanvas.screenshot()))
+      .toBe(false);
+    await hostHud.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect
+      .poll(() => aimUpdates.at(-1)?.shot?.direction.y)
+      .toBeGreaterThan(0.01);
+
+    await aim.fill("180");
+    await host.mouse.move(740, 763);
+    await expect.poll(() => cursor(host)).toBe("grab");
+    await host.mouse.down();
+    await host.mouse.up();
+    await expect(power).toHaveValue("80");
+    expect(shots).toHaveLength(0);
+
+    await host.mouse.down();
+    await host.mouse.move(740, 809, { steps: 5 });
+    const pulled = Number(await power.inputValue());
+    expect(pulled).toBeGreaterThan(25);
+    expect(pulled).toBeLessThan(55);
+    await expect.poll(() => aimUpdates.at(-1)?.shot?.power).toBe(pulled / 100);
+    await expect(hostCanvas).toBeVisible();
+    await host.mouse.up();
+    await expectPoolScene(guest, "place");
+    expect(shots).toHaveLength(1);
+    expect(shots[0]?.shot).toMatchObject({
+      direction: { x: -1 },
+      power: pulled / 100,
+      tipOffset: { x: sideOffset / 100, y: topOffset / 100 },
+    });
+    const guestHud = controls(guest);
+    const confirm = guestHud.getByRole("button", { name: "Confirm placement" });
+    const along = guestHud.getByRole("slider", { name: "Along table" });
+    const initial = await along.inputValue();
+    const touch = await context.newCDPSession(guest);
+    await touch.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [{ x: 195, y: 503 }],
+    });
+    await touch.send("Input.dispatchTouchEvent", {
+      type: "touchMove",
+      touchPoints: [{ x: 80, y: 420 }],
+    });
+    await expect(confirm).toBeDisabled();
+    await touch.send("Input.dispatchTouchEvent", {
+      type: "touchMove",
+      touchPoints: [{ x: 221, y: 365 }],
+    });
+    await expect(along).not.toHaveValue(initial);
+    await expect(confirm).toBeEnabled();
+    await touch.send("Input.dispatchTouchEvent", {
+      type: "touchEnd",
+      touchPoints: [],
+    });
+    await expectPoolScene(guest, "aim");
+    await expect
+      .poll(() => guestViews.at(-1)?.pool.state.balls[0]?.number)
+      .toBe(0);
+  } finally {
+    await context.close();
+  }
+});
+
 test("a solo host can seat and play 8-ball against a medium CPU", async ({
   page,
 }) => {
@@ -453,6 +608,7 @@ test("two browsers see the same CPU turn and playback in 9-ball", async ({
   try {
     const guest = await guestContext.newPage();
     const logs = [observePool(host), observePool(guest)];
+    const aiming = [observePoolAim(host), observePoolAim(guest)];
     const invite = await createPool(host, "private");
     await host.getByRole("button", { name: "Add CPU" }).click();
     await joinPool(guest, invite, "Lee");
@@ -478,6 +634,11 @@ test("two browsers see the same CPU turn and playback in 9-ball", async ({
     expect(hostShot?.state.mode).toBe("9-ball");
     expect(hostShot?.playback).toBeDefined();
     expect(hostShot).toEqual(guestShot);
+    const cpuAims = aiming.map(
+      (log) => log.find(({ revision }) => revision === 2)?.shot,
+    );
+    expect(cpuAims[0]).toBeTruthy();
+    expect(cpuAims[1]).toEqual(cpuAims[0]);
     await expect
       .poll(() => messages(3, false).filter(Boolean), { timeout: 10_000 })
       .toHaveLength(2);

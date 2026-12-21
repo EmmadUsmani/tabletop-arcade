@@ -1,9 +1,13 @@
+import { Billboard, Line } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
+  type PoolAimPreview,
   type PoolBall,
   type PoolPlayback,
+  type PoolShot,
   type PoolVector,
   poolTable,
+  previewPoolAim,
   samplePoolPlayback,
 } from "@tabletop-arcade/shared";
 import {
@@ -20,13 +24,21 @@ import {
   type Group,
   PerspectiveCamera,
   SRGBColorSpace,
+  Vector3,
 } from "three";
+import {
+  cuePullback,
+  cueSpinPoint,
+  type PoolControls,
+  PoolPointer,
+} from "./PoolPointer";
 import PoolTable from "./PoolTable";
 import { poolBallColor } from "./poolBallColors";
 import { poolRailWidth } from "./poolTableGeometry";
 
 const { length, width, ballRadius } = poolTable;
 const tableCenter = { x: length / 2, y: width / 2 };
+const defaultDirection = { x: 1, y: 0 };
 
 export type PoolHudInsets = { top: number; bottom: number };
 
@@ -96,6 +108,25 @@ function PoolCamera({
         size.width,
         size.height,
       );
+      if (portrait && hudInsets) {
+        camera.updateMatrixWorld();
+        const grip = new Vector3(
+          cue.x - direction.x * 0.15,
+          ballRadius,
+          -cue.y + direction.y * 0.15,
+        ).project(camera);
+        const gripY = ((1 - grip.y) * size.height) / 2;
+        const lift = Math.max(0, gripY - (size.height - hudInsets.bottom - 16));
+        if (lift > 0)
+          camera.setViewOffset(
+            size.width,
+            size.height,
+            0,
+            size.height * offset + lift,
+            size.width,
+            size.height,
+          );
+      }
     } else {
       camera.fov = 42;
       const aspect = size.width / size.height;
@@ -134,6 +165,7 @@ function PoolCamera({
       );
     }
     camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
     invalidate();
   }, [camera, cue, direction, hudInsets, invalidate, size.width, size.height]);
 
@@ -266,45 +298,27 @@ function PoolBalls({
     ));
 }
 
-function guideDistance(
-  cue: PoolVector,
-  direction: PoolVector,
-  balls: readonly PoolBall[],
-) {
-  let distance = distanceToEdge(cue, direction, ballRadius);
-  for (const { number, position } of balls) {
-    if (number === 0) continue;
-    const dx = position.x - cue.x;
-    const dy = position.y - cue.y;
-    const along = dx * direction.x + dy * direction.y;
-    const across = dx * direction.y - dy * direction.x;
-    const clearance = (2 * ballRadius) ** 2 - across ** 2;
-    if (along > 0 && clearance >= 0)
-      distance = Math.min(distance, along - Math.sqrt(clearance));
-  }
-  return Math.max(0, distance);
-}
-
 function Cue({
   position,
-  direction,
-  balls,
-  power,
-  tipOffset,
+  shot: { direction, power, tipOffset },
+  showSpin,
 }: {
   position: PoolVector;
-  direction: PoolVector;
-  balls: readonly PoolBall[];
-  power: number;
-  tipOffset: PoolVector;
+  shot: PoolShot;
+  showSpin: boolean;
 }) {
-  const distance = guideDistance(position, direction, balls);
-  const pullback = 0.055 + power * 0.075;
+  const pullback = cuePullback(power);
   return (
     <group
       position={[position.x, 0, -position.y]}
       rotation={[0, Math.atan2(direction.y, direction.x), 0]}
     >
+      {showSpin && (
+        <mesh position={cueSpinPoint(tipOffset)}>
+          <sphereGeometry args={[0.0042, 16, 10]} />
+          <meshBasicMaterial color="#9a3e35" />
+        </mesh>
+      )}
       <group
         position={[
           -pullback,
@@ -329,32 +343,68 @@ function Cue({
           <meshStandardMaterial color="#50312a" roughness={0.57} />
         </mesh>
       </group>
-      {distance > ballRadius && (
-        <>
-          <mesh position={[(distance + ballRadius) / 2, 0.0023, 0]}>
-            <boxGeometry args={[distance - ballRadius, 0.001, 0.0024]} />
-            <meshBasicMaterial
-              color="#d3e6b9"
-              transparent
-              opacity={0.66}
-              depthWrite={false}
-            />
-          </mesh>
-          <mesh
-            position={[distance, 0.0024, 0]}
-            rotation={[-Math.PI / 2, 0, 0]}
-          >
-            <ringGeometry args={[ballRadius - 0.0015, ballRadius, 24]} />
-            <meshBasicMaterial
-              color="#d3e6b9"
-              transparent
-              opacity={0.66}
-              depthWrite={false}
-            />
-          </mesh>
-        </>
-      )}
     </group>
+  );
+}
+
+function AimGuide({
+  cue,
+  preview: { ghost, contact, objectEnd, cuePath },
+  legal,
+}: {
+  cue: PoolVector;
+  preview: PoolAimPreview;
+  legal: boolean;
+}) {
+  const onCloth = ({ x, y }: PoolVector): [number, number, number] => [
+    x,
+    0.003,
+    -y,
+  ];
+  return (
+    <>
+      <Line
+        points={[onCloth(cue), onCloth(ghost)]}
+        color="#f2ebcc"
+        lineWidth={1.4}
+        transparent
+        opacity={0.55}
+        depthWrite={false}
+      />
+      <Line
+        points={[onCloth(contact), onCloth(objectEnd)]}
+        color="#ffce7e"
+        lineWidth={2}
+        transparent
+        opacity={0.85}
+        depthWrite={false}
+      />
+      {cuePath.length > 1 && (
+        <Line
+          points={cuePath.map(onCloth)}
+          color="#9cecdf"
+          lineWidth={2}
+          transparent
+          opacity={0.9}
+          depthWrite={false}
+        />
+      )}
+      <Billboard position={[ghost.x, ballRadius, -ghost.y]}>
+        <mesh>
+          <ringGeometry args={[ballRadius - 0.0024, ballRadius, 40]} />
+          <meshBasicMaterial
+            color={legal ? "#fff5d6" : "#ff614f"}
+            transparent
+            opacity={legal ? 0.66 : 0.92}
+            depthWrite={false}
+          />
+        </mesh>
+      </Billboard>
+      <mesh position={[contact.x, ballRadius, -contact.y]}>
+        <sphereGeometry args={[0.0039, 12, 8]} />
+        <meshBasicMaterial color="#ffce7e" />
+      </mesh>
+    </>
   );
 }
 
@@ -363,25 +413,31 @@ export default function PoolScene({
   playback,
   playbackClock,
   cue,
-  direction,
+  aimCamera,
+  shot,
+  targets,
   hudInsets,
-  power,
-  tipOffset,
   placement,
-  onPlace,
+  controls,
+  revision,
 }: {
   balls?: readonly PoolBall[];
   playback?: PoolPlayback;
   playbackClock: RefObject<{ startedAt: number }>;
   cue?: PoolVector;
-  direction: PoolVector;
+  aimCamera: boolean;
+  shot?: PoolShot;
+  targets: readonly number[];
   hudInsets?: PoolHudInsets;
-  power: number;
-  tipOffset: PoolVector;
   placement?: { position: PoolVector; legal: boolean };
-  onPlace?: (position: PoolVector) => void;
+  controls?: PoolControls;
+  revision: number;
 }) {
   const [ready, setReady] = useState(false);
+  const preview = useMemo(
+    () => (shot && cue ? previewPoolAim(balls, shot) : undefined),
+    [balls, cue, shot],
+  );
   return (
     <>
       <Canvas
@@ -397,7 +453,13 @@ export default function PoolScene({
           intensity={2.15}
           position={[0.8, 3.5, 1.35]}
         />
-        <PoolCamera cue={cue} direction={direction} hudInsets={hudInsets} />
+        <PoolCamera
+          cue={aimCamera ? cue : undefined}
+          direction={
+            aimCamera ? (shot?.direction ?? defaultDirection) : defaultDirection
+          }
+          hudInsets={hudInsets}
+        />
         <PoolTable onDraw={ready ? undefined : () => setReady(true)} />
         <PoolBalls
           balls={balls}
@@ -405,13 +467,12 @@ export default function PoolScene({
           playbackClock={playbackClock}
           placing={!!placement}
         />
-        {cue && (
-          <Cue
-            position={cue}
-            direction={direction}
-            balls={balls}
-            power={power}
-            tipOffset={tipOffset}
+        {cue && shot && <Cue position={cue} shot={shot} showSpin={aimCamera} />}
+        {cue && preview && (
+          <AimGuide
+            cue={cue}
+            preview={preview}
+            legal={targets.includes(preview.objectBall)}
           />
         )}
         {placement && (
@@ -426,17 +487,13 @@ export default function PoolScene({
             />
           </mesh>
         )}
-        {onPlace && (
-          <mesh
-            position={[tableCenter.x, 0.003, -tableCenter.y]}
-            rotation={[-Math.PI / 2, 0, 0]}
-            onPointerDown={({ button, point }) => {
-              if (button === 0) onPlace({ x: point.x, y: -point.z });
-            }}
-          >
-            <planeGeometry args={[length, width]} />
-            <meshBasicMaterial colorWrite={false} depthWrite={false} />
-          </mesh>
+        {controls && (
+          <PoolPointer
+            key={revision}
+            cue={cue}
+            shot={shot}
+            controls={controls}
+          />
         )}
       </Canvas>
       {!ready && <p className="preview-status">Loading 3D preview…</p>}

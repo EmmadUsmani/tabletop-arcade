@@ -1,18 +1,21 @@
 # Status report
 
-Updated 2026-12-21 for turn 48.
+Updated 2026-12-21 for turn 49.
 
-- Pool has a continuous wooden frame around all six pockets, with shaped
-  cushion ends and recessed pocket wells. The openings follow the table's
-  shared physics dimensions. The overhead view accounts for the wider frame.
-  [Overhead](docs/screenshots/pool-rails-overhead.png) ·
-  [At cue height](docs/screenshots/pool-scoreboard-desktop.png) ·
-  [Narrow](docs/screenshots/pool-scoreboard-narrow.png)
+- Pool players can pull and release the cue, move the spin dot and drag
+  the cue ball into place. Legal drops commit on release. The HUD
+  controls remain available from the keyboard.
+  [Placement](docs/screenshots/pool-placement-narrow.png)
+- Shooters and watchers see the same first-contact guide while humans
+  and CPUs aim. The ring turns red for an illegal first ball. The short
+  amber and teal paths show the object and cue ball responses.
+  [Desktop](docs/screenshots/pool-guide-desktop.png) ·
+  [Narrow](docs/screenshots/pool-guide-narrow.png)
 
-Static checks, 223 unit tests and 54 Playwright tests passed. Two browser
-contexts saw the same rack end with a corner-pocket win. The live app
-matches the tested build and passes `/healthz`. Vite still reports its
-existing chunk-size warning.
+Static checks, 229 unit tests and 55 Playwright tests passed. The browser
+tests covered shared guide rendering, cue and spin gestures, and touch
+placement. The live app matches the tested build and passes `/healthz`.
+Vite still reports its existing chunk-size warning.
 
-Next is in-scene pool shot power, spin and cue-ball placement with a
-physics-based first-contact guide for shooters and watchers.
+Next is rotating pool balls from recorded physics spin and checking that
+lighting and shadows stay fixed.
