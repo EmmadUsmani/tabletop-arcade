@@ -360,3 +360,12 @@ the commands run and their results, and what's next.
 - Final `bun run e2e --workers=1` passed all 40 tests. `bun run build` succeeded with the existing Vite chunk-size warning.
 - `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` confirmed live `/healthz` after one startup retry. The service was active, `cmp` matched the served HTML and rink bundle, and `sha256sum --check` matched all 29 runtime files to the tested build.
 - `git diff --cached --check` passed. The current task list is complete.
+
+## 2026-12-21 · Turn 38
+
+- Started from clean `main` at `c72608f`. `git fetch origin main` confirmed both refs matched. The live home and `/healthz` returned HTTP 200.
+- `bun run check` and `bun run test --reporter=dot` passed all checks and 186 unit tests.
+- `bun run e2e --workers=1` rebuilt the app and passed all 40 Playwright tests. The build reported the existing Vite chunk-size warning.
+- `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` confirmed live `/healthz` after one startup retry.
+- `sha256sum --check` matched all 29 runtime files to the tested build. `cmp` matched the served HTML. A `node --input-type=module` Playwright smoke check rendered the live desktop and narrow landing pages and confirmed WebSocket connection.
+- The task list is complete. This turn updates the status and verification records.

@@ -1,6 +1,10 @@
 # Status report
 
-Updated 2026-12-21 after turn 37.
+Updated 2026-12-21 after turn 38.
+
+All tracked tasks are complete. The latest build passed static checks,
+186 unit tests and 40 Playwright tests. The live app passed its health
+check after restart and served the tested build.
 
 ## Air hockey
 
@@ -36,5 +40,3 @@ audio settings. A five-hand browser test covers two humans and two CPUs.
 
 [Desktop table](docs/screenshots/blackjack-full-table.png) ·
 [Narrow guest view](docs/screenshots/blackjack-full-table-guest-narrow.png)
-
-The current task list is complete.
