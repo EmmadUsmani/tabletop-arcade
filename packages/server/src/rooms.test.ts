@@ -229,14 +229,6 @@ describe("blackjack rooms", () => {
     const joined = enteredRoom(
       guest.request({ type: "join_room", code: room.code, nickname: "Lee" }),
     );
-    host.request({ type: "add_cpu" });
-    const cpu = updatedRoom(guest.inbox)?.players.find(
-      ({ kind }) => kind === "cpu",
-    );
-    expect(host.request({ type: "start_blackjack" })).toMatchObject({
-      code: "blackjack_cpus_unavailable",
-    });
-    host.request({ type: "remove_cpu", playerId: cpu?.id });
     guest.close();
     expect(host.request({ type: "start_blackjack" })).toMatchObject({
       code: "blackjack_seats_not_ready",
@@ -281,6 +273,134 @@ describe("blackjack rooms", () => {
         }),
       ).phase,
     ).toBe("round_over");
+  });
+
+  it("bets once per CPU per hand, plays their turns and publishes final standings", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0.999999);
+    const host = player(connect);
+    const observer = player(connect);
+    const { playerId } = enteredRoom(
+      host.request({ ...createBlackjack, hands: 5 }),
+    );
+    host.request({ type: "add_cpu" });
+    const added = host.request({ type: "add_cpu" });
+    if (added?.type !== "room_updated") throw new Error("Expected CPU seats");
+    const cpuIds = added.room.players
+      .filter(({ kind }) => kind === "cpu")
+      .map(({ id }) => id);
+    observer.request({ type: "list_rooms" });
+    expect(
+      blackjack(host.request({ type: "start_blackjack" })).players,
+    ).toMatchObject([{ hands: [] }, { hands: [] }, { hands: [] }]);
+
+    for (let round = 1; round <= 5; round += 1) {
+      vi.runAllTimers();
+      const betting = updatedRoom(host.inbox)?.blackjack;
+      expect(betting).toMatchObject({
+        phase: "betting",
+        round,
+        players: [
+          { hands: [] },
+          { hands: [{ bet: 14, cards: [] }] },
+          { hands: [{ bet: 14, cards: [] }] },
+        ],
+      });
+      const dealt = blackjack(
+        host.request({ type: "blackjack_bet", round, bet: 10 }),
+      );
+      const afterHuman =
+        dealt.turn?.playerId === playerId
+          ? blackjack(
+              host.request({
+                type: "blackjack_act",
+                turnId: dealt.turn.id,
+                action: "stand",
+              }),
+            )
+          : dealt;
+      if (round === 1) {
+        expect(afterHuman.turn?.playerId).toBe(cpuIds[0]);
+        expect(
+          host.request({
+            type: "blackjack_act",
+            turnId: afterHuman.turn?.id,
+            action: "stand",
+          }),
+        ).toMatchObject({
+          code: "blackjack_action_unavailable",
+        });
+        vi.advanceTimersByTime(499);
+        expect(updatedRoom(host.inbox)?.blackjack).toEqual(afterHuman);
+        vi.advanceTimersByTime(1);
+        expect(updatedRoom(host.inbox)?.blackjack?.turn?.playerId).toBe(
+          cpuIds[1],
+        );
+      }
+      vi.runAllTimers();
+
+      const settled = updatedRoom(host.inbox)?.blackjack;
+      expect(settled).toMatchObject({
+        phase: round < 5 ? "round_over" : "finished",
+        turn: null,
+      });
+      for (const cpu of settled?.players.slice(1) ?? []) {
+        expect(cpu.hands).toHaveLength(1);
+        expect(cpu.hands[0]?.outcome).not.toBeNull();
+      }
+      if (round < 5) host.request({ type: "blackjack_next_round", round });
+    }
+    expect(
+      updatedRoom(host.inbox)?.blackjack?.standings.map(
+        ({ playerId }) => playerId,
+      ),
+    ).toEqual(expect.arrayContaining([playerId, ...cpuIds]));
+    expect(listedRooms(observer.inbox)).toMatchObject([
+      { status: "finished", seatsTaken: 3 },
+    ]);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("schedules a CPU turn when a departing human hands over control", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0.999999);
+    const host = player(connect);
+    const { room } = enteredRoom(host.request(createBlackjack));
+    host.request({ type: "add_cpu" });
+    const guest = player(connect);
+    const joined = enteredRoom(
+      guest.request({ type: "join_room", code: room.code, nickname: "Lee" }),
+    );
+    const cpuId = joined.room.players.find(({ kind }) => kind === "cpu")?.id;
+    host.request({ type: "start_blackjack" });
+    const bet = { type: "blackjack_bet", round: 1, bet: 10 };
+    host.request(bet);
+    guest.request(bet);
+    vi.runAllTimers();
+
+    host.request({ type: "leave_room" });
+    expect(updatedRoom(guest.inbox)).toMatchObject({
+      hostId: joined.playerId,
+      blackjack: { turn: { playerId: cpuId } },
+    });
+    vi.runAllTimers();
+    expect(updatedRoom(guest.inbox)?.blackjack?.turn?.playerId).toBe(
+      joined.playerId,
+    );
+  });
+
+  it("cancels a queued CPU move when the last human leaves", () => {
+    const host = player(connect);
+    const observer = player(connect);
+    enteredRoom(host.request(createBlackjack));
+    observer.request({ type: "list_rooms" });
+    host.request({ type: "add_cpu" });
+    host.request({ type: "start_blackjack" });
+    expect(vi.getTimerCount()).toBe(1);
+
+    host.request({ type: "leave_room" });
+    expect(vi.getTimerCount()).toBe(1); // Only the room expiry remains.
+    expect(listedRooms(observer.inbox)).toEqual([]);
+    vi.advanceTimersByTime(grace);
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it("deals to the remaining seats when a player leaves before betting", () => {

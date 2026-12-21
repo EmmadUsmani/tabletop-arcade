@@ -1,30 +1,31 @@
 # Status report
 
-Updated 2026-12-21 after turn 9.
+Updated 2026-12-21 after turn 10.
 
 ## Available now
 
-Create a blackjack room and share it by link or code. A host can start a
-game with one to seven human players and choose 5, 10, 15 or 20 hands.
-Players can bet, hit, stand and double. The table shows the dealer's cards
-and your own cards in 3D. Both players in the browser test saw the same
-dealer cards and final standings. Refreshing keeps your seat and bet.
+Create a blackjack room, share it by link or code and choose 5, 10, 15 or
+20 hands. A host can play alone, invite friends or fill empty seats with
+up to six CPUs. CPU seats place their own bets and hit, stand or double
+after a short pause. The table shows the dealer's cards and your own cards
+in 3D. Refreshing keeps your seat and bet.
 
 [Waiting room](docs/screenshots/blackjack-room.png) ·
 [Playing on desktop](docs/screenshots/blackjack-playing.png) ·
-[Playing on a narrow screen](docs/screenshots/blackjack-playing-narrow.png)
+[Playing on a narrow screen](docs/screenshots/blackjack-playing-narrow.png) ·
+[Solo game standings](docs/screenshots/blackjack-solo.png)
 
 ## Verification
 
-Type checks, lint, formatting, 59 Vitest tests and 10 Chromium tests
-passed. Playwright played all five hands across two browser contexts and
-used a third context to verify public room status. The production build
-passed with the existing 3D bundle-size warning. The restarted live app
-passed `/healthz`, served the rebuilt client and completed a private
-five-hand solo game in a WebSocket smoke test.
+Type checks, lint, formatting, 62 Vitest tests and 13 Chromium tests passed.
+Chromium completed five hands with zero CPUs and three CPUs. Two browser
+contexts in a shared room saw the same CPU hand and payout. The production
+build passed with the existing 3D bundle-size warning. The restarted live
+app passed `/healthz`, served the rebuilt client and completed all five
+hands with six CPUs in a WebSocket smoke test.
 
 ## Next
 
-Add CPU betting and turns in ordinary rooms, then verify solo play in
-Chromium with zero and several CPUs. Debug rooms and interactive cards
-and chips on the home table follow.
+Add the public `/debug` game list and one-click private rooms that start
+with CPUs seated. Interactive cards and chips on the home table follow
+the debug room work.

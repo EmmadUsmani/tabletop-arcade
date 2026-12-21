@@ -1,6 +1,10 @@
 import {
+  type BlackjackAction,
+  type BlackjackCard,
   BlackjackGame,
   type BlackjackView,
+  blackjackBetStep,
+  blackjackTotal,
   type ClientMessage,
   type RoomPlayer,
   type RoomSettings,
@@ -11,9 +15,43 @@ export type BlackjackRequest = Extract<
   { type: "blackjack_bet" | "blackjack_act" | "blackjack_next_round" }
 >;
 
+type BlackjackCommand = {
+  [Type in BlackjackRequest["type"]]: Omit<
+    Extract<BlackjackRequest, { type: Type }>,
+    "requestId"
+  >;
+}[BlackjackRequest["type"]];
+
+function cpuAction(
+  cards: BlackjackCard[],
+  upcard: BlackjackCard,
+  actions: BlackjackAction[],
+): BlackjackAction {
+  const { total, soft } = blackjackTotal(cards);
+  const dealer = blackjackTotal([upcard]).total;
+  if (soft) {
+    return total >= 19 || (total === 18 && dealer <= 8) ? "stand" : "hit";
+  }
+  if (
+    actions.includes("double") &&
+    (total === 10 || total === 11) &&
+    total > dealer
+  ) {
+    return "double";
+  }
+  if (
+    total >= 17 ||
+    (total >= 12 && dealer <= 6 && (total > 12 || dealer >= 4))
+  ) {
+    return "stand";
+  }
+  return "hit";
+}
+
 export class RoomBlackjack {
-  private game: BlackjackGame;
-  private nicknames: Map<string, string>;
+  private readonly game: BlackjackGame;
+  private readonly nicknames: Map<string, string>;
+  private readonly cpuIds: Set<string>;
   private turnId = 1;
 
   constructor(players: RoomPlayer[], hands: RoomSettings["hands"]) {
@@ -22,6 +60,9 @@ export class RoomBlackjack {
       hands,
     );
     this.nicknames = new Map(players.map(({ id, nickname }) => [id, nickname]));
+    this.cpuIds = new Set(
+      players.filter(({ kind }) => kind === "cpu").map(({ id }) => id),
+    );
   }
 
   get view(): BlackjackView {
@@ -57,7 +98,41 @@ export class RoomBlackjack {
     };
   }
 
-  apply(playerId: string, request: BlackjackRequest) {
+  nextCpuMove(): { playerId: string; command: BlackjackCommand } | undefined {
+    if (this.cpuIds.size === 0) return;
+
+    const { phase, round, players, dealer, turn } = this.game.snapshot;
+    if (phase === "betting") {
+      const cpu = players.find(
+        ({ id, hands }) => this.cpuIds.has(id) && hands.length === 0,
+      );
+      if (!cpu) return;
+
+      // Wager 6–14 chips in the same increments offered to human players.
+      const bet = blackjackBetStep * (3 + Math.floor(Math.random() * 5));
+      return {
+        playerId: cpu.id,
+        command: { type: "blackjack_bet", round, bet },
+      };
+    }
+    if (!turn) return;
+
+    const active = players[turn.seatIndex];
+    const hand = active?.hands[turn.handIndex];
+    const upcard = dealer[0];
+    if (!active || !this.cpuIds.has(active.id) || !hand || !upcard) return;
+
+    return {
+      playerId: active.id,
+      command: {
+        type: "blackjack_act",
+        turnId: this.turnId,
+        action: cpuAction(hand.cards, upcard, this.game.availableActions),
+      },
+    };
+  }
+
+  apply(playerId: string, request: BlackjackCommand) {
     const { round } = this.game.snapshot;
     switch (request.type) {
       case "blackjack_bet":

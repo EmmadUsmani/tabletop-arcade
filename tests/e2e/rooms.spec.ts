@@ -22,6 +22,13 @@ function seat(page: Page, nickname: string) {
     .filter({ hasText: nickname });
 }
 
+function playerHand(page: Page, nickname: string) {
+  return page
+    .getByRole("list", { name: "Player hands" })
+    .getByRole("listitem")
+    .filter({ has: page.getByText(nickname, { exact: true }) });
+}
+
 test("friends share a private room by code and by link, then hand over the host role", async ({
   page,
   context,
@@ -330,6 +337,9 @@ test("hosts manage settings and CPU seats while other players see live updates",
     await expect(seat(page, "CPU 2")).toBeVisible();
     await expect(seat(guest, "CPU 2")).toBeVisible();
     await expect(renamed).toContainText("4/7 seats");
+    await expect(
+      page.getByRole("button", { name: "Start game" }),
+    ).toBeEnabled();
 
     if (process.env.UPDATE_SCREENSHOTS === "1") {
       await expect(page.getByText("Loading 3D preview…")).not.toBeVisible();
@@ -361,6 +371,113 @@ test("hosts manage settings and CPU seats while other players see live updates",
     ).toBe(390);
   } finally {
     await Promise.all([guestContext.close(), observerContext.close()]);
+  }
+});
+
+for (const cpuCount of [0, 3]) {
+  test(`a solo host completes five hands with ${cpuCount} CPUs`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await createRoom(page, "Solo Blackjack", "private", "5");
+    for (let seatNumber = 1; seatNumber <= cpuCount; seatNumber += 1) {
+      await page.getByRole("button", { name: "Add CPU" }).click();
+      await expect(seat(page, `CPU ${seatNumber}`)).toBeVisible();
+    }
+    await page.getByRole("button", { name: "Start game" }).click();
+
+    for (let round = 1; round <= 5; round += 1) {
+      await expect(
+        page.getByRole("heading", { name: `Hand ${round} of 5` }),
+      ).toBeVisible();
+      await page.getByRole("button", { name: "Place bet" }).click();
+      const complete = page.getByText(
+        round === 5 ? "Game complete" : "Hand complete",
+        { exact: true },
+      );
+      const yourTurn = page.getByText("Your turn", { exact: true });
+      const cpuTurn = page.getByText(/^CPU \d+’s turn$/);
+      await expect(yourTurn.or(cpuTurn).or(complete)).toBeVisible();
+      if (await yourTurn.isVisible()) {
+        await page.getByRole("button", { name: "Stand", exact: true }).click();
+      }
+      await expect(complete).toBeVisible({ timeout: 12_000 });
+      for (let seatNumber = 1; seatNumber <= cpuCount; seatNumber += 1) {
+        await expect(playerHand(page, `CPU ${seatNumber}`)).toContainText(
+          /\d+ bet · \d+ total · (Win|Loss|Push|Blackjack)/,
+        );
+      }
+      if (round < 5)
+        await page.getByRole("button", { name: "Next hand" }).click();
+    }
+
+    const standings = page.getByRole("region", { name: "Final standings" });
+    await expect(standings.getByRole("listitem")).toHaveCount(cpuCount + 1);
+    await expect(standings).toContainText("Rae ·");
+    for (let seatNumber = 1; seatNumber <= cpuCount; seatNumber += 1) {
+      await expect(standings).toContainText(`CPU ${seatNumber} ·`);
+    }
+    if (cpuCount && process.env.UPDATE_SCREENSHOTS === "1") {
+      await expect(page.locator("canvas")).toBeVisible();
+      await page.getByRole("heading", { name: "Solo Blackjack" }).click();
+      await page.screenshot({
+        path: "docs/screenshots/blackjack-solo.png",
+        fullPage: true,
+      });
+    }
+  });
+}
+
+test("two humans see the same CPU hand and payout", async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  const guestContext = await browser.newContext({ baseURL });
+  const guest = await guestContext.newPage();
+  try {
+    await createRoom(page, "Blackjack with Friends", "private", "5");
+    await guest.goto(
+      await page.getByRole("textbox", { name: "Invite link" }).inputValue(),
+    );
+    await guest.getByLabel("Your nickname").fill("Lee");
+    await guest.getByRole("button", { name: "Join room" }).click();
+    await expect(seat(page, "Lee")).toBeVisible();
+    await page.getByRole("button", { name: "Add CPU" }).click();
+    await expect(seat(guest, "CPU 1")).toBeVisible();
+    await page.getByRole("button", { name: "Start game" }).click();
+    await page.getByRole("button", { name: "Place bet" }).click();
+    await guest.getByRole("button", { name: "Place bet" }).click();
+
+    for (const participant of [page, guest]) {
+      const yourTurn = participant.getByText("Your turn", { exact: true });
+      const leeTurn = participant.getByText("Lee’s turn", { exact: true });
+      const cpuTurn = participant.getByText("CPU 1’s turn", { exact: true });
+      const complete = participant.getByText("Hand complete", { exact: true });
+      await expect(yourTurn.or(leeTurn).or(cpuTurn).or(complete)).toBeVisible();
+      if (await yourTurn.isVisible()) {
+        await participant
+          .getByRole("button", { name: "Stand", exact: true })
+          .click();
+      }
+      await expect(participant.getByRole("alert")).toHaveCount(0);
+    }
+
+    await expect(
+      page.getByText("Hand complete", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      guest.getByText("Hand complete", { exact: true }),
+    ).toBeVisible();
+    const cpu = playerHand(page, "CPU 1");
+    await expect(cpu).toContainText(
+      /\d+ bet · \d+ total · (Win|Loss|Push|Blackjack)/,
+    );
+    await expect(playerHand(guest, "CPU 1")).toHaveText(await cpu.innerText(), {
+      useInnerText: true,
+    });
+  } finally {
+    await guestContext.close();
   }
 });
 

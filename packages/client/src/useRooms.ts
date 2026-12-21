@@ -28,7 +28,6 @@ const roomErrors: Record<RoomError, string> = {
   room_already_playing: "This room has already started.",
   cpu_not_found: "That CPU seat is no longer available.",
   blackjack_seats_not_ready: "Wait for players to reconnect before starting.",
-  blackjack_cpus_unavailable: "Remove CPU seats before starting the game.",
   blackjack_action_unavailable: "That action is no longer available.",
 };
 

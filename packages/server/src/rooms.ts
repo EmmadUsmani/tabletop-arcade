@@ -13,6 +13,7 @@ import {
 import { type BlackjackRequest, RoomBlackjack } from "./blackjack";
 
 const roomGraceMs = 60_000;
+const blackjackCpuDelayMs = 500;
 
 type HumanSeat = Extract<RoomPlayer, { kind: "human" }> & { token: string };
 type Seat = HumanSeat | Extract<RoomPlayer, { kind: "cpu" }>;
@@ -60,6 +61,8 @@ export interface RoomConnection {
   seat?: { code: string; playerId: string };
 }
 
+type RoomReply = { connection: RoomConnection; requestId?: number };
+
 function createRoomCode() {
   return Array.from({ length: roomCodeLength }, () =>
     roomCodeAlphabet.charAt(randomInt(roomCodeAlphabet.length)),
@@ -98,6 +101,7 @@ export class RoomDirectory {
   private seated = new Map<string, RoomConnection>();
   private seatTimers = new Map<string, ReturnType<typeof setTimeout>>();
   private emptyTimers = new Map<string, ReturnType<typeof setTimeout>>();
+  private cpuTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
   constructor(
     private store: RoomStore = new MemoryRoomStore(),
@@ -203,9 +207,6 @@ export class RoomDirectory {
     const wasPublic = room.visibility === "public";
     switch (request.type) {
       case "start_blackjack":
-        if (room.players.some((player) => player.kind === "cpu")) {
-          return "blackjack_cpus_unavailable";
-        }
         if (
           room.players.some(
             (player) => player.kind === "human" && !player.connected,
@@ -250,6 +251,7 @@ export class RoomDirectory {
     this.store.save(room);
     this.publishRoom(room, { connection, requestId: request.requestId });
     if (wasPublic || room.visibility === "public") this.publishListings();
+    this.scheduleCpuMove(room);
     return undefined;
   }
 
@@ -275,12 +277,43 @@ export class RoomDirectory {
     if (!room.blackjack.apply(seat.playerId, request)) {
       return "blackjack_action_unavailable";
     }
-    const finished = room.blackjack.view.phase === "finished";
+    this.publishBlackjack(room, { connection, requestId: request.requestId });
+    return undefined;
+  }
+
+  private publishBlackjack(room: Room, reply?: RoomReply) {
+    const finished = room.blackjack?.view.phase === "finished";
     if (finished) room.status = "finished";
     this.store.save(room);
-    this.publishRoom(room, { connection, requestId: request.requestId });
+    this.publishRoom(room, reply);
     if (finished && room.visibility === "public") this.publishListings();
-    return undefined;
+    this.scheduleCpuMove(room);
+  }
+
+  private clearCpuMove(code: string) {
+    clearTimeout(this.cpuTimers.get(code));
+    this.cpuTimers.delete(code);
+  }
+
+  private scheduleCpuMove(room: Room) {
+    const { code, blackjack } = room;
+    this.clearCpuMove(code);
+    const move = blackjack?.nextCpuMove();
+    if (!blackjack || !move) return;
+
+    this.cpuTimers.set(
+      code,
+      setTimeout(() => {
+        this.cpuTimers.delete(code);
+        const current = this.store.get(code);
+        if (
+          current?.blackjack === blackjack &&
+          blackjack.apply(move.playerId, move.command)
+        ) {
+          this.publishBlackjack(current);
+        }
+      }, blackjackCpuDelayMs),
+    );
   }
 
   disconnect(connection: RoomConnection) {
@@ -370,19 +403,23 @@ export class RoomDirectory {
       if (room.blackjack?.view.phase === "finished") room.status = "finished";
       this.store.save(room);
       this.publishRoom(room);
-    } else if (keepEmpty) {
-      room.players = [];
-      this.store.save(room);
-      this.emptyTimers.set(
-        room.code,
-        setTimeout(() => {
-          this.emptyTimers.delete(room.code);
-          this.store.delete(room.code);
-          if (room.visibility === "public") this.publishListings();
-        }, this.graceMs),
-      );
+      this.scheduleCpuMove(room);
     } else {
-      this.store.delete(room.code);
+      this.clearCpuMove(room.code);
+      if (keepEmpty) {
+        room.players = [];
+        this.store.save(room);
+        this.emptyTimers.set(
+          room.code,
+          setTimeout(() => {
+            this.emptyTimers.delete(room.code);
+            this.store.delete(room.code);
+            if (room.visibility === "public") this.publishListings();
+          }, this.graceMs),
+        );
+      } else {
+        this.store.delete(room.code);
+      }
     }
     if (room.visibility === "public") this.publishListings();
   }
@@ -421,10 +458,7 @@ export class RoomDirectory {
     }
   }
 
-  private publishRoom(
-    room: Room,
-    reply?: { connection: RoomConnection; requestId?: number },
-  ) {
+  private publishRoom(room: Room, reply?: RoomReply) {
     const host = findHost(room);
     if (!host) return;
 

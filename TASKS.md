@@ -11,8 +11,8 @@ it's bigger than one turn, and keep this list current.
   double, and the server publishes payouts and final standings.
 - [x] Basic 3D table and controls for playing through a complete match.
   Verify the playable flow with Playwright and update the screenshots.
-- [ ] Solo play in the same room flow. Verify that a host can play alone
-  with zero CPUs, then enable CPU seats to bet and take turns.
+- [x] Solo play in the same room flow. CPU seats bet and take turns, and a
+  solo host can finish with or without them. Verified in Chromium.
 
 ## Debug rooms
 

@@ -347,13 +347,11 @@ export function RoomView({
   const linkInput = useRef<HTMLInputElement>(null);
   const link = roomLink(room.code).href;
   const canManage = room.hostId === playerId && room.status === "waiting";
-  const startBlock = room.players.some((player) => player.kind === "cpu")
-    ? "Remove CPU seats before starting the game."
-    : room.players.some(
-          (player) => player.kind === "human" && !player.connected,
-        )
-      ? "Wait for players to reconnect before starting."
-      : "";
+  const startBlock = room.players.some(
+    (player) => player.kind === "human" && !player.connected,
+  )
+    ? "Wait for players to reconnect before starting."
+    : "";
 
   useEffect(() => heading.current?.focus(), []);
 

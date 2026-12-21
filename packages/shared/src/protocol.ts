@@ -87,7 +87,6 @@ const roomErrorSchema = z.enum([
   "room_already_playing",
   "cpu_not_found",
   "blackjack_seats_not_ready",
-  "blackjack_cpus_unavailable",
   "blackjack_action_unavailable",
 ]);
 

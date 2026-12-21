@@ -63,3 +63,13 @@ the commands run and their results, and what's next.
 - `UPDATE_SCREENSHOTS=1 bun run e2e --workers=1` rebuilt successfully and passed 10 Chromium tests, including a full five-hand game with two players and a public-room observer. Reviewed the desktop, narrow and waiting-room screenshots. The existing 3D chunk-size warning remains.
 - `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` confirmed `/healthz` after startup. A `node --input-type=module` smoke test checked the live page and bundle, WebSocket heartbeat and a five-hand private solo game.
 - `git ls-remote --heads origin main` and the local ancestry check confirmed the previously blocked rules engine is on remote `main`. Next is CPU play and browser coverage for solo rooms.
+
+## 2026-12-21 · Turn 10
+
+- Started from clean `main` and a healthy service. Baseline `bun run check`, `bun run test` (59 tests) and `bun run e2e --workers=1` (10 tests and a build) passed.
+- Blackjack hosts can start with zero to six CPUs. The server makes each CPU's wager and plays hit, stand or double after a 500 ms pause. CPU actions use the same rules as human actions and pending moves are cancelled when the last human leaves.
+- `bun run check`, `bun run test` (62 tests) and `git diff --check` passed. Unit tests covered delayed CPU moves, payouts, host handover and timer cleanup.
+- `UPDATE_SCREENSHOTS=1 bun run e2e --workers=1` rebuilt successfully and passed 13 Chromium tests. Solo hosts finished five hands with zero and three CPUs. Two human contexts saw the same CPU payout. Reviewed the updated room and gameplay screenshots. The existing Vite 3D chunk-size warning remains.
+- `node ./node_modules/@playwright/test/cli.js test --workers=1 --repeat-each=2 --grep 'a solo host|two humans see'` passed all six runs.
+- `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS` confirmed `/healthz` and `/` after startup. A `node --input-type=module` smoke test verified the rebuilt client bundle, WebSocket heartbeat and all five hands with six CPUs.
+- Next is the public `/debug` game list and one-click private rooms with CPUs seated. No owner decision is pending.
