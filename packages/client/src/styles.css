@@ -419,6 +419,10 @@ body {
   grid-area: 1 / 1;
 }
 
+.room-screen:has(.room-popover:popover-open) .room-scene {
+  pointer-events: none;
+}
+
 .room-view {
   position: absolute;
   z-index: 1;
@@ -742,11 +746,34 @@ body {
   pointer-events: none;
 }
 
-.blackjack-table-toggle {
+.blackjack-control-footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.4rem 0.6rem;
   margin-top: 0.6rem;
 }
 
-.room-screen:has(.preview-unavailable) .blackjack-table-toggle {
+.blackjack-control-hint {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.4rem;
+  color: #d0c6ac;
+  font-size: 0.72rem;
+}
+
+.blackjack-control-hint kbd {
+  padding: 0.12rem 0.28rem;
+  border: 1px solid #7d6b50;
+  border-radius: 0.22rem;
+  color: #eec897;
+  font-size: 0.95em;
+}
+
+.room-screen:has(.preview-unavailable)
+  :is(.blackjack-table-toggle, .blackjack-scene-hint) {
   display: none;
 }
 

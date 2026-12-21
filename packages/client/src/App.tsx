@@ -3,6 +3,7 @@ import { Component, lazy, type ReactNode, Suspense } from "react";
 import { DebugGameList } from "./DebugGameList";
 import { RoomEntry, RoomView } from "./Rooms";
 import type { ConnectionStatus } from "./transport";
+import { useBlackjackControls } from "./useBlackjackControls";
 import { useRooms } from "./useRooms";
 
 const TablePreview = lazy(() => import("./TablePreview"));
@@ -51,6 +52,12 @@ export function App() {
     rooms,
   } = useRooms(debug);
   const disabled = connection !== "connected" || busy;
+  const blackjackControls = useBlackjackControls(
+    membership?.room,
+    membership?.playerId,
+    disabled,
+    act,
+  );
   const connectionStatus = (
     <span className="connection-status" data-status={connection} role="status">
       {connectionLabels[connection]}
@@ -70,6 +77,8 @@ export function App() {
                 inRoom
                 blackjack={blackjack}
                 playerId={playerId}
+                onBet={blackjackControls.onBet}
+                onHit={blackjackControls.onHit}
                 fastMotion={
                   debug &&
                   new URLSearchParams(window.location.search).get(
@@ -84,6 +93,7 @@ export function App() {
           room={room}
           playerId={playerId}
           act={act}
+          blackjackControls={blackjackControls}
           disabled={disabled}
           notice={notice}
           connectionStatus={connectionStatus}

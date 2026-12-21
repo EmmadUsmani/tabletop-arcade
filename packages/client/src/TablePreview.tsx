@@ -108,12 +108,16 @@ export default function TablePreview({
   inRoom = false,
   interactive = false,
   playerId,
+  onBet,
+  onHit,
 }: {
   blackjack?: BlackjackUpdates | null;
   fastMotion?: boolean;
   inRoom?: boolean;
   interactive?: boolean;
   playerId?: string;
+  onBet?: () => void;
+  onHit?: () => void;
 }) {
   const [ready, setReady] = useState(false);
   const labelLayer = useRef<HTMLDivElement>(null);
@@ -126,6 +130,7 @@ export default function TablePreview({
         shadows="percentage"
         frameloop="demand"
         dpr={[1, 1.5]}
+        style={inRoom ? { pointerEvents: "inherit" } : undefined}
       >
         {inRoom && !blackjack && <SeatCamera angle={0} />}
         <TableSurface onDraw={blackjack ? onDraw : undefined} />
@@ -135,6 +140,8 @@ export default function TablePreview({
             fastMotion={fastMotion}
             playerId={playerId}
             labelLayer={labelLayer}
+            onBet={onBet}
+            onHit={onHit}
           />
         ) : (
           <PreviewPieces interactive={interactive} onDraw={onDraw} />

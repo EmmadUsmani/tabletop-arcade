@@ -152,3 +152,15 @@ the commands run and their results, and what's next.
 - `bun run e2e --workers=1` rebuilt and passed all 25 Chromium tests for the home change and the existing room flows.
 - Restarted `tabletop-arcade.service` again with `systemctl --user restart` and confirmed `/healthz` with the same `curl` retries. A Chromium smoke check via `node --input-type=module` verified the live narrow home overlay and private room creation.
 - Next is clicking scene objects to bet and hit, with HUD and keyboard equivalents.
+
+## 2026-12-21 · Turn 20
+
+- Started from clean `main`. Live `/healthz`, baseline `bun run check`, `bun run test --reporter=dot` (78 tests) and `bun run e2e --workers=1` (25 Chromium tests) passed.
+- Players can wager the HUD amount using their highlighted chips and hit using the active hand's cards after they settle. The HUD advertises `Alt+Shift+B` and `Alt+Shift+H`.
+- The initial screenshot test found a race after resizing to a narrow viewport. Waited for the active hand to come into view before moving the pointer and verified the Debug tools popover dismisses without drawing a card.
+- `bun run check`, `git diff --check`, `bun run test --reporter=dot` (78 tests) and `bun run build` passed. Vite emitted its existing bundle-size warning.
+- `UPDATE_SCREENSHOTS=1 node ./node_modules/@playwright/test/cli.js test tests/e2e/blackjack-controls.spec.ts tests/e2e/preview-fallback.spec.ts --workers=1` passed all four tests. Reviewed the desktop and narrow screenshots for betting and hitting.
+- `git fetch --quiet origin main` and `git merge --ff-only origin/main` integrated the owner's new CPU pacing and sound instructions. Updated the task order.
+- Final `bun run e2e --workers=1` rebuilt and passed all 27 Chromium tests. Two browser contexts saw the same wagers from mouse and touch, and the split-hand test covered card and keyboard input.
+- `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` confirmed live `/healthz` after startup. A Chromium run via `node --input-type=module` verified betting on the live chips and hitting on the live cards.
+- Next is server-paced CPU turns, followed by sound effects.

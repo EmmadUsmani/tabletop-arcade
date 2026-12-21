@@ -19,6 +19,7 @@ import {
 } from "react";
 import { BlackjackDebugControls, BlackjackHud } from "./BlackjackHud";
 import type { RoomIntent } from "./transport";
+import type { BlackjackControls } from "./useBlackjackControls";
 import { type RoomAction, roomLink } from "./useRooms";
 
 function readRoomSettings(form: HTMLFormElement) {
@@ -387,6 +388,7 @@ export function RoomView({
   room,
   playerId,
   act,
+  blackjackControls,
   disabled,
   notice,
   connectionStatus,
@@ -394,6 +396,7 @@ export function RoomView({
   room: RoomSnapshot;
   playerId: string;
   act: (intent: RoomAction) => Promise<ServerMessage | undefined>;
+  blackjackControls: BlackjackControls;
   disabled: boolean;
   notice: string;
   connectionStatus: ReactNode;
@@ -469,6 +472,7 @@ export function RoomView({
           room={room}
           playerId={playerId}
           act={act}
+          controls={blackjackControls}
           disabled={disabled}
         />
       ) : (

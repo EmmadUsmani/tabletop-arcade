@@ -11,6 +11,11 @@ import {
 } from "@tabletop-arcade/shared";
 import { type FormEvent, useEffect, useState } from "react";
 import { cardSymbols } from "./cardSymbols";
+import {
+  type BlackjackControls,
+  betShortcut,
+  hitShortcut,
+} from "./useBlackjackControls";
 import type { RoomAction } from "./useRooms";
 
 const outcomeLabels: Record<BlackjackOutcome, string> = {
@@ -89,11 +94,13 @@ export function BlackjackHud({
   room,
   playerId,
   act,
+  controls,
   disabled,
 }: {
   room: RoomSnapshot;
   playerId: string;
   act: (intent: RoomAction) => void;
+  controls: BlackjackControls;
   disabled: boolean;
 }) {
   const [showTableText, setShowTableText] = useState(false);
@@ -101,27 +108,18 @@ export function BlackjackHud({
   if (!game) return null;
 
   const { dealer, phase, players, round, standings, turn } = game;
-  const isDebug = room.debugAutoplay !== undefined;
   const autoplay = room.debugAutoplay === true;
   const pendingPlayers = room.players.filter(
     (seat) => !players.some(({ id }) => id === seat.id),
   );
   const activePlayer = players.find(({ id }) => id === turn?.playerId);
-  const ownPlayer = players.find(({ id }) => id === playerId);
   const ownTurn = turn?.playerId === playerId;
-  const canBet =
-    !autoplay && phase === "betting" && ownPlayer?.hands.length === 0;
+  const { actions, betForm, canBet, play, submitBet } = controls;
+  const canHit = actions.includes("hit");
   const dealerShowing = dealer.includes(null);
   const dealerTotal = blackjackTotal(
     dealer.filter((card) => card !== null),
   ).total;
-
-  function placeBet(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (disabled) return;
-    const bet = Number(new FormData(event.currentTarget).get("bet"));
-    act({ type: "blackjack_bet", round, bet });
-  }
 
   return (
     <section className="blackjack-hud" aria-labelledby="blackjack-hand-heading">
@@ -157,7 +155,11 @@ export function BlackjackHud({
           )}
         </div>
         {canBet && (
-          <form className="room-form blackjack-bet" onSubmit={placeBet}>
+          <form
+            className="room-form blackjack-bet"
+            ref={betForm}
+            onSubmit={submitBet}
+          >
             <label>
               Bet (chips)
               <input
@@ -175,30 +177,28 @@ export function BlackjackHud({
               className="room-button primary"
               type="submit"
               disabled={disabled}
+              aria-keyshortcuts={betShortcut}
             >
               Place bet
             </button>
           </form>
         )}
-        {turn && ownTurn && !autoplay && (
+        {actions.length > 0 && (
           <div className="blackjack-actions">
-            {turn.actions
-              .filter((action) => isDebug || action !== "split")
-              .map((action) => (
-                <button
-                  key={action}
-                  className={
-                    action === "hit" ? "room-button primary" : "room-button"
-                  }
-                  type="button"
-                  disabled={disabled}
-                  onClick={() =>
-                    act({ type: "blackjack_act", turnId: turn.id, action })
-                  }
-                >
-                  {actionLabels[action]}
-                </button>
-              ))}
+            {actions.map((action) => (
+              <button
+                key={action}
+                className={
+                  action === "hit" ? "room-button primary" : "room-button"
+                }
+                type="button"
+                disabled={disabled}
+                aria-keyshortcuts={action === "hit" ? hitShortcut : undefined}
+                onClick={() => play(action)}
+              >
+                {actionLabels[action]}
+              </button>
+            ))}
           </div>
         )}
         {phase === "round_over" &&
@@ -217,15 +217,25 @@ export function BlackjackHud({
               Waiting for the host to start the next hand…
             </p>
           ))}
-        <button
-          className="blackjack-table-toggle room-button compact"
-          type="button"
-          aria-controls="blackjack-table-text"
-          aria-pressed={showTableText}
-          onClick={() => setShowTableText(!showTableText)}
-        >
-          Table text
-        </button>
+        <div className="blackjack-control-footer">
+          <button
+            className="blackjack-table-toggle room-button compact"
+            type="button"
+            aria-controls="blackjack-table-text"
+            aria-pressed={showTableText}
+            onClick={() => setShowTableText(!showTableText)}
+          >
+            Table text
+          </button>
+          {(canBet || canHit) && (
+            <span className="blackjack-control-hint" aria-hidden="true">
+              <span className="blackjack-scene-hint">
+                {canBet ? "Bet with your chips" : "Hit with your cards"}
+              </span>
+              <kbd>{canBet ? betShortcut : hitShortcut}</kbd>
+            </span>
+          )}
+        </div>
       </div>
       <section
         className="blackjack-details"

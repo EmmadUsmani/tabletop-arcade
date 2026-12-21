@@ -1,12 +1,18 @@
-import { Html, RoundedBox } from "@react-three/drei";
+import { Html, RoundedBox, useCursor } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import {
   type BlackjackOutcome,
   type BlackjackView,
   blackjackTotal,
 } from "@tabletop-arcade/shared";
-import { type ReactNode, type RefObject, useLayoutEffect, useRef } from "react";
-import { type Group, MathUtils, PerspectiveCamera } from "three";
+import {
+  type ReactNode,
+  type RefObject,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import { type Group, MathUtils, type Object3D, PerspectiveCamera } from "three";
 import {
   cardLayout,
   chipLocation,
@@ -88,6 +94,47 @@ function TableLabel({
 
 const origin: Point = [0, 0, 0];
 
+function SceneAction({
+  action,
+  accepts = () => true,
+  children,
+}: {
+  action?: () => void;
+  accepts?: (object: Object3D) => boolean;
+  children: ReactNode;
+}) {
+  const canvas = useThree(({ gl }) => gl.domElement);
+  const [hovered, setHovered] = useState(false);
+  const enabled = !!action;
+  useCursor(enabled && hovered, "pointer", "", canvas);
+  useLayoutEffect(() => {
+    if (!enabled) setHovered(false);
+  }, [enabled]);
+
+  return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: This is a 3D object. Its action is available in the HUD.
+    <group
+      onPointerMove={
+        action &&
+        ((event) => {
+          event.stopPropagation();
+          setHovered(accepts(event.object));
+        })
+      }
+      onPointerOut={action && (() => setHovered(false))}
+      onClick={
+        action &&
+        ((event) => {
+          event.stopPropagation();
+          if (event.delta <= 5 && accepts(event.object)) action();
+        })
+      }
+    >
+      {children}
+    </group>
+  );
+}
+
 type Pose = { position: Point; angle?: number; flip?: number; scale?: number };
 
 function MovingPiece({
@@ -99,6 +146,7 @@ function MovingPiece({
   delay = 0,
   lift = 0,
   deal = false,
+  hitTarget = false,
 }: {
   children: ReactNode;
   from?: Pose;
@@ -108,6 +156,7 @@ function MovingPiece({
   delay?: number;
   lift?: number;
   deal?: boolean;
+  hitTarget?: boolean;
 }) {
   const group = useRef<Group>(null);
 
@@ -143,17 +192,30 @@ function MovingPiece({
     if (from) place(elapsed.current);
   });
 
-  return <group ref={group}>{children}</group>;
+  return (
+    <group ref={group} userData={{ hitTarget }}>
+      {children}
+    </group>
+  );
+}
+
+function isHitTarget(object: Object3D) {
+  for (let piece: Object3D | null = object; piece; piece = piece.parent) {
+    if (piece.userData.hitTarget === true) return true;
+  }
+  return false;
 }
 
 function TableCards({
   game,
   step,
   elapsed,
+  onHit,
 }: {
   game: BlackjackView;
   step?: TableStep;
   elapsed: RefObject<number>;
+  onHit?: () => void;
 }) {
   const previous = new Map(
     (step ? cardLayout(step.before) : []).map((card) => [card.key, card]),
@@ -166,7 +228,7 @@ function TableCards({
       : cardLayout(game);
   if (step?.kind === "deal") cards.sort((a, b) => a.index - b.index);
 
-  return cards.map((pose, order) => {
+  const pieces = cards.map((pose, order) => {
     const earlier = step && previous.get(sourceCardKey(pose, step));
     const dealt = !!step && !earlier;
     const revealed = earlier?.card === null && !!pose.card;
@@ -212,6 +274,12 @@ function TableCards({
         elapsed={elapsed}
         lift={discarding ? 0.09 : dealt ? 0.37 : revealed ? 0.17 : 0}
         deal={dealt}
+        hitTarget={
+          !!onHit &&
+          pose.hand !== "dealer" &&
+          pose.hand.playerId === game.turn?.playerId &&
+          pose.hand.handIndex === game.turn.handIndex
+        }
       >
         <Card
           rank={pose.card?.rank ?? ""}
@@ -223,6 +291,12 @@ function TableCards({
       </MovingPiece>
     );
   });
+  // Raycast every card so a nearer card from another hand can block a hit.
+  return (
+    <SceneAction action={onHit} accepts={isHitTarget}>
+      {pieces}
+    </SceneAction>
+  );
 }
 
 function Chips({ amount, position }: { amount: number; position: Point }) {
@@ -237,6 +311,28 @@ function Chips({ amount, position }: { amount: number; position: Point }) {
       scale={0.48}
       detailed={false}
     />
+  );
+}
+
+function BetStack({ amount, onBet }: { amount: number; onBet?: () => void }) {
+  return (
+    <SceneAction action={onBet}>
+      <group position={stackPosition}>
+        <Chips amount={amount} position={origin} />
+        {onBet && (
+          <group position={[0, 0.008, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            <mesh scale={[1, 1.18, 1]}>
+              <circleGeometry args={[0.29, 40]} />
+              <meshBasicMaterial color="#2a644c" />
+            </mesh>
+            <mesh position={[0, 0, 0.001]} scale={[1, 1.18, 1]}>
+              <ringGeometry args={[0.266, 0.29, 40]} />
+              <meshBasicMaterial color="#f2c68a" />
+            </mesh>
+          </group>
+        )}
+      </group>
+    </SceneAction>
   );
 }
 
@@ -361,17 +457,28 @@ export function BlackjackTable({
   fastMotion,
   playerId,
   labelLayer,
+  onBet,
+  onHit,
 }: {
   updates: BlackjackUpdates;
   fastMotion: boolean;
   playerId: string | undefined;
   labelLayer: RefObject<HTMLDivElement | null>;
+  onBet?: () => void;
+  onHit?: () => void;
 }) {
   const narrow = useThree(({ size }) => size.width <= 600);
   const { view, step, elapsed } = useBlackjackPlayback(updates, fastMotion);
   const shown = step?.before ?? view;
   const { dealer, players, standings, turn } = shown;
   const ownIndex = players.findIndex(({ id }) => id === playerId);
+  const live = updates.current;
+  const betAction =
+    shown.phase === "betting" && shown.round === live.round ? onBet : undefined;
+  const hitAction =
+    !step && view.revision === live.revision && turn?.playerId === playerId
+      ? onHit
+      : undefined;
   const marks = dealer.filter((card) => card !== null);
   const dealerScore = marks.length ? blackjackTotal(marks).total : null;
   const dealerCue = step?.cues.find(({ hand }) => hand === "dealer")?.label;
@@ -394,7 +501,7 @@ export function BlackjackTable({
           shown.phase === "finished"
         }
       />
-      <TableCards game={view} step={step} elapsed={elapsed} />
+      <TableCards game={view} step={step} elapsed={elapsed} onHit={hitAction} />
       <Wagers game={view} step={step} elapsed={elapsed} />
       <group position={dealerPosition}>
         <TableLabel
@@ -432,7 +539,11 @@ export function BlackjackTable({
             position={seatPosition(angle)}
             rotation={[0, angle, 0]}
           >
-            <Chips amount={stack} position={stackPosition} />
+            {id === playerId ? (
+              <BetStack amount={stack} onBet={betAction} />
+            ) : (
+              <Chips amount={stack} position={stackPosition} />
+            )}
             <TableLabel
               portal={labelLayer}
               position={[0, 0.1, narrow ? 0.64 : 0.53]}

@@ -42,7 +42,7 @@ it's bigger than one turn, and keep this list current.
   flip cards on click and let cards and chips slide within the rail.
 - [x] Use the interactive table as the full-screen home backdrop, with
   nickname, create, join and public room menus in overlay panels.
-- [ ] Let players click scene objects for actions such as bet and hit.
+- [x] Let players click scene objects for actions such as bet and hit.
   Keep an accessible HUD button and keyboard shortcut for each action.
 
 ## Foundation
@@ -59,6 +59,16 @@ it's bigger than one turn, and keep this list current.
   cleanup. Playwright tests with several browser contexts.
 - [x] Host room controls: edit blackjack room settings and add or remove
   CPU seats. Verify permissions and updates across browser contexts.
+
+## CPU pacing and sound
+
+- [ ] Pace blackjack on the server with varied CPU thinking pauses, beats
+  between actions and a two-second hold on results. Verify shared timing
+  across clients and add normal and fast debug auto-play with shorter
+  pauses for Playwright.
+- [ ] Add sound effects tied to action playback and HUD events. Start audio
+  after player interaction, add persistent mute and volume controls, and
+  credit each recorded sound in `docs/sound-credits.md`. Test with sound off.
 
 ## Blackjack follow-up
 
