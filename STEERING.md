@@ -6,6 +6,136 @@ turn and must not edit it. Newer entries win over older ones and over
 
 ## Current
 
+### 2026-12-21: single player, pool CPU and debug for every game
+
+Why: pool and air hockey are playable, but pool can't be played alone,
+only blackjack has debug rooms, and solo play is hidden in the room flow.
+The owner wants every game playable alone and debuggable.
+
+Priority: top, before everything else in TASKS.md, including the two
+entries below.
+
+1. **Pool CPU**, one medium difficulty, for 8-ball and 9-ball. It handles
+   the break and ball in hand. It picks a sensible legal shot, aims with
+   deliberate noise, varies power, sometimes uses spin, and pauses to
+   think like the blackjack CPUs. Build difficulty as noise settings, as
+   MISSION.md says.
+2. **Debug for pool and air hockey**, matching blackjack: one-click
+   private debug rooms with CPUs seated and the game started, all-CPU
+   auto-play with a speed option, the copy-invite button and the same
+   isolation rules. Presets:
+   - pool: the break, ball in hand, one ball left before the 8 or 9, a
+     shot on the 8;
+   - air hockey: 6–6, a face-off, the puck in your half.
+3. **`/debug` is hidden and full screen.** It's reachable only by typing
+   `/debug`; the home page never links to it. It uses the home page's
+   full-screen 3D menu style.
+4. **First-class single player.** The home page's first choice is "Single
+   player" or "Multiplayer".
+   - Single player: pick a game, the number of CPUs (blackjack 0–6, pool
+     1–5, air hockey 1) and the game settings, then play right away. It's
+     a private server room with no lobby, invite or debug tools.
+   - Multiplayer keeps today's create, join and room browser flow.
+
+Don't: add client-side game logic for single player, or add easy and hard
+CPUs yet.
+
+Done when: Playwright plays a single-player game of each game against
+CPUs to the end, an all-CPU pool game reaches a winner, every debug preset
+loads, and the home page has no link to `/debug`.
+
+### 2026-12-21: the games play better
+
+Why: the owner play-tested all three games.
+
+Priority: after "single player, pool CPU and debug", before "look and
+playgrounds".
+
+1. **Blackjack CPUs play to win.** This is a race for first place, not a
+   casino, but CPUs currently bet fixed small amounts (4–19), so a human
+   who gets an early lead coasts.
+   - Behind: bet more as the gap to the leader grows and as hands run out.
+     On the last hand, bet what's needed to catch the leader, up to 100.
+   - Leading: personality decides. Cautious protects the lead with small
+     bets or by matching a chaser; Bold keeps betting somewhat bigger.
+     Never comically reckless.
+   - Personality sets aggressiveness, with some randomness.
+   - Done when: unit tests cover trailing, leading and last-hand bets for
+     each personality, and a scripted game shows CPUs raising their bets
+     when a human builds a lead.
+2. **A scoreboard in every game**: a persistent, compact HUD panel
+   alongside the information on the table.
+   - Blackjack: placement, name, chips and current bet. Rows slide when
+     the order changes.
+   - Pool: each player's group or target ball, pocketed balls and whose
+     turn it is.
+   - Air hockey: the score.
+3. **Pool:**
+   - Close the table: full rails and pocket housings, with no gaps at the
+     corners.
+   - Every control works in the scene. Grab the cue, pull back to set
+     power and release to shoot. Drag a spin dot on the cue ball to set
+     spin. Drag the cue ball to place it, with a live preview. The HUD
+     and keyboard stay as a backup.
+   - Show the spin. The physics already simulates it, but every ball is
+     drawn at one fixed angle. Add each ball's spin to the shot playback
+     and rotate the balls to match. Don't fake it.
+   - A fixed light, and shadows that never move with the camera.
+   - After the balls stop, hold a beat and show the result (pocketed or
+     foul) before the next turn. Moves between the overhead and aiming
+     views are smooth camera flights, never cuts.
+4. **Air hockey:**
+   - Add puck friction so a drifting puck slows noticeably, and lower the
+     top speed (now 8.5 m/s with no friction). Keep it lively. Unit-test
+     the slowdown.
+   - First-person (the default) or overhead view. Each player can switch
+     at any time, with a smooth camera move.
+
+Done when: the tests above pass, and the screenshots are updated for each
+game, desktop and narrow.
+
+### 2026-12-21: look and playgrounds
+
+Why: the owner wants physical pieces, nicer tables and a home page that
+sells all three games.
+
+Priority: after "the games play better".
+
+1. **Physical blackjack pieces.**
+   - The deck is a stack of individual card models, not a box, and the
+     discard pile is a real pile.
+   - Cards travel one by one from the deck to hands to the discard pile.
+   - Chip stacks are individual chips, and chips move one by one when
+     they're bet, paid or collected.
+2. **Better tables.** A larger blackjack table with more room between
+   seats, a richer design (suit symbols, printed betting spots, trim), and
+   higher model quality across all three games.
+3. **A home page for all the games.** Present Tabletop Arcade as a
+   collection, not a blackjack site.
+   - A large "Play" game picker shows all three games.
+   - The backdrop shows only the selected game's table. Switching games
+     flies the camera to the new table.
+   - The page's colors may follow the selected game.
+4. **Playgrounds for every game.** Each home backdrop is a client-side
+   playground:
+   - blackjack: a real deck to deal and flip, and individual chips to
+     stack and knock over;
+   - pool: balls to rack, toss and knock around with the cue;
+   - air hockey: a mallet and puck to push around.
+5. **Physics library for visuals.** Rapier (`@react-three/rapier`) or
+   similar is allowed for the playgrounds and for visual effects and
+   animations in games. Game outcomes always come from our own engine in
+   `packages/shared`; visual physics never decides a result.
+
+Done when: screenshots of each home playground and the new blackjack
+table, desktop and narrow.
+
+## Earlier
+
+Done. Their standing rules (HUD controls stay accessible HTML, pacing,
+sound licensing, auto-stand off by default, bets in steps of 1) still apply
+unless a newer entry says otherwise.
+
 ### 2026-12-20: bets in steps of 1
 
 Low to mid priority, alongside auto-stand. Replaces the bet rule in
@@ -167,7 +297,8 @@ Blackjack tasks; split and reorder TASKS.md to match.
    Finish the rest of rooms (public browser, codes, host handover, rejoin)
    and the blackjack polish afterwards.
 2. **Solo with CPUs.** The host can start a game alone with any number of
-   CPUs, including none. No separate single-player mode.
+   CPUs, including none. (Superseded on 2026-12-21: single player is now
+   a first-class mode.)
 3. **`/debug`, public and safe.** A page listing the games; one click
    creates a private debug room (never in the room browser, can't affect
    other rooms) with CPUs seated and the game started. Inside debug rooms
@@ -181,6 +312,6 @@ Blackjack tasks; split and reorder TASKS.md to match.
 Later, not now: a full debug panel and console, and debug tools in real
 games, only in a dev environment or behind a login.
 
-### Earlier
+### Before 2026-12-20
 
 - Build in the order in `MISSION.md`: blackjack first.

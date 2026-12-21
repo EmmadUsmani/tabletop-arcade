@@ -48,6 +48,8 @@ and touch support are out of scope for now.
 - The host can fill empty seats with **CPU players** where the game
   supports them (see each game).
 - An empty room closes after a short grace period.
+- A **single-player** mode: pick a game and the number of CPUs, then play
+  right away in a private server room.
 
 Later, not now: approval to join private rooms, allow and block lists,
 spectators, accounts.
@@ -59,7 +61,7 @@ Seats count humans and CPUs together.
 | Game | Seats | Modes | CPU players |
 |---|---|---|---|
 | Blackjack | 1–7 | Fixed 5, 10, 15 or 20 hands; most chips wins | Yes |
-| Pool | 2–6 | 8-ball for 2 players; 9-ball rotation for 3–6 | Later |
+| Pool | 2–6 | 8-ball for 2 players; 9-ball rotation for 3–6 | Yes |
 | Air hockey | 2 | First to 7 goals | Yes |
 
 ### 3.1 Blackjack
@@ -111,7 +113,7 @@ CPUs exist to make games fun, never to play perfectly.
   mistakes on purpose, vary their bets, have a visible personality
   (for example cautious or reckless) and pause briefly to "think".
 - The air hockey CPU has a reaction delay, a top speed and imperfect aim.
-- Pool CPUs come later, with deliberately noisy aim.
+- Pool CPUs pick sensible legal shots and aim with deliberate noise.
 - Start with one medium difficulty per game. Design so that easy and hard
   are just different mistake and noise settings, to add later.
 
@@ -138,7 +140,9 @@ CPUs exist to make games fun, never to play perfectly.
   the real-time games simulate on the server at about 60 Hz. The client
   moves your own mallet immediately and smooths other objects between
   server updates. Pool shots: the server simulates the shot and every
-  client plays back the same result.
+  client plays back the same result. Visual effects, animations and the
+  home playgrounds may use a 3D physics library such as Rapier; game
+  outcomes always come from our own engine.
 - **State:** in server memory only, behind a small storage interface so
   Redis could replace it later. A server restart ends all rooms; that is
   acceptable.
