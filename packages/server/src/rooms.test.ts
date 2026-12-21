@@ -348,6 +348,8 @@ describe("debug rooms", () => {
     });
     const splitGame = blackjack(loaded);
     expect(splitGame).toMatchObject({
+      revision: expect.any(Number),
+      change: { type: "reset" },
       phase: "playing",
       round: 1,
       dealer: [{ rank: "6" }, null],
@@ -360,9 +362,13 @@ describe("debug rooms", () => {
     expect(updatedRoom(host.inbox)?.blackjack).toEqual(splitGame);
     const oldTurn = splitGame.turn?.id;
     const action = { type: "blackjack_act", action: "split" };
-    expect(
-      blackjack(host.request({ ...action, turnId: oldTurn })).players[0]?.hands,
-    ).toHaveLength(2);
+    const splitResult = blackjack(host.request({ ...action, turnId: oldTurn }));
+    expect(splitResult.players[0]?.hands).toHaveLength(2);
+    expect(splitResult).toMatchObject({
+      revision: splitGame.revision + 1,
+      change: { type: "action", playerId, handIndex: 0, action: "split" },
+      dealer: [{ rank: "6" }, null],
+    });
 
     const dealer = blackjack(
       host.request({ ...load, scenario: "dealer_blackjack" }),

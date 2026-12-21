@@ -1,0 +1,192 @@
+import type { BlackjackCard, BlackjackView } from "@tabletop-arcade/shared";
+import { describe, expect, it } from "vitest";
+import { cardLayout, sourceCardKey } from "./blackjackLayout";
+import { tableOnArrival, tableSteps } from "./blackjackTimeline";
+import { BlackjackUpdates } from "./blackjackUpdates";
+
+type Player = BlackjackView["players"][number];
+type Hand = Player["hands"][number];
+
+function cards(...ranks: BlackjackCard["rank"][]): BlackjackCard[] {
+  return ranks.map((rank) => ({ rank, suit: "hearts" }));
+}
+
+function hand(ranks: BlackjackCard["rank"][], options?: Partial<Hand>): Hand {
+  return {
+    cards: cards(...ranks),
+    bet: 10,
+    outcome: null,
+    doubled: false,
+    ...options,
+  };
+}
+
+function player(id: string, chips: number, ...hands: Hand[]): Player {
+  return { id, nickname: id, chips, hands };
+}
+
+function table(options: Partial<BlackjackView>): BlackjackView {
+  return {
+    revision: 0,
+    change: null,
+    phase: "playing",
+    round: 1,
+    players: [],
+    dealer: [],
+    turn: null,
+    standings: [],
+    ...options,
+  };
+}
+
+describe("blackjack table animations", () => {
+  it("opens with a covered hole card, then reveals dealer blackjack before paying a push", () => {
+    const before = table({
+      phase: "betting",
+      players: [player("Lee", 90, hand([])), player("Rae", 100)],
+    });
+    const after = table({
+      phase: "round_over",
+      revision: 1,
+      dealer: cards("A", "K"),
+      players: [
+        player("Lee", 100, hand(["A", "Q"], { outcome: "push" })),
+        player("Rae", 90, hand(["8", "9"], { outcome: "loss" })),
+      ],
+    });
+
+    const steps = tableSteps(before, after);
+    expect(steps.map(({ kind }) => kind)).toEqual([
+      "bet",
+      "deal",
+      "blackjack",
+      "reveal",
+      "blackjack",
+      "push",
+      "collect",
+      "discard",
+    ]);
+    expect(steps[1]?.after.dealer).toEqual([...cards("A"), null]);
+    expect(steps[3]?.after.dealer).toEqual(after.dealer);
+    expect(steps[5]?.transfers).toMatchObject([
+      { from: "wager", to: "stack", amount: 10 },
+    ]);
+    expect(steps[6]?.transfers).toMatchObject([
+      { from: "wager", to: "tray", amount: 10 },
+    ]);
+    expect(steps.at(-1)?.after.players).toEqual(after.players);
+    expect(before.players[1]?.hands).toEqual([]);
+  });
+
+  it("moves split cards by slot even when the six-deck shoe dealt identical cards", () => {
+    const before = table({
+      players: [player("Rae", 80, hand(["8", "8"]), hand(["8", "9"]))],
+      dealer: [...cards("6"), null],
+    });
+    const after = {
+      ...before,
+      revision: 1,
+      change: {
+        type: "action",
+        action: "split",
+        playerId: "Rae",
+        handIndex: 0,
+      },
+      players: [
+        player("Rae", 70, hand(["8", "3"]), hand(["8", "2"]), hand(["8", "9"])),
+      ],
+    } satisfies BlackjackView;
+
+    const [split, firstDeal, secondDeal] = tableSteps(before, after);
+    expect(split?.kind).toBe("split");
+    if (!split) throw new Error("Missing split step");
+    expect(
+      cardLayout(split.after).map((pose) => sourceCardKey(pose, split)),
+    ).toEqual([
+      "Rae:0:0",
+      "Rae:0:1",
+      "Rae:1:0",
+      "Rae:1:1",
+      "dealer:0",
+      "dealer:1",
+    ]);
+    expect(split.transfers).toMatchObject([
+      { hand: { handIndex: 1 }, amount: 10 },
+    ]);
+    expect(
+      firstDeal?.after.players[0]?.hands.map(({ cards }) => cards.length),
+    ).toEqual([2, 1, 2]);
+    expect(secondDeal?.after.players).toEqual(after.players);
+  });
+
+  it("keeps a doubled card sideways and clears cards after final payouts", () => {
+    const before = table({
+      round: 5,
+      dealer: [...cards("6"), null],
+      players: [
+        player("Rae", 90, hand(["2", "9"])),
+        player("Lee", 90, hand(["7", "10"])),
+      ],
+    });
+    const after = table({
+      revision: 1,
+      change: {
+        type: "action",
+        action: "double",
+        playerId: "Rae",
+        handIndex: 0,
+      },
+      round: 5,
+      phase: "finished",
+      dealer: cards("6", "6", "Q"),
+      players: [
+        player(
+          "Rae",
+          120,
+          hand(["2", "9", "K"], { doubled: true, bet: 20, outcome: "win" }),
+        ),
+        player("Lee", 110, hand(["7", "10"], { outcome: "win" })),
+      ],
+      standings: [{ playerId: "Rae", chips: 120, place: 1 }],
+    });
+
+    const steps = tableSteps(before, after);
+    expect(steps.map(({ kind }) => kind)).toEqual([
+      "double",
+      "reveal",
+      "dealer-hit",
+      "bust",
+      "payout",
+      "payout",
+      "discard",
+    ]);
+    const double = steps[0];
+    if (!double) throw new Error("Missing double step");
+    expect(
+      cardLayout(double.after).find(({ key }) => key === "Rae:0:2")?.angle,
+    ).toBe(Math.PI / 2);
+    expect(steps[4]?.transfers).toMatchObject([
+      { from: "wager", to: "stack", amount: 20 },
+      { from: "tray", to: "stack", amount: 20 },
+    ]);
+    const swept = steps.at(-1);
+    expect(swept?.before.players).toEqual(after.players);
+    expect(swept?.after.dealer).toEqual([]);
+    expect(cardLayout(tableOnArrival(after))).toEqual([]);
+    expect(tableOnArrival(after).standings).toEqual(after.standings);
+  });
+
+  it("feeds every revision in sequence and starts fresh subscribers at the latest view", () => {
+    const updates = new BlackjackUpdates(table({ revision: 1 }));
+    const revisions: number[] = [];
+    const unsubscribe = updates.subscribe(({ revision }) =>
+      revisions.push(revision),
+    );
+    for (const revision of [2, 3, 3, 4, 3, 5])
+      updates.publish(table({ revision }));
+    unsubscribe();
+    updates.publish(table({ revision: 6 }));
+    expect(revisions).toEqual([2, 3, 4, 5]);
+    expect(updates.current.revision).toBe(6);
+  });
+});

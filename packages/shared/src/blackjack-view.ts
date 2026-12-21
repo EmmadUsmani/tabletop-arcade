@@ -35,6 +35,7 @@ export const blackjackBetSchema = z
 
 const handSchema = z.strictObject({
   cards: z.array(cardSchema),
+  doubled: z.boolean(),
   bet: z
     .int()
     .min(blackjackMinBet)
@@ -43,6 +44,21 @@ const handSchema = z.strictObject({
 });
 
 export const blackjackViewSchema = z.strictObject({
+  revision: z.int().nonnegative(),
+  change: z
+    .discriminatedUnion("type", [
+      z.strictObject({ type: z.literal("reset") }),
+      z.strictObject({
+        type: z.literal("action"),
+        playerId: z.uuid(),
+        handIndex: z
+          .int()
+          .min(0)
+          .max(blackjackMaxHandsPerPlayer - 1),
+        action: blackjackActionSchema,
+      }),
+    ])
+    .nullable(),
   phase: blackjackPhaseSchema,
   round: blackjackRoundSchema,
   dealer: z.array(cardSchema.nullable()),

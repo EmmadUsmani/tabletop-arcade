@@ -308,6 +308,12 @@ test("two players complete five hands and see the same final standings", async (
           await expect(
             guest.getByText("Loading 3D preview…"),
           ).not.toBeVisible();
+          for (const tab of [page, guest]) {
+            await expect(tab.locator(".table-label-layer")).toHaveAttribute(
+              "data-table-motion",
+              "idle",
+            );
+          }
           await page.screenshot({
             path: "docs/screenshots/blackjack-playing.png",
           });
@@ -365,8 +371,12 @@ test("two players complete five hands and see the same final standings", async (
     expect(
       await guest.evaluate(() => document.documentElement.scrollWidth),
     ).toBe(390);
+    for (const tab of [page, guest]) {
+      await expect(tab.locator(".table-standings")).toBeInViewport({
+        timeout: 15_000,
+      });
+    }
     if (process.env.UPDATE_SCREENSHOTS === "1") {
-      await expect(guest.locator(".table-standings")).toBeInViewport();
       await page.screenshot({
         path: "docs/screenshots/blackjack-standings.png",
       });
@@ -540,7 +550,7 @@ for (const cpuCount of [0, 3]) {
       ).toBeVisible();
     }
     if (cpuCount && process.env.UPDATE_SCREENSHOTS === "1") {
-      await expect(page.locator("canvas")).toBeVisible();
+      await expect(page.locator(".table-standings")).toBeInViewport();
       await page.screenshot({
         path: "docs/screenshots/blackjack-solo.png",
       });

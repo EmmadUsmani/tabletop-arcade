@@ -36,9 +36,8 @@ it's bigger than one turn, and keep this list current.
 - [x] Show chip counts, bets, totals, results, the active seat and final
   standings on the table. Keep betting, actions, the turn timer and access
   to table text in the compact HUD.
-- [ ] Queue the remaining blackjack animations. Opening deals start at the
-  shoe and the hole card flips. Add every action and payout cue, chip and
-  card movements, and verify their order through fast CPU turns.
+- [x] Queue blackjack deals, action cues, splits, doubles, chip transfers
+  and discards. Verify their order across clients through CPU turns.
 - [x] Build the client-side home table interactions. Limit camera orbit,
   flip cards on click and let cards and chips slide within the rail.
 - [ ] Use the interactive table as the full-screen home backdrop, with

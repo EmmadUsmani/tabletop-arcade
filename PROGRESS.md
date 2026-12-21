@@ -137,3 +137,12 @@ the commands run and their results, and what's next.
 - `UPDATE_SCREENSHOTS=1 bun run e2e tests/e2e/debug.spec.ts --workers=1` (6 tests) and `UPDATE_SCREENSHOTS=1 bun run e2e tests/e2e/connection.spec.ts tests/e2e/landing.spec.ts tests/e2e/preview-fallback.spec.ts tests/e2e/rooms.spec.ts --workers=1` (17 tests) rebuilt and passed after spacing the narrow labels. Reviewed the refreshed table and standings screenshots. The existing Vite bundle-size warning remains.
 - `systemctl --user restart tabletop-arcade.service` and `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` confirmed live `/healthz`. A Chromium smoke test via `node --input-type=module` verified the live regular table, accessible text and debug split timer.
 - Next is the animation queue for action cues, chip movements, payouts and discards.
+
+## 2026-12-21 · Turn 19
+
+- Finished Turn 18's interrupted blackjack animation changes on `main`. Live `/healthz`, `/` and `/debug` passed at the start.
+- The table plays bets, shoe deals, action cues, split and double, the dealer reveal, payouts, collections and discards in order. Rejoining starts at the current state, with reduced motion and a fast debug setting supported.
+- `bun run check`, `bun run test --reporter=dot` (78 tests) and `git diff --check` passed.
+- `UPDATE_SCREENSHOTS=1 bun run e2e --workers=1` rebuilt and passed all 24 Chromium tests, including ordered playback across two contexts. Vite emitted its existing bundle-size warning.
+- Screenshot review found the desktop standings could be captured during settlement. Added scene assertions before capture. `UPDATE_SCREENSHOTS=1 node ./node_modules/@playwright/test/cli.js test tests/e2e/rooms.spec.ts --workers=1 --grep 'same final standings|completes five hands with 3'` passed both tests. Reviewed the updated desktop and narrow shots.
+- `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` confirmed live `/healthz`. A Chromium smoke check via `node --input-type=module` verified live regular betting and debug split playback.

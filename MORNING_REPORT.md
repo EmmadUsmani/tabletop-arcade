@@ -1,36 +1,31 @@
 # Status report
 
-Updated 2026-12-21 after turn 17.
+Updated 2026-12-21 after turn 19.
 
 ## Available now
 
-Blackjack games show the dealer and up to seven seats from the player's
-side of the table. Cards are fanned into hands, including separate split
-hands. Each seat shows chips, bets, totals and results. The active seat
-lights up and final standings appear on the felt.
+Blackjack plays wagers, deals, player actions and dealer play in order on
+the 3D table. Split cards slide apart before their new cards arrive. A
+double adds chips to the wager and deals the last card sideways. Winners
+receive chips from the dealer tray, losing bets move to the tray, and the
+cards sweep into the discard tray after settlement.
 
-[Seven seats on desktop](docs/screenshots/blackjack-full-table.png) ·
-[Seven seats on a narrow screen](docs/screenshots/blackjack-full-table-narrow.png) ·
-[Final standings](docs/screenshots/blackjack-standings.png)
+[Split and double on desktop](docs/screenshots/blackjack-double.png) ·
+[Split and double on a narrow screen](docs/screenshots/blackjack-double-narrow.png) ·
+[Seven-seat table](docs/screenshots/blackjack-full-table.png)
 
-Betting and hand actions stay in the HUD. Players get 30 seconds for
-each decision. The server stands on expiry and keeps the same deadline
-through a refresh. **Table text** reveals the accessible table view,
-which is shown automatically if WebGL is unavailable.
+Joining or refreshing shows the current table immediately. The scene
+respects reduced motion, and **Table text** shows the live hands and
+totals. The HUD keeps the 30-second auto-stand timer through refresh.
+Use `/debug?table-motion=fast` to shorten playback in debug rooms.
 
-The shoe deals cards in opening order and the dealer's hole card flips
-on reveal. The table supports the reduced-motion preference. Open
-**Debug games** for private rooms, presets and all-CPU auto-play.
-
-## Verification
-
-Type checking, lint, formatting, the production build, 74 unit tests
-and all 23 Chromium tests passed. The restarted service passed
-`/healthz` and regular and debug room smoke checks. Vite emitted its
-existing bundle-size warning.
+Two Chromium browser contexts saw the same animation sequence from split
+and double through CPU turns and settlement. The refreshed player saw
+the current hand immediately. Desktop and narrow screenshots capture the
+completed standings after playback.
 
 ## Next
 
-Finish the ordered table animations for action cues, splits and
-doubles, moving bets and payouts, and clearing cards to the discard tray.
-Then make the interactive home table the full-screen menu backdrop.
+Make the interactive home table the full-screen backdrop for nickname,
+create, join and public room menus. Then add scene actions with HUD and
+keyboard equivalents.

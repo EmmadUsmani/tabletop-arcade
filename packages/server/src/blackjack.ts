@@ -58,6 +58,17 @@ function debugOpeningCards(
     { rank: split ? "6" : "A", suit: "spades" },
     ...secondPass,
     { rank: split ? "10" : "K", suit: "spades" },
+    // A split produces 11 and 10. Double the first hand and hit the second
+    // to see a win and a loss against the dealer's drawn 20.
+    ...(split
+      ? ([
+          { rank: "3", suit: "clubs" },
+          { rank: "2", suit: "hearts" },
+          { rank: "K", suit: "diamonds" },
+          { rank: "9", suit: "clubs" },
+          { rank: "4", suit: "diamonds" },
+        ] satisfies BlackjackCard[])
+      : []),
   ];
 }
 
@@ -92,6 +103,8 @@ export class RoomBlackjack {
   private nicknames: Map<string, string>;
   private readonly cpuIds: Set<string>;
   private readonly pendingPlayers = new Set<string>();
+  private revision = 0;
+  private change: BlackjackView["change"] = null;
   private turnId = 1;
   private turnClock: { turnId: number; endsAt: number } | null = null;
 
@@ -108,7 +121,13 @@ export class RoomBlackjack {
 
   join({ id, nickname }: Extract<RoomPlayer, { kind: "human" }>) {
     this.nicknames.set(id, nickname);
-    if (!this.game.addPlayer(id)) this.pendingPlayers.add(id);
+    if (this.game.addPlayer(id)) this.recordChange();
+    else this.pendingPlayers.add(id);
+  }
+
+  private recordChange(change: BlackjackView["change"] = null) {
+    this.revision += 1;
+    this.change = change;
   }
 
   loadDebugScenario(
@@ -131,6 +150,7 @@ export class RoomBlackjack {
     this.nicknames = new Map(players.map(({ id, nickname }) => [id, nickname]));
     this.pendingPlayers.clear();
     this.turnId += 1;
+    this.recordChange({ type: "reset" });
   }
 
   get view(): BlackjackView {
@@ -138,6 +158,8 @@ export class RoomBlackjack {
       this.game.snapshot;
     const active = turn && players[turn.seatIndex];
     return {
+      revision: this.revision,
+      change: this.change,
       phase,
       round,
       dealer: dealer.map((card, index) =>
@@ -147,9 +169,10 @@ export class RoomBlackjack {
         id,
         nickname: this.nicknames.get(id) ?? "",
         chips,
-        hands: hands.map(({ cards, bet, outcome }) => ({
+        hands: hands.map(({ cards, bet, doubled, outcome }) => ({
           cards,
           bet,
+          doubled,
           outcome,
         })),
       })),
@@ -261,26 +284,38 @@ export class RoomBlackjack {
   }
 
   apply(playerId: string, request: BlackjackCommand) {
-    const { round } = this.game.snapshot;
+    const { round, turn } = this.game.snapshot;
     switch (request.type) {
       case "blackjack_bet":
-        return (
-          request.round === round && this.game.placeBet(playerId, request.bet)
-        );
+        if (
+          request.round !== round ||
+          !this.game.placeBet(playerId, request.bet)
+        )
+          return false;
+        this.recordChange();
+        return true;
       case "blackjack_act":
         if (
+          !turn ||
           request.turnId !== this.turnId ||
           !this.game.act(playerId, request.action)
         ) {
           return false;
         }
         this.turnId += 1;
+        this.recordChange({
+          type: "action",
+          playerId,
+          handIndex: turn.handIndex,
+          action: request.action,
+        });
         return true;
       case "blackjack_next_round":
         if (request.round !== round || !this.game.nextRound()) return false;
         for (const id of this.pendingPlayers) this.game.addPlayer(id);
         this.pendingPlayers.clear();
         this.turnId += 1;
+        this.recordChange();
         return true;
     }
   }
@@ -293,6 +328,7 @@ export class RoomBlackjack {
     const { players, turn } = this.game.snapshot;
     if (!this.game.withdraw(playerId)) return;
     this.nicknames.delete(playerId);
+    this.recordChange();
     if (turn && players[turn.seatIndex]?.id === playerId) this.turnId += 1;
   }
 }

@@ -262,7 +262,12 @@ describe("blackjack doubles and splits", () => {
     expect(game.snapshot.players[0]).toMatchObject({
       chips: 300,
       hands: [
-        { cards: [card("A"), card("2"), card("5")], bet: 200, outcome: "win" },
+        {
+          cards: [card("A"), card("2"), card("5")],
+          bet: 200,
+          doubled: true,
+          outcome: "win",
+        },
       ],
     });
     expect(game.snapshot.turn).toBeNull();

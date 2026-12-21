@@ -1,8 +1,8 @@
 import { Canvas } from "@react-three/fiber";
-import type { BlackjackView } from "@tabletop-arcade/shared";
 import { useRef, useState } from "react";
 import type { Group } from "three";
 import { BlackjackTable, SeatCamera } from "./BlackjackTable";
+import type { BlackjackUpdates } from "./blackjackUpdates";
 import { HomeTableControls } from "./HomeTableControls";
 import { feltRadius, tableScale } from "./homeTableMotion";
 import { Card, ChipStack } from "./TablePieces";
@@ -103,12 +103,14 @@ function PreviewPieces({
 }
 
 export default function TablePreview({
-  game,
+  blackjack,
+  fastMotion = false,
   inRoom = false,
   interactive = false,
   playerId,
 }: {
-  game?: BlackjackView | null;
+  blackjack?: BlackjackUpdates | null;
+  fastMotion?: boolean;
   inRoom?: boolean;
   interactive?: boolean;
   playerId?: string;
@@ -125,11 +127,12 @@ export default function TablePreview({
         frameloop="demand"
         dpr={[1, 1.5]}
       >
-        {inRoom && !game && <SeatCamera angle={0} />}
-        <TableSurface onDraw={game ? onDraw : undefined} />
-        {game ? (
+        {inRoom && !blackjack && <SeatCamera angle={0} />}
+        <TableSurface onDraw={blackjack ? onDraw : undefined} />
+        {blackjack ? (
           <BlackjackTable
-            game={game}
+            updates={blackjack}
+            fastMotion={fastMotion}
             playerId={playerId}
             labelLayer={labelLayer}
           />
@@ -137,7 +140,7 @@ export default function TablePreview({
           <PreviewPieces interactive={interactive} onDraw={onDraw} />
         )}
       </Canvas>
-      {game && (
+      {blackjack && (
         <div
           className="table-label-layer"
           ref={labelLayer}

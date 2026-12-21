@@ -9,6 +9,7 @@ import {
   webSocketPath,
 } from "@tabletop-arcade/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { BlackjackUpdates } from "./blackjackUpdates";
 import {
   type ConnectionStatus,
   connectArcade,
@@ -30,7 +31,11 @@ const roomErrors: Record<RoomError, string> = {
   blackjack_action_unavailable: "That action is no longer available.",
 };
 
-type Membership = { room: RoomSnapshot; playerId: string };
+type Membership = {
+  room: RoomSnapshot;
+  playerId: string;
+  blackjack: BlackjackUpdates | null;
+};
 export type RoomAction = Exclude<RoomIntent, { type: "list_rooms" }>;
 
 export function roomLink(code?: string) {
@@ -79,6 +84,7 @@ export function useRooms(debug: boolean) {
   const [connection, setConnection] = useState<ConnectionStatus>("connecting");
   const [invite, setInvite] = useState(initial.code);
   const [membership, setMembership] = useState<Membership>();
+  const latestMembership = useRef<Membership>(undefined);
   const [rooms, setRooms] = useState<RoomListing[]>();
   const [browserError, setBrowserError] = useState("");
   const [notice, setNotice] = useState(initial.notice);
@@ -91,13 +97,21 @@ export function useRooms(debug: boolean) {
   const clearSeat = useCallback(() => {
     seat.current = undefined;
     storeSeat(seatKey);
+    latestMembership.current = undefined;
     setMembership(undefined);
   }, [seatKey]);
 
   const updateRoom = useCallback((room: RoomSnapshot) => {
-    setMembership((current) =>
-      current?.room.code === room.code ? { ...current, room } : current,
-    );
+    const current = latestMembership.current;
+    if (current?.room.code !== room.code) return;
+    let blackjack = current.blackjack;
+    if (room.blackjack) {
+      if (blackjack) blackjack.publish(room.blackjack);
+      else blackjack = new BlackjackUpdates(room.blackjack);
+    }
+    const updated = { ...current, room, blackjack };
+    latestMembership.current = updated;
+    setMembership(updated);
   }, []);
 
   const act = useCallback(
@@ -119,7 +133,15 @@ export function useRooms(debug: boolean) {
             storeSeat(seatKey, seat.current);
             window.history.replaceState(null, "", roomLink(room.code));
             setInvite(room.code);
-            setMembership({ room, playerId });
+            const entered = {
+              room,
+              playerId,
+              blackjack: room.blackjack
+                ? new BlackjackUpdates(room.blackjack)
+                : null,
+            };
+            latestMembership.current = entered;
+            setMembership(entered);
             break;
           }
           case "room_left":

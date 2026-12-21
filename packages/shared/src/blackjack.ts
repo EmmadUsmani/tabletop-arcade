@@ -36,6 +36,7 @@ export {
 interface BlackjackHand {
   cards: BlackjackCard[];
   bet: number;
+  doubled: boolean;
   stood: boolean;
   outcome: BlackjackOutcome | null;
 }
@@ -67,7 +68,7 @@ export interface BlackjackState {
   standings: BlackjackStanding[];
 }
 
-const payoutMultipliers: Record<BlackjackOutcome, number> = {
+export const blackjackPayoutMultipliers: Record<BlackjackOutcome, number> = {
   blackjack: 2.5,
   win: 2,
   push: 1,
@@ -81,7 +82,7 @@ function at<T>(items: T[], index: number): T {
 }
 
 function createHand(bet: number, cards: BlackjackCard[] = []): BlackjackHand {
-  return { bet, cards, stood: false, outcome: null };
+  return { bet, cards, doubled: false, stood: false, outcome: null };
 }
 
 function createPlayer(id: string): BlackjackPlayer {
@@ -219,6 +220,7 @@ export class BlackjackGame {
       case "double":
         player.chips -= hand.bet;
         hand.bet *= 2;
+        hand.doubled = true;
         hand.cards.push(this.shoe.draw());
         hand.stood = true;
         break;
@@ -317,7 +319,7 @@ export class BlackjackGame {
           dealerTotal,
           dealerNatural,
         );
-        player.chips += hand.bet * payoutMultipliers[hand.outcome];
+        player.chips += hand.bet * blackjackPayoutMultipliers[hand.outcome];
       }
     }
 

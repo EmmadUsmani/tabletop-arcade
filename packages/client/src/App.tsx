@@ -58,7 +58,7 @@ export function App() {
   );
 
   if (membership) {
-    const { room, playerId } = membership;
+    const { room, playerId, blackjack } = membership;
     return (
       <main className="room-screen">
         <figure className="room-scene" aria-label="Blackjack table">
@@ -66,7 +66,17 @@ export function App() {
             <Suspense
               fallback={<p className="preview-status">Loading 3D preview…</p>}
             >
-              <TablePreview inRoom game={room.blackjack} playerId={playerId} />
+              <TablePreview
+                inRoom
+                blackjack={blackjack}
+                playerId={playerId}
+                fastMotion={
+                  debug &&
+                  new URLSearchParams(window.location.search).get(
+                    "table-motion",
+                  ) === "fast"
+                }
+              />
             </Suspense>
           </PreviewBoundary>
         </figure>
