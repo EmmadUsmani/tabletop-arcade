@@ -262,3 +262,15 @@ the commands run and their results, and what's next.
 - Standalone `bun run build` passed with the existing Vite bundle-size warning. `TABLETOP_FAST_MOTION=0 UPDATE_SCREENSHOTS=1 node ./node_modules/@playwright/test/cli.js test tests/e2e/blackjack-motion.spec.ts tests/e2e/blackjack-split.spec.ts --workers=1 -g 'results hold|four-hand limit'` passed both tests. Reviewed the refreshed table and split screenshots.
 - After `systemctl --user restart tabletop-arcade.service`, `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` confirmed live `/healthz`. The service reported active and the served home page matched the built HTML via `cmp`.
 - Next is Pool physics.
+
+## 2026-12-21 · Turn 30
+
+- Started from clean `main`. The live home page and `/healthz` responded. Baseline `bun run check`, `bun run test --reporter=dot` (116 tests) and `bun run e2e --workers=1` (34 Chromium tests) passed.
+- Added shared 120 Hz Pool physics with swept ball and cushion contact, rounded pocket jaws, six pocket captures, sliding and rolling friction, draw, follow and cushion effects from side spin. The engine provides ordered, timed events for game rules and playback.
+- `bun run test packages/shared/src/pool-physics.test.ts --reporter=dot` passed 18 tests, including a deterministic full-rack break. A seeded `bun -e` stress run settled all 192 shots within bounds and collision tolerance, with 6,916 contacts and 32 captures.
+- The first post-change `bun run e2e --workers=1` passed 33 tests and failed the full-table Blackjack count after a CPU split added two labels. The test now derives the expected count from dealt hands and checks for clipping and overlaps. The targeted `bun run e2e tests/e2e/rooms.spec.ts --workers=1 --repeat-each=4 -g 'a narrow room keeps|last seat at a full table'` passed all eight runs.
+- A `python3` comparison running the replay under `bun` and `node` found a byte-level difference with `Math.hypot`. After using squared lengths and square roots, all 5,400 snapshots matched. All 192 stress shots passed again in both runtimes, with 6,903 contacts and 32 captures.
+- Final `bun run check`, `bun run test --reporter=dot` (134 tests) and `bun run build` passed. Vite emitted the existing bundle-size warning.
+- The final `bun run e2e --workers=1` passed all 34 Chromium tests. `sha256sum` confirmed the final rebuild produced the same shipped JavaScript and HTML as the Playwright build.
+- `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` confirmed live `/healthz`, the service was active, and `cmp` matched the served home page to the built HTML.
+- Next is 8-ball and 9-ball rules, including fouls and ball-in-hand.

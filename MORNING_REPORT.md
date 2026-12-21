@@ -1,6 +1,17 @@
 # Status report
 
-Updated 2026-12-21 after turn 29.
+Updated 2026-12-21 after turn 30.
+
+## Pool
+
+The shared physics engine advances at 120 Hz and resolves ball collisions,
+cushion rebounds and all six pockets in impact order. Balls slide before
+rolling to rest. Cue offset controls draw, follow and side spin, which
+changes the cushion rebound. A full-rack replay matched across Bun and
+Node, and 192 seeded shots settled without overlaps or escapes.
+
+Pool rules and the in-room shot view are still pending. Next is 8-ball and
+9-ball rules, including fouls and ball-in-hand.
 
 ## Blackjack table
 
@@ -24,8 +35,3 @@ include optional auto-stand, and the Sound menu remembers mute and volume.
 
 [Desktop standings](docs/screenshots/blackjack-standings.png) ·
 [Narrow standings](docs/screenshots/blackjack-standings-narrow.png)
-
-## Next
-
-Start the Pool physics engine with ball collisions, rails, pockets,
-sliding and rolling, and spin.

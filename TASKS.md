@@ -87,7 +87,7 @@ it's bigger than one turn, and keep this list current.
 
 ## Pool
 
-- [ ] Physics engine: collisions, rails, pockets, sliding and rolling, spin.
+- [x] Physics engine: collisions, rails, pockets, sliding and rolling, spin.
 - [ ] 8-ball and 9-ball rules.
 - [ ] First-person shot view with precise mouse aiming, power and spin.
 - [ ] Shared shot playback for every player. Playwright tests.
