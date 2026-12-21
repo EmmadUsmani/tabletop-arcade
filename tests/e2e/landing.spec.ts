@@ -16,7 +16,7 @@ const layouts = [
 ];
 
 for (const { name, width, height } of layouts) {
-  test(`the ${name} room menus overlay a full-screen interactive table`, async ({
+  test(`the ${name} play menus overlay a full-screen interactive table`, async ({
     page,
   }) => {
     const errors: string[] = [];
@@ -27,9 +27,11 @@ for (const { name, width, height } of layouts) {
 
     await expect(page).toHaveTitle("Tabletop Arcade");
     await expect(page.getByRole("status")).toHaveText("Connected");
-    await expect(
-      page.getByRole("heading", { name: "Blackjack" }),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Play" })).toBeVisible();
+    const solo = page.getByRole("button", { name: "Single player" });
+    const multiplayer = page.getByRole("button", { name: "Multiplayer" });
+    await expect(solo).toBeInViewport();
+    await expect(multiplayer).toBeInViewport();
     await expect(
       page.getByRole("figure", { name: "Interactive table" }),
     ).toBeVisible();
@@ -43,8 +45,8 @@ for (const { name, width, height } of layouts) {
       .toEqual({ x: 0, y: 0, width, height });
     await expect(
       page.getByRole("heading", { name: "Public rooms" }),
-    ).toBeInViewport();
-    await expect(page.getByLabel("Your nickname")).toBeInViewport();
+    ).toHaveCount(0);
+    await expect(page.getByLabel("Your nickname")).toHaveCount(0);
     await expect(page.locator('a[href*="/debug"]')).toHaveCount(0);
     await expect(page.getByText("Loading 3D preview…")).not.toBeVisible();
     await expect(page.getByText("3D preview unavailable.")).not.toBeVisible();
@@ -67,6 +69,29 @@ for (const { name, width, height } of layouts) {
         fullPage: true,
       });
     }
+
+    await solo.click();
+    await expect(
+      page.getByRole("heading", { name: "Single player" }),
+    ).toBeVisible();
+    await expect(page.getByLabel("Your nickname")).toBeInViewport();
+    await expect(page.getByLabel("CPU opponents").locator("option")).toHaveText(
+      ["0", "1", "2", "3", "4", "5", "6"],
+    );
+    await expect(
+      page.getByRole("button", { name: "Play blackjack" }),
+    ).toBeInViewport();
+    if (process.env.UPDATE_SCREENSHOTS === "1") {
+      await page.screenshot({
+        path: `docs/screenshots/solo-setup-${name}.png`,
+      });
+    }
+    await page.getByRole("button", { name: "Play modes" }).click();
+    await multiplayer.click();
+    await expect(
+      page.getByRole("heading", { name: "Public rooms" }),
+    ).toBeVisible();
+    await expect(page.getByLabel("Your nickname")).toBeInViewport();
   });
 }
 
@@ -113,6 +138,7 @@ test("the home table flips cards and limits the camera orbit", async ({
   await page.mouse.up();
   expect(orbitLimit.equals(await canvas.screenshot())).toBe(true);
 
+  await page.getByRole("button", { name: "Multiplayer" }).click();
   await page.getByLabel("Your nickname").fill("Pat");
   await page.getByLabel("Room name").fill("Home table test");
   await page.getByLabel("Visibility").selectOption("private");
@@ -147,6 +173,7 @@ test("a short viewport keeps the table interactive while room menus scroll", asy
     .poll(async () => before.equals(await canvas.screenshot()))
     .toBe(false);
 
+  await page.getByRole("button", { name: "Multiplayer" }).click();
   const publicRooms = page.getByRole("heading", { name: "Public rooms" });
   await expect(publicRooms).not.toBeInViewport();
   await publicRooms.scrollIntoViewIfNeeded();

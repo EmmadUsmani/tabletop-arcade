@@ -5,7 +5,10 @@ test.use({ launchOptions: { args: ["--disable-webgl", "--mute-audio"] } });
 test("the landing page remains readable without WebGL", async ({ page }) => {
   await page.goto("/");
 
-  await expect(page.getByRole("heading", { name: "Blackjack" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Play" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Single player" }),
+  ).toBeVisible();
   await expect(page.getByText("3D preview unavailable.")).toBeVisible();
   await expect(
     page.getByText("Drag felt to orbit", { exact: false }),
@@ -29,6 +32,7 @@ test("the room and blackjack controls work without WebGL", async ({ page }) => {
     Object.defineProperty(window, "AudioContext", { value: undefined });
   });
   await page.goto("/");
+  await page.getByRole("button", { name: "Multiplayer" }).click();
   await page.getByLabel("Your nickname").fill("Rae");
   await page.getByLabel("Room name").fill("Blackjack with no WebGL");
   await page.getByRole("button", { name: "Create blackjack room" }).click();

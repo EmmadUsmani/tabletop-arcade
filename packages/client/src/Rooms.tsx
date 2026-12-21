@@ -58,6 +58,53 @@ export function AutoStandField({ defaultChecked = false }) {
   );
 }
 
+export function BlackjackHandsField({ defaultValue = 10 }) {
+  return (
+    <label>
+      Hands
+      <select name="hands" defaultValue={defaultValue}>
+        {blackjackHandCounts.map((hands) => (
+          <option key={hands}>{hands}</option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+export function RoomGameField({
+  game,
+  onChange,
+}: {
+  game: RoomGame;
+  onChange: (game: RoomGame) => void;
+}) {
+  return (
+    <label>
+      Game
+      <select
+        value={game}
+        onChange={(event) =>
+          onChange(roomGameSchema.parse(event.currentTarget.value))
+        }
+      >
+        {roomGameSchema.options.map((option) => (
+          <option value={option} key={option}>
+            {roomGameLabels[option]}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+export function MenuBack({ onClick }: { onClick: () => void }) {
+  return (
+    <button className="back-link menu-back" type="button" onClick={onClick}>
+      ‹ Play modes
+    </button>
+  );
+}
+
 function RoomSettingFields({
   game,
   settings,
@@ -89,14 +136,7 @@ function RoomSettingFields({
           </select>
         </label>
         {game === "blackjack" && (
-          <label>
-            Hands
-            <select name="hands" defaultValue={blackjack?.hands ?? 10}>
-              {blackjackHandCounts.map((hands) => (
-                <option key={hands}>{hands}</option>
-              ))}
-            </select>
-          </label>
+          <BlackjackHandsField defaultValue={blackjack?.hands} />
         )}
       </div>
       {game === "blackjack" && (
@@ -116,6 +156,7 @@ interface EntryProps {
   notice: string;
   rooms?: RoomListing[];
   browserError: string;
+  onBack: () => void;
 }
 
 export function RoomEntry({
@@ -126,6 +167,7 @@ export function RoomEntry({
   notice,
   rooms,
   browserError,
+  onBack,
 }: EntryProps) {
   const [mode, setMode] = useState<"create" | "join">("create");
   const [game, setGame] = useState<RoomGame>("blackjack");
@@ -192,7 +234,7 @@ export function RoomEntry({
       {invite ? (
         <>
           <a className="back-link" href={roomLink().href}>
-            {debug ? "‹ Debug games" : "‹ Browse rooms"}
+            {debug ? "‹ Debug games" : "‹ Arcade home"}
           </a>
           <h1>{debug ? "Join debug room" : "Join room"}</h1>
           <p>
@@ -201,6 +243,7 @@ export function RoomEntry({
         </>
       ) : (
         <>
+          <MenuBack onClick={onBack} />
           <h1>{joinMode ? "Join room" : roomGameLabels[game]}</h1>
           <fieldset className="entry-modes" aria-label="Room options">
             <button
@@ -232,19 +275,7 @@ export function RoomEntry({
         ) : (
           <div className="room-fields">
             {nicknameField}
-            <label>
-              Game
-              <select
-                value={game}
-                onChange={(event) =>
-                  setGame(roomGameSchema.parse(event.currentTarget.value))
-                }
-              >
-                <option value="blackjack">Blackjack</option>
-                <option value="pool">Pool</option>
-                <option value="air_hockey">Air hockey</option>
-              </select>
-            </label>
+            <RoomGameField game={game} onChange={setGame} />
           </div>
         )}
         {joinMode ? (
@@ -515,10 +546,16 @@ export function RoomView({
             {room.name}
           </h1>
           <p className="room-details">
-            {roomGameLabels[room.game]} ·{" "}
-            <span className="capitalize">
-              {room.visibility} · {room.status}
-            </span>{" "}
+            {room.solo ? (
+              "Single player"
+            ) : (
+              <>
+                {roomGameLabels[room.game]} ·{" "}
+                <span className="capitalize">
+                  {room.visibility} · {room.status}
+                </span>
+              </>
+            )}{" "}
             ·{" "}
             {room.game === "pool" ? (
               <span className="pool-mode">{poolMode}</span>
@@ -538,7 +575,7 @@ export function RoomView({
             disabled={disabled}
             onClick={() => void act({ type: "leave_room" })}
           >
-            Leave room
+            {room.solo ? "Exit game" : "Leave room"}
           </button>
           {debugRoom && (
             <button

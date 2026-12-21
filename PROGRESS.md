@@ -425,3 +425,14 @@ the commands run and their results, and what's next.
 - `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` confirmed live `/healthz` after one startup retry, and `systemctl --user is-active tabletop-arcade.service` returned `active`.
 - `sha256sum --check --quiet` matched all 29 runtime files. A `node --input-type=module` smoke check matched all 28 served client files and both entry routes, then verified the live home menu and a narrow pool debug room launch and return over `/debug/ws` in Chromium.
 - Next is the first-class Single player and Multiplayer home choice. No owner action is needed.
+
+## 2026-12-21 · Turn 44
+
+- Started from clean `main` at `c409c94`. Live `/healthz`, baseline `bun run check`, `bun run test --reporter=dot` (197 tests) and `bun run e2e --workers=1 --reporter=dot` (48 tests) passed.
+- The home menu now opens with Single player and Multiplayer. Solo blackjack, pool and air hockey start immediately in private server rooms, with refresh recovery and an Exit game action.
+- `UPDATE_SCREENSHOTS=1 bun run e2e tests/e2e/{landing,rooms,air-hockey,pool}.spec.ts --workers=1 --reporter=dot -g 'play menus overlay|short viewport|solo host completes|single-player'` passed five cases. Two blackjack cases timed out on the Hands selector.
+- Switched the Hands selector to its accessible role. `UPDATE_SCREENSHOTS=1 bun run e2e tests/e2e/{rooms,landing}.spec.ts --workers=1 --reporter=dot -g 'solo host completes|keeps dragged cards'` passed all three cases. Reviewed all eight updated screenshots.
+- Final `bun run check` and `bun run test --reporter=dot` passed with 207 unit tests. `bun run e2e --workers=1 --reporter=dot` rebuilt the app and passed 51 tests, including all three solo games and a fresh 9-ball rack with all-CPU play. The existing Vite chunk-size warning remains.
+- `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` confirmed `/healthz` after startup and `systemctl --user is-active tabletop-arcade.service` returned `active`.
+- `sha256sum --check --quiet` matched 29 runtime files. A `node --input-type=module` smoke check matched all 28 served client files and both entry routes, then verified desktop pool rejoin and exit, the narrow room browser and narrow solo air hockey in Chromium.
+- `git fetch origin main` and `git merge --ff-only origin/main` picked up owner steering at `eba487d`. The pool aim guide is tracked alongside the in-scene cue controls. Next is standings-aware blackjack CPU betting. No owner action is needed.

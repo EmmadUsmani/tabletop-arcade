@@ -23,6 +23,7 @@ import {
   roomSettingsSchema,
   roomSnapshotSchema,
   seatClaimSchema,
+  soloSettingsSchema,
   tableRoomSettingsSchema,
 } from "./rooms";
 
@@ -49,6 +50,12 @@ const createDebugRoomFields = {
 export const clientMessageSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("heartbeat"), requestId: requestIdSchema }),
   z.strictObject({ type: z.literal("list_rooms"), requestId: requestIdSchema }),
+  z.strictObject({
+    type: z.literal("create_solo_room"),
+    requestId: requestIdSchema,
+    nickname: nicknameSchema,
+    settings: soloSettingsSchema,
+  }),
   z.discriminatedUnion("game", [
     z.strictObject({
       ...createDebugRoomFields,

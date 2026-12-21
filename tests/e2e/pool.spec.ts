@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { choosePoolCpuPlacement } from "../../packages/server/src/pool-cpu";
 import type { PoolView } from "../../packages/shared/src/pool-view";
 import {
   type ClientMessage,
@@ -23,6 +24,7 @@ async function createPool(
   name = roomName,
 ) {
   await page.goto("/");
+  await page.getByRole("button", { name: "Multiplayer" }).click();
   await page.getByLabel("Game").selectOption("pool");
   await page.getByLabel("Your nickname").fill("Rae");
   await page.getByLabel("Room name").fill(name);
@@ -109,6 +111,7 @@ test("two players aim and shoot 8-ball, then place the cue after a foul", async 
     await expect(host.getByRole("button", { name: "Add CPU" })).toBeEnabled();
 
     await guest.goto("/");
+    await guest.getByRole("button", { name: "Multiplayer" }).click();
     await guest.getByLabel("Your nickname").fill("Lee");
     const listing = guest.getByRole("listitem").filter({
       has: guest.getByText(name, { exact: true }),
@@ -332,6 +335,82 @@ test("a solo host can seat and play 8-ball against a medium CPU", async ({
       timeout: 10_000,
     })
     .toBe(placed?.turnId);
+});
+
+test("single-player pool starts a 9-ball rack and plays to a winner", async ({
+  page,
+}) => {
+  test.setTimeout(85_000);
+  const views = observePool(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Single player" }).click();
+  await page.getByLabel("Your nickname").fill("Rae");
+  await page.getByLabel("Game").selectOption("pool");
+  const opponents = page.getByLabel("CPU opponents");
+  await expect(opponents.locator("option")).toHaveText([
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+  ]);
+  await expect(page.getByText("8-ball", { exact: true })).toBeVisible();
+  await opponents.selectOption("2");
+  await expect(page.getByText("9-ball", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Play pool" }).click();
+  await expect(controls(page).getByText("Your break")).toBeVisible();
+  await expect(page.locator(".room-details")).toHaveText(
+    "Single player · 9-ball",
+  );
+  await expect(page.getByRole("region", { name: "Waiting room" })).toHaveCount(
+    0,
+  );
+  await expect(page.getByRole("button", { name: "Debug tools" })).toHaveCount(
+    0,
+  );
+  await expect(page.getByLabel("Invite link")).toHaveCount(0);
+  if (process.env.UPDATE_SCREENSHOTS === "1") {
+    await expectPoolScene(page, "aim");
+    await page.screenshot({ path: "docs/screenshots/pool-solo-desktop.png" });
+  }
+
+  const playerId = views[0]?.pool.state.turnId;
+  expect(playerId).toBeTruthy();
+  const panel = controls(page);
+  const shoot = panel.getByRole("button", { name: "Shoot", exact: true });
+  const place = panel.getByRole("button", { name: "Confirm placement" });
+  const winner = panel.getByText(/^CPU [12] wins the rack$/);
+  // Scratch or miss on the human turns to give the CPUs open shots.
+  for (let turn = 0; turn < 20; turn++) {
+    await expect(place.or(shoot).or(winner)).toBeVisible({ timeout: 35_000 });
+    if (await winner.isVisible()) break;
+    if (await place.isVisible()) {
+      const state = views.at(-1)?.pool.state;
+      const position = state && choosePoolCpuPlacement(state);
+      if (!position) throw new Error("No valid cue ball placement");
+      await panel
+        .getByRole("slider", { name: "Along table" })
+        .fill(String(position.x));
+      await panel
+        .getByRole("slider", { name: "Across table" })
+        .fill(String(position.y));
+      await place.click();
+    }
+    await panel.getByRole("slider", { name: "Aim", exact: true }).fill("180");
+    await panel.getByRole("slider", { name: "Power", exact: true }).fill("1");
+    await shoot.click();
+    await expect(shoot).toHaveCount(0);
+  }
+  await expect(winner).toBeVisible();
+  const final = views.at(-1)?.pool.state;
+  expect(final?.winnerId).toBeTruthy();
+  expect(final?.winnerId).not.toBe(playerId);
+  expect(final?.lastShot?.pocketed).toContain(9);
+  await page.getByRole("button", { name: "Exit game" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Single player" }),
+  ).toBeVisible();
 });
 
 test("two browsers see the same CPU turn and playback in 9-ball", async ({

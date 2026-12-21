@@ -200,6 +200,28 @@ body {
   text-underline-offset: 0.2em;
 }
 
+.menu-back {
+  border: 0;
+  padding: 0.25rem 0;
+  background: transparent;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.play-modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.65rem;
+}
+
+.solo-rules {
+  align-self: end;
+  margin: 0;
+  color: #e0d4bb;
+  font-size: 0.86rem;
+}
+
 .back-link ~ .room-form {
   margin-top: 1.25rem;
 }

@@ -177,8 +177,9 @@ export function useRooms(debug: boolean) {
             const { room, playerId, token } = reply;
             seat.current = { code: room.code, token };
             storeSeat(seatKey, seat.current);
-            window.history.replaceState(null, "", roomLink(room.code));
-            setInvite(room.code);
+            const code = room.solo ? undefined : room.code;
+            window.history.replaceState(null, "", roomLink(code));
+            setInvite(code);
             const entered = {
               room,
               playerId,

@@ -67,6 +67,96 @@ function listedRooms(inbox: ServerMessage[]) {
   return lastListing?.rooms;
 }
 
+describe("single player rooms", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it("starts privately, restores only the owner and closes on exit", () => {
+    const connect = createArcadeTransport();
+    const host = player(connect);
+    const visitor = player(connect);
+    const settings = {
+      game: "blackjack",
+      cpuCount: 6,
+      hands: 20,
+      autoStand: true,
+    };
+    const request = { type: "create_solo_room", nickname: "Rae", settings };
+    const { room, playerId, token } = enteredRoom(host.request(request));
+    expect(room).toMatchObject({
+      solo: true,
+      status: "playing",
+      visibility: "private",
+      hostId: playerId,
+      hands: 20,
+      autoStand: true,
+      blackjack: { phase: "betting", round: 1 },
+    });
+    expect(room.players.filter(({ kind }) => kind === "cpu")).toHaveLength(6);
+    expect(room).not.toHaveProperty("debugAutoplay");
+    expect(host.request(request)).toMatchObject({ code: "already_seated" });
+    expect(visitor.request({ type: "list_rooms" })).toMatchObject({
+      rooms: [],
+    });
+    expect(
+      visitor.request({ type: "join_room", code: room.code, nickname: "Lee" }),
+    ).toMatchObject({ code: "room_not_found" });
+    expect(
+      host.request({ type: "set_debug_autoplay", enabled: true }),
+    ).toMatchObject({ code: "invalid_message" });
+    const debug = player(createArcadeTransport(new RoomDirectory("debug")));
+    expect(debug.request(request)).toMatchObject({ code: "invalid_message" });
+
+    host.close();
+    vi.advanceTimersByTime(1_000);
+    const rejoin = { type: "rejoin_room", code: room.code, token };
+    expect(enteredRoom(visitor.request(rejoin))).toMatchObject({
+      playerId,
+      room: { solo: true },
+    });
+    expect(visitor.request({ type: "leave_room" })).toMatchObject({
+      type: "room_left",
+    });
+    expect(visitor.request(rejoin)).toMatchObject({ code: "seat_unavailable" });
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it.each([
+    ["pool", 1, { pool: { state: { mode: "8-ball", isBreak: true } } }],
+    ["pool", 5, { pool: { state: { mode: "9-ball", isBreak: true } } }],
+    ["air_hockey", 1, { airHockey: { frame: { score: [0, 0] } } }],
+  ])("starts %s with %i CPUs on entry", (game, cpuCount, state) => {
+    const host = player(createArcadeTransport());
+    const reply = host.request({
+      type: "create_solo_room",
+      nickname: "Rae",
+      settings: { game, cpuCount },
+    });
+    expect(reply).toMatchObject({
+      type: "room_entered",
+      room: { game, solo: true, status: "playing", ...state },
+    });
+    if (reply?.type !== "room_entered") throw new Error("Expected a solo room");
+    expect(reply.room.players).toHaveLength(cpuCount + 1);
+    host.request({ type: "leave_room" });
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it.each([
+    { game: "blackjack", cpuCount: 7, hands: 5 },
+    { game: "blackjack", cpuCount: 0, hands: 6 },
+    { game: "pool", cpuCount: 0 },
+    { game: "pool", cpuCount: 6 },
+    { game: "air_hockey", cpuCount: 2 },
+    { game: "air_hockey", cpuCount: 1, visibility: "public" },
+  ])("rejects invalid solo settings %j", (settings) => {
+    const host = player(createArcadeTransport());
+    expect(
+      host.request({ type: "create_solo_room", nickname: "Rae", settings }),
+    ).toMatchObject({ type: "error", code: "invalid_message" });
+  });
+});
+
 describe("debug rooms", () => {
   let connect: ReturnType<typeof createArcadeTransport>;
 

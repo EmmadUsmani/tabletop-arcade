@@ -12,7 +12,7 @@ it's bigger than one turn, and keep this list current.
   for the break, ball in hand, one ball left and a shot on the 8. Add air
   hockey presets for 6–6, a face-off and the puck in your half.
 - [x] Give `/debug` the full-screen 3D menu style and remove home links to it.
-- [ ] Make Single player and Multiplayer the first home choice. Let solo
+- [x] Make Single player and Multiplayer the first home choice. Let solo
   players pick the game, CPU count and settings and start in a private server
   room. Verify all three solo games and all-CPU pool through a winner.
 
@@ -23,6 +23,8 @@ it's bigger than one turn, and keep this list current.
 - [ ] Add a persistent compact scoreboard to blackjack, pool and air hockey.
 - [ ] Close the pool rails and pocket housings. Support shot power, spin and
   cue placement directly on the table, with the HUD and keyboard as backups.
+  Add a physics-based first-contact aim guide for both camera views, visible
+  to everyone while human and CPU shooters line up their shots.
 - [ ] Rotate pool balls from simulated spin. Fix lighting and shadows in
   place, hold shot results briefly and fly between views.
 - [ ] Slow the air hockey puck with friction and a lower top speed. Add an

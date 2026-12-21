@@ -1,10 +1,11 @@
 import { debugPath } from "@tabletop-arcade/shared";
-import { lazy, useEffect } from "react";
+import { lazy, useEffect, useState } from "react";
 import { AirHockeyRoom } from "./AirHockeyRoom";
 import { DebugGameList } from "./DebugGameList";
 import { PoolRoom } from "./PoolRoom";
 import { RoomEntry, RoomView } from "./Rooms";
 import { ScenePreview } from "./ScenePreview";
+import { SoloEntry } from "./SoloEntry";
 import { enableSoundOnClick } from "./sound";
 import type { ConnectionStatus } from "./transport";
 import { useBlackjackControls } from "./useBlackjackControls";
@@ -19,6 +20,7 @@ const connectionLabels: Record<ConnectionStatus, string> = {
 };
 
 export function App() {
+  const [mode, setMode] = useState<"solo" | "multiplayer">();
   useEffect(() => {
     document.addEventListener("click", enableSoundOnClick, true);
     return () =>
@@ -110,7 +112,7 @@ export function App() {
           <p className="seat-restoring">Rejoining your seat…</p>
         ) : debug && !invite ? (
           <DebugGameList disabled={disabled} notice={notice} act={act} />
-        ) : (
+        ) : invite || mode === "multiplayer" ? (
           <RoomEntry
             act={(intent) => void act(intent)}
             debug={debug}
@@ -119,7 +121,40 @@ export function App() {
             notice={notice}
             rooms={rooms}
             browserError={browserError}
+            onBack={() => setMode(undefined)}
           />
+        ) : mode === "solo" ? (
+          <SoloEntry
+            act={act}
+            disabled={disabled}
+            notice={notice}
+            onBack={() => setMode(undefined)}
+          />
+        ) : (
+          <div className="menu-panel">
+            <h1>Play</h1>
+            <div className="play-modes">
+              <button
+                className="room-button primary"
+                type="button"
+                onClick={() => setMode("solo")}
+              >
+                Single player
+              </button>
+              <button
+                className="room-button primary"
+                type="button"
+                onClick={() => setMode("multiplayer")}
+              >
+                Multiplayer
+              </button>
+            </div>
+            {notice && (
+              <p className="room-error" role="alert">
+                {notice}
+              </p>
+            )}
+          </div>
         )}
         <figure
           className="menu-scene"

@@ -93,6 +93,32 @@ export const roomGameLabels = {
   pool: "Pool",
   air_hockey: "Air hockey",
 } as const;
+export const soloCpuCounts = {
+  blackjack: { min: 0, max: blackjackSeatCount - 1 },
+  pool: { min: poolSeatCount.min - 1, max: poolSeatCount.max - 1 },
+  air_hockey: { min: airHockeySeatCount - 1, max: airHockeySeatCount - 1 },
+} as const;
+
+export const soloSettingsSchema = z.discriminatedUnion("game", [
+  z.strictObject({
+    game: z.literal("blackjack"),
+    cpuCount: z
+      .int()
+      .min(soloCpuCounts.blackjack.min)
+      .max(soloCpuCounts.blackjack.max),
+    hands: blackjackHandsSchema,
+    autoStand: roomSettingsSchema.shape.autoStand,
+  }),
+  z.strictObject({
+    game: z.literal("pool"),
+    cpuCount: z.int().min(soloCpuCounts.pool.min).max(soloCpuCounts.pool.max),
+  }),
+  z.strictObject({
+    game: z.literal("air_hockey"),
+    cpuCount: z.literal(soloCpuCounts.air_hockey.min),
+  }),
+]);
+
 export const roomListingSchema = z.discriminatedUnion("game", [
   z.strictObject({
     ...roomFields,
@@ -117,6 +143,7 @@ export const roomListingSchema = z.discriminatedUnion("game", [
 const snapshotFields = {
   ...roomFields,
   hostId: playerIdSchema,
+  solo: z.literal(true).optional(),
   debugAutoplay: z.boolean().optional(),
   debugAutoplaySpeed: debugAutoplaySpeedSchema.optional(),
 };
