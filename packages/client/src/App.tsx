@@ -1,7 +1,8 @@
 import { debugPath } from "@tabletop-arcade/shared";
-import { Component, lazy, type ReactNode, Suspense } from "react";
+import { Component, lazy, type ReactNode, Suspense, useEffect } from "react";
 import { DebugGameList } from "./DebugGameList";
 import { RoomEntry, RoomView } from "./Rooms";
+import { enableSoundOnClick } from "./sound";
 import type { ConnectionStatus } from "./transport";
 import { useBlackjackControls } from "./useBlackjackControls";
 import { useRooms } from "./useRooms";
@@ -38,6 +39,12 @@ class PreviewBoundary extends Component<
 }
 
 export function App() {
+  useEffect(() => {
+    document.addEventListener("click", enableSoundOnClick, true);
+    return () =>
+      document.removeEventListener("click", enableSoundOnClick, true);
+  }, []);
+
   const { pathname } = window.location;
   const debug = pathname === debugPath || pathname === `${debugPath}/`;
   const {

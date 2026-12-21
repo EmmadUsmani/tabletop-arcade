@@ -4,6 +4,8 @@ import {
   type BlackjackOutcome,
   type BlackjackView,
   blackjackTotal,
+  openingCardFlightMs,
+  openingCardStaggerMs,
   type TableStep,
 } from "@tabletop-arcade/shared";
 import {
@@ -234,11 +236,15 @@ function TableCards({
     const revealed = earlier?.card === null && !!pose.card;
     const red = pose.card?.suit === "hearts" || pose.card?.suit === "diamonds";
     const moving = step?.duration ?? 1;
-    const duration = discarding ? 310 : step?.kind === "deal" ? 240 : moving;
+    const duration = discarding
+      ? 310
+      : step?.kind === "deal"
+        ? openingCardFlightMs
+        : moving;
     const delay = discarding
       ? (order * (moving - duration)) / Math.max(1, cards.length - 1)
       : step?.kind === "deal"
-        ? order * 35
+        ? order * openingCardStaggerMs
         : 0;
 
     const to = discarding

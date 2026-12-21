@@ -73,10 +73,12 @@ describe("blackjack cards", () => {
 
   it("reshuffles at the next round when fewer than 78 cards remain", () => {
     const shoe = new BlackjackShoe(() => 0.9999);
+    expect(shoe.shuffleCount).toBe(1);
     shoe.startRound();
     const first = shoe.draw();
     for (let index = 1; index < 235; index += 1) shoe.draw();
     shoe.startRound();
+    expect(shoe.shuffleCount).toBe(2);
     expect(shoe.draw()).toEqual(first);
   });
 
@@ -86,9 +88,11 @@ describe("blackjack cards", () => {
     const prior = Array.from({ length: 234 }, () => shoe.draw());
     shoe.startRound();
     const current = Array.from({ length: 78 }, () => shoe.draw());
+    expect(shoe.shuffleCount).toBe(1);
     expect(new Set([...prior, ...current]).size).toBe(312);
     expect(current.at(-1)).toEqual(card("A"));
     const recycled = shoe.draw();
+    expect(shoe.shuffleCount).toBe(2);
     expect(prior).toContain(recycled);
     expect(current).not.toContain(recycled);
   });
@@ -344,9 +348,11 @@ describe("blackjack games", () => {
   it("runs a full table of 20 rounds with a six-deck shoe", () => {
     const ids = Array.from({ length: blackjackSeatCount }, (_, i) => String(i));
     const game = new BlackjackGame(ids, 20, new BlackjackShoe(() => 0.5));
+    expect(game.shoeShuffles).toBe(0);
 
     for (let round = 1; round <= 20; round += 1) {
       for (const id of ids) expect(game.placeBet(id, 100)).toBe(true);
+      if (round === 1) expect(game.shoeShuffles).toBe(1);
       for (let draws = 0; draws < 312; draws += 1) {
         const turn = game.snapshot.turn;
         if (!turn) break;
@@ -362,6 +368,7 @@ describe("blackjack games", () => {
     }
     expect(game.snapshot.phase).toBe("finished");
     expect(game.snapshot.standings).toHaveLength(blackjackSeatCount);
+    expect(game.shoeShuffles).toBeGreaterThan(1);
   });
 
   it.each(blackjackHandCounts)(

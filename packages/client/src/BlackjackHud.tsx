@@ -10,8 +10,9 @@ import {
   blackjackTotal,
   type RoomSnapshot,
 } from "@tabletop-arcade/shared";
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { cardSymbols } from "./cardSymbols";
+import { sound } from "./sound";
 import {
   type BlackjackControls,
   betShortcut,
@@ -65,6 +66,7 @@ function TurnClock({
   ownTurn: boolean;
 }) {
   const [seconds, setSeconds] = useState(Math.ceil(remainingMs / 1_000));
+  const warned = useRef(false);
 
   useEffect(() => {
     const endsAt = performance.now() + remainingMs;
@@ -75,6 +77,13 @@ function TurnClock({
     const interval = window.setInterval(tick, 100);
     return () => window.clearInterval(interval);
   }, [remainingMs]);
+
+  useEffect(() => {
+    if (ownTurn && seconds <= 5 && !warned.current) {
+      warned.current = true;
+      sound.play("low-time");
+    }
+  }, [ownTurn, seconds]);
 
   return (
     <>
@@ -106,10 +115,25 @@ export function BlackjackHud({
 }) {
   const [showTableText, setShowTableText] = useState(false);
   const game = room.blackjack;
+  const autoplay = room.debugAutoplay === true;
+  const playerTurn =
+    !autoplay && game?.turn && game.turn.playerId === playerId
+      ? `${game.round}:${game.turn.handIndex}`
+      : null;
+  const turnReady = controls.actions.length > 0;
+  const announced = useRef(turnReady ? playerTurn : null);
+
+  useEffect(() => {
+    if (playerTurn === null) announced.current = null;
+    else if (turnReady && announced.current !== playerTurn) {
+      announced.current = playerTurn;
+      sound.play("turn");
+    }
+  }, [playerTurn, turnReady]);
+
   if (!game) return null;
 
   const { dealer, phase, players, round, standings, turn } = game;
-  const autoplay = room.debugAutoplay === true;
   const pendingPlayers = room.players.filter(
     (seat) => !players.some(({ id }) => id === seat.id),
   );

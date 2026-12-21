@@ -104,14 +104,13 @@ function handOutcome(
 
 export class BlackjackGame {
   private readonly state: BlackjackState;
+  private hasDealt = false;
 
   constructor(
     playerIds: readonly string[],
     handCount: BlackjackState["handCount"],
-    private readonly shoe: Pick<
-      BlackjackShoe,
-      "startRound" | "draw"
-    > = new BlackjackShoe(),
+    private readonly shoe: Pick<BlackjackShoe, "startRound" | "draw"> &
+      Partial<Pick<BlackjackShoe, "shuffleCount">> = new BlackjackShoe(),
     firstRound = 1,
   ) {
     if (
@@ -145,6 +144,10 @@ export class BlackjackGame {
   // Authoritative state includes the dealer's hole card.
   get snapshot(): BlackjackState {
     return structuredClone(this.state);
+  }
+
+  get shoeShuffles() {
+    return this.hasDealt ? (this.shoe.shuffleCount ?? 0) : 0;
   }
 
   get availableActions(): BlackjackAction[] {
@@ -263,6 +266,7 @@ export class BlackjackGame {
   private deal() {
     const { players, dealer } = this.state;
     this.shoe.startRound();
+    this.hasDealt = true;
     for (let pass = 0; pass < 2; pass += 1) {
       for (const player of players)
         at(player.hands, 0).cards.push(this.shoe.draw());

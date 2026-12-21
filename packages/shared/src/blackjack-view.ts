@@ -64,6 +64,7 @@ export const blackjackViewSchema = z.strictObject({
     .nullable(),
   phase: blackjackPhaseSchema,
   fastMotion: z.boolean(),
+  shoeShuffles: z.int().nonnegative().default(0),
   bettingPlayerId: z.uuid().nullable(),
   round: blackjackRoundSchema,
   dealer: z.array(cardSchema.nullable()),

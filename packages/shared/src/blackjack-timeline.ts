@@ -18,6 +18,7 @@ export type ChipTransfer = {
 
 const duration = {
   bet: 210,
+  shuffle: 420,
   deal: 765,
   blackjack: 340,
   hit: 240,
@@ -35,6 +36,8 @@ const duration = {
 };
 
 export const blackjackMotionRate = (fast: boolean) => (fast ? 5 : 1);
+export const openingCardFlightMs = 240;
+export const openingCardStaggerMs = 35;
 
 export type TableStep = {
   kind: keyof typeof duration;
@@ -76,6 +79,7 @@ export function tableSteps(previous: BlackjackView, next: BlackjackView) {
     previous = {
       ...next,
       phase: "betting",
+      shoeShuffles: 0,
       turn: null,
       standings: [],
       dealer: [],
@@ -93,6 +97,7 @@ export function tableSteps(previous: BlackjackView, next: BlackjackView) {
   draft.change = change;
   draft.revision = next.revision;
   draft.fastMotion = next.fastMotion;
+  draft.shoeShuffles = next.shoeShuffles;
   let before = previous;
   function add(
     kind: TableStep["kind"],
@@ -102,7 +107,8 @@ export function tableSteps(previous: BlackjackView, next: BlackjackView) {
     const after = structuredClone(draft);
     const stepDuration =
       kind === "deal"
-        ? 240 + (draft.players.length * 2 + 1) * 35
+        ? openingCardFlightMs +
+          (draft.players.length * 2 + 1) * openingCardStaggerMs
         : duration[kind];
     steps.push({
       kind,
@@ -142,6 +148,11 @@ export function tableSteps(previous: BlackjackView, next: BlackjackView) {
         ],
       );
     }
+  }
+  if (next.shoeShuffles > previous.shoeShuffles) {
+    add("shuffle", [{ hand: "dealer", label: "Shuffling" }]);
+  }
+  if (previous.phase === "betting") {
     if (!next.dealer.length) return steps;
     draft.phase = "playing";
     draft.bettingPlayerId = null;

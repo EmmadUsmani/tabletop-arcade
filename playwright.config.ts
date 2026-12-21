@@ -11,7 +11,7 @@ export default defineConfig({
     ...devices["Desktop Chrome"],
     baseURL,
     reducedMotion: "reduce",
-    launchOptions: { args: ["--enable-unsafe-swiftshader"] },
+    launchOptions: { args: ["--enable-unsafe-swiftshader", "--mute-audio"] },
   },
   webServer: {
     command: "bun run start",

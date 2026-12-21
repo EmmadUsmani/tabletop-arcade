@@ -6,6 +6,7 @@ import {
 } from "@tabletop-arcade/shared";
 import { describe, expect, it } from "vitest";
 import { cardLayout, sourceCardKey } from "./blackjackLayout";
+import { blackjackSounds } from "./blackjackSounds";
 import { BlackjackUpdates } from "./blackjackUpdates";
 
 type Player = BlackjackView["players"][number];
@@ -35,6 +36,7 @@ function table(options: Partial<BlackjackView>): BlackjackView {
     change: null,
     phase: "playing",
     fastMotion: false,
+    shoeShuffles: 0,
     bettingPlayerId: null,
     round: 1,
     players: [],
@@ -54,6 +56,7 @@ describe("blackjack table animations", () => {
     const dealt = table({
       phase: "dealer",
       revision: 1,
+      shoeShuffles: 1,
       dealer: [...cards("A"), null],
       players: [
         player("Lee", 90, hand(["A", "Q"])),
@@ -64,6 +67,7 @@ describe("blackjack table animations", () => {
     const after = table({
       phase: "results",
       revision: 1,
+      shoeShuffles: 1,
       dealer: cards("A", "K"),
       players: [
         player("Lee", 100, hand(["A", "Q"], { outcome: "push" })),
@@ -79,6 +83,7 @@ describe("blackjack table animations", () => {
     ];
     expect(steps.map(({ kind }) => kind)).toEqual([
       "bet",
+      "shuffle",
       "deal",
       "blackjack",
       "reveal",
@@ -87,16 +92,28 @@ describe("blackjack table animations", () => {
       "collect",
       "discard",
     ]);
-    expect(steps[1]?.after.dealer).toEqual([...cards("A"), null]);
-    expect(steps[3]?.after.dealer).toEqual(after.dealer);
-    expect(steps[5]?.transfers).toMatchObject([
+    expect(steps[2]?.after.dealer).toEqual([...cards("A"), null]);
+    expect(steps[4]?.after.dealer).toEqual(after.dealer);
+    expect(steps[6]?.transfers).toMatchObject([
       { from: "wager", to: "stack", amount: 10 },
     ]);
-    expect(steps[6]?.transfers).toMatchObject([
+    expect(steps[7]?.transfers).toMatchObject([
       { from: "wager", to: "tray", amount: 10 },
     ]);
     expect(steps.at(-1)?.after.players).toEqual(after.players);
     expect(before.players[1]?.hands).toEqual([]);
+
+    const deal = steps[2];
+    const reveal = steps[4];
+    if (!deal || !reveal) throw new Error("Missing card animation");
+    const cues = blackjackSounds(deal);
+    expect(
+      cues.filter(({ clip }) => clip === "slide").map(({ at }) => at),
+    ).toEqual([0, 35, 70, 105, 140, 175]);
+    expect(
+      cues.filter(({ clip }) => clip === "flip").map(({ at }) => at),
+    ).toEqual([120, 155, 190, 225, 260]);
+    expect(blackjackSounds(reveal)).toEqual([{ clip: "flip", at: 72 }]);
   });
 
   it("moves split cards by slot even when the six-deck shoe dealt identical cards", () => {

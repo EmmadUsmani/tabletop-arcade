@@ -74,6 +74,7 @@ test("two blackjack seats see the same ordered split, double, CPU turns and sett
       "bet",
       "bet",
       "bet",
+      "shuffle",
       "deal",
       "split",
       "split-deal",

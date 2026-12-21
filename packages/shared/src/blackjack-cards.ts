@@ -38,6 +38,7 @@ export class BlackjackShoe {
   private remaining: BlackjackCard[];
   private discards: BlackjackCard[] = [];
   private inPlay: BlackjackCard[] = [];
+  private shuffles = 0;
 
   constructor(
     private readonly random: () => number = Math.random,
@@ -54,6 +55,10 @@ export class BlackjackShoe {
       return card;
     });
     this.remaining.push(...openingDraws.reverse());
+  }
+
+  get shuffleCount() {
+    return this.shuffles;
   }
 
   startRound() {
@@ -98,6 +103,7 @@ export class BlackjackShoe {
       cards[index] = otherCard;
       cards[other] = card;
     }
+    this.shuffles += 1;
     return cards;
   }
 }

@@ -18,6 +18,7 @@ import {
   useState,
 } from "react";
 import { BlackjackDebugControls, BlackjackHud } from "./BlackjackHud";
+import { SoundSettings } from "./SoundSettings";
 import type { RoomIntent } from "./transport";
 import type { BlackjackControls } from "./useBlackjackControls";
 import { type RoomAction, roomLink } from "./useRooms";
@@ -430,6 +431,7 @@ export function RoomView({
         </div>
         <div className="room-tools">
           {connectionStatus}
+          <SoundSettings />
           <button
             className="room-button compact"
             type="button"

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test.use({ launchOptions: { args: ["--disable-webgl"] } });
+test.use({ launchOptions: { args: ["--disable-webgl", "--mute-audio"] } });
 
 test("the landing page remains readable without WebGL", async ({ page }) => {
   await page.goto("/");
@@ -13,6 +13,9 @@ test("the landing page remains readable without WebGL", async ({ page }) => {
 });
 
 test("the room and blackjack controls work without WebGL", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "AudioContext", { value: undefined });
+  });
   await page.goto("/");
   await page.getByLabel("Your nickname").fill("Rae");
   await page.getByLabel("Room name").fill("Blackjack with no WebGL");

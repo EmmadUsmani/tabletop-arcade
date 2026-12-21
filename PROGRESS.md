@@ -178,3 +178,16 @@ the commands run and their results, and what's next.
 - `UPDATE_SCREENSHOTS=1 node ./node_modules/@playwright/test/cli.js test tests/e2e/debug.spec.ts --workers=1 --grep 'watch all seats|debug seats restore|debug scenarios'` passed three tests. Reviewed the refreshed debug shots. The five-seat narrow results shot shows some existing label crowding.
 - `systemctl --user restart tabletop-arcade.service` and `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` confirmed live `/healthz`. A Chromium smoke test via `node --input-type=module` passed the speed selector, timed reveal, results hold and next hand.
 - Next is recorded sound effects with volume and mute controls.
+
+## 2026-12-21 · Turn 22
+
+- Started from clean main. Live `/healthz`, `bun run check`, `bun run test --reporter=dot` (81 tests) and `bun run e2e --workers=1` (28 Chromium tests) passed.
+- Added 20 recorded effects (37,552 bytes) and HUD mute and volume controls. Table sounds follow playback, the turn warning plays once, and refreshing restores settings without replaying the hand. Credits ship with the app.
+- The initial unit run found three pacing assertions that omitted the new shuffle beat. Updated them and verified the hole card's flip cue plays only on reveal.
+- The first targeted Playwright run passed four motion and fallback tests. The two sound tests exposed a scenario locator issue, and `bun run check` caught a test window type assertion. Corrected both and reran.
+- `git fetch --quiet origin main` and `git merge --ff-only origin/main` integrated the owner's loop viewer and one-chip bet instructions. Queued the betting work after optional auto-stand.
+- `TABLETOP_FAST_MOTION=0 UPDATE_SCREENSHOTS=1 bun run e2e tests/e2e/blackjack-sound.spec.ts --workers=1` passed both tests after extending the waits for normal-speed settlement. Reviewed the desktop and narrow screenshots.
+- Final `bun run check`, `git diff --check` and `bun run test --reporter=dot` (81 tests) passed.
+- Final `bun run e2e --workers=1` rebuilt the app and passed all 30 Chromium tests. Vite emitted its existing bundle-size warning.
+- `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` confirmed live `/healthz` after startup. The MP3 returned HTTP 200 and `audio/mpeg`. A live Chromium smoke test via `node --input-type=module` verified the recordings, credits, saved controls and split play while muted.
+- Next is optional auto-stand, followed by one-chip wagers and rounded blackjack winnings.

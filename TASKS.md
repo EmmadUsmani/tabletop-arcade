@@ -66,11 +66,14 @@ it's bigger than one turn, and keep this list current.
   between actions and a two-second hold on results. Verify shared timing
   across clients and add normal and fast debug auto-play with shorter
   pauses for Playwright.
-- [ ] Add sound effects tied to action playback and HUD events. Start audio
+- [x] Add sound effects tied to action playback and HUD events. Start audio
   after player interaction, add persistent mute and volume controls, and
   credit each recorded sound in `docs/sound-credits.md`. Test with sound off.
 - [ ] Add a host-controlled auto-stand room setting, off by default. When
   enabled, keep the 30-second countdown. Keep seat expiry working either way.
+- [ ] Allow bets from 1 to 100 in one-chip increments and round blackjack
+  winnings up to whole chips. Update the controls, table chips, CPU bets
+  and rules tests for odd bets.
 
 ## Blackjack follow-up
 

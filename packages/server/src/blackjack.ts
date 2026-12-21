@@ -257,6 +257,7 @@ export class RoomBlackjack {
       change: this.change,
       phase: this.settlement ?? phase,
       fastMotion: this.fastMotion,
+      shoeShuffles: this.game.shoeShuffles,
       bettingPlayerId: this.nextCpuBettor(state)?.id ?? null,
       round,
       dealer: dealer

@@ -7,7 +7,9 @@ import {
   tableSteps,
 } from "@tabletop-arcade/shared";
 import { useLayoutEffect, useRef, useState } from "react";
+import { blackjackSounds } from "./blackjackSounds";
 import type { BlackjackUpdates } from "./blackjackUpdates";
+import { sound } from "./sound";
 
 export function useBlackjackPlayback(updates: BlackjackUpdates) {
   const [presentation, show] = useState<{
@@ -16,6 +18,8 @@ export function useBlackjackPlayback(updates: BlackjackUpdates) {
   }>(() => ({ view: tableOnArrival(updates.current) }));
   const elapsed = useRef(0);
   const lastFrame = useRef<number | null>(null);
+  const cues = useRef<ReturnType<typeof blackjackSounds>>([]);
+  const nextCue = useRef(0);
   const advance = useRef<(step: TableStep) => void>(null);
   const invalidate = useThree(({ invalidate }) => invalidate);
   const { step } = presentation;
@@ -25,9 +29,14 @@ export function useBlackjackPlayback(updates: BlackjackUpdates) {
     const queued: TableStep[] = [];
     let source = updates.current;
     let current: TableStep | undefined;
+    let finished = source.phase === "finished";
 
     function advanceStep() {
       current = queued.shift();
+      if (!current) {
+        if (source.phase === "finished" && !finished) sound.play("game-over");
+        finished = source.phase === "finished";
+      }
       show({ view: current?.after ?? tableOnArrival(source), step: current });
     }
 
@@ -44,6 +53,12 @@ export function useBlackjackPlayback(updates: BlackjackUpdates) {
       const previous = source;
       source = next;
       if (preference.matches) {
+        const clips = new Set(
+          tableSteps(previous, next)
+            .flatMap(blackjackSounds)
+            .map(({ clip }) => clip),
+        );
+        for (const clip of clips) sound.play(clip);
         reset();
         return;
       }
@@ -63,10 +78,10 @@ export function useBlackjackPlayback(updates: BlackjackUpdates) {
   }, [updates]);
 
   useLayoutEffect(() => {
-    if (step) {
-      elapsed.current = 0;
-      lastFrame.current = null;
-    }
+    elapsed.current = 0;
+    lastFrame.current = null;
+    cues.current = step ? blackjackSounds(step) : [];
+    nextCue.current = 0;
     invalidate();
   }, [step, invalidate]);
 
@@ -79,6 +94,14 @@ export function useBlackjackPlayback(updates: BlackjackUpdates) {
       elapsed.current = Math.min(step.duration, elapsed.current + delta);
     }
     lastFrame.current = now;
+    for (
+      let cue = cues.current[nextCue.current];
+      cue && cue.at <= elapsed.current;
+      cue = cues.current[nextCue.current]
+    ) {
+      sound.play(cue.clip);
+      nextCue.current += 1;
+    }
     if (elapsed.current >= step.duration) advance.current?.(step);
     else invalidate();
   }, -1);

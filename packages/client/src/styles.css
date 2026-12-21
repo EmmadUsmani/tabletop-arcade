@@ -424,6 +424,7 @@ body {
 }
 
 .room-view {
+  --room-popover-offset: 3.6rem;
   position: absolute;
   z-index: 1;
   inset: var(--room-inset);
@@ -482,9 +483,15 @@ body {
 
 .room-popover {
   position: fixed;
-  inset: calc(var(--room-inset) + 3.6rem) var(--room-inset) auto auto;
+  inset: calc(var(--room-inset) + var(--room-popover-offset)) var(--room-inset)
+    auto auto;
   inline-size: min(22rem, calc(100% - 2 * var(--room-inset)));
-  max-block-size: calc(100dvh - 3.6rem - 2 * var(--room-inset));
+  max-block-size: calc(
+    100dvh -
+    var(--room-popover-offset) -
+    2 *
+    var(--room-inset)
+  );
   overflow: auto;
   margin: 0;
   padding: 0.85rem;
@@ -495,6 +502,42 @@ body {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
   gap: 0.55rem;
+}
+
+.sound-settings {
+  inline-size: min(17rem, calc(100% - 2 * var(--room-inset)));
+}
+
+.sound-volume {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 4ch;
+  align-items: center;
+  gap: 0.65rem;
+  margin-block-start: 0.8rem;
+  font-size: 0.9rem;
+}
+
+.sound-settings input {
+  inline-size: 100%;
+  margin: 0;
+  accent-color: #edbe8a;
+}
+
+.sound-settings output {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.sound-settings .room-button[aria-pressed="true"] {
+  background: #e8ba85;
+  color: #251b10;
+}
+
+.sound-credits {
+  display: inline-block;
+  margin-block-start: 0.75rem;
+  color: #eec897;
+  font-size: 0.8rem;
 }
 
 .room-notice {
@@ -1088,13 +1131,21 @@ body {
 }
 
 @media (max-width: 600px) {
+  .room-view {
+    --room-popover-offset: 6rem;
+  }
+
+  .room-view:has(#debug-tools) {
+    --room-popover-offset: 8.4rem;
+  }
+
   .room-tools {
     display: grid;
+    grid-template-columns: auto auto;
     justify-items: stretch;
   }
 
-  .room-popover {
-    inset-block-start: calc(var(--room-inset) + 7.2rem);
-    max-block-size: calc(100dvh - 7.2rem - 2 * var(--room-inset));
+  .room-tools > .room-button:not(.sound-toggle) {
+    grid-column: 1 / -1;
   }
 }

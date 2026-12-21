@@ -361,8 +361,8 @@ describe("debug rooms", () => {
         hands: [{ outcome: null }],
       })),
     });
-    // Four wagers, the opening deal, a beat after the deal and a beat before reveal.
-    vi.advanceTimersByTime(4 * 210 + 555 + 270 + 449);
+    // Four wagers, shuffle, opening deal and beats after the deal and before reveal.
+    vi.advanceTimersByTime(4 * 210 + 420 + 555 + 270 + 449);
     expect(updatedRoom(host.inbox)?.blackjack).toEqual(opening);
     vi.advanceTimersByTime(1);
     checkBoth({ phase: "dealer", dealer: [{ rank: "A" }, { rank: "K" }] });
@@ -453,7 +453,7 @@ describe("debug rooms", () => {
       enabled: true,
       speed: "normal",
     });
-    const openingAndDecisionMs = (4 * 210 + 555 + 270 + 700) / 5;
+    const openingAndDecisionMs = (4 * 210 + 420 + 555 + 270 + 700) / 5;
     vi.advanceTimersByTime(openingAndDecisionMs - 1);
     expect(updatedRoom(host.inbox)?.blackjack?.players[0]?.hands).toHaveLength(
       1,
@@ -506,7 +506,7 @@ describe("debug rooms", () => {
     expect(host.request({ ...action, turnId: oldTurn })).toMatchObject({
       code: "blackjack_action_unavailable",
     });
-    vi.advanceTimersByTime(1_300);
+    vi.advanceTimersByTime(1_720);
     expect(updatedRoom(host.inbox)?.blackjack?.turn?.actions).toContain(
       "split",
     );

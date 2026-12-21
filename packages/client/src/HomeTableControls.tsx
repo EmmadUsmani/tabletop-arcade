@@ -21,6 +21,7 @@ import {
   stopped,
   type TablePoint,
 } from "./homeTableMotion";
+import { sound } from "./sound";
 
 type Piece = {
   object: Object3D;
@@ -202,11 +203,14 @@ export function HomeTableControls({ root }: { root: RefObject<Group | null> }) {
       const { dragged, piece, lastMove, velocity } = gesture;
       gesture = undefined;
       if (event.type === "pointerup") {
+        if (piece && event.isTrusted) sound.unlock();
         if (piece && dragged && event.timeStamp - lastMove < releaseWindow) {
           piece.velocity = velocity;
         }
+        if (piece && dragged) sound.play(piece.flippable ? "slide" : "stack");
         if (piece?.flippable && !dragged) {
           piece.faceDown = !piece.faceDown;
+          sound.play("flip");
         }
         aimRay(event);
         updateCursor();
