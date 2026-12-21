@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 export * from "./blackjack";
+export type { BlackjackView } from "./blackjack-view";
 export * from "./protocol";
 export * from "./rooms";
 

@@ -17,3 +17,8 @@ call, record it here and keep working. The owner answers in `STEERING.md`.
   merged cleanly. GitHub refused the subsequent fast-forward push with
   `Git objects could not be verified`. The verified rules engine is committed
   locally and the live app is healthy.
+
+## 2026-12-21 · Turn 9
+
+- Confirmed the previously blocked rules engine is present on remote `main`.
+  No owner decision is needed for the blackjack demo.

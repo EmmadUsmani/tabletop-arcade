@@ -4,12 +4,13 @@ async function createRoom(
   page: Page,
   name: string,
   visibility: "public" | "private",
+  hands = "15",
 ) {
   await page.goto("/");
   await page.getByLabel("Your nickname").fill("Rae");
   await page.getByLabel("Room name").fill(name);
   await page.getByLabel("Visibility").selectOption(visibility);
-  await page.getByLabel("Hands").selectOption("15");
+  await page.getByLabel("Hands").selectOption(hands);
   await page.getByRole("button", { name: "Create blackjack room" }).click();
   await expect(page.getByRole("heading", { name })).toBeVisible();
 }
@@ -99,6 +100,155 @@ test("friends share a private room by code and by link, then hand over the host 
     await expect(seat(iris, "Rae")).toHaveCount(0);
   } finally {
     await Promise.all([codeGuest.close(), linkGuest.close()]);
+  }
+});
+
+test("two players complete five hands and see the same final standings", async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const guestContext = await browser.newContext({ baseURL });
+  const observerContext = await browser.newContext({ baseURL });
+  const guest = await guestContext.newPage();
+  const observer = await observerContext.newPage();
+  await guest.setViewportSize({ width: 390, height: 844 });
+
+  try {
+    const name = "Friday Blackjack";
+    await observer.goto("/");
+    await createRoom(page, name, "public", "5");
+    const listing = observer
+      .getByRole("region", { name: "Public rooms" })
+      .getByRole("listitem")
+      .filter({ hasText: name });
+    await expect(
+      listing.getByRole("button", { name: `Join ${name}` }),
+    ).toBeVisible();
+    await guest.goto(
+      await page.getByRole("textbox", { name: "Invite link" }).inputValue(),
+    );
+    await guest.getByLabel("Your nickname").fill("Lee");
+    await guest.getByRole("button", { name: "Join room" }).click();
+    await expect(seat(page, "Lee")).toBeVisible();
+    await expect(guest.getByRole("button", { name: "Start game" })).toHaveCount(
+      0,
+    );
+
+    await page.getByRole("button", { name: "Start game" }).click();
+    await expect(listing).toContainText(/Playing · 2\/7 seats/i);
+    await expect(
+      listing.getByRole("button", { name: `Join ${name}` }),
+    ).toHaveCount(0);
+    const table = page
+      .getByRole("figure", { name: "Dealer and your cards" })
+      .locator("canvas");
+
+    for (let round = 1; round <= 5; round++) {
+      const heading = `Hand ${round} of 5`;
+      await expect(page.getByRole("heading", { name: heading })).toBeVisible();
+      await expect(guest.getByRole("heading", { name: heading })).toBeVisible();
+      await page.getByLabel("Bet (chips)").fill("12");
+      await page.getByRole("button", { name: "Place bet" }).click();
+      await expect(page.getByText("Waiting for bets…")).toBeVisible();
+      let emptyTable: Buffer | undefined;
+      if (round === 1) {
+        await page.reload();
+        await expect(page.getByText("Waiting for bets…")).toBeVisible();
+        await expect(page.getByText("88 chips", { exact: true })).toBeVisible();
+        await expect(table).toBeVisible();
+        await expect(page.getByText("Loading 3D preview…")).not.toBeVisible();
+        emptyTable = await table.screenshot();
+      }
+      await guest.getByLabel("Bet (chips)").fill("8");
+      await guest.getByRole("button", { name: "Place bet" }).click();
+
+      const hostTurn = page.getByText("Your turn", { exact: true });
+      const guestTurn = page.getByText("Lee’s turn", { exact: true });
+      const complete = page.getByText(
+        round === 5 ? "Game complete" : "Hand complete",
+        { exact: true },
+      );
+      const hidden = page.getByLabel("Face-down card");
+      await expect(hostTurn.or(guestTurn).or(complete)).toBeVisible();
+      if (!(await complete.isVisible())) {
+        await expect(hidden).toBeVisible();
+        await expect(guest.getByLabel("Face-down card")).toBeVisible();
+      }
+      if (emptyTable) {
+        const bettingTable = emptyTable;
+        await expect
+          .poll(async () => bettingTable.equals(await table.screenshot()))
+          .toBe(false);
+        if (process.env.UPDATE_SCREENSHOTS === "1") {
+          await expect(
+            guest.getByRole("region", { name: "Dealer" }),
+          ).toBeVisible();
+          await expect(
+            guest.getByText("Loading 3D preview…"),
+          ).not.toBeVisible();
+          await page.getByRole("heading", { name: heading }).click();
+          await page.screenshot({
+            path: "docs/screenshots/blackjack-playing.png",
+            fullPage: true,
+          });
+          await guest.screenshot({
+            path: "docs/screenshots/blackjack-playing-narrow.png",
+            fullPage: true,
+          });
+        }
+      }
+      if (await hostTurn.isVisible()) {
+        if (round === 1) {
+          await page.getByRole("button", { name: "Hit", exact: true }).click();
+          await expect(
+            page.getByRole("button", { name: "Double", exact: true }),
+          ).toHaveCount(0);
+        }
+        if (await hostTurn.isVisible())
+          await page.getByRole("button", { name: "Stand" }).click();
+      }
+      await expect(guestTurn.or(complete)).toBeVisible();
+      if (await guestTurn.isVisible()) {
+        await guest
+          .getByRole("button", { name: round === 1 ? "Double" : "Stand" })
+          .click();
+      }
+      await expect(complete).toBeVisible();
+      await expect(hidden).toHaveCount(0);
+      const dealer = page.getByRole("region", { name: "Dealer" });
+      await expect(dealer.getByRole("listitem").first()).toBeVisible();
+      await expect(guest.getByRole("region", { name: "Dealer" })).toHaveText(
+        await dealer.innerText(),
+        { useInnerText: true },
+      );
+      if (round < 5) {
+        await expect(
+          guest.getByRole("button", { name: "Next hand" }),
+        ).toHaveCount(0);
+        await page.getByRole("button", { name: "Next hand" }).click();
+      }
+    }
+
+    const standings = page
+      .getByRole("region", { name: "Final standings" })
+      .getByRole("listitem");
+    await expect(standings).toHaveCount(2);
+    await expect(
+      guest
+        .getByRole("region", { name: "Final standings" })
+        .getByRole("listitem"),
+    ).toHaveText(await standings.allTextContents());
+    await expect(listing).toContainText(/Finished · 2\/7 seats/i);
+    await expect(page.getByRole("button", { name: "Next hand" })).toHaveCount(
+      0,
+    );
+    expect(
+      await guest.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(390);
+  } finally {
+    await Promise.all([guestContext.close(), observerContext.close()]);
   }
 });
 

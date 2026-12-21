@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { blackjackHandCounts, blackjackSeatCount } from "./blackjack-rules";
+import { blackjackViewSchema } from "./blackjack-view";
 
 export const roomCodeAlphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 export const roomCodeLength = 5;
@@ -8,9 +10,8 @@ export const roomCodeSchema = z
 export const nicknameSchema = z.string().trim().min(1).max(24);
 export const roomNameSchema = z.string().trim().min(1).max(40);
 export const roomVisibilitySchema = z.enum(["public", "private"]);
-export const blackjackHandCounts = [5, 10, 15, 20] as const;
+export { blackjackHandCounts, blackjackSeatCount };
 export const blackjackHandsSchema = z.literal(blackjackHandCounts);
-export const blackjackSeatCount = 7;
 export const playerIdSchema = z.uuid();
 export const rejoinTokenSchema = z.uuid();
 export const seatClaimSchema = z.strictObject({
@@ -38,7 +39,7 @@ const roomFields = {
   code: roomCodeSchema,
   name: roomNameSchema,
   game: z.literal("blackjack"),
-  status: z.enum(["waiting", "playing"]),
+  status: z.enum(["waiting", "playing", "finished"]),
 };
 
 export const roomListingSchema = z.strictObject({
@@ -52,6 +53,7 @@ export const roomSnapshotSchema = z.strictObject({
   ...roomSettingsSchema.shape,
   hostId: playerIdSchema,
   players: z.array(roomPlayerSchema).min(1).max(blackjackSeatCount),
+  blackjack: blackjackViewSchema.nullable(),
 });
 
 export type RoomListing = z.infer<typeof roomListingSchema>;

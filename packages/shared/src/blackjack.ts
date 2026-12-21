@@ -4,18 +4,32 @@ import {
   blackjackTotal,
   cardValue,
 } from "./blackjack-cards";
-import { blackjackHandCounts, blackjackSeatCount } from "./rooms";
+import {
+  blackjackBetStep,
+  blackjackHandCounts,
+  blackjackMaxBet,
+  blackjackMaxHandsPerPlayer,
+  blackjackMinBet,
+  blackjackSeatCount,
+  blackjackStartingChips,
+} from "./blackjack-rules";
+import type {
+  BlackjackAction,
+  BlackjackOutcome,
+  BlackjackView,
+} from "./blackjack-view";
 
-export { type BlackjackCard, BlackjackShoe, blackjackTotal };
-
-export const blackjackStartingChips = 100;
-export const blackjackMinBet = 2;
-export const blackjackMaxBet = 100;
-export const blackjackBetStep = 2;
-const maxHandsPerPlayer = 4;
-
-export type BlackjackAction = "hit" | "stand" | "double" | "split";
-export type BlackjackOutcome = "blackjack" | "win" | "push" | "loss";
+export {
+  type BlackjackAction,
+  type BlackjackCard,
+  type BlackjackOutcome,
+  BlackjackShoe,
+  blackjackBetStep,
+  blackjackMaxBet,
+  blackjackMinBet,
+  blackjackStartingChips,
+  blackjackTotal,
+};
 
 interface BlackjackHand {
   cards: BlackjackCard[];
@@ -42,7 +56,7 @@ interface BlackjackStanding {
 }
 
 export interface BlackjackState {
-  phase: "betting" | "playing" | "round_over" | "finished";
+  phase: BlackjackView["phase"];
   round: number;
   handCount: (typeof blackjackHandCounts)[number];
   players: BlackjackPlayer[];
@@ -135,7 +149,7 @@ export class BlackjackGame {
     if (cards.length === 2) {
       actions.push("double");
       if (
-        player.hands.length < maxHandsPerPlayer &&
+        player.hands.length < blackjackMaxHandsPerPlayer &&
         cardValue(at(cards, 0)) === cardValue(at(cards, 1))
       ) {
         actions.push("split");
@@ -205,6 +219,23 @@ export class BlackjackGame {
     this.state.phase = "betting";
     this.state.dealer = [];
     for (const player of this.state.players) player.hands = [];
+    return true;
+  }
+
+  withdraw(playerId: string) {
+    const { players, phase, turn } = this.state;
+    if (phase === "finished" || players.length <= 1) return false;
+    const index = players.findIndex(({ id }) => id === playerId);
+    if (index === -1) return false;
+    players.splice(index, 1);
+
+    if (phase === "betting" && players.every((seat) => seat.hands.length > 0)) {
+      this.deal();
+    } else if (turn && turn.seatIndex === index) {
+      this.advanceTurn(index, 0);
+    } else if (turn && turn.seatIndex > index) {
+      turn.seatIndex -= 1;
+    }
     return true;
   }
 

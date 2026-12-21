@@ -10,8 +10,9 @@ import {
   type ServerMessage,
 } from "@tabletop-arcade/shared";
 import { type FormEvent, useEffect, useRef, useState } from "react";
+import { BlackjackBoard } from "./BlackjackBoard";
 import type { RoomIntent } from "./transport";
-import { roomLink } from "./useRooms";
+import { type RoomAction, roomLink } from "./useRooms";
 
 function readRoomSettings(form: HTMLFormElement) {
   const fields = new FormData(form);
@@ -249,7 +250,8 @@ function PublicRooms({
                   · {room.seatsTaken}/{room.seatCount} seats
                 </span>
               </div>
-              {room.seatsTaken === room.seatCount ? (
+              {room.status !== "waiting" ? null : room.seatsTaken ===
+                room.seatCount ? (
                 <span className="listing-details">Full</span>
               ) : (
                 <button
@@ -336,12 +338,7 @@ export function RoomView({
 }: {
   room: RoomSnapshot;
   playerId: string;
-  act: (
-    intent: Extract<
-      RoomIntent,
-      { type: "leave_room" | "update_room_settings" | "add_cpu" | "remove_cpu" }
-    >,
-  ) => Promise<ServerMessage | undefined>;
+  act: (intent: RoomAction) => Promise<ServerMessage | undefined>;
   disabled: boolean;
   notice: string;
 }) {
@@ -350,6 +347,13 @@ export function RoomView({
   const linkInput = useRef<HTMLInputElement>(null);
   const link = roomLink(room.code).href;
   const canManage = room.hostId === playerId && room.status === "waiting";
+  const startBlock = room.players.some((player) => player.kind === "cpu")
+    ? "Remove CPU seats before starting the game."
+    : room.players.some(
+          (player) => player.kind === "human" && !player.connected,
+        )
+      ? "Wait for players to reconnect before starting."
+      : "";
 
   useEffect(() => heading.current?.focus(), []);
 
@@ -376,94 +380,121 @@ export function RoomView({
         </span>{" "}
         · {room.hands} hands
       </p>
-      <section className="share-room" aria-labelledby="share-heading">
-        <div className="share-heading">
-          <h2 id="share-heading">Share room</h2>
-          <span className="share-code">
-            Code <code className="room-code">{room.code}</code>
-          </span>
-        </div>
-        <div className="share-link">
-          <input
-            ref={linkInput}
-            aria-label="Invite link"
-            value={link}
-            readOnly
-          />
-          <button
-            className="room-button compact"
-            type="button"
-            onClick={() => void copyLink()}
-          >
-            Copy link
-          </button>
-        </div>
-        <p className="share-feedback" aria-live="polite">
-          {shareNotice}
-        </p>
-      </section>
-      {canManage && (
-        <RoomSettingsForm
-          settings={room}
+      {room.blackjack ? (
+        <BlackjackBoard
+          room={room}
+          playerId={playerId}
+          act={act}
           disabled={disabled}
-          save={(settings) =>
-            act({ type: "update_room_settings", ...settings })
-          }
         />
-      )}
-      <section className="room-seats" aria-labelledby="seats-heading">
-        <div className="seats-heading">
-          <h2 id="seats-heading">
-            Players{" "}
-            <span>
-              {room.players.length}/{blackjackSeatCount}
-            </span>
-          </h2>
+      ) : (
+        <>
+          <section className="share-room" aria-labelledby="share-heading">
+            <div className="share-heading">
+              <h2 id="share-heading">Share room</h2>
+              <span className="share-code">
+                Code <code className="room-code">{room.code}</code>
+              </span>
+            </div>
+            <div className="share-link">
+              <input
+                ref={linkInput}
+                aria-label="Invite link"
+                value={link}
+                readOnly
+              />
+              <button
+                className="room-button compact"
+                type="button"
+                onClick={() => void copyLink()}
+              >
+                Copy link
+              </button>
+            </div>
+            <p className="share-feedback" aria-live="polite">
+              {shareNotice}
+            </p>
+          </section>
           {canManage && (
-            <button
-              className="room-button compact"
-              type="button"
-              disabled={disabled || room.players.length >= blackjackSeatCount}
-              onClick={() => void act({ type: "add_cpu" })}
-            >
-              Add CPU
-            </button>
+            <RoomSettingsForm
+              settings={room}
+              disabled={disabled}
+              save={(settings) =>
+                act({ type: "update_room_settings", ...settings })
+              }
+            />
           )}
-        </div>
-        <ul className="seat-list">
-          {room.players.map((player) => (
-            <li key={player.id}>
-              <span className="seat-name">
-                {player.nickname}
-                {player.id === playerId && (
-                  <span className="seat-you"> (you)</span>
-                )}
-              </span>
-              <span className="seat-labels">
-                {player.kind === "cpu" && canManage && (
-                  <button
-                    className="room-button remove-cpu"
-                    type="button"
-                    disabled={disabled}
-                    aria-label={`Remove ${player.nickname}`}
-                    onClick={() =>
-                      void act({ type: "remove_cpu", playerId: player.id })
-                    }
-                  >
-                    Remove
-                  </button>
-                )}
-                {player.kind === "human" && !player.connected && (
-                  <span className="seat-away">Reconnecting…</span>
-                )}
-                {player.id === room.hostId && (
-                  <span className="host-label">Host</span>
-                )}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </section>
+          <section className="room-seats" aria-labelledby="seats-heading">
+            <div className="seats-heading">
+              <h2 id="seats-heading">
+                Players{" "}
+                <span>
+                  {room.players.length}/{blackjackSeatCount}
+                </span>
+              </h2>
+              {canManage && (
+                <button
+                  className="room-button compact"
+                  type="button"
+                  disabled={
+                    disabled || room.players.length >= blackjackSeatCount
+                  }
+                  onClick={() => void act({ type: "add_cpu" })}
+                >
+                  Add CPU
+                </button>
+              )}
+            </div>
+            <ul className="seat-list">
+              {room.players.map((player) => (
+                <li key={player.id}>
+                  <span className="seat-name">
+                    {player.nickname}
+                    {player.id === playerId && (
+                      <span className="seat-you"> (you)</span>
+                    )}
+                  </span>
+                  <span className="seat-labels">
+                    {player.kind === "cpu" && canManage && (
+                      <button
+                        className="room-button remove-cpu"
+                        type="button"
+                        disabled={disabled}
+                        aria-label={`Remove ${player.nickname}`}
+                        onClick={() =>
+                          void act({ type: "remove_cpu", playerId: player.id })
+                        }
+                      >
+                        Remove
+                      </button>
+                    )}
+                    {player.kind === "human" && !player.connected && (
+                      <span className="seat-away">Reconnecting…</span>
+                    )}
+                    {player.id === room.hostId && (
+                      <span className="host-label">Host</span>
+                    )}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+          {canManage && (
+            <div className="start-blackjack">
+              <button
+                className="room-button primary"
+                type="button"
+                disabled={disabled || !!startBlock}
+                aria-describedby={startBlock ? "start-block" : undefined}
+                onClick={() => void act({ type: "start_blackjack" })}
+              >
+                Start game
+              </button>
+              {startBlock && <p id="start-block">{startBlock}</p>}
+            </div>
+          )}
+        </>
+      )}
       {notice && (
         <p className="room-error" role="alert">
           {notice}

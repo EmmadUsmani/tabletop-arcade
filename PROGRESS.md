@@ -54,3 +54,12 @@ the commands run and their results, and what's next.
 - The first `git push origin main` was rejected because the owner had advanced `main`. Ran `git fetch origin main` and `git merge --no-edit origin/main`. The merge introduced only the owner's `STEERING.md` update to the local build history. The push retry was refused with `Git objects could not be verified`.
 - `git fsck --full --strict --no-dangling` passed. `git -c pack.window=0 push --no-thin origin main` returned the same refusal. The app files matched the tested commit after the merge, and `/healthz` still passed.
 - Reordered `TASKS.md` for the owner's demo-first priorities. Next is server gameplay for the playable blackjack slice.
+
+## 2026-12-21 · Turn 9
+
+- Continued the interrupted blackjack changes on `main` from a healthy live service. The first `bun run e2e --workers=1` passed 9 of 10 tests. Fixed the gameplay test's comparison of dealer text across browsers.
+- Added live dealer and player cards to the 3D table. Hosts can start a fixed-length blackjack game with humans. The server handles bets, hit, stand, double, dealer play, payouts and final standings. Refreshing preserves the seat and bet.
+- `bun run check`, `bun run test` (59 tests) and `git diff --check` passed.
+- `UPDATE_SCREENSHOTS=1 bun run e2e --workers=1` rebuilt successfully and passed 10 Chromium tests, including a full five-hand game with two players and a public-room observer. Reviewed the desktop, narrow and waiting-room screenshots. The existing 3D chunk-size warning remains.
+- `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` confirmed `/healthz` after startup. A `node --input-type=module` smoke test checked the live page and bundle, WebSocket heartbeat and a five-hand private solo game.
+- `git ls-remote --heads origin main` and the local ancestry check confirmed the previously blocked rules engine is on remote `main`. Next is CPU play and browser coverage for solo rooms.

@@ -10,16 +10,22 @@ import {
   roomCodeLength,
   type ServerMessage,
 } from "@tabletop-arcade/shared";
+import { type BlackjackRequest, RoomBlackjack } from "./blackjack";
 
 const roomGraceMs = 60_000;
 
 type HumanSeat = Extract<RoomPlayer, { kind: "human" }> & { token: string };
 type Seat = HumanSeat | Extract<RoomPlayer, { kind: "cpu" }>;
-type Room = Omit<RoomSnapshot, "hostId" | "players"> & { players: Seat[] };
+type Room = Omit<RoomSnapshot, "hostId" | "players" | "blackjack"> & {
+  players: Seat[];
+  blackjack?: RoomBlackjack;
+};
 type RoomRequest = Exclude<ClientMessage, { type: "heartbeat" }>;
 type HostRequest = Extract<
   RoomRequest,
-  { type: "update_room_settings" | "add_cpu" | "remove_cpu" }
+  {
+    type: "update_room_settings" | "add_cpu" | "remove_cpu" | "start_blackjack";
+  }
 >;
 
 export interface RoomStore {
@@ -73,6 +79,7 @@ function snapshot(room: Room, host: HumanSeat): RoomSnapshot {
     visibility: room.visibility,
     hands: room.hands,
     hostId: host.id,
+    blackjack: room.blackjack?.view ?? null,
     players: room.players.map((player) =>
       player.kind === "human"
         ? {
@@ -118,9 +125,20 @@ export class RoomDirectory {
     if (
       request.type === "update_room_settings" ||
       request.type === "add_cpu" ||
-      request.type === "remove_cpu"
+      request.type === "remove_cpu" ||
+      request.type === "start_blackjack"
     ) {
       const error = this.controlRoom(connection, request);
+      if (error) fail(error);
+      return;
+    }
+
+    if (
+      request.type === "blackjack_bet" ||
+      request.type === "blackjack_act" ||
+      request.type === "blackjack_next_round"
+    ) {
+      const error = this.playBlackjack(connection, request);
       if (error) fail(error);
       return;
     }
@@ -147,6 +165,7 @@ export class RoomDirectory {
       case "join_room": {
         const room = this.store.get(request.code);
         if (!room) return fail("room_not_found");
+        if (room.status !== "waiting") return fail("room_already_playing");
         if (room.players.length >= blackjackSeatCount) return fail("room_full");
         this.join(connection, room, request.nickname, requestId);
         break;
@@ -183,6 +202,20 @@ export class RoomDirectory {
 
     const wasPublic = room.visibility === "public";
     switch (request.type) {
+      case "start_blackjack":
+        if (room.players.some((player) => player.kind === "cpu")) {
+          return "blackjack_cpus_unavailable";
+        }
+        if (
+          room.players.some(
+            (player) => player.kind === "human" && !player.connected,
+          )
+        ) {
+          return "blackjack_seats_not_ready";
+        }
+        room.blackjack = new RoomBlackjack(room.players, room.hands);
+        room.status = "playing";
+        break;
       case "update_room_settings":
         room.name = request.name;
         room.visibility = request.visibility;
@@ -215,13 +248,38 @@ export class RoomDirectory {
     }
 
     this.store.save(room);
-    connection.send({
-      type: "room_updated",
-      requestId: request.requestId,
-      room: snapshot(room, host),
-    });
-    this.publishRoom(room, connection);
+    this.publishRoom(room, { connection, requestId: request.requestId });
     if (wasPublic || room.visibility === "public") this.publishListings();
+    return undefined;
+  }
+
+  private playBlackjack(
+    connection: RoomConnection,
+    request: BlackjackRequest,
+  ): RoomError | undefined {
+    const seat = connection.seat;
+    const room = seat && this.store.get(seat.code);
+    if (
+      !seat ||
+      !room?.blackjack ||
+      this.seated.get(seat.playerId) !== connection
+    ) {
+      return "blackjack_action_unavailable";
+    }
+    if (
+      request.type === "blackjack_next_round" &&
+      findHost(room)?.id !== seat.playerId
+    ) {
+      return "host_only";
+    }
+    if (!room.blackjack.apply(seat.playerId, request)) {
+      return "blackjack_action_unavailable";
+    }
+    const finished = room.blackjack.view.phase === "finished";
+    if (finished) room.status = "finished";
+    this.store.save(room);
+    this.publishRoom(room, { connection, requestId: request.requestId });
+    if (finished && room.visibility === "public") this.publishListings();
     return undefined;
   }
 
@@ -284,7 +342,7 @@ export class RoomDirectory {
       playerId: player.id,
       token: player.token,
     });
-    this.publishRoom(room, connection);
+    this.publishRoom(room, { connection });
   }
 
   private detach(connection: RoomConnection) {
@@ -308,6 +366,8 @@ export class RoomDirectory {
   private remove(room: Room, playerId: string, keepEmpty = false) {
     room.players = room.players.filter(({ id }) => id !== playerId);
     if (findHost(room)) {
+      room.blackjack?.withdraw(playerId);
+      if (room.blackjack?.view.phase === "finished") room.status = "finished";
       this.store.save(room);
       this.publishRoom(room);
     } else if (keepEmpty) {
@@ -337,7 +397,10 @@ export class RoomDirectory {
       status,
       players,
     } of this.store.list()) {
-      if (visibility === "public") {
+      if (
+        visibility === "public" &&
+        (status === "waiting" || players.length > 0)
+      ) {
         rooms.push({
           code,
           name,
@@ -358,20 +421,21 @@ export class RoomDirectory {
     }
   }
 
-  private publishRoom(room: Room, except?: RoomConnection) {
+  private publishRoom(
+    room: Room,
+    reply?: { connection: RoomConnection; requestId?: number },
+  ) {
     const host = findHost(room);
     if (!host) return;
 
     const update = snapshot(room, host);
     for (const { id } of room.players) {
       const connection = this.seated.get(id);
-      if (connection !== except) {
-        connection?.send({
-          type: "room_updated",
-          requestId: null,
-          room: update,
-        });
-      }
+      if (!connection) continue;
+      const requestId =
+        connection === reply?.connection ? reply.requestId : null;
+      if (requestId === undefined) continue;
+      connection.send({ type: "room_updated", requestId, room: update });
     }
   }
 }

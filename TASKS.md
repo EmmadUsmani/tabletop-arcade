@@ -7,12 +7,12 @@ it's bigger than one turn, and keep this list current.
 
 - [x] Shared rules engine with a six-deck shoe, totals, dealer play, doubles,
   splits, payouts, negative chips, match length and final standings.
-- [ ] Server game flow: host starts a match, players bet, hit, stand and
+- [x] Server game flow: host starts a match, players bet, hit, stand and
   double, and the server publishes payouts and final standings.
-- [ ] Basic 3D table and controls for playing through a complete match.
+- [x] Basic 3D table and controls for playing through a complete match.
   Verify the playable flow with Playwright and update the screenshots.
-- [ ] Solo play in the same room flow. The host can start alone with zero
-  or more CPU seats, and CPUs can bet and take turns.
+- [ ] Solo play in the same room flow. Verify that a host can play alone
+  with zero CPUs, then enable CPU seats to bet and take turns.
 
 ## Debug rooms
 

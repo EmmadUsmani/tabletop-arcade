@@ -46,6 +46,12 @@ function updatedRoom(inbox: ServerMessage[]) {
   return lastUpdate?.room;
 }
 
+function blackjack(reply: ServerMessage | undefined) {
+  if (reply?.type !== "room_updated" || !reply.room.blackjack)
+    throw new Error("Expected a blackjack update");
+  return reply.room.blackjack;
+}
+
 function listedRooms(inbox: ServerMessage[]) {
   const lastListing = inbox
     .filter((message) => message.type === "rooms_listed")
@@ -61,7 +67,241 @@ describe("blackjack rooms", () => {
     connect = createArcadeTransport(new RoomDirectory(undefined, grace));
   });
 
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  });
+
+  it("starts and settles five hands, keeping dealer cards and commands under server control", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0.999999);
+    const host = player(connect);
+    const guest = player(connect);
+    const observer = player(connect);
+    const { room, playerId } = enteredRoom(
+      host.request({ ...createBlackjack, hands: 5 }),
+    );
+    const joined = enteredRoom(
+      guest.request({ type: "join_room", code: room.code, nickname: "Lee" }),
+    );
+    observer.request({ type: "list_rooms" });
+    const start = { type: "start_blackjack" };
+    const bet = { type: "blackjack_bet", round: 1, bet: 10 };
+    const next = { type: "blackjack_next_round", round: 1 };
+    expect(guest.request(start)).toMatchObject({ code: "host_only" });
+    expect(guest.request(bet)).toMatchObject({
+      code: "blackjack_action_unavailable",
+    });
+    expect(observer.request(bet)).toMatchObject({
+      code: "blackjack_action_unavailable",
+    });
+    expect(blackjack(host.request(start))).toMatchObject({
+      phase: "betting",
+      round: 1,
+    });
+    expect(listedRooms(observer.inbox)).toMatchObject([{ status: "playing" }]);
+    expect(host.request(start)).toMatchObject({ code: "room_already_playing" });
+    expect(host.request({ type: "add_cpu" })).toMatchObject({
+      code: "room_already_playing",
+    });
+    expect(
+      observer.request({
+        type: "join_room",
+        code: room.code,
+        nickname: "Iris",
+      }),
+    ).toMatchObject({ code: "room_already_playing" });
+    expect(host.request({ ...bet, bet: 3 })).toMatchObject({
+      code: "invalid_message",
+    });
+    expect(host.request({ ...bet, round: 2 })).toMatchObject({
+      code: "blackjack_action_unavailable",
+    });
+    expect(blackjack(host.request(bet))).toMatchObject({
+      phase: "betting",
+      players: [{ chips: 90 }, { chips: 100 }],
+    });
+    expect(host.request(bet)).toMatchObject({
+      code: "blackjack_action_unavailable",
+    });
+    const first = blackjack(guest.request({ ...bet, bet: 4 }));
+    expect(first).toMatchObject({
+      phase: "playing",
+      dealer: [{ rank: "J", suit: "spades" }, null],
+      turn: {
+        playerId,
+        handIndex: 0,
+        actions: ["hit", "stand", "double", "split"],
+      },
+    });
+    expect(updatedRoom(host.inbox)?.blackjack).toEqual(first);
+    const hit = {
+      type: "blackjack_act",
+      action: "hit",
+      turnId: first.turn?.id,
+    };
+    expect(guest.request(hit)).toMatchObject({
+      code: "blackjack_action_unavailable",
+    });
+    const second = blackjack(host.request(hit));
+    expect(second.turn).toMatchObject({ playerId: joined.playerId });
+    expect(guest.request(hit)).toMatchObject({
+      code: "blackjack_action_unavailable",
+    });
+    const settled = blackjack(
+      guest.request({
+        type: "blackjack_act",
+        action: "double",
+        turnId: second.turn?.id,
+      }),
+    );
+    expect(settled).toMatchObject({
+      phase: "round_over",
+      dealer: [{ rank: "J" }, { rank: "8" }],
+      turn: null,
+      players: [
+        {
+          chips: 90,
+          hands: [
+            {
+              cards: [{ rank: "K" }, { rank: "10" }, { rank: "7" }],
+              outcome: "loss",
+            },
+          ],
+        },
+        {
+          chips: 92,
+          hands: [
+            {
+              cards: [{ rank: "Q" }, { rank: "9" }, { rank: "6" }],
+              bet: 8,
+              outcome: "loss",
+            },
+          ],
+        },
+      ],
+    });
+    expect(guest.request(next)).toMatchObject({ code: "host_only" });
+    let state = settled;
+    for (let round = 2; round <= 5; round++) {
+      expect(
+        blackjack(host.request({ ...next, round: round - 1 })),
+      ).toMatchObject({
+        phase: "betting",
+        round,
+        dealer: [],
+        turn: null,
+      });
+      host.request({ ...bet, round });
+      state = blackjack(guest.request({ ...bet, round }));
+      while (state.turn) {
+        const active = state.turn.playerId === playerId ? host : guest;
+        state = blackjack(
+          active.request({
+            type: "blackjack_act",
+            turnId: state.turn.id,
+            action: "stand",
+          }),
+        );
+      }
+      expect(state.phase).toBe(round === 5 ? "finished" : "round_over");
+    }
+    expect(updatedRoom(host.inbox)?.blackjack).toEqual(state);
+    expect(updatedRoom(guest.inbox)?.blackjack).toEqual(state);
+    expect(state.standings).toHaveLength(2);
+    expect(state.standings[0]?.chips).toBeGreaterThanOrEqual(
+      state.standings[1]?.chips ?? Infinity,
+    );
+    expect(listedRooms(observer.inbox)).toMatchObject([{ status: "finished" }]);
+    expect(host.request({ ...next, round: 5 })).toMatchObject({
+      code: "blackjack_action_unavailable",
+    });
+    host.request({ type: "leave_room" });
+    expect(updatedRoom(guest.inbox)?.blackjack).toEqual(state);
+  });
+
+  it("keeps a started seat through refresh and advances when its disconnected player expires", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0.999999);
+    const host = player(connect);
+    const guest = player(connect);
+    const { room, playerId, token } = enteredRoom(
+      host.request(createBlackjack),
+    );
+    const joined = enteredRoom(
+      guest.request({ type: "join_room", code: room.code, nickname: "Lee" }),
+    );
+    host.request({ type: "add_cpu" });
+    const cpu = updatedRoom(guest.inbox)?.players.find(
+      ({ kind }) => kind === "cpu",
+    );
+    expect(host.request({ type: "start_blackjack" })).toMatchObject({
+      code: "blackjack_cpus_unavailable",
+    });
+    host.request({ type: "remove_cpu", playerId: cpu?.id });
+    guest.close();
+    expect(host.request({ type: "start_blackjack" })).toMatchObject({
+      code: "blackjack_seats_not_ready",
+    });
+    const rejoinedGuest = player(connect);
+    rejoinedGuest.request({
+      type: "rejoin_room",
+      code: room.code,
+      token: joined.token,
+    });
+    host.request({ type: "start_blackjack" });
+    const bet = { type: "blackjack_bet", round: 1, bet: 10 };
+    host.request(bet);
+    const initial = blackjack(rejoinedGuest.request(bet));
+    expect(initial.turn?.playerId).toBe(playerId);
+
+    host.close();
+    const returning = player(connect);
+    expect(
+      enteredRoom(
+        returning.request({ type: "rejoin_room", code: room.code, token }),
+      ).room.blackjack,
+    ).toEqual(initial);
+    vi.advanceTimersByTime(grace);
+    expect(updatedRoom(rejoinedGuest.inbox)?.players).toHaveLength(2);
+    returning.close();
+    vi.advanceTimersByTime(grace);
+    const advanced = updatedRoom(rejoinedGuest.inbox);
+    expect(advanced).toMatchObject({
+      hostId: joined.playerId,
+      blackjack: {
+        turn: { playerId: joined.playerId },
+        players: [{ id: joined.playerId }],
+      },
+    });
+    expect(
+      blackjack(
+        rejoinedGuest.request({
+          type: "blackjack_act",
+          turnId: advanced?.blackjack?.turn?.id,
+          action: "stand",
+        }),
+      ).phase,
+    ).toBe("round_over");
+  });
+
+  it("deals to the remaining seats when a player leaves before betting", () => {
+    const host = player(connect);
+    const guest = player(connect);
+    const { room, playerId } = enteredRoom(host.request(createBlackjack));
+    guest.request({ type: "join_room", code: room.code, nickname: "Lee" });
+    host.request({ type: "start_blackjack" });
+    host.request({ type: "blackjack_bet", round: 1, bet: 100 });
+    guest.request({ type: "leave_room" });
+    const dealt = updatedRoom(host.inbox)?.blackjack;
+    expect(dealt?.dealer.length).toBeGreaterThanOrEqual(2);
+    expect(dealt).toMatchObject({
+      players: [
+        {
+          id: playerId,
+          hands: [{ bet: 100, cards: [expect.anything(), expect.anything()] }],
+        },
+      ],
+    });
+  });
 
   it("publishes public rooms, keeps private rooms out of the browser and never broadcasts seat tokens", () => {
     const browser = player(connect);

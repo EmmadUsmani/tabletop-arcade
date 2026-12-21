@@ -1,5 +1,5 @@
-const suits = ["clubs", "diamonds", "hearts", "spades"] as const;
-const ranks = [
+export const cardSuits = ["clubs", "diamonds", "hearts", "spades"] as const;
+export const cardRanks = [
   "A",
   "2",
   "3",
@@ -15,11 +15,11 @@ const ranks = [
   "K",
 ] as const;
 const deckCount = 6;
-const shoeSize = deckCount * suits.length * ranks.length;
+const shoeSize = deckCount * cardSuits.length * cardRanks.length;
 
 export interface BlackjackCard {
-  readonly suit: (typeof suits)[number];
-  readonly rank: (typeof ranks)[number];
+  readonly suit: (typeof cardSuits)[number];
+  readonly rank: (typeof cardRanks)[number];
 }
 
 export function cardValue({ rank }: BlackjackCard): number {
@@ -69,7 +69,7 @@ export class BlackjackShoe {
   private freshCards() {
     return this.shuffle(
       Array.from({ length: deckCount }, () =>
-        suits.flatMap((suit) => ranks.map((rank) => ({ suit, rank }))),
+        cardSuits.flatMap((suit) => cardRanks.map((rank) => ({ suit, rank }))),
       ).flat(),
     );
   }

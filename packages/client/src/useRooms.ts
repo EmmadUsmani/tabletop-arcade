@@ -24,13 +24,16 @@ const roomErrors: Record<RoomError, string> = {
   room_full: "All seats in that room are taken.",
   seat_unavailable:
     "Your previous seat is no longer available. You can try joining again.",
-  host_only: "Only the host can change room settings or CPU seats.",
-  room_already_playing: "Room settings and CPU seats are locked during play.",
+  host_only: "Only the host can do that.",
+  room_already_playing: "This room has already started.",
   cpu_not_found: "That CPU seat is no longer available.",
+  blackjack_seats_not_ready: "Wait for players to reconnect before starting.",
+  blackjack_cpus_unavailable: "Remove CPU seats before starting the game.",
+  blackjack_action_unavailable: "That action is no longer available.",
 };
 
 type Membership = { room: RoomSnapshot; playerId: string };
-type RoomAction = Exclude<RoomIntent, { type: "list_rooms" }>;
+export type RoomAction = Exclude<RoomIntent, { type: "list_rooms" }>;
 
 export function roomLink(code?: string) {
   const url = new URL(window.location.href);

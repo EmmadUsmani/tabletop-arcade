@@ -1,7 +1,9 @@
 import { RoundedBox } from "@react-three/drei";
 import { Canvas } from "@react-three/fiber";
+import type { BlackjackCard, BlackjackView } from "@tabletop-arcade/shared";
 import { useEffect, useState } from "react";
 import { CanvasTexture, SRGBColorSpace } from "three";
+import { cardSymbols } from "./cardSymbols";
 
 function createCardFace(rank: string, suit: string, color: string) {
   const canvas = document.createElement("canvas");
@@ -13,7 +15,7 @@ function createCardFace(rank: string, suit: string, color: string) {
     throw new Error("A 2D canvas is required to draw the preview cards.");
   }
 
-  ink.fillStyle = "#fff5dc";
+  ink.fillStyle = rank ? "#fff5dc" : "#643b30";
   ink.fillRect(0, 0, canvas.width, canvas.height);
   ink.strokeStyle = "#dfcfab";
   ink.lineWidth = 2;
@@ -31,10 +33,12 @@ function createCardFace(rank: string, suit: string, color: string) {
     ink.fillText(suit, 39, 88);
   };
 
-  drawCorner();
-  ink.translate(canvas.width, canvas.height);
-  ink.rotate(Math.PI);
-  drawCorner();
+  if (rank) {
+    drawCorner();
+    ink.translate(canvas.width, canvas.height);
+    ink.rotate(Math.PI);
+    drawCorner();
+  }
 
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
@@ -47,14 +51,16 @@ function Card({
   suit,
   color,
   position,
-  angle,
+  angle = 0,
+  scale = 1,
   onDraw,
 }: {
   rank: string;
   suit: string;
   color: string;
   position: [number, number, number];
-  angle: number;
+  angle?: number;
+  scale?: number;
   onDraw?: () => void;
 }) {
   const [face, setFace] = useState<CanvasTexture | null>(null);
@@ -66,7 +72,7 @@ function Card({
   }, [rank, suit, color]);
 
   return (
-    <group position={position} rotation={[0, angle, 0]}>
+    <group position={position} rotation={[0, angle, 0]} scale={scale}>
       <RoundedBox
         args={[1.12, 0.045, 1.68]}
         radius={0.021}
@@ -136,7 +142,7 @@ function ChipStack({
   );
 }
 
-function TableScene({ onDraw }: { onDraw?: () => void }) {
+function TableSurface({ onDraw }: { onDraw?: () => void }) {
   return (
     <>
       <ambientLight intensity={0.65} />
@@ -153,7 +159,7 @@ function TableScene({ onDraw }: { onDraw?: () => void }) {
           <cylinderGeometry args={[3.58, 3.46, 0.37, 96]} />
           <meshStandardMaterial color="#502c1e" roughness={0.67} />
         </mesh>
-        <mesh position={[0, -0.05, 0]} receiveShadow>
+        <mesh position={[0, -0.05, 0]} onAfterRender={onDraw} receiveShadow>
           <cylinderGeometry args={[3.47, 3.47, 0.1, 96]} />
           <meshStandardMaterial color="#245746" roughness={1} />
         </mesh>
@@ -166,6 +172,44 @@ function TableScene({ onDraw }: { onDraw?: () => void }) {
           <meshStandardMaterial color="#84a88b" roughness={1} />
         </mesh>
       </group>
+    </>
+  );
+}
+
+function CardRow({
+  cards,
+  depth,
+}: {
+  cards: (BlackjackCard | null)[];
+  depth: number;
+}) {
+  const step = Math.min(1, 4.6 / Math.max(1, cards.length - 1));
+  return cards.map((card, index) => (
+    <Card
+      // biome-ignore lint/suspicious/noArrayIndexKey: Cards occupy stable positions within a row.
+      key={index}
+      rank={card?.rank ?? ""}
+      suit={card ? cardSymbols[card.suit] : "◆"}
+      color={
+        !card
+          ? "#dfcfab"
+          : card.suit === "hearts" || card.suit === "diamonds"
+            ? "#af3b39"
+            : "#20231e"
+      }
+      position={[
+        (index - (cards.length - 1) / 2) * step,
+        0.04 + index * 0.019,
+        depth,
+      ]}
+      scale={0.8}
+    />
+  ));
+}
+
+function PreviewPieces({ onDraw }: { onDraw?: () => void }) {
+  return (
+    <>
       <Card
         rank="A"
         suit="♠"
@@ -203,8 +247,20 @@ function TableScene({ onDraw }: { onDraw?: () => void }) {
   );
 }
 
-export default function TablePreview() {
+export default function TablePreview({
+  game,
+  playerId,
+}: {
+  game?: BlackjackView | null;
+  playerId?: string;
+}) {
   const [ready, setReady] = useState(false);
+  const onDraw = ready ? undefined : () => setReady(true);
+  const turn = game?.turn;
+  const ownHandIndex = turn && turn.playerId === playerId ? turn.handIndex : 0;
+  const ownCards =
+    game?.players.find(({ id }) => id === playerId)?.hands[ownHandIndex]
+      ?.cards ?? [];
 
   return (
     <>
@@ -215,7 +271,15 @@ export default function TablePreview() {
         frameloop="demand"
         dpr={[1, 1.5]}
       >
-        <TableScene onDraw={ready ? undefined : () => setReady(true)} />
+        <TableSurface onDraw={game ? onDraw : undefined} />
+        {game ? (
+          <>
+            <CardRow cards={game.dealer} depth={-1.15} />
+            <CardRow cards={ownCards} depth={1.15} />
+          </>
+        ) : (
+          <PreviewPieces onDraw={onDraw} />
+        )}
       </Canvas>
       {!ready && <p className="preview-status">Loading 3D preview…</p>}
     </>

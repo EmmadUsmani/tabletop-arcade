@@ -43,6 +43,7 @@ export function App() {
     rooms,
   } = useRooms();
   const disabled = connection !== "connected" || busy;
+  const game = membership?.room.blackjack;
 
   return (
     <div className="arcade">
@@ -81,17 +82,19 @@ export function App() {
             browserError={browserError}
           />
         )}
-        <figure className="preview">
+        <figure className="preview" aria-labelledby="table-caption">
           <div className="preview-scene">
             <PreviewBoundary>
               <Suspense
                 fallback={<p className="preview-status">Loading 3D preview…</p>}
               >
-                <TablePreview />
+                <TablePreview game={game} playerId={membership?.playerId} />
               </Suspense>
             </PreviewBoundary>
           </div>
-          <figcaption>3D table preview</figcaption>
+          <figcaption id="table-caption">
+            {game ? "Dealer and your cards" : "3D table preview"}
+          </figcaption>
         </figure>
       </main>
     </div>

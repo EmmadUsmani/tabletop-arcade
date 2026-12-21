@@ -1,5 +1,10 @@
 import { z } from "zod";
 import {
+  blackjackActionSchema,
+  blackjackBetSchema,
+  blackjackRoundSchema,
+} from "./blackjack-view";
+import {
   nicknameSchema,
   playerIdSchema,
   rejoinTokenSchema,
@@ -49,6 +54,27 @@ export const clientMessageSchema = z.discriminatedUnion("type", [
     requestId: requestIdSchema,
     playerId: playerIdSchema,
   }),
+  z.strictObject({
+    type: z.literal("start_blackjack"),
+    requestId: requestIdSchema,
+  }),
+  z.strictObject({
+    type: z.literal("blackjack_bet"),
+    requestId: requestIdSchema,
+    round: blackjackRoundSchema,
+    bet: blackjackBetSchema,
+  }),
+  z.strictObject({
+    type: z.literal("blackjack_act"),
+    requestId: requestIdSchema,
+    turnId: z.int().positive(),
+    action: blackjackActionSchema,
+  }),
+  z.strictObject({
+    type: z.literal("blackjack_next_round"),
+    requestId: requestIdSchema,
+    round: blackjackRoundSchema,
+  }),
 ]);
 
 const roomErrorSchema = z.enum([
@@ -60,6 +86,9 @@ const roomErrorSchema = z.enum([
   "host_only",
   "room_already_playing",
   "cpu_not_found",
+  "blackjack_seats_not_ready",
+  "blackjack_cpus_unavailable",
+  "blackjack_action_unavailable",
 ]);
 
 export const serverMessageSchema = z.discriminatedUnion("type", [
