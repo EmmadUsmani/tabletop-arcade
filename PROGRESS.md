@@ -333,3 +333,5 @@ the commands run and their results, and what's next.
 - `bun run e2e --workers=1` passed all 38 tests after a SIGTERM interrupted the first run and the leftover test servers were stopped.
 - `bun run build` passed with the existing Vite chunk-size warning. `systemctl --user restart tabletop-arcade.service` succeeded and `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` confirmed live `/healthz`. The service was active, `cmp` matched the served HTML and Air hockey assets, and `sha256sum` matched all 29 runtime files to the tested build.
 - `git diff --cached --check` passed. Next is an Air hockey CPU opponent with solo Playwright coverage.
+- The initial `git push origin main` was rejected as non-fast-forward after two owner commits landed. `git fetch origin main` and `git merge --no-commit origin/main` brought them in without conflicts or changes to the tested app sources.
+- After the merge, `bun run check`, live `/healthz` and the served HTML comparison passed again.

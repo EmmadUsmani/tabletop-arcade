@@ -15,6 +15,7 @@ or pacing.
 | `tabletop-arcade.service` | User service that builds and runs the live app on port 8000 |
 | `setup.sh` | Idempotent guest setup: Bun, Playwright's Chromium, Git identity, services, lingering |
 | `watch.mjs` | Read-only live view of the current turn (see below) |
+| `restart-after-turn.sh` | Restarts the loop on the latest harness once the current turn ends |
 | `run.test.mjs`, `watch.test.mjs` | Offline tests: `node --test ops/loop/run.test.mjs ops/loop/watch.test.mjs` |
 
 ## Each turn
@@ -24,7 +25,7 @@ or pacing.
    capped at 75 minutes. If the provider refuses the model, rerun the turn
    on `gpt-6-sol`.
 3. Merge any owner commits that reached `origin/main` during the turn. Then
-   make `MISSION.md`, `STEERING.md` and `ops/loop/` match `origin/main`,
+   make `MISSION.md`, `STEERING.md`, `ops/loop/` and `.claude/` match `origin/main`,
    undoing agent edits with a new commit (history is never rewritten).
 4. Push unpushed commits.
 5. If the turn committed, restart the live app; then check `/healthz`.

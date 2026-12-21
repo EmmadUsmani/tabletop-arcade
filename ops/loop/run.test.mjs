@@ -70,6 +70,14 @@ test("a successful turn commits, pushes and saves the summary", () => {
   assert.match(fs.readFileSync(path.join(f.loop, "last-prompt.txt"), "utf8"), /You are turn 1 /);
 });
 
+test("an agent-created owner folder is removed even when it's new", () => {
+  const f = fixture(`cd "$PWD" && mkdir -p .claude/skills/x && echo hack > .claude/skills/x/SKILL.md && git add -A && git commit -qm "Add a skill" && echo added > "$out"`);
+  const r = runOnce(f);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.equal(fs.existsSync(path.join(f.repo, ".claude")), false);
+  assert.equal(sh(f.origin, "ls-tree", "-r", "--name-only", "main", "--", ".claude"), "");
+});
+
 test("owner file edits are reverted with a new commit, not a rewrite", () => {
   const f = fixture(`cd "$PWD" && echo hacked > MISSION.md && echo x > ops/loop/new.txt && git add -A && git commit -qm "Edit mission" && echo "edited" > "$out"`);
   const r = runOnce(f);

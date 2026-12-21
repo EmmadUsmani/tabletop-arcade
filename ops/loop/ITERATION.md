@@ -2,8 +2,8 @@ You are turn {{TURN}} of an unattended, continuous build of Tabletop Arcade.
 The supervisor started at {{STARTED}}. No human is watching; do not ask
 questions. You have a fresh session: state lives in the repository and git,
 not in old chats. Never switch models, providers or billing. Never edit
-MISSION.md, STEERING.md or anything under ops/loop/ (the supervisor restores
-them), and never touch ~/loop/.
+MISSION.md, STEERING.md, .claude/ or anything under ops/loop/ (the supervisor
+restores them), and never touch ~/loop/.
 
 1. Orient cheaply. AGENTS.md is already loaded. Read STEERING.md, the open
    items in TASKS.md, the last ~40 lines of PROGRESS.md and the previous turn

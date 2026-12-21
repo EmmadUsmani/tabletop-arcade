@@ -6,8 +6,9 @@ instructions and wins where they conflict.
 
 ## Owner files: never edit
 
-- `MISSION.md`, `STEERING.md` and everything under `ops/loop/` belong to the
-  owner. The loop restores them if they change.
+- `MISSION.md`, `STEERING.md`, everything under `ops/loop/` and the owner's
+  skills under `.claude/` belong to the owner. The loop restores them if they
+  change.
 - Report problems with them, and anything else you need from the owner, in
   `NEEDS_FROM_HUMAN.md`.
 
