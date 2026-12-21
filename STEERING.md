@@ -6,6 +6,41 @@ turn and must not edit it. Newer entries win over older ones and over
 
 ## Current
 
+### 2026-12-21: pool shot preview
+
+Why: aiming is hard to judge in first person. The owner wants a modest
+aim guide like the ones in casual pool games, not a full shot preview.
+
+Priority: part of the pool work in "the games play better", built
+together with the in-scene cue controls.
+
+1. While a player aims, show:
+   - a ghost ball: a faint outline of the cue ball where it will touch
+     the first ball it hits;
+   - a contact dot on that object ball;
+   - two short lines from the contact point, a few ball-widths long: the
+     object ball's direction, and the cue ball's direction afterwards,
+     which bends with spin and power.
+2. Compute it with our own pool physics from `packages/shared`, run in the
+   browser on the shot being lined up, so it always matches what happens.
+3. The ghost ball turns red when the first ball hit would be a foul.
+4. Everyone sees it, not just the shooter. Share the shooter's live aim,
+   power and spin with the other players (throttled, display only; the
+   server still decides the shot), and show the guide while CPUs line up
+   their shots too.
+5. It updates live as aim, power and spin change, in both the first-person
+   and overhead views, and hides when the shot is taken.
+
+Don't: draw lines to the pockets, rail bounces, second collisions, or
+anything past the first contact. Don't add a setting to turn it off yet.
+
+Done when: unit tests check the ghost ball's position and both
+directions against the physics for straight, cut, draw and follow shots,
+a two-browser Playwright test shows a watcher seeing the shooter's guide,
+and the screenshots show the guide, desktop and narrow.
+
+Later, not now: a room setting to turn the aim guide off.
+
 ### 2026-12-21: single player, pool CPU and debug for every game
 
 Why: pool and air hockey are playable, but pool can't be played alone,
