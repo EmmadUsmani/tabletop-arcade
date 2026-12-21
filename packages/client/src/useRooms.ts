@@ -35,7 +35,7 @@ const roomErrors: Record<RoomError, string> = {
   pool_action_unavailable:
     "That Pool action is unavailable. Check the turn or cue ball position.",
   air_hockey_seats_not_ready:
-    "Air hockey needs two connected players to start.",
+    "Fill both Air hockey seats and wait for players to reconnect before starting.",
   air_hockey_action_unavailable: "That Air hockey action is unavailable.",
 };
 

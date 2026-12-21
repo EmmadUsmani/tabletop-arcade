@@ -1903,6 +1903,61 @@ describe("Air hockey rooms", () => {
     );
   }
 
+  it("seats one CPU, keeps it through rejoin, and closes when the human seat expires", () => {
+    const connect = createArcadeTransport(
+      new RoomDirectory("regular", undefined, grace, true),
+    );
+    const host = player(connect);
+    const observer = player(connect);
+    const entered = host.request(createHockey);
+    if (entered?.type !== "room_entered")
+      throw new Error("Expected the host to enter");
+    const { code } = entered.room;
+    const add = { type: "add_cpu" };
+    const added = host.request(add);
+    if (added?.type !== "room_updated" || added.room.game !== "air_hockey")
+      throw new Error("Expected Air hockey seats");
+    const cpu = added.room.players[1];
+    expect(cpu).toMatchObject({ kind: "cpu", nickname: "CPU 1" });
+    expect(host.request(add)).toMatchObject({ code: "room_full" });
+    expect(
+      observer.request({ type: "join_room", code, nickname: "Lee" }),
+    ).toMatchObject({ code: "room_full" });
+    const remove = { type: "remove_cpu", playerId: cpu?.id };
+    expect(host.request(remove)).toMatchObject({
+      room: { players: [{ id: entered.playerId }] },
+    });
+    expect(host.request({ type: "start_air_hockey" })).toMatchObject({
+      code: "air_hockey_seats_not_ready",
+    });
+    host.request(add);
+    expect(host.request({ type: "start_air_hockey" })).toMatchObject({
+      room: { status: "playing" },
+    });
+    vi.advanceTimersByTime(500);
+    host.close();
+    vi.advanceTimersByTime(3_000);
+    const returning = player(connect);
+    expect(
+      returning.request({ type: "rejoin_room", code, token: entered.token }),
+    ).toMatchObject({
+      type: "room_entered",
+      room: {
+        hostId: entered.playerId,
+        status: "playing",
+        airHockey: { frame: { score: [0, 0] } },
+        players: [{ id: entered.playerId }, { kind: "cpu" }],
+      },
+    });
+    vi.advanceTimersByTime(3_000);
+    expect(frames(returning).at(-1)?.frame.score[1]).toBeGreaterThan(0);
+    returning.close();
+    vi.advanceTimersByTime(grace);
+    expect(observer.request({ type: "list_rooms" })).toMatchObject({
+      rooms: [],
+    });
+  });
+
   it("streams the same fixed-step positions to both seats with compact movement replies", () => {
     const { connect, host, guest, code } = setup();
     const outsider = player(connect);

@@ -127,7 +127,7 @@ export const roomSnapshotSchema = z.discriminatedUnion("game", [
     ...snapshotFields,
     ...tableRoomSettingsSchema.shape,
     game: z.literal("air_hockey"),
-    players: z.array(humanPlayerSchema).min(1).max(airHockeySeatCount),
+    players: z.array(roomPlayerSchema).min(1).max(airHockeySeatCount),
     airHockey: airHockeyViewSchema.nullable(),
   }),
 ]);

@@ -13,6 +13,7 @@ import {
   stepAirHockey,
   type Vector2,
 } from "@tabletop-arcade/shared";
+import { AirHockeyCpu } from "./air-hockey-cpu";
 
 export class RoomAirHockey {
   private state = createAirHockey();
@@ -21,12 +22,15 @@ export class RoomAirHockey {
   private previousTime = 0;
   private backlog = 0;
   private readonly serveDelayTicks: number;
+  private readonly cpu?: AirHockeyCpu;
 
   constructor(
     private readonly seats: AirHockeyView["seats"],
     fastMotion: boolean,
+    cpuSeat?: AirHockeySeat,
   ) {
     this.serveDelayTicks = fastMotion ? 15 : airHockeyStepsPerSecond;
+    if (cpuSeat !== undefined) this.cpu = new AirHockeyCpu(cpuSeat);
   }
 
   get frame(): AirHockeyView["frame"] {
@@ -54,6 +58,7 @@ export class RoomAirHockey {
     const [first, second] = this.state.score;
     if (
       seat === undefined ||
+      seat === this.cpu?.seat ||
       this.state.winner !== null ||
       this.state.serveTicks > 0 ||
       rally !== first + second
@@ -90,10 +95,15 @@ export class RoomAirHockey {
         if (this.state.tick - this.lastPush[seat] < airHockeyPushSteps)
           targets[seat] = airHockeyPushTarget(seat, targets[seat]);
       }
+      if (this.cpu && this.state.serveTicks === 0)
+        targets[this.cpu.seat] = this.cpu.move(this.state);
       const next = stepAirHockey(this.state, targets, this.serveDelayTicks);
       const scored = next.score !== this.state.score;
       this.state = next;
-      if (scored) this.stop();
+      if (scored) {
+        this.stop();
+        this.cpu?.reset();
+      }
     }
     if (
       this.state.score !== before.score ||

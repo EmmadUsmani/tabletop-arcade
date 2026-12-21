@@ -37,7 +37,9 @@ export function AirHockeyRoom({
   const frame = game?.frame;
   const seat = game?.seats[1].id === viewProps.playerId ? 1 : 0;
   const opponent = otherAirHockeySeat(seat);
-  const paused = room.players.some(({ connected }) => !connected);
+  const paused = room.players.some(
+    (player) => player.kind === "human" && !player.connected,
+  );
   const serving = (frame?.serveTicks ?? 0) > 0;
   const canPlay =
     !!game && room.status === "playing" && !viewProps.disabled && !paused;

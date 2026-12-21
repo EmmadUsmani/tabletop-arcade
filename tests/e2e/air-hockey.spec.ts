@@ -79,7 +79,9 @@ test("the locked mouse can move and push the mallet, and both Air hockey seats s
     await host.getByRole("button", { name: "Create air hockey room" }).click();
     const start = host.getByRole("button", { name: "Start game" });
     await expect(start).toBeDisabled();
-    await expect(host.getByText("Air hockey needs two players.")).toBeVisible();
+    await expect(
+      host.getByText("Add a CPU or invite a player to start."),
+    ).toBeVisible();
     const invite = await host
       .getByRole("textbox", { name: "Invite link" })
       .inputValue();
@@ -207,4 +209,72 @@ test("the locked mouse can move and push the mallet, and both Air hockey seats s
   } finally {
     await context.close();
   }
+});
+
+test("a solo Air hockey host can add a CPU, rejoin, and play to seven", async ({
+  page,
+}) => {
+  const frames = observe(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await page.getByLabel("Game").selectOption("air_hockey");
+  await page.getByLabel("Your nickname").fill("Rae");
+  await page.getByLabel("Room name").fill("Solo practice");
+  await page.getByLabel("Visibility").selectOption("private");
+  await page.getByRole("button", { name: "Create air hockey room" }).click();
+
+  const start = page.getByRole("button", { name: "Start game" });
+  const add = page.getByRole("button", { name: "Add CPU" });
+  const remove = page.getByRole("button", { name: "Remove CPU 1" });
+  await expect(start).toBeDisabled();
+  await add.click();
+  await expect(
+    page.getByRole("heading", { name: "Players 2/2" }),
+  ).toBeVisible();
+  await expect(page.getByText("Medium", { exact: true })).toBeVisible();
+  await expect(add).toBeDisabled();
+  await expect(start).toBeEnabled();
+  await remove.click();
+  await expect(remove).toHaveCount(0);
+  await expect(start).toBeDisabled();
+  await add.click();
+
+  if (process.env.UPDATE_SCREENSHOTS === "1") {
+    await expect(rink(page).locator("canvas")).toBeVisible();
+    await page.screenshot({ path: "docs/screenshots/air-hockey-cpu-room.png" });
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await start.click();
+  await expect(rink(page).locator("canvas")).toBeVisible();
+  const cpuScore = score(page, "CPU 1");
+  await expect
+    .poll(() =>
+      frames.some(
+        ({ frame }) => frame.mallets[1].y > -0.5 && frame.puck.y > 0.15,
+      ),
+    )
+    .toBe(true);
+  await expect
+    .poll(async () => Number(await cpuScore.innerText()))
+    .toBeGreaterThan(0);
+
+  if (process.env.UPDATE_SCREENSHOTS === "1") {
+    await page.screenshot({
+      path: "docs/screenshots/air-hockey-cpu-narrow.png",
+    });
+  }
+
+  const beforeRefresh = frames.at(-1)?.frame.tick ?? 0;
+  await page.reload();
+  await expect
+    .poll(async () => Number(await cpuScore.innerText()))
+    .toBeGreaterThan(0);
+  await expect
+    .poll(() => frames.at(-1)?.frame.tick ?? 0)
+    .toBeGreaterThan(beforeRefresh);
+  await expect(
+    page.getByRole("status").filter({ hasText: "CPU 1 wins!" }),
+  ).toBeVisible({ timeout: 25_000 });
+  await expect(cpuScore).toHaveText("7");
+  await expect(rink(page)).toHaveAttribute("data-active", "false");
 });

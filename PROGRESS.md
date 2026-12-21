@@ -340,3 +340,11 @@ the commands run and their results, and what's next.
 
 - Started from clean `main`. Live `/healthz`, `bun run check` and `bun run test --reporter=dot` (175 tests) passed. Baseline `bun run e2e --workers=1` built successfully, then passed 37 tests and failed the Pool cue-placement check.
 - The Pool test now waits for the placement view to render before clicking the canvas. `node ./node_modules/@playwright/test/cli.js test tests/e2e/pool.spec.ts --workers=1 --repeat-each=4 -g 'two players aim and shoot'` passed four runs against the baseline build.
+- Air hockey hosts can fill the second seat with a medium CPU. It tracks the puck with a delay, aims off center, moves below the human speed limit, and resumes the same play after reconnect.
+- `bun run check` and `bun run test --reporter=dot` (180 tests) passed. Tests cover CPU reaction, speed, shots, back-rail recovery, rejoin and room cleanup.
+- The first full Playwright run after the CPU change was interrupted by SIGTERM. Stopped its leftover test servers before retrying.
+- `node ./node_modules/@playwright/test/cli.js test tests/e2e/air-hockey.spec.ts --workers=1 --repeat-each=3` passed six tests before tightening CPU resume behavior. `TABLETOP_FAST_MOTION=0 UPDATE_SCREENSHOTS=1 node ./node_modules/@playwright/test/cli.js test tests/e2e/air-hockey.spec.ts --workers=1 -g 'a solo Air hockey host'` passed and produced the reviewed desktop setup and narrow match screenshots.
+- The final `bun run e2e --workers=1` rebuilt the app and passed all 39 tests. The build reported the existing Vite chunk-size warning.
+- `TABLETOP_FAST_MOTION=0 node ./node_modules/@playwright/test/cli.js test tests/e2e/air-hockey.spec.ts --workers=1` passed both Air hockey tests against the final build.
+- A `bun -e` sweep displaced the puck in 66 of 68 stationary starting positions. At the two extreme back corners, the rails and mallet could pin the puck. Added a follow-up task.
+- `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` confirmed live `/healthz` after a startup retry. The service was active, `cmp` matched the served HTML and rink bundle, and `sha256sum --check` matched all 29 runtime files to the tested build.

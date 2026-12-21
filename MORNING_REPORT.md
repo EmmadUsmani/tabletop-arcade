@@ -1,20 +1,21 @@
 # Status report
 
-Updated 2026-12-21 after turn 35.
+Updated 2026-12-21 after turn 36.
 
 ## Air hockey
 
-Two humans can play to seven in public or private rooms. Each player
-looks down the rink from behind their own goal. Click the rink or use
-**Lock mouse** to move the mallet with the mouse. Click again to push
-and press Escape to release. Use arrow keys and Space on the focused
-rink or drag and tap **Push shot** on a touch screen.
+Invite a friend or choose **Add CPU** in the waiting room to play to seven.
+The medium CPU reacts with a delay, moves at a lower top speed and aims
+slightly off center. Both players look down the rink from behind their
+own goal in a two-human room.
 
-The server simulates the match at 60 Hz and pauses during reconnect.
-A player who stays wins if the other leaves or their seat expires.
+Click the rink or use **Lock mouse** to aim. Click again to push and press
+Escape to release. Use arrow keys and Space on the focused rink or drag
+and tap **Push shot** on a touch screen. The game pauses during reconnect.
 
-[Desktop rink](docs/screenshots/air-hockey-desktop.png) ·
-[Narrow rink](docs/screenshots/air-hockey-narrow.png)
+[CPU setup](docs/screenshots/air-hockey-cpu-room.png) ·
+[Solo on a narrow screen](docs/screenshots/air-hockey-cpu-narrow.png) ·
+[Two-human rink](docs/screenshots/air-hockey-desktop.png)
 
 ## Pool
 
@@ -35,6 +36,4 @@ audio settings. A five-hand browser test covers two humans and two CPUs.
 [Desktop table](docs/screenshots/blackjack-full-table.png) ·
 [Narrow guest view](docs/screenshots/blackjack-full-table-guest-narrow.png)
 
-## Next
-
-Add an Air hockey CPU opponent and cover solo matches in Playwright.
+Next, resolve rallies that stall when the puck gets pinned at a back corner.

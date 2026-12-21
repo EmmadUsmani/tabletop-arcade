@@ -57,7 +57,7 @@ type Room =
       pool?: Omit<PoolView, "playback"> & { pending?: PendingPoolShot };
     })
   | (Omit<AirHockeyRoomSnapshot, "hostId" | "players" | "airHockey"> & {
-      players: HumanSeat[];
+      players: Seat[];
       airHockey?: RoomAirHockey;
     });
 type RoomSetup =
@@ -133,13 +133,18 @@ function createHuman(nickname: string): HumanSeat {
   };
 }
 
-function createCpu(number: number): Extract<Seat, { kind: "cpu" }> {
+function createCpu(
+  number: number,
+  personality?: CpuPersonality,
+): Extract<Seat, { kind: "cpu" }> {
   return {
     id: crypto.randomUUID(),
     nickname: `CPU ${number}`,
     kind: "cpu",
     personality:
-      cpuPersonalities[(number - 1) % cpuPersonalities.length] ?? "balanced",
+      personality ??
+      cpuPersonalities[(number - 1) % cpuPersonalities.length] ??
+      "balanced",
   };
 }
 
@@ -150,6 +155,10 @@ function findHost(room: Room) {
 
 function publicHuman({ id, nickname, kind, connected }: HumanSeat) {
   return { id, nickname, kind, connected };
+}
+
+function publicSeat(player: Seat): RoomPlayer {
+  return player.kind === "human" ? publicHuman(player) : player;
 }
 
 function poolSnapshot(pool: Extract<Room, { game: "pool" }>["pool"]) {
@@ -203,7 +212,7 @@ function snapshot(room: Room, host: HumanSeat): RoomSnapshot {
       ...common,
       game: room.game,
       airHockey: room.airHockey?.view ?? null,
-      players: room.players.map(publicHuman),
+      players: room.players.map(publicSeat),
     };
   }
   return {
@@ -216,9 +225,7 @@ function snapshot(room: Room, host: HumanSeat): RoomSnapshot {
       debugAutoplay: room.debugAutoplay,
       debugAutoplaySpeed: room.debugAutoplaySpeed,
     }),
-    players: room.players.map((player) =>
-      player.kind === "human" ? publicHuman(player) : player,
-    ),
+    players: room.players.map(publicSeat),
   };
 }
 
@@ -458,7 +465,13 @@ export class RoomDirectory {
       case "start_air_hockey": {
         if (room.game !== "air_hockey") return "air_hockey_action_unavailable";
         const [first, second] = room.players;
-        if (!first?.connected || !second?.connected)
+        if (
+          !first ||
+          !second ||
+          room.players.some(
+            (player) => player.kind === "human" && !player.connected,
+          )
+        )
           return "air_hockey_seats_not_ready";
         room.airHockey = new RoomAirHockey(
           [
@@ -466,6 +479,7 @@ export class RoomDirectory {
             { id: second.id, nickname: second.nickname },
           ],
           this.fastMotion,
+          first.kind === "cpu" ? 0 : second.kind === "cpu" ? 1 : undefined,
         );
         room.status = "playing";
         this.resumeAirHockey(room);
@@ -522,11 +536,12 @@ export class RoomDirectory {
         room.autoStand = request.autoStand ?? room.autoStand;
         break;
       case "add_cpu": {
-        if (room.game !== "blackjack")
-          return room.game === "pool"
-            ? "pool_action_unavailable"
-            : "air_hockey_action_unavailable";
-        if (room.players.length >= blackjackSeatCount) return "room_full";
+        if (room.game === "pool") return "pool_action_unavailable";
+        if (room.players.length >= roomCapacity[room.game]) return "room_full";
+        if (room.game === "air_hockey") {
+          room.players.push(createCpu(1, "balanced"));
+          break;
+        }
         const cpuNames = new Set(
           room.players
             .filter((player) => player.kind === "cpu")
@@ -538,10 +553,7 @@ export class RoomDirectory {
         break;
       }
       case "remove_cpu": {
-        if (room.game !== "blackjack")
-          return room.game === "pool"
-            ? "pool_action_unavailable"
-            : "air_hockey_action_unavailable";
+        if (room.game === "pool") return "pool_action_unavailable";
         const index = room.players.findIndex(
           (player) => player.kind === "cpu" && player.id === request.playerId,
         );
@@ -564,7 +576,9 @@ export class RoomDirectory {
     if (
       !game ||
       room.status !== "playing" ||
-      room.players.some((player) => !player.connected) ||
+      room.players.some(
+        (player) => player.kind === "human" && !player.connected,
+      ) ||
       this.airHockeyTimers.has(code)
     )
       return;

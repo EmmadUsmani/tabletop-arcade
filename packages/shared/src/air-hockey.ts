@@ -106,10 +106,11 @@ export function moveAirHockeyMallet(
   from: Vector2,
   target: Vector2,
   seconds: number,
+  speed = malletSpeed,
 ) {
   const offset = difference(target, from);
   const distance = magnitude(offset);
-  const travel = malletSpeed * seconds;
+  const travel = speed * seconds;
   return distance <= travel ? target : along(from, offset, travel / distance);
 }
 

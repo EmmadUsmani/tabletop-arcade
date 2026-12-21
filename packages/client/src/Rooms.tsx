@@ -484,6 +484,12 @@ export function RoomView({
 }: RoomViewProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   const canManage = room.hostId === playerId && room.status === "waiting";
+  const seatCount =
+    room.game === "pool"
+      ? poolSeatCount.max
+      : room.game === "air_hockey"
+        ? airHockeySeatCount
+        : blackjackSeatCount;
   const debugRoom =
     room.game === "blackjack" && room.debugAutoplay !== undefined;
   const debugHost = debugRoom && room.hostId === playerId;
@@ -499,7 +505,7 @@ export function RoomView({
     : waitingForPoolPlayer
       ? "Pool needs at least two players."
       : waitingForAirHockeyPlayer
-        ? "Air hockey needs two players."
+        ? "Add a CPU or invite a player to start."
         : "";
   const poolMode =
     room.game === "pool"
@@ -598,21 +604,14 @@ export function RoomView({
                 <h2 id="seats-heading">
                   Players{" "}
                   <span>
-                    {room.players.length}/
-                    {room.game === "pool"
-                      ? poolSeatCount.max
-                      : room.game === "air_hockey"
-                        ? airHockeySeatCount
-                        : blackjackSeatCount}
+                    {room.players.length}/{seatCount}
                   </span>
                 </h2>
-                {canManage && room.game === "blackjack" && (
+                {canManage && room.game !== "pool" && (
                   <button
                     className="room-button compact"
                     type="button"
-                    disabled={
-                      disabled || room.players.length >= blackjackSeatCount
-                    }
+                    disabled={disabled || room.players.length >= seatCount}
                     onClick={() => void act({ type: "add_cpu" })}
                   >
                     Add CPU
@@ -631,7 +630,9 @@ export function RoomView({
                     <span className="seat-labels">
                       {player.kind === "cpu" && (
                         <span className="seat-personality">
-                          {cpuPersonalityLabels[player.personality]}
+                          {room.game === "air_hockey"
+                            ? "Medium"
+                            : cpuPersonalityLabels[player.personality]}
                         </span>
                       )}
                       {player.kind === "cpu" && canManage && (
