@@ -743,10 +743,16 @@ test("a Pool shot plays from the same server frames in three browsers", async ({
   page: host,
   browser,
 }) => {
-  await host.setViewportSize({ width: 1440, height: 900 });
+  const normalMotion = (process.env.TABLETOP_FAST_MOTION ?? "1") !== "1";
+  const capture = process.env.UPDATE_SCREENSHOTS === "1";
+  await host.setViewportSize(
+    capture ? { width: 1440, height: 900 } : { width: 1080, height: 700 },
+  );
   await host.emulateMedia({ reducedMotion: "no-preference" });
   const guestContext = await browser.newContext({
-    viewport: { width: 390, height: 844 },
+    viewport: capture
+      ? { width: 390, height: 844 }
+      : { width: 360, height: 700 },
     reducedMotion: "no-preference",
   });
   const thirdContext = await browser.newContext({
@@ -759,6 +765,31 @@ test("a Pool shot plays from the same server frames in three browsers", async ({
       thirdContext.newPage(),
     ]);
     const views = [host, guest, third].map(observePool);
+    await guest.routeWebSocket(`**${webSocketPath}`, (socket) => {
+      const server = socket.connectToServer();
+      let delayed = false;
+      server.onMessage((message) => {
+        const data = serverMessageSchema.safeParse(
+          decodeWebSocketJson(message),
+        ).data;
+        if (
+          !delayed &&
+          data?.type === "room_updated" &&
+          data.room.game === "pool" &&
+          data.room.pool?.playback
+        ) {
+          delayed = true;
+          setTimeout(() => socket.send(message), 160);
+        } else {
+          socket.send(message);
+        }
+      });
+    });
+    // The spectator and shooter can have different wall clocks.
+    await guest.addInitScript(() => {
+      const now = Date.now;
+      Date.now = () => now() + 6 * 60 * 60 * 1000;
+    });
     const invite = await createPool(host, "private");
     await joinPool(guest, invite, "Lee");
     await joinPool(third, invite, "Iris");
@@ -771,6 +802,22 @@ test("a Pool shot plays from the same server frames in three browsers", async ({
       expectPoolScene(guest, "overhead"),
       expectPoolScene(third, "overhead"),
     ]);
+    for (const page of [host, guest]) {
+      await table(page).evaluate((scene: HTMLElement) => {
+        const changes: Record<string, number> = {};
+        const watch = new MutationObserver(() => {
+          const phase = scene.dataset.shotPhase;
+          if (phase && changes[phase] === undefined) {
+            changes[phase] = performance.timeOrigin + performance.now();
+            scene.dataset.testPhases = JSON.stringify(changes);
+          }
+        });
+        watch.observe(scene, {
+          attributes: true,
+          attributeFilter: ["data-shot-phase"],
+        });
+      });
+    }
     const guestCanvas = table(guest).locator("canvas");
     const before = await guestCanvas.screenshot();
     await controls(host)
@@ -789,11 +836,26 @@ test("a Pool shot plays from the same server frames in three browsers", async ({
         .poll(
           () =>
             views[2]?.find(({ type }) => type === "room_entered")?.pool.playback
-              ?.elapsedMs,
+              ?.startsAt,
         )
-        .toBeGreaterThan(0);
+        .toBe(
+          views[0]?.find(({ pool }) => pool.playback)?.pool.playback?.startsAt,
+        );
     })();
     const watching = (async () => {
+      if (capture && normalMotion) {
+        await Promise.all(
+          [host, guest].map(async (page) => {
+            await expect(table(page)).toHaveAttribute(
+              "data-shot-phase",
+              "hold",
+            );
+            await page.screenshot({
+              path: `docs/screenshots/pool-shot-hold-${page === host ? "desktop" : "narrow"}.png`,
+            });
+          }),
+        );
+      }
       await Promise.all([
         expectPoolScene(host, "watch"),
         expectPoolScene(guest, "watch"),
@@ -815,7 +877,7 @@ test("a Pool shot plays from the same server frames in three browsers", async ({
         .poll(async () => before.equals(await guestCanvas.screenshot()))
         .toBe(false);
       await expect(table(guest)).toHaveAttribute("data-view", "watch");
-      if (process.env.UPDATE_SCREENSHOTS === "1") {
+      if (capture) {
         await Promise.all([
           host.screenshot({ path: "docs/screenshots/pool-shot-desktop.png" }),
           guest.screenshot({ path: "docs/screenshots/pool-shot-narrow.png" }),
@@ -827,6 +889,32 @@ test("a Pool shot plays from the same server frames in three browsers", async ({
     const shots = views.map(
       (log) => log.find(({ pool }) => pool.playback)?.pool,
     );
+    const playback = shots[0]?.playback;
+    if (!playback) throw new Error("Expected a scheduled shot");
+    const holdMs = normalMotion ? 500 : 180;
+    expect(playback.startsAt - playback.cameraSettlesAt).toBe(holdMs);
+    const phases: Record<string, number>[] = await Promise.all(
+      [host, guest].map(async (page) =>
+        JSON.parse(
+          (await table(page).getAttribute("data-test-phases")) ?? "{}",
+        ),
+      ),
+    );
+    const [shooting, spectating] = phases;
+    if (
+      !shooting?.flight ||
+      !shooting.hold ||
+      !shooting.rolling ||
+      !spectating?.hold ||
+      !spectating.rolling
+    )
+      throw new Error(
+        `Expected the shot phases in both tabs: ${JSON.stringify(phases)}`,
+      );
+    expect(shooting.hold - shooting.flight).toBeGreaterThan(80);
+    if (normalMotion)
+      expect(shooting.rolling - shooting.hold).toBeGreaterThan(250);
+    expect(Math.abs(shooting.rolling - spectating.rolling)).toBeLessThan(120);
     expect(shots[0]?.playback?.frames.length).toBeGreaterThan(60);
     expect(shots[0]?.playback?.frames[1]?.[0]?.[2]).toBeDefined();
     expect(shots[0]?.playback?.frames.some((frame) => frame[1]?.[2])).toBe(
@@ -922,6 +1010,7 @@ test("a spectator sees the cue ball spots turn over a steady cloth shadow", asyn
       .getByRole("button", { name: "Shoot", exact: true })
       .click();
     await expectPoolScene(guest, "watch");
+    await expect(table(guest)).toHaveAttribute("data-shot-phase", "rolling");
 
     const canvas = table(guest).locator("canvas");
     const before = await canvas.screenshot({ scale: "css" });

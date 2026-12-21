@@ -22,6 +22,7 @@ describe("server transport", () => {
         {
           type: "heartbeat_ack",
           requestId,
+          serverTime: expect.any(Number),
         },
       ]);
     }

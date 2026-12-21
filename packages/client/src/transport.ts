@@ -30,6 +30,7 @@ export function connectArcade(
   let reconnectDelay = INITIAL_RECONNECT_DELAY;
   let requestId = 0;
   let ready = false;
+  let serverOffset = 0;
   const pending = new Map<
     number,
     {
@@ -61,7 +62,8 @@ export function connectArcade(
   function connect() {
     const connection = new WebSocket(url);
     socket = connection;
-    let pendingHeartbeat: number | undefined;
+    let pendingHeartbeat: { requestId: number; sentAt: number } | undefined;
+    let clockSample: { roundTrip: number; receivedAt: number } | undefined;
 
     function reconnect() {
       if (socket !== connection) return;
@@ -82,7 +84,10 @@ export function connectArcade(
         type: "heartbeat",
         requestId: ++requestId,
       };
-      pendingHeartbeat = message.requestId;
+      pendingHeartbeat = {
+        requestId: message.requestId,
+        sentAt: performance.now(),
+      };
       connection.send(JSON.stringify(clientMessageSchema.parse(message)));
       schedule(reconnect, CONNECTION_TIMEOUT);
     }
@@ -92,14 +97,25 @@ export function connectArcade(
     });
     connection.addEventListener("message", ({ data }) => {
       if (socket !== connection) return;
+      const receivedAt = performance.now();
 
       const reply = serverMessageSchema.safeParse(decodeWebSocketJson(data));
       if (!reply.success) return;
 
       const message = reply.data;
       if (message.type === "heartbeat_ack") {
-        if (message.requestId !== pendingHeartbeat) return;
+        if (message.requestId !== pendingHeartbeat?.requestId) return;
 
+        const roundTrip = receivedAt - pendingHeartbeat.sentAt;
+        // Prefer low-latency samples, with periodic refresh to account for drift.
+        if (
+          !clockSample ||
+          roundTrip <= clockSample.roundTrip + 2 ||
+          receivedAt - clockSample.receivedAt >= 4 * HEARTBEAT_INTERVAL
+        ) {
+          serverOffset = message.serverTime - (receivedAt - roundTrip / 2);
+          clockSample = { roundTrip, receivedAt };
+        }
         pendingHeartbeat = undefined;
         reconnectDelay = INITIAL_RECONNECT_DELAY;
         schedule(sendHeartbeat, HEARTBEAT_INTERVAL);
@@ -126,6 +142,9 @@ export function connectArcade(
   schedule(connect, 0);
 
   return {
+    localTimeForServerTime(serverTime: number) {
+      return serverTime - serverOffset;
+    },
     async request(intent: RoomIntent) {
       const connection = socket;
       if (!ready || connection?.readyState !== WebSocket.OPEN) {

@@ -35,6 +35,7 @@ export function App() {
     busy,
     connection,
     invite,
+    localTimeForServerTime,
     membership,
     moveMallet,
     notice,
@@ -70,6 +71,7 @@ export function App() {
         <PoolRoom
           key={room.code}
           room={room}
+          localTimeForServerTime={localTimeForServerTime}
           sendAim={connection === "connected" ? sendPoolAim : undefined}
           {...viewProps}
         />

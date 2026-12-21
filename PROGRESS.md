@@ -525,3 +525,18 @@ the commands run and their results, and what's next.
 - `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` confirmed live `/healthz` after one startup retry. `systemctl --user is-active tabletop-arcade.service` returned `active`.
 - `sha256sum --check --quiet` matched all 30 runtime files. A final `node --input-type=module` smoke check matched 29 served files and both entry routes. Two browsers saw the same foul and history with holds of 2,414 ms and 2,500 ms. Cue placement, Shoot and Table text fit at 568×320.
 - Next is synchronized pool playback after a camera flight and a half-second hold.
+
+## 2026-12-21 · Turn 52
+
+- Started from clean `main` at `bbca194`. Live home, `/debug` and `/healthz` responded. Baseline `bun run check` and `bun run test --reporter=dot` (241 tests) passed.
+- Pool now schedules a 650 ms overhead camera flight and a 500 ms hold before movement. Browser heartbeat samples map the shared server deadlines to local monotonic clocks. Human and CPU shots share the schedule, including on rejoin. Fast motion uses 280 ms and 180 ms.
+- The first normal-speed Playwright runs exposed a clock mock that shifted the timing reference and a HUD assertion too tight for software WebGL. The test now skews only the wall clock, verifies the exact server hold, and delays the spectator's replay snapshot by 160 ms.
+- The first `bun run e2e --workers=1 --reporter=dot` passed 55 of 56 tests and caught a cue grab using a stale camera projection after switching views. The projection now updates immediately for reduced motion and live aim adjustments.
+- `TABLETOP_FAST_MOTION=0 UPDATE_SCREENSHOTS=1 bun run e2e tests/e2e/pool.spec.ts --workers=1 --reporter=dot -g "same server frames" --repeat-each=2` passed both cases on the final camera. Reviewed the four updated hold and playback screenshots.
+- The repository build briefly served the new client to the previous live WebSocket server. Stopped the intermediate suite, restored the baseline artifacts from a `git archive` build, and verified the live HTML and heartbeat. Cleared the stopped suite's listeners and ran the final suite in an isolated copy.
+- In the isolated copy, `bun run e2e tests/e2e/pool.spec.ts --workers=1 --reporter=dot -g "cue and spin drags" --repeat-each=3` passed all three cases.
+- The first isolated full run passed 55 of 56. Chromium delayed the display of the fast hold despite correct wire timestamps. Kept exact wire assertions and measured the displayed duration at normal speed. The isolated `bun run e2e tests/e2e/pool.spec.ts --workers=1 --reporter=dot -g "same server frames" --repeat-each=4` passed all four cases.
+- Final `git diff --check`, `bun run check` and `bun run test --reporter=dot` passed (242 unit tests). The isolated `bun run e2e --workers=1 --reporter=dot` rebuilt the app and passed all 56 cases. Vite emitted its existing chunk-size warning.
+- `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` passed `/healthz` after one retry, and `systemctl --user is-active tabletop-arcade.service` returned `active`.
+- `sha256sum --check --quiet` matched all 30 runtime files. The live `node --input-type=module` smoke check matched 29 served files and `/debug`. Two browsers showed their rolling indicators 1 ms apart. Captured frames showed the cloth throughout the flight, a still hold and moving balls after it.
+- Tabs opened before deployment need a refresh for the new replay protocol. Next is saved Classic, Immersive and Custom camera choices.

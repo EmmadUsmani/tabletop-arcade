@@ -32,7 +32,7 @@ it's bigger than one turn, and keep this list current.
 - [x] Build pool shot summaries on the server and send them with the replay.
   Show the summary for about 2.5 seconds, then keep it in the scoreboard's
   recent turns.
-- [ ] Synchronize pool playback after a smooth camera flight and a short
+- [x] Synchronize pool playback after a smooth camera flight and a short
   hold.
 - [ ] Add saved pool camera choices for your shots, other players' aim and
   other players' shots, with Classic, Immersive and Custom presets.

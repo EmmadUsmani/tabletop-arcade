@@ -15,7 +15,7 @@ import {
   useRef,
   useState,
 } from "react";
-import type { PoolHudInsets } from "./PoolScene";
+import type { PoolHudInsets } from "./PoolCamera";
 import { PoolScoreboard, PoolSummaryCard } from "./PoolScoreboard";
 import { RoomView, type RoomViewProps } from "./Rooms";
 import { ScenePreview } from "./ScenePreview";
@@ -26,6 +26,7 @@ const degreesToRadians = Math.PI / 180;
 const headSpot = { x: length / 4, y: width / 2 };
 
 type View = "aim" | "overhead" | "place";
+type ShotPhase = "flight" | "hold" | "rolling";
 type RevisionValue<T> = { revision: number; value: T };
 
 function wrapAngle(angle: number) {
@@ -148,10 +149,12 @@ function PoolTableText({
 export function PoolRoom({
   room,
   sendAim,
+  localTimeForServerTime,
   ...viewProps
 }: Omit<RoomViewProps, "room" | "gameControls" | "gameScoreboard"> & {
   room: PoolRoomSnapshot;
   sendAim?: (revision: number, shot: PoolShot | null) => void;
+  localTimeForServerTime: (serverTime: number) => number;
 }) {
   const { act, disabled, playerId } = viewProps;
   const pool = room.pool;
@@ -162,7 +165,44 @@ export function PoolRoom({
   const summary = playback ? undefined : pool?.shotSummary;
   const screen = useRef<HTMLElement>(null);
   const [hudInsets, setHudInsets] = useState<PoolHudInsets>();
-  const playbackClock = useRef({ revision: -1, startedAt: 0 });
+  const serverStart = playback?.startsAt;
+  const serverSettle = playback?.cameraSettlesAt;
+  const shotTiming = useMemo(() => {
+    if (serverStart === undefined || serverSettle === undefined) return;
+    const startsAt = localTimeForServerTime(serverStart);
+    return {
+      startsAt,
+      cameraSettlesAt: startsAt - (serverStart - serverSettle),
+    };
+  }, [localTimeForServerTime, serverStart, serverSettle]);
+  const [shotProgress, setShotProgress] = useState<{
+    timing: typeof shotTiming;
+    phase: ShotPhase;
+  }>();
+  const shotPhase = shotTiming
+    ? shotProgress?.timing === shotTiming
+      ? shotProgress.phase
+      : "flight"
+    : undefined;
+
+  useLayoutEffect(() => {
+    if (!shotTiming) return;
+    const { cameraSettlesAt, startsAt } = shotTiming;
+    let timer: number;
+    function update() {
+      const now = performance.now();
+      const phase =
+        now < cameraSettlesAt ? "flight" : now < startsAt ? "hold" : "rolling";
+      setShotProgress({ timing: shotTiming, phase });
+      if (phase !== "rolling")
+        timer = window.setTimeout(
+          update,
+          Math.ceil((phase === "flight" ? cameraSettlesAt : startsAt) - now),
+        );
+    }
+    update();
+    return () => window.clearTimeout(timer);
+  }, [shotTiming]);
 
   useLayoutEffect(() => {
     const root = screen.current;
@@ -194,18 +234,6 @@ export function PoolRoom({
     return () => observer.disconnect();
   }, [inGame]);
 
-  useLayoutEffect(() => {
-    if (!playback) return;
-    const startedAt = performance.now() - playback.elapsedMs;
-    // Room updates can advance an existing shot without seeking backward.
-    playbackClock.current = {
-      revision,
-      startedAt:
-        playbackClock.current.revision === revision
-          ? Math.min(startedAt, playbackClock.current.startedAt)
-          : startedAt,
-    };
-  }, [playback, revision]);
   const cue = state?.balls.find(({ number }) => number === 0)?.position;
   const ownTurn =
     !room.debugAutoplay && !summary && !playback && state?.turnId === playerId;
@@ -317,13 +345,18 @@ export function PoolRoom({
 
   return (
     <main ref={screen} className="room-screen pool-screen">
-      <figure className="room-scene" aria-label="Pool table" data-view={view}>
+      <figure
+        className="room-scene"
+        aria-label="Pool table"
+        data-view={view}
+        data-shot-phase={shotPhase}
+      >
         <div className="pool-stage">
           <ScenePreview>
             <PoolScene
               balls={state?.balls}
               playback={playback}
-              playbackClock={playbackClock}
+              shotTiming={shotTiming}
               cue={cue}
               aimCamera={view === "aim"}
               shot={shownShot}
@@ -393,7 +426,9 @@ export function PoolRoom({
                 {!summary && (
                   <div className="pool-control-top">
                     <p className="pool-turn" aria-live="polite">
-                      {poolTurnText(room, playerId, state, !!playback)}
+                      {shotPhase === "flight" || shotPhase === "hold"
+                        ? "Shot about to roll"
+                        : poolTurnText(room, playerId, state, !!playback)}
                     </p>
                     {ownTurn && cue && view !== "place" && (
                       <button

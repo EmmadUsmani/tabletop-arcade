@@ -753,7 +753,7 @@ describe("pool and air hockey debug rooms", () => {
       host.request(autoplay);
       vi.advanceTimersByTime(100);
       expect(lastUpdate(host)).toMatchObject({
-        pool: { playback: { elapsedMs: 0 } },
+        pool: { playback: { startsAt: expect.any(Number) } },
       });
       vi.advanceTimersByTime(180_000);
       const finished = lastUpdate(host);
@@ -792,7 +792,7 @@ describe("pool and air hockey debug rooms", () => {
       pool: { revision: 0 },
     });
     expect(host.request(shot)).toMatchObject({
-      room: { pool: { playback: { elapsedMs: 0 } } },
+      room: { pool: { playback: { startsAt: expect.any(Number) } } },
     });
     expect(host.request(loadPool("ball_in_hand"))).toMatchObject({
       room: { pool: { revision: 2 } },
@@ -2134,7 +2134,7 @@ describe("Pool rooms", () => {
     expect(watching).toMatchObject({
       revision: 2,
       state: { turnId: created.playerId, lastShot: null },
-      playback: { elapsedMs: 0 },
+      playback: { startsAt: expect.any(Number) },
       shotSummary: {
         revision: 2,
         shooter: "Rae",
@@ -2147,9 +2147,29 @@ describe("Pool rooms", () => {
     });
     const playback = watching?.playback;
     if (!playback) throw new Error("Expected a recorded shot");
+    expect(playback.cameraSettlesAt - performance.now()).toBe(650);
+    expect(playback.startsAt - playback.cameraSettlesAt).toBe(500);
+    vi.advanceTimersByTime(650);
+    guest.close();
+    const holdingGuest = player(connect);
+    expect(
+      enteredPool(
+        holdingGuest.request({
+          type: "rejoin_room",
+          code,
+          token: joined.token,
+        }),
+      ).room.pool,
+    ).toEqual(watching);
+    expect(holdingGuest.request({ ...place, revision: 2 })).toMatchObject({
+      code: "pool_action_unavailable",
+    });
+    vi.advanceTimersByTime(499);
+    expect(currentPool(host).pool?.playback).toEqual(playback);
+    vi.advanceTimersByTime(1);
     const half = Math.floor(playback.durationMs / 2);
     vi.advanceTimersByTime(half);
-    for (const client of [host, guest]) {
+    for (const client of [host, holdingGuest]) {
       expect(client.request({ ...shoot, revision: 2 })).toMatchObject({
         code: "pool_action_unavailable",
       });
@@ -2157,15 +2177,12 @@ describe("Pool rooms", () => {
         code: "pool_action_unavailable",
       });
     }
-    guest.close();
+    holdingGuest.close();
     const resumedGuest = player(connect);
     const resumed = enteredPool(
       resumedGuest.request({ type: "rejoin_room", code, token: joined.token }),
     );
-    expect(resumed.room.pool).toEqual({
-      ...watching,
-      playback: { ...playback, elapsedMs: half },
-    });
+    expect(resumed.room.pool).toEqual(watching);
     vi.advanceTimersByTime(playback.durationMs - half - 1);
     expect(currentPool(host).pool).toHaveProperty("playback");
     vi.advanceTimersByTime(1);
@@ -2231,7 +2248,9 @@ describe("Pool rooms", () => {
       shooter.request({ ...shoot, revision });
       const replay = currentPool(host).pool?.playback;
       if (!replay) throw new Error("Expected a recorded shot");
-      vi.advanceTimersByTime(replay.durationMs + 2_500);
+      vi.advanceTimersByTime(
+        replay.startsAt - performance.now() + replay.durationMs + 2_500,
+      );
     }
     expect(
       currentPool(host).pool?.recentTurns.map(({ revision }) => revision),
@@ -2267,7 +2286,9 @@ describe("Pool rooms", () => {
     host.request({ type: "pool_shoot", revision: 0, shot });
     const humanPlayback = currentPool(host).pool?.playback;
     if (!humanPlayback) throw new Error("Expected the break playback");
-    vi.advanceTimersByTime(humanPlayback.durationMs);
+    vi.advanceTimersByTime(
+      humanPlayback.startsAt - performance.now() + humanPlayback.durationMs,
+    );
     expect(currentPool(host).pool).toMatchObject({
       revision: 1,
       state: {
@@ -2306,7 +2327,9 @@ describe("Pool rooms", () => {
     );
     const cpuSummary = currentPool(host).pool?.shotSummary;
     expect(cpuSummary).toMatchObject({ shooter: cpu.nickname });
-    vi.advanceTimersByTime(cpuPlayback.durationMs);
+    vi.advanceTimersByTime(
+      cpuPlayback.startsAt - performance.now() + cpuPlayback.durationMs,
+    );
     expect(currentPool(host).pool?.shotSummary).toEqual(cpuSummary);
     expect(currentPool(host).pool?.state.lastShot).toMatchObject({
       shooterId: cpu.id,
@@ -2355,7 +2378,9 @@ describe("Pool rooms", () => {
     expect(listedRooms(browser.inbox)).toMatchObject([
       { status: "playing", seatsTaken: 1 },
     ]);
-    vi.advanceTimersByTime(playback.durationMs);
+    vi.advanceTimersByTime(
+      playback.startsAt - performance.now() + playback.durationMs,
+    );
     expect(currentPool(third).pool?.shotSummary).toMatchObject({
       shooter: "Rae",
       next: "Iris wins by forfeit",

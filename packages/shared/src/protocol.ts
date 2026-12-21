@@ -215,6 +215,7 @@ export const serverMessageSchema = z.discriminatedUnion("type", [
   z.strictObject({
     type: z.literal("heartbeat_ack"),
     requestId: requestIdSchema,
+    serverTime: z.int().nonnegative(),
   }),
   z.strictObject({
     type: z.literal("error"),

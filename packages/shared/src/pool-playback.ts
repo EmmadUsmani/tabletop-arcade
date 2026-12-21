@@ -22,15 +22,19 @@ const poolFrameSchema = z
   .length(ballCount)
   .readonly();
 
-export const poolPlaybackSchema = z.strictObject({
-  frames: z
-    .array(poolFrameSchema)
-    .min(2)
-    .max(1 + poolMaxShotSteps)
-    .readonly(),
-  durationMs: z.int().positive(),
-  elapsedMs: z.int().nonnegative(),
-});
+export const poolPlaybackSchema = z
+  .strictObject({
+    frames: z
+      .array(poolFrameSchema)
+      .min(2)
+      .max(1 + poolMaxShotSteps)
+      .readonly(),
+    durationMs: z.int().positive(),
+    // These deadlines use the monotonic server clock from heartbeat replies.
+    cameraSettlesAt: z.int().nonnegative(),
+    startsAt: z.int().nonnegative(),
+  })
+  .refine(({ cameraSettlesAt, startsAt }) => cameraSettlesAt <= startsAt);
 
 export type PoolPlayback = z.infer<typeof poolPlaybackSchema>;
 type PoolFrame = z.infer<typeof poolFrameSchema>;
@@ -116,7 +120,10 @@ function interpolateRotation(
 }
 
 /** Samples between the same two server frames for every ball at this instant. */
-export function samplePoolPlayback(playback: PoolPlayback, elapsedMs: number) {
+export function samplePoolPlayback(
+  playback: Pick<PoolPlayback, "frames" | "durationMs">,
+  elapsedMs: number,
+) {
   const { frames, durationMs } = playback;
   const last = frames.length - 1;
   const cursor = Math.min(1, Math.max(0, elapsedMs / durationMs)) * last;

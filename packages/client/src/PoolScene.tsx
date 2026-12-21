@@ -13,20 +13,18 @@ import {
 } from "@tabletop-arcade/shared";
 import {
   type Ref,
-  type RefObject,
   useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
+import { CanvasTexture, type Group, SRGBColorSpace } from "three";
 import {
-  CanvasTexture,
-  type Group,
-  PerspectiveCamera,
-  SRGBColorSpace,
-  Vector3,
-} from "three";
+  PoolCamera,
+  type PoolHudInsets,
+  type PoolShotTiming,
+} from "./PoolCamera";
 import {
   cuePullback,
   cueSpinPoint,
@@ -35,11 +33,8 @@ import {
 } from "./PoolPointer";
 import PoolTable from "./PoolTable";
 import { poolBallColor } from "./poolBallColors";
-import { poolRailWidth } from "./poolTableGeometry";
 
-const { length, width, ballRadius } = poolTable;
-const tableCenter = { x: length / 2, y: width / 2 };
-const defaultDirection = { x: 1, y: 0 };
+const { ballRadius } = poolTable;
 // Fixed scene coordinates shared by the key light and the cloth shadows.
 const keyLight = { x: 0.8, y: 3.5, z: 1.35 };
 const shadowX = (-keyLight.x * ballRadius) / keyLight.y;
@@ -47,138 +42,6 @@ const shadowZ = (-keyLight.z * ballRadius) / keyLight.y;
 const shadowAngle = Math.atan2(-shadowZ, shadowX);
 const shadowStretch =
   Math.hypot(keyLight.x, keyLight.y, keyLight.z) / keyLight.y;
-
-export type PoolHudInsets = { top: number; bottom: number };
-
-function distanceToEdge(
-  from: PoolVector,
-  direction: PoolVector,
-  inset: number,
-) {
-  const edgeX = direction.x > 0 ? length - inset : inset;
-  const edgeY = direction.y > 0 ? width - inset : inset;
-  return Math.min(
-    direction.x === 0 ? Infinity : (edgeX - from.x) / direction.x,
-    direction.y === 0 ? Infinity : (edgeY - from.y) / direction.y,
-  );
-}
-
-function PoolCamera({
-  cue,
-  direction,
-  hudInsets,
-}: {
-  cue?: PoolVector;
-  direction: PoolVector;
-  hudInsets?: PoolHudInsets;
-}) {
-  const { camera, size, invalidate } = useThree();
-
-  useLayoutEffect(() => {
-    if (
-      !(camera instanceof PerspectiveCamera) ||
-      size.width === 0 ||
-      size.height === 0
-    )
-      return;
-    const portrait = size.width < size.height;
-    camera.clearViewOffset();
-    if (cue) {
-      camera.fov = portrait ? 54 : 42;
-      const behindCue = distanceToEdge(
-        cue,
-        { x: -direction.x, y: -direction.y },
-        0,
-      );
-      camera.position.set(
-        cue.x - direction.x * 0.42,
-        0.137 + Math.max(0, 0.24 - behindCue) * 0.9,
-        -cue.y + direction.y * 0.42,
-      );
-      camera.up.set(0, 1, 0);
-      camera.lookAt(
-        cue.x + direction.x * 0.84,
-        ballRadius,
-        -cue.y - direction.y * 0.84,
-      );
-      const offset = portrait
-        ? size.height < 760
-          ? 0.15
-          : 0.12
-        : size.height < 480
-          ? 0.1
-          : 0.035;
-      camera.setViewOffset(
-        size.width,
-        size.height,
-        0,
-        size.height * offset,
-        size.width,
-        size.height,
-      );
-      if (portrait && hudInsets) {
-        camera.updateMatrixWorld();
-        const grip = new Vector3(
-          cue.x - direction.x * 0.15,
-          ballRadius,
-          -cue.y + direction.y * 0.15,
-        ).project(camera);
-        const gripY = ((1 - grip.y) * size.height) / 2;
-        const lift = Math.max(0, gripY - (size.height - hudInsets.bottom - 16));
-        if (lift > 0)
-          camera.setViewOffset(
-            size.width,
-            size.height,
-            0,
-            size.height * offset + lift,
-            size.width,
-            size.height,
-          );
-      }
-    } else {
-      camera.fov = 42;
-      const aspect = size.width / size.height;
-      const onScreenWidth = portrait ? width : length;
-      const onScreenHeight = portrait ? length : width;
-      // Short landscape layouts leave space beside the table for controls.
-      const insets = portrait || size.height > 480 ? hudInsets : undefined;
-      const defaultHeight = portrait
-        ? Math.min(0.62, Math.max(0.42, 1 - 300 / size.height))
-        : Math.min(0.73, Math.max(0.38, 1 - 215 / size.height));
-      const tableHeight = insets
-        ? Math.min(
-            portrait ? 0.62 : 0.73,
-            Math.max(0.2, 1 - (insets.top + insets.bottom + 24) / size.height),
-          )
-        : defaultHeight;
-      const height =
-        Math.max(
-          (onScreenWidth + 2 * poolRailWidth) / (aspect * 0.86),
-          (onScreenHeight + 2 * poolRailWidth) / tableHeight,
-        ) /
-        (2 * Math.tan((Math.PI * camera.fov) / 360));
-      camera.position.set(tableCenter.x, height, -tableCenter.y);
-      camera.up.set(portrait ? 1 : 0, 0, portrait ? 0 : -1);
-      camera.lookAt(tableCenter.x, 0, -tableCenter.y);
-      const offset = insets
-        ? (insets.bottom - insets.top) / 2
-        : size.height * (portrait ? (size.height < 760 ? 0.095 : 0.065) : 0.01);
-      camera.setViewOffset(
-        size.width,
-        size.height,
-        0,
-        offset,
-        size.width,
-        size.height,
-      );
-    }
-    camera.updateProjectionMatrix();
-    camera.updateMatrixWorld();
-    invalidate();
-  }, [camera, cue, direction, hudInsets, invalidate, size.width, size.height]);
-
-  return null;
-}
 
 function ballTexture(number: number) {
   const canvas = document.createElement("canvas");
@@ -271,17 +134,18 @@ function Ball({
 function PoolBalls({
   balls,
   playback,
-  playbackClock,
+  shotTiming,
+  reducedMotion,
   placing,
 }: {
   balls: readonly PoolBall[];
   playback?: PoolPlayback;
-  playbackClock: RefObject<{ startedAt: number }>;
+  shotTiming?: PoolShotTiming;
+  reducedMotion: boolean;
   placing: boolean;
 }) {
   const groups = useRef<(Group | null)[]>([]);
   const spheres = useRef<(Group | null)[]>([]);
-  const reducedMotion = useRef(false);
   const invalidate = useThree(({ invalidate }) => invalidate);
 
   // A new layout or replay may change only the poses sampled in useFrame.
@@ -290,23 +154,20 @@ function PoolBalls({
   });
 
   useLayoutEffect(() => {
-    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
-    function update() {
-      reducedMotion.current = preference.matches;
-      invalidate();
-    }
-    update();
-    preference.addEventListener("change", update);
-    return () => preference.removeEventListener("change", update);
-  }, [invalidate]);
+    if (!shotTiming) return;
+    const remaining = shotTiming.startsAt - performance.now();
+    if (remaining <= 0) return;
+    const timer = window.setTimeout(invalidate, Math.ceil(remaining) + 1);
+    return () => window.clearTimeout(timer);
+  }, [invalidate, shotTiming]);
 
   useFrame(() => {
-    const elapsed = performance.now() - playbackClock.current.startedAt;
+    const elapsed = shotTiming ? performance.now() - shotTiming.startsAt : 0;
     const poseAt =
       playback &&
       samplePoolPlayback(
         playback,
-        reducedMotion.current ? playback.durationMs : elapsed,
+        reducedMotion && elapsed >= 0 ? playback.durationMs : elapsed,
       );
     for (const ball of balls) {
       const group = groups.current[ball.number];
@@ -321,7 +182,12 @@ function PoolBalls({
       // Simulation y points along the cloth and z points up. Three uses Y up.
       spheres.current[ball.number]?.quaternion.set(x, z, -y, w);
     }
-    if (playback && !reducedMotion.current && elapsed < playback.durationMs) {
+    if (
+      playback &&
+      !reducedMotion &&
+      elapsed >= 0 &&
+      elapsed < playback.durationMs
+    ) {
       invalidate();
     }
   });
@@ -455,7 +321,7 @@ function AimGuide({
 export default function PoolScene({
   balls = [],
   playback,
-  playbackClock,
+  shotTiming,
   cue,
   aimCamera,
   shot,
@@ -467,7 +333,7 @@ export default function PoolScene({
 }: {
   balls?: readonly PoolBall[];
   playback?: PoolPlayback;
-  playbackClock: RefObject<{ startedAt: number }>;
+  shotTiming?: PoolShotTiming;
   cue?: PoolVector;
   aimCamera: boolean;
   shot?: PoolShot;
@@ -478,6 +344,15 @@ export default function PoolScene({
   revision: number;
 }) {
   const [ready, setReady] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(
+    () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
+  useEffect(() => {
+    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setReducedMotion(preference.matches);
+    preference.addEventListener("change", update);
+    return () => preference.removeEventListener("change", update);
+  }, []);
   const preview = useMemo(
     () => (shot && cue ? previewPoolAim(balls, shot) : undefined),
     [balls, cue, shot],
@@ -499,16 +374,17 @@ export default function PoolScene({
         />
         <PoolCamera
           cue={aimCamera ? cue : undefined}
-          direction={
-            aimCamera ? (shot?.direction ?? defaultDirection) : defaultDirection
-          }
+          direction={aimCamera ? shot?.direction : undefined}
           hudInsets={hudInsets}
+          shotTiming={shotTiming}
+          reducedMotion={reducedMotion}
         />
         <PoolTable onDraw={ready ? undefined : () => setReady(true)} />
         <PoolBalls
           balls={balls}
           playback={playback}
-          playbackClock={playbackClock}
+          shotTiming={shotTiming}
+          reducedMotion={reducedMotion}
           placing={!!placement}
         />
         {cue && shot && <Cue position={cue} shot={shot} showSpin={aimCamera} />}

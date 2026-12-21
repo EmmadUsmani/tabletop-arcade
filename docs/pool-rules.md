@@ -19,13 +19,15 @@ and vary their aim, power and spin.
   marks a foul on that contact. The amber and teal lines show the object
   ball's direction and the cue ball's response. Open Overhead view to
   plan and return to Aim view to shoot.
-- After you shoot, everyone watches the same overhead playback. When the
-  balls settle, the shot card shows the first hit, pots, any fouls and
-  who goes next. After about 2.5 seconds, play resumes and the card moves
-  into the scoreboard's last three turns. If you return during the shot,
-  playback resumes from the current point. With reduced motion enabled,
-  the balls go straight to their resting positions. Fast debug auto-play
-  shortens the shot card's pause.
+- After you shoot, the camera flies to the overhead view and holds for half
+  a second. Everyone's replay starts on the same server schedule. If you
+  return during a shot, playback resumes from the current point. With
+  reduced motion enabled, the camera switches directly and the balls move
+  to their resting positions at the scheduled start.
+- When the balls settle, the shot card shows the first hit, pots, any
+  fouls and who goes next. After about 2.5 seconds, play resumes and the
+  card moves into the scoreboard's last three turns. Fast debug auto-play
+  shortens the camera sequence and the shot card's pause.
 - Before a break or with ball-in-hand, grab the cue ball beside the spin
   dot or choose Place cue ball. Drag the preview to an open spot and
   release to place it. A red cue ball marks an invalid spot. You can also

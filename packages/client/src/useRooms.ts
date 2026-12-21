@@ -105,6 +105,12 @@ export function useRooms(debug: boolean) {
   const seat = useRef(initial.seat);
   const pending = useRef(false);
   const malletRequest = useRef<Promise<unknown>>(null);
+  const localTimeForServerTime = useCallback(
+    (serverTime: number) =>
+      transport.current?.localTimeForServerTime(serverTime) ??
+      performance.now(),
+    [],
+  );
 
   const clearSeat = useCallback(() => {
     seat.current = undefined;
@@ -324,6 +330,7 @@ export function useRooms(debug: boolean) {
     busy,
     connection,
     invite,
+    localTimeForServerTime,
     membership,
     moveMallet,
     notice,

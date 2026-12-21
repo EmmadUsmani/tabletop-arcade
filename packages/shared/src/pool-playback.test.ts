@@ -21,9 +21,11 @@ describe("Pool playback", () => {
     const playback = poolPlaybackSchema.parse({
       frames: recorded.frames,
       durationMs: recorded.durationMs,
-      elapsedMs: 0,
+      cameraSettlesAt: 650,
+      startsAt: 1150,
     });
     const first = samplePoolPlayback(playback, 0)(0);
+    expect(samplePoolPlayback(playback, -500)(0)).toEqual(first);
     expect(first).toEqual({
       ...state.balls[0]?.position,
       orientation: poolIdentityOrientation,
@@ -59,7 +61,8 @@ describe("Pool playback", () => {
     const playback = poolPlaybackSchema.parse({
       frames: recorded.frames,
       durationMs: recorded.durationMs,
-      elapsedMs: 0,
+      cameraSettlesAt: 650,
+      startsAt: 1150,
     });
     const frameMs = playback.durationMs / (playback.frames.length - 1);
     const end = samplePoolPlayback(playback, frameMs)(0)?.orientation;
@@ -97,10 +100,9 @@ describe("Pool playback", () => {
       false,
     );
     if (!recorded) throw new Error("Expected a recorded shot");
-    const playback = { ...recorded, elapsedMs: 0 };
     expect(recorded.state.lastShot?.pocketed).toEqual([0]);
     expect(recorded.frames[0]?.[0]).not.toBeNull();
-    expect(samplePoolPlayback(playback, playback.durationMs)(0)).toBeNull();
-    expect(samplePoolPlayback(playback, playback.durationMs)(1)).not.toBeNull();
+    expect(samplePoolPlayback(recorded, recorded.durationMs)(0)).toBeNull();
+    expect(samplePoolPlayback(recorded, recorded.durationMs)(1)).not.toBeNull();
   });
 });

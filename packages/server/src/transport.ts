@@ -26,7 +26,11 @@ export function createArcadeTransport(rooms = new RoomDirectory()) {
         }
 
         if (request.data.type === "heartbeat") {
-          send({ type: "heartbeat_ack", requestId: request.data.requestId });
+          send({
+            type: "heartbeat_ack",
+            requestId: request.data.requestId,
+            serverTime: Math.floor(performance.now()),
+          });
         } else {
           rooms.receive(connection, request.data);
         }

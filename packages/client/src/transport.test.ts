@@ -63,13 +63,18 @@ describe("browser transport", () => {
     socket.open();
     expect(socket.sent).toEqual([{ type: "heartbeat", requestId: 1 }]);
 
-    socket.receive({ type: "heartbeat_ack", requestId: "1" });
-    socket.receive({ type: "heartbeat_ack", requestId: 42 });
-    socket.receive({ type: "heartbeat_ack", requestId: 1, extra: true });
+    socket.receive({ type: "heartbeat_ack", requestId: "1", serverTime: 100 });
+    socket.receive({ type: "heartbeat_ack", requestId: 42, serverTime: 100 });
+    socket.receive({
+      type: "heartbeat_ack",
+      requestId: 1,
+      serverTime: 100,
+      extra: true,
+    });
     socket.receive({ type: "error", requestId: 1, code: "invalid_message" });
     expect(status).not.toHaveBeenCalled();
 
-    socket.receive({ type: "heartbeat_ack", requestId: 1 });
+    socket.receive({ type: "heartbeat_ack", requestId: 1, serverTime: 100 });
     expect(status).toHaveBeenCalledWith("connected");
     vi.advanceTimersByTime(14_999);
     expect(socket.sent).toHaveLength(1);
@@ -99,10 +104,34 @@ describe("browser transport", () => {
     vi.advanceTimersByTime(1);
     const third = socketAt(2);
     third.open();
-    second.receive({ type: "heartbeat_ack", requestId: 2 });
+    second.receive({ type: "heartbeat_ack", requestId: 2, serverTime: 100 });
     expect(status).toHaveBeenLastCalledWith("reconnecting");
-    third.receive({ type: "heartbeat_ack", requestId: 2 });
+    third.receive({ type: "heartbeat_ack", requestId: 2, serverTime: 100 });
     expect(status).toHaveBeenLastCalledWith("connected");
+    connection.close();
+  });
+
+  it("maps server deadlines using a low-latency heartbeat from the current connection", () => {
+    const connection = connectArcade(url, vi.fn());
+    vi.advanceTimersByTime(0);
+    const first = socketAt(0);
+    first.open();
+    vi.advanceTimersByTime(40);
+    first.receive({ type: "heartbeat_ack", requestId: 1, serverTime: 5020 });
+    expect(connection.localTimeForServerTime(6000)).toBe(1000);
+
+    vi.advanceTimersByTime(15_000 + 280);
+    first.receive({ type: "heartbeat_ack", requestId: 2, serverTime: 20_275 });
+    expect(connection.localTimeForServerTime(6000)).toBe(1000);
+
+    first.close();
+    vi.advanceTimersByTime(1000);
+    const second = socketAt(1);
+    second.open();
+    const sent = performance.now();
+    vi.advanceTimersByTime(10);
+    second.receive({ type: "heartbeat_ack", requestId: 3, serverTime: 105 });
+    expect(connection.localTimeForServerTime(200)).toBe(sent + 100);
     connection.close();
   });
 
@@ -121,7 +150,7 @@ describe("browser transport", () => {
 
     const connected = socketAt(delays.length);
     connected.open();
-    connected.receive({ type: "heartbeat_ack", requestId: 1 });
+    connected.receive({ type: "heartbeat_ack", requestId: 1, serverTime: 100 });
     connected.close();
     vi.advanceTimersByTime(1_000);
     expect(sockets).toHaveLength(delays.length + 2);
@@ -150,7 +179,7 @@ describe("browser transport", () => {
     await expect(connection.request({ type: "list_rooms" })).rejects.toThrow(
       "Reconnect",
     );
-    socket.receive({ type: "heartbeat_ack", requestId: 1 });
+    socket.receive({ type: "heartbeat_ack", requestId: 1, serverTime: 100 });
 
     const listing = connection.request({ type: "list_rooms" });
     const leaving = connection.request({ type: "leave_room" });
@@ -180,7 +209,7 @@ describe("browser transport", () => {
     vi.advanceTimersByTime(0);
     const socket = socketAt(0);
     socket.open();
-    socket.receive({ type: "heartbeat_ack", requestId: 1 });
+    socket.receive({ type: "heartbeat_ack", requestId: 1, serverTime: 100 });
     const timeout = expect(
       connection.request({ type: "list_rooms" }),
     ).rejects.toThrow("too long");

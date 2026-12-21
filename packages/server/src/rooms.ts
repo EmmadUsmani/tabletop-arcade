@@ -41,6 +41,10 @@ import { createPoolDebugScenario } from "./pool-debug";
 import { poolNextTurnText, summarizePoolShot } from "./pool-summary";
 
 const roomGraceMs = 60_000;
+const poolCameraFlightMs = 650;
+const poolCameraHoldMs = 500;
+const fastPoolCameraFlightMs = 280;
+const fastPoolCameraHoldMs = 180;
 const poolSummaryMs = 2_500;
 const fastPoolSummaryMs = 800;
 const roomCapacity = {
@@ -56,8 +60,7 @@ const cpuPersonalities: readonly CpuPersonality[] = [
 
 type HumanSeat = Extract<RoomPlayer, { kind: "human" }> & { token: string };
 type Seat = HumanSeat | Extract<RoomPlayer, { kind: "cpu" }>;
-type PendingPoolShot = Omit<PoolPlayback, "elapsedMs"> & {
-  startedAt: number;
+type PendingPoolShot = PoolPlayback & {
   state: PoolState;
   summary: PoolShotSummary;
   summaryMs: number;
@@ -247,10 +250,8 @@ function poolSnapshot(pool: PoolRoom["pool"]) {
       view.playback = {
         frames: pending.frames,
         durationMs: pending.durationMs,
-        elapsedMs: Math.min(
-          pending.durationMs,
-          Math.floor(performance.now() - pending.startedAt),
-        ),
+        cameraSettlesAt: pending.cameraSettlesAt,
+        startsAt: pending.startsAt,
       };
     }
   }
@@ -861,15 +862,22 @@ export class RoomDirectory {
     const recorded = recordPoolShot(state, shooterId, shot, fastMotion);
     if (!recorded) return false;
 
+    const summary = summarizePoolShot(
+      state,
+      recorded.state,
+      room.players,
+      revision + 1,
+    );
+    const cameraSettlesAt =
+      Math.floor(performance.now()) +
+      (fastMotion ? fastPoolCameraFlightMs : poolCameraFlightMs);
+    const startsAt =
+      cameraSettlesAt + (fastMotion ? fastPoolCameraHoldMs : poolCameraHoldMs);
     const pending: PendingPoolShot = {
       ...recorded,
-      startedAt: performance.now(),
-      summary: summarizePoolShot(
-        state,
-        recorded.state,
-        room.players,
-        revision + 1,
-      ),
+      cameraSettlesAt,
+      startsAt,
+      summary,
       summaryMs: fastMotion ? fastPoolSummaryMs : poolSummaryMs,
     };
     room.pool = { state, revision: revision + 1, recentTurns, pending };
@@ -877,7 +885,7 @@ export class RoomDirectory {
       room.code,
       setTimeout(
         () => this.showPoolSummary(room.code, pending),
-        pending.durationMs,
+        Math.ceil(startsAt + pending.durationMs - performance.now()),
       ),
     );
     return true;
