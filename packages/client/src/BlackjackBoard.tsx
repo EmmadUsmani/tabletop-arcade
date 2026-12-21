@@ -86,6 +86,191 @@ export function BlackjackBoard({
     act({ type: "blackjack_bet", round, bet });
   }
 
+  return (
+    <section
+      className="blackjack-board"
+      aria-labelledby="blackjack-hand-heading"
+    >
+      <div className="blackjack-controls">
+        <h2 id="blackjack-hand-heading">
+          Hand {round} of {room.hands}
+        </h2>
+        <p className="blackjack-message" aria-live="polite">
+          {phase === "betting" &&
+            (canBet ? "Place your bet." : "Waiting for bets…")}
+          {phase === "playing" &&
+            (ownTurn
+              ? autoplay
+                ? "CPU playing your seat"
+                : "Your turn"
+              : `${activePlayer?.nickname}’s turn`)}
+          {phase === "round_over" && "Hand complete"}
+          {phase === "finished" && "Game complete"}
+        </p>
+        {canBet && (
+          <form className="room-form blackjack-bet" onSubmit={placeBet}>
+            <label>
+              Bet (chips)
+              <input
+                type="number"
+                name="bet"
+                min={blackjackMinBet}
+                max={blackjackMaxBet}
+                step={blackjackBetStep}
+                defaultValue={10}
+                required
+                disabled={disabled}
+              />
+            </label>
+            <button
+              className="room-button primary"
+              type="submit"
+              disabled={disabled}
+            >
+              Place bet
+            </button>
+          </form>
+        )}
+        {turn && ownTurn && !autoplay && (
+          <div className="blackjack-actions">
+            {turn.actions
+              .filter((action) => isDebug || action !== "split")
+              .map((action) => (
+                <button
+                  key={action}
+                  className="room-button"
+                  type="button"
+                  disabled={disabled}
+                  onClick={() =>
+                    act({ type: "blackjack_act", turnId: turn.id, action })
+                  }
+                >
+                  {actionLabels[action]}
+                </button>
+              ))}
+          </div>
+        )}
+        {phase === "round_over" &&
+          !autoplay &&
+          (room.hostId === playerId ? (
+            <button
+              className="room-button primary blackjack-next"
+              type="button"
+              disabled={disabled}
+              onClick={() => act({ type: "blackjack_next_round", round })}
+            >
+              Next hand
+            </button>
+          ) : (
+            <p className="blackjack-message">
+              Waiting for the host to start the next hand…
+            </p>
+          ))}
+      </div>
+      <section
+        className="blackjack-details"
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: Keyboard players need to scroll through the cards and standings.
+        tabIndex={0}
+        aria-label="Table details"
+      >
+        {standings.length > 0 && (
+          <section aria-labelledby="standings-heading">
+            <h3 id="standings-heading">Final standings</h3>
+            <ol className="blackjack-standings">
+              {standings.map(({ playerId: id, place, chips }) => (
+                <li key={id} value={place}>
+                  {players.find((player) => player.id === id)?.nickname} ·{" "}
+                  {chips} chips
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+        {dealer.length > 0 && (
+          <section className="blackjack-dealer" aria-label="Dealer">
+            <h3>
+              Dealer
+              {showDealerTotal &&
+                ` · ${blackjackTotal(dealer.filter((card) => card !== null)).total}`}
+            </h3>
+            <Cards cards={dealer} />
+          </section>
+        )}
+        <ul className="seat-list blackjack-seats" aria-label="Player hands">
+          {players.map(({ id, nickname, chips, hands }) => {
+            const seat = room.players.find((player) => player.id === id);
+            return (
+              <li key={id}>
+                <div className="blackjack-seat-heading">
+                  <strong className="seat-name">
+                    {nickname}
+                    {id === playerId && (
+                      <span className="seat-you"> (you)</span>
+                    )}
+                  </strong>
+                  <span>{chips} chips</span>
+                </div>
+                {seat?.kind === "human" && !seat.connected && (
+                  <span className="seat-away">Reconnecting…</span>
+                )}
+                {hands.map(({ cards, bet, outcome }, index) => (
+                  <div
+                    className="blackjack-hand"
+                    data-active={
+                      turn?.playerId === id && turn.handIndex === index
+                    }
+                    // biome-ignore lint/suspicious/noArrayIndexKey: Hands are displayed in seat order.
+                    key={index}
+                  >
+                    <span>
+                      {bet} bet
+                      {cards.length > 0 &&
+                        ` · ${blackjackTotal(cards).total} total`}
+                      {outcome && ` · ${outcomeLabels[outcome]}`}
+                    </span>
+                    {cards.length > 0 && <Cards cards={cards} />}
+                  </div>
+                ))}
+              </li>
+            );
+          })}
+          {pendingPlayers.map((seat) => (
+            <li key={seat.id}>
+              <div className="blackjack-seat-heading">
+                <strong className="seat-name">
+                  {seat.nickname}
+                  {seat.id === playerId && (
+                    <span className="seat-you"> (you)</span>
+                  )}
+                </strong>
+                <span>
+                  {round < room.hands
+                    ? "Joins next hand"
+                    : "Joins when a scenario loads"}
+                </span>
+              </div>
+              {seat.kind === "human" && !seat.connected && (
+                <span className="seat-away">Reconnecting…</span>
+              )}
+            </li>
+          ))}
+        </ul>
+      </section>
+    </section>
+  );
+}
+
+export function BlackjackDebugControls({
+  room,
+  act,
+  disabled,
+}: {
+  room: RoomSnapshot;
+  act: (intent: RoomAction) => void;
+  disabled: boolean;
+}) {
+  const autoplay = room.debugAutoplay === true;
+
   function loadScenario(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const scenario = blackjackDebugScenarioSchema.safeParse(
@@ -96,210 +281,47 @@ export function BlackjackBoard({
   }
 
   return (
-    <section
-      className="blackjack-board"
-      aria-labelledby="blackjack-hand-heading"
-    >
-      <h2 id="blackjack-hand-heading">
-        Hand {round} of {room.hands}
-      </h2>
-      {isDebug && room.hostId === playerId && (
-        <>
-          <form className="room-form blackjack-actions" onSubmit={loadScenario}>
-            <label>
-              Scenario
-              <select name="scenario" disabled={disabled}>
-                {blackjackDebugScenarioSchema.options.map((scenario) => (
-                  <option key={scenario} value={scenario}>
-                    {scenarioLabels[scenario]}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button
-              className="room-button compact"
-              type="submit"
-              disabled={disabled}
-              aria-describedby="scenario-help"
-            >
-              Load scenario
-            </button>
-          </form>
-          <p id="scenario-help" className="blackjack-message">
-            Loading a scenario resets the game and chips.
-          </p>
-          {phase !== "finished" && (
-            <div className="blackjack-actions">
-              <button
-                className={
-                  autoplay
-                    ? "room-button compact primary"
-                    : "room-button compact"
-                }
-                type="button"
-                aria-pressed={autoplay}
-                disabled={disabled}
-                onClick={() =>
-                  act({ type: "set_debug_autoplay", enabled: !autoplay })
-                }
-              >
-                All-CPU auto-play
-              </button>
-            </div>
-          )}
-        </>
-      )}
-      <p className="blackjack-message" aria-live="polite">
-        {phase === "betting" &&
-          (canBet ? "Place your bet." : "Waiting for bets…")}
-        {phase === "playing" &&
-          (ownTurn
-            ? autoplay
-              ? "CPU playing your seat"
-              : "Your turn"
-            : `${activePlayer?.nickname}’s turn`)}
-        {phase === "round_over" && "Hand complete"}
-        {phase === "finished" && "Game complete"}
-      </p>
-      {canBet && (
-        <form className="room-form blackjack-bet" onSubmit={placeBet}>
-          <label>
-            Bet (chips)
-            <input
-              type="number"
-              name="bet"
-              min={blackjackMinBet}
-              max={blackjackMaxBet}
-              step={blackjackBetStep}
-              defaultValue={10}
-              required
-              disabled={disabled}
-            />
-          </label>
-          <button
-            className="room-button primary"
-            type="submit"
-            disabled={disabled}
-          >
-            Place bet
-          </button>
-        </form>
-      )}
-      {dealer.length > 0 && (
-        <section className="blackjack-dealer" aria-label="Dealer">
-          <h3>
-            Dealer
-            {showDealerTotal &&
-              ` · ${blackjackTotal(dealer.filter((card) => card !== null)).total}`}
-          </h3>
-          <Cards cards={dealer} />
-        </section>
-      )}
-      <ul className="seat-list blackjack-seats" aria-label="Player hands">
-        {players.map(({ id, nickname, chips, hands }) => {
-          const seat = room.players.find((player) => player.id === id);
-          return (
-            <li key={id}>
-              <div className="blackjack-seat-heading">
-                <strong className="seat-name">
-                  {nickname}
-                  {id === playerId && <span className="seat-you"> (you)</span>}
-                </strong>
-                <span>{chips} chips</span>
-              </div>
-              {seat?.kind === "human" && !seat.connected && (
-                <span className="seat-away">Reconnecting…</span>
-              )}
-              {hands.map(({ cards, bet, outcome }, index) => (
-                <div
-                  className="blackjack-hand"
-                  data-active={
-                    turn?.playerId === id && turn.handIndex === index
-                  }
-                  // biome-ignore lint/suspicious/noArrayIndexKey: Hands are displayed in seat order.
-                  key={index}
-                >
-                  <span>
-                    {bet} bet
-                    {cards.length > 0 &&
-                      ` · ${blackjackTotal(cards).total} total`}
-                    {outcome && ` · ${outcomeLabels[outcome]}`}
-                  </span>
-                  {cards.length > 0 && <Cards cards={cards} />}
-                </div>
-              ))}
-            </li>
-          );
-        })}
-        {pendingPlayers.map((seat) => (
-          <li key={seat.id}>
-            <div className="blackjack-seat-heading">
-              <strong className="seat-name">
-                {seat.nickname}
-                {seat.id === playerId && (
-                  <span className="seat-you"> (you)</span>
-                )}
-              </strong>
-              <span>
-                {round < room.hands
-                  ? "Joins next hand"
-                  : "Joins when a scenario loads"}
-              </span>
-            </div>
-            {seat.kind === "human" && !seat.connected && (
-              <span className="seat-away">Reconnecting…</span>
-            )}
-          </li>
-        ))}
-      </ul>
-      {turn && ownTurn && !autoplay && (
-        <div className="blackjack-actions">
-          {turn.actions
-            .filter((action) => isDebug || action !== "split")
-            .map((action) => (
-              <button
-                key={action}
-                className="room-button"
-                type="button"
-                disabled={disabled}
-                onClick={() =>
-                  act({ type: "blackjack_act", turnId: turn.id, action })
-                }
-              >
-                {actionLabels[action]}
-              </button>
+    <>
+      <form className="room-form debug-scenario" onSubmit={loadScenario}>
+        <label>
+          Scenario
+          <select name="scenario" disabled={disabled}>
+            {blackjackDebugScenarioSchema.options.map((scenario) => (
+              <option key={scenario} value={scenario}>
+                {scenarioLabels[scenario]}
+              </option>
             ))}
+          </select>
+        </label>
+        <button
+          className="room-button compact"
+          type="submit"
+          disabled={disabled}
+          aria-describedby="scenario-help"
+        >
+          Load scenario
+        </button>
+      </form>
+      <p id="scenario-help" className="blackjack-message">
+        Loading a scenario resets the game and chips.
+      </p>
+      {room.blackjack?.phase !== "finished" && (
+        <div className="blackjack-actions">
+          <button
+            className={
+              autoplay ? "room-button compact primary" : "room-button compact"
+            }
+            type="button"
+            aria-pressed={autoplay}
+            disabled={disabled}
+            onClick={() =>
+              act({ type: "set_debug_autoplay", enabled: !autoplay })
+            }
+          >
+            All-CPU auto-play
+          </button>
         </div>
       )}
-      {phase === "round_over" &&
-        !autoplay &&
-        (room.hostId === playerId ? (
-          <button
-            className="room-button primary"
-            type="button"
-            disabled={disabled}
-            onClick={() => act({ type: "blackjack_next_round", round })}
-          >
-            Next hand
-          </button>
-        ) : (
-          <p className="blackjack-message">
-            Waiting for the host to start the next hand…
-          </p>
-        ))}
-      {standings.length > 0 && (
-        <section aria-labelledby="standings-heading">
-          <h3 id="standings-heading">Final standings</h3>
-          <ol className="blackjack-standings">
-            {standings.map(({ playerId: id, place, chips }) => (
-              <li key={id} value={place}>
-                {players.find((player) => player.id === id)?.nickname} · {chips}{" "}
-                chips
-              </li>
-            ))}
-          </ol>
-        </section>
-      )}
-    </section>
+    </>
   );
 }

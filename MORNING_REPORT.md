@@ -1,38 +1,39 @@
 # Status report
 
-Updated 2026-12-21 after turn 15.
+Updated 2026-12-21 after turn 16.
 
 ## Available now
 
-On the home page, drag the felt to orbit the table, click a card to flip
-it, or drag a card, chip, or chip stack. A quick release gives the piece
-a short slide, and the rail keeps it on the felt. Each browser has its
-own table, and the preview resets when you return from a room.
+Blackjack rooms open on a full-window 3D table. The waiting panel holds
+invites, room settings and seats. Start game stays in view while a full
+roster scrolls. During play, the bet and action controls stay above the
+scrolling hand details. The controls also work without WebGL.
 
-[Desktop home](docs/screenshots/landing-desktop.png) ·
-[Narrow home](docs/screenshots/landing-narrow.png) ·
-[Flipped card and moved chip](docs/screenshots/landing-table-interaction.png)
+[Desktop waiting room](docs/screenshots/blackjack-room.png) ·
+[Narrow waiting room](docs/screenshots/blackjack-room-narrow.png) ·
+[Desktop play](docs/screenshots/blackjack-playing.png) ·
+[Narrow play](docs/screenshots/blackjack-playing-narrow.png)
 
-Regular blackjack supports 5, 10, 15 or 20 hands, up to six CPUs, and
-invites by link or code. Refreshing restores your seat and bet.
+Open **Debug games** to start a private five-hand game with three CPUs.
+Inside, **Debug tools** opens the presets, all-CPU auto-play, and the
+invite link. A guest can use **Share room** to copy the invite.
 
-Open **Debug games** to start a private five-hand blackjack room with
-three CPUs. Turn on **All-CPU auto-play** to watch, or choose a preset
-for a pair of eights, dealer blackjack, or the final hand. Use **Copy
-link** to invite a second player into a started room.
+[Debug tools on a narrow screen](docs/screenshots/blackjack-debug-narrow.png)
 
-[Debug blackjack](docs/screenshots/blackjack-debug.png) ·
-[Debug invite](docs/screenshots/blackjack-debug-invite.png)
+On the home page, drag the felt to orbit, click a card to flip it, or
+drag cards and chips across the felt. The table resets when you return
+from a room.
+
+[Home table](docs/screenshots/landing-table-interaction.png)
 
 ## Verification
 
-Type checking, lint, formatting, the production build, 73 Vitest tests,
-and 20 Chromium tests passed. The live service passed `/healthz` and a
-Chromium smoke test for the home and debug pages. The existing Vite
-bundle-size warning remains.
+Type checking, lint, formatting, the build, 73 Vitest tests and 22
+Chromium tests passed. The live service passed `/healthz` and regular and
+debug room smoke checks. Vite emitted its existing bundle-size warning.
 
 ## Next
 
-Make the room scene fill the window and move the waiting room, host
-settings and debug tools into overlays. Move the active blackjack
-controls into a HUD, then use the interactive table as the home backdrop.
+Build the dedicated blackjack HUD for chips, totals, the active turn,
+its timer and final standings. Then make the home table the full-screen
+backdrop for room menus.

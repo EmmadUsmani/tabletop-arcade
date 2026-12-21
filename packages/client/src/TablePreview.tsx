@@ -1,8 +1,13 @@
 import { RoundedBox } from "@react-three/drei";
-import { Canvas } from "@react-three/fiber";
+import { Canvas, useThree } from "@react-three/fiber";
 import type { BlackjackCard, BlackjackView } from "@tabletop-arcade/shared";
-import { useEffect, useRef, useState } from "react";
-import { CanvasTexture, type Group, SRGBColorSpace } from "three";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  CanvasTexture,
+  type Group,
+  PerspectiveCamera,
+  SRGBColorSpace,
+} from "three";
 import { cardSymbols } from "./cardSymbols";
 import { HomeTableControls } from "./HomeTableControls";
 import {
@@ -300,12 +305,31 @@ function PreviewPieces({
   );
 }
 
+function RoomCamera() {
+  const camera = useThree((state) => state.camera);
+  const { width, height } = useThree((state) => state.size);
+
+  useLayoutEffect(() => {
+    if (!(camera instanceof PerspectiveCamera) || !width || !height) return;
+
+    // Keep the cards in frame on portrait screens and lift the table above
+    // the bottom overlay while keeping the scene itself edge to edge.
+    const aspect = width / height;
+    camera.fov = Math.min(72, 40 / Math.min(1, aspect));
+    camera.setViewOffset(width, height, 0, height * 0.11, width, height);
+  }, [camera, width, height]);
+
+  return null;
+}
+
 export default function TablePreview({
   game,
+  inRoom = false,
   interactive = false,
   playerId,
 }: {
   game?: BlackjackView | null;
+  inRoom?: boolean;
   interactive?: boolean;
   playerId?: string;
 }) {
@@ -326,6 +350,7 @@ export default function TablePreview({
         frameloop="demand"
         dpr={[1, 1.5]}
       >
+        {inRoom && <RoomCamera />}
         <TableSurface onDraw={game ? onDraw : undefined} />
         {game ? (
           <>

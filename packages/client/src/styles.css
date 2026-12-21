@@ -306,7 +306,7 @@ body {
 }
 
 .public-rooms p,
-.room-view .room-details {
+.room-details {
   margin: 0.45rem 0 0;
   color: #d0c6ac;
   font-size: 0.88rem;
@@ -346,26 +346,135 @@ body {
   font-size: 0.8rem;
 }
 
-.room-view h1 {
+.room-screen {
+  --room-inset: clamp(0.65rem, 2vw, 1.5rem);
+  --room-panel: rgba(27, 31, 23, 0.95);
+  position: fixed;
+  inset: 0;
+  block-size: 100dvh;
+  overflow: hidden;
+  isolation: isolate;
+  background: radial-gradient(ellipse at 50% 37%, #554b34, #25291f 70%);
+}
+
+.room-scene {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+}
+
+.room-scene > * {
+  grid-area: 1 / 1;
+}
+
+.room-view {
+  position: absolute;
+  inset: var(--room-inset);
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  gap: 0.6rem;
+  pointer-events: none;
+}
+
+.room-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.65rem;
+}
+
+.room-identity,
+.room-tools,
+.room-popover,
+.room-notice,
+.waiting-panel,
+.blackjack-board {
+  pointer-events: auto;
+  border: 1px solid #7d6b50;
+  border-radius: 0.45rem;
+  background: var(--room-panel);
+  box-shadow: 0 0.25rem 1rem #0c0e0a66;
+}
+
+.room-identity {
+  justify-self: start;
+  padding: 0.6rem 0.85rem;
+}
+
+.room-identity h1 {
   margin: 0;
   font:
-    400 clamp(2.75rem, 4.9vw, 5rem) / 1.02 Georgia,
+    400 clamp(1.25rem, 3vw, 2rem) / 1.1 Georgia,
     serif;
-  letter-spacing: -0.055em;
   overflow-wrap: anywhere;
 }
 
-.room-view .room-game {
-  margin: 0 0 0.6rem;
-  color: #e5ad75;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
+.room-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: end;
+  gap: 0.4rem 0.65rem;
+  padding: 0.35rem;
 }
 
-.room-view .room-details {
-  margin-top: 0.7rem;
+.room-tools .connection-status {
+  margin-inline: 0.35rem;
+}
+
+.room-popover {
+  position: fixed;
+  inset: calc(var(--room-inset) + 3.6rem) var(--room-inset) auto auto;
+  inline-size: min(22rem, calc(100% - 2 * var(--room-inset)));
+  max-block-size: calc(100dvh - 3.6rem - 2 * var(--room-inset));
+  overflow: auto;
+  margin: 0;
+  padding: 0.85rem;
+  color: inherit;
+}
+
+.room-popover .debug-scenario {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 0.55rem;
+}
+
+.room-notice {
+  justify-self: start;
+  margin: 0;
+  padding: 0.55rem 0.75rem;
+}
+
+.waiting-panel,
+.blackjack-board {
+  grid-row: 3;
+  align-self: end;
+  display: grid;
+  inline-size: min(100%, 24rem);
+  min-block-size: 0;
+  overflow: auto;
+}
+
+.waiting-panel {
+  grid-template-rows: minmax(0, 1fr) auto;
+  max-block-size: min(100%, 60dvh);
+}
+
+.waiting-content,
+.blackjack-details {
+  min-block-size: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding: 0.85rem;
+}
+
+.start-blackjack {
+  display: grid;
+  padding: 0.55rem 0.85rem 0.75rem;
+  border-top: 1px solid #464739;
 }
 
 .capitalize {
@@ -373,16 +482,20 @@ body {
 }
 
 .share-room {
-  margin: 1.4rem 0 1.15rem;
+  margin: 0;
   padding: 0.85rem;
   border: 1px solid #635e49;
   border-radius: 0.35rem;
   background: #202219;
 }
 
+.room-popover .share-room:not(:first-child) {
+  margin-top: 0.85rem;
+}
+
 .room-settings {
   padding: 0.85rem;
-  margin-bottom: 1.15rem;
+  margin-bottom: 0.75rem;
   border: 1px solid #464739;
   border-radius: 0.35rem;
   background: #202219;
@@ -411,6 +524,10 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 0.65rem;
+}
+
+.waiting-content :is(.share-room, .seats-heading) {
+  margin-bottom: 0.75rem;
 }
 
 .settings-actions {
@@ -453,7 +570,7 @@ body {
 }
 
 .seat-list {
-  margin-bottom: 1rem;
+  margin: 0;
 }
 
 .seat-name {
@@ -482,15 +599,6 @@ body {
   font-size: 0.86rem;
 }
 
-.room-view .room-error {
-  margin-bottom: 0.75rem;
-}
-
-.start-blackjack,
-.blackjack-board {
-  margin-bottom: 1rem;
-}
-
 .start-blackjack p,
 .blackjack-message {
   margin: 0.5rem 0 0;
@@ -499,11 +607,22 @@ body {
 }
 
 .blackjack-board {
-  margin-top: 1.4rem;
+  grid-template-rows: auto minmax(0, 1fr);
+  max-block-size: min(100%, max(13rem, 45dvh));
+}
+
+.blackjack-controls {
   padding: 0.85rem;
-  border: 1px solid #635e49;
-  border-radius: 0.35rem;
-  background: #202219;
+  border-bottom: 1px solid #464739;
+}
+
+.blackjack-controls .blackjack-next {
+  margin-top: 0.65rem;
+}
+
+:is(.blackjack-details, .waiting-content):focus-visible {
+  outline: 2px solid #eec897;
+  outline-offset: -3px;
 }
 
 .blackjack-bet,
@@ -520,7 +639,7 @@ body {
 }
 
 .blackjack-dealer {
-  margin-top: 0.9rem;
+  margin-bottom: 0.75rem;
 }
 
 .blackjack-board h3 {
@@ -592,7 +711,7 @@ body {
 }
 
 .blackjack-standings {
-  margin: 0;
+  margin: 0 0 0.75rem;
   padding-inline-start: 1.5rem;
 }
 
@@ -630,5 +749,17 @@ body {
     top: 0.65rem;
     bottom: auto;
     max-width: calc(100% - 1.3rem);
+  }
+}
+
+@media (max-width: 600px) {
+  .room-tools {
+    display: grid;
+    justify-items: stretch;
+  }
+
+  .room-popover {
+    inset-block-start: calc(var(--room-inset) + 7.2rem);
+    max-block-size: calc(100dvh - 7.2rem - 2 * var(--room-inset));
   }
 }

@@ -107,7 +107,7 @@ test("the home table flips cards and limits the camera orbit", async ({
   await page.getByLabel("Visibility").selectOption("private");
   await page.getByRole("button", { name: "Create blackjack room" }).click();
   await expect(
-    page.getByText("3D table preview", { exact: true }),
+    page.getByRole("figure", { name: "Blackjack table" }).locator("canvas"),
   ).toBeVisible();
   await expect(
     page.getByText("Drag felt to orbit", { exact: false }),

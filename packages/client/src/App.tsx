@@ -47,8 +47,38 @@ export function App() {
     rooms,
   } = useRooms(debug);
   const disabled = connection !== "connected" || busy;
-  const game = membership?.room.blackjack;
-  const homeTable = !debug && !invite && !membership && !restoring;
+  const connectionStatus = (
+    <span className="connection-status" data-status={connection} role="status">
+      {connectionLabels[connection]}
+    </span>
+  );
+
+  if (membership) {
+    const { room, playerId } = membership;
+    return (
+      <main className="room-screen">
+        <figure className="room-scene" aria-label="Blackjack table">
+          <PreviewBoundary>
+            <Suspense
+              fallback={<p className="preview-status">Loading 3D preview…</p>}
+            >
+              <TablePreview inRoom game={room.blackjack} playerId={playerId} />
+            </Suspense>
+          </PreviewBoundary>
+        </figure>
+        <RoomView
+          room={room}
+          playerId={playerId}
+          act={act}
+          disabled={disabled}
+          notice={notice}
+          connectionStatus={connectionStatus}
+        />
+      </main>
+    );
+  }
+
+  const homeTable = !debug && !invite && !restoring;
 
   return (
     <div className="arcade">
@@ -57,25 +87,11 @@ export function App() {
           ◆
         </span>
         <span>Tabletop Arcade</span>
-        <span
-          className="connection-status"
-          data-status={connection}
-          role="status"
-        >
-          {connectionLabels[connection]}
-        </span>
+        {connectionStatus}
       </header>
 
       <main className="hero">
-        {membership ? (
-          <RoomView
-            room={membership.room}
-            playerId={membership.playerId}
-            act={act}
-            disabled={disabled}
-            notice={notice}
-          />
-        ) : restoring ? (
+        {restoring ? (
           <p className="seat-restoring">Rejoining your seat…</p>
         ) : debug && !invite ? (
           <DebugGameList disabled={disabled} notice={notice} act={act} />
@@ -101,18 +117,14 @@ export function App() {
                 fallback={<p className="preview-status">Loading 3D preview…</p>}
               >
                 <TablePreview
-                  key={homeTable ? "home" : "room"}
-                  game={game}
+                  key={homeTable ? "home" : "preview"}
                   interactive={homeTable}
-                  playerId={membership?.playerId}
                 />
               </Suspense>
             </PreviewBoundary>
           </div>
           {!homeTable && (
-            <figcaption id="table-caption">
-              {game ? "Dealer and your cards" : "3D table preview"}
-            </figcaption>
+            <figcaption id="table-caption">3D table preview</figcaption>
           )}
         </figure>
       </main>

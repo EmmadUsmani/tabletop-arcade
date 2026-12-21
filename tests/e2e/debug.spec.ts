@@ -1,4 +1,19 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
+
+async function captureDebugRoom(page: Page, name: string) {
+  await expect(page.locator("canvas")).toBeVisible();
+  await expect(page.getByText("Loading 3D preview…")).not.toBeVisible();
+  const invite = page.getByRole("textbox", { name: "Invite link" });
+  if (await invite.isVisible()) {
+    await invite.evaluate((input: HTMLInputElement) => {
+      const { pathname, search } = new URL(input.value);
+      input.value = `https://arcade.example${pathname}${search}`;
+    });
+  }
+  await page.screenshot({
+    path: `docs/screenshots/blackjack-debug${name}.png`,
+  });
+}
 
 test("the public debug game list opens a playable blackjack room in one click", async ({
   page,
@@ -43,10 +58,7 @@ test("the public debug game list opens a playable blackjack room in one click", 
   await expect(page.getByRole("region", { name: "Dealer" })).toBeVisible();
 
   if (process.env.UPDATE_SCREENSHOTS === "1") {
-    await page.screenshot({
-      path: "docs/screenshots/blackjack-debug.png",
-      fullPage: true,
-    });
+    await captureDebugRoom(page, "");
   }
   await nextHand.click();
   await expect(
@@ -99,12 +111,25 @@ test("debug seats restore independently and stay out of the public room browser"
       name: "Blackjack debug room",
     });
     await expect(debugHeading).toBeVisible();
-    await expect(
-      page.getByRole("combobox", { name: "Scenario" }),
-    ).toBeVisible();
+    const tools = page.getByRole("button", { name: "Debug tools" });
+    const scenario = page.getByRole("combobox", { name: "Scenario" });
+    await expect(scenario).toBeHidden();
+    await tools.focus();
+    await page.keyboard.press("Enter");
+    await expect(scenario).toBeInViewport();
     expect(
-      await page.evaluate(() => document.documentElement.scrollWidth),
-    ).toBe(390);
+      await page.evaluate(() => ({
+        width: document.documentElement.scrollWidth,
+        height: document.documentElement.scrollHeight,
+      })),
+    ).toEqual({ width: 390, height: 844 });
+    if (process.env.UPDATE_SCREENSHOTS === "1") {
+      await captureDebugRoom(page, "-narrow");
+    }
+    await scenario.focus();
+    await page.keyboard.press("Escape");
+    await expect(tools).toBeFocused();
+    await expect(scenario).toBeHidden();
     const debugUrl = page.url();
     await page.getByRole("button", { name: "Place bet" }).click();
     const ownHand = page
@@ -158,6 +183,7 @@ test("a debug host can watch all seats auto-play or take back control", async ({
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/debug");
   await page.getByRole("button", { name: "Play blackjack" }).click();
+  await page.getByRole("button", { name: "Debug tools" }).click();
   const autoPlay = page.getByRole("button", { name: "All-CPU auto-play" });
   await expect(autoPlay).toHaveAttribute("aria-pressed", "false");
   await autoPlay.click();
@@ -167,9 +193,7 @@ test("a debug host can watch all seats auto-play or take back control", async ({
     timeout: 20_000,
   });
   if (process.env.UPDATE_SCREENSHOTS === "1") {
-    await page.screenshot({
-      path: "docs/screenshots/blackjack-debug-autoplay.png",
-    });
+    await captureDebugRoom(page, "-autoplay");
   }
 
   await autoPlay.click();
@@ -195,6 +219,7 @@ test("a copied debug link seats a second human in the same game", async ({
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/debug");
   await page.getByRole("button", { name: "Play blackjack" }).click();
+  await page.getByRole("button", { name: "Debug tools" }).click();
   await page
     .getByRole("combobox", { name: "Scenario" })
     .selectOption("split_hand");
@@ -230,6 +255,10 @@ test("a copied debug link seats a second human in the same game", async ({
     await expect(hostView).toContainText("Joins next hand");
     await expect(guestView).toContainText("Joins next hand");
     await expect(guestList.locator(":scope > li")).toHaveCount(5);
+    await guest.getByRole("button", { name: "Share room" }).click();
+    await expect(
+      guest.getByRole("textbox", { name: "Invite link" }),
+    ).toHaveValue(invite);
     await expect(
       guest.getByRole("button", { name: "Load scenario" }),
     ).toHaveCount(0);
@@ -241,15 +270,12 @@ test("a copied debug link seats a second human in the same game", async ({
       await guest.evaluate(() => document.documentElement.scrollWidth),
     ).toBe(390);
     if (process.env.UPDATE_SCREENSHOTS === "1") {
-      await expect(page.locator("canvas")).toBeVisible();
-      await page.screenshot({
-        path: "docs/screenshots/blackjack-debug-invite.png",
-        fullPage: true,
-      });
+      await captureDebugRoom(page, "-invite");
     }
 
     await guest.reload();
     await expect(guestView).toContainText("Joins next hand");
+    await page.keyboard.press("Escape");
     await stand.click();
     await page.getByRole("button", { name: "Next hand" }).click();
     await expect(
@@ -280,6 +306,7 @@ test("debug scenarios deal a pair, reveal dealer blackjack and jump to the final
       ),
     );
 
+    const tools = page.getByRole("button", { name: "Debug tools" });
     const scenario = page.getByRole("combobox", { name: "Scenario" });
     const load = page.getByRole("button", { name: "Load scenario" });
     const ownSeat = page
@@ -287,8 +314,10 @@ test("debug scenarios deal a pair, reveal dealer blackjack and jump to the final
       .locator(":scope > li")
       .filter({ hasText: "Player (you)" });
     const dealer = page.getByRole("region", { name: "Dealer" });
+    await tools.click();
     await scenario.selectOption({ label: "Split hand" });
     await load.click();
+    await page.keyboard.press("Escape");
     await expect(ownSeat.getByLabel("8 of hearts")).toBeVisible();
     await expect(ownSeat.getByLabel("8 of diamonds")).toBeVisible();
     await expect(dealer.getByLabel("Face-down card")).toBeVisible();
@@ -297,12 +326,10 @@ test("debug scenarios deal a pair, reveal dealer blackjack and jump to the final
     await expect(ownSeat.getByText("80 chips")).toBeVisible();
     await expect(page.locator("canvas")).toBeVisible();
     if (process.env.UPDATE_SCREENSHOTS === "1") {
-      await page.screenshot({
-        path: "docs/screenshots/blackjack-debug-split.png",
-        fullPage: true,
-      });
+      await captureDebugRoom(page, "-split");
     }
 
+    await tools.click();
     await scenario.selectOption({ label: "Dealer blackjack" });
     await load.click();
     await expect(dealer.getByRole("heading")).toHaveText("Dealer · 21");

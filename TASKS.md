@@ -27,7 +27,7 @@ it's bigger than one turn, and keep this list current.
 
 ## Full-screen 3D games
 
-- [ ] Make the room scene fill the viewport. Move the waiting room, host
+- [x] Make the room scene fill the viewport. Move the waiting room, host
   settings and debug tools into overlays, and remove page scrolling,
   the masthead and the side-by-side layout in rooms.
 - [ ] Move blackjack betting, totals, turn indicator, timer, action buttons

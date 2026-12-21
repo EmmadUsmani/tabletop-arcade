@@ -29,6 +29,77 @@ function playerHand(page: Page, nickname: string) {
     .filter({ has: page.getByText(nickname, { exact: true }) });
 }
 
+async function expectFullScreenRoom(page: Page) {
+  const canvas = page
+    .getByRole("figure", { name: "Blackjack table" })
+    .locator("canvas");
+  await expect(canvas).toBeVisible();
+  await expect(page.getByRole("banner")).toHaveCount(0);
+  await expect
+    .poll(() => canvas.boundingBox())
+    .toEqual({
+      x: 0,
+      y: 0,
+      ...page.viewportSize(),
+    });
+  expect(
+    await page.evaluate(() => {
+      window.scrollTo(200, 200);
+      return {
+        width: document.documentElement.scrollWidth,
+        height: document.documentElement.scrollHeight,
+        x: window.scrollX,
+        y: window.scrollY,
+      };
+    }),
+  ).toEqual({ ...page.viewportSize(), x: 0, y: 0 });
+}
+
+test("a narrow room keeps the scene fixed while a full waiting panel scrolls", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  await createRoom(page, "Friday Blackjack", "private", "5");
+  const setup = page.getByRole("region", { name: "Room setup" });
+  const start = page.getByRole("button", { name: "Start game" });
+  const add = page.getByRole("button", { name: "Add CPU" });
+  for (let count = 2; count <= 7; count += 1) {
+    await add.click();
+    await expect(
+      page.getByRole("heading", { name: `Players ${count}/7` }),
+    ).toBeVisible();
+  }
+  await expectFullScreenRoom(page);
+  await expect(start).toBeInViewport();
+  await expect(seat(page, "CPU 6")).not.toBeInViewport();
+  await setup.focus();
+  await page.keyboard.press("End");
+  await expect(seat(page, "CPU 6")).toBeInViewport();
+  await expect(start).toBeInViewport();
+  await expectFullScreenRoom(page);
+
+  if (process.env.UPDATE_SCREENSHOTS === "1") {
+    await expect(page.getByText("Loading 3D preview…")).not.toBeVisible();
+    await setup.evaluate((panel) => {
+      panel.scrollTop = 0;
+    });
+    await page.getByLabel("Invite link").evaluate((input: HTMLInputElement) => {
+      const { pathname, search } = new URL(input.value);
+      input.value = `https://arcade.example${pathname}${search}`;
+    });
+    await page.screenshot({
+      path: "docs/screenshots/blackjack-room-narrow.png",
+    });
+  }
+  await start.click();
+  await expect(
+    page.getByRole("button", { name: "Place bet" }),
+  ).toBeInViewport();
+  await expectFullScreenRoom(page);
+  await page.getByRole("button", { name: "Leave room" }).click();
+  await expect(page.getByRole("banner")).toBeVisible();
+});
+
 test("friends share a private room by code and by link, then hand over the host role", async ({
   page,
   context,
@@ -46,6 +117,7 @@ test("friends share a private room by code and by link, then hand over the host 
   try {
     const name = "Evening Blackjack";
     await createRoom(page, name, "private");
+    await expectFullScreenRoom(page);
     await expect(page.getByText(/private · waiting · 15 hands/i)).toBeVisible();
     await expect(seat(page, "Rae")).toContainText("Host");
     const code = await page
@@ -89,9 +161,7 @@ test("friends share a private room by code and by link, then hand over the host 
     await iris.getByLabel("Your nickname").fill("Iris");
     await iris.getByRole("button", { name: "Join room" }).click();
     await expect(seat(iris, "Iris")).toContainText("(you)");
-    expect(
-      await iris.evaluate(() => document.documentElement.scrollWidth),
-    ).toBe(390);
+    await expectFullScreenRoom(iris);
     await expect(
       page.getByRole("heading", { name: "Players 3/7" }),
     ).toBeVisible();
@@ -144,13 +214,17 @@ test("two players complete five hands and see the same final standings", async (
     );
 
     await page.getByRole("button", { name: "Start game" }).click();
+    await expectFullScreenRoom(page);
+    await expectFullScreenRoom(guest);
     await expect(listing).toContainText(/Playing · 2\/7 seats/i);
     await expect(
       listing.getByRole("button", { name: `Join ${name}` }),
     ).toHaveCount(0);
     const table = page
-      .getByRole("figure", { name: "Dealer and your cards" })
+      .getByRole("figure", { name: "Blackjack table" })
       .locator("canvas");
+    const captureTable = () =>
+      table.screenshot({ style: ".room-view { visibility: hidden; }" });
 
     for (let round = 1; round <= 5; round++) {
       const heading = `Hand ${round} of 5`;
@@ -166,7 +240,7 @@ test("two players complete five hands and see the same final standings", async (
         await expect(page.getByText("88 chips", { exact: true })).toBeVisible();
         await expect(table).toBeVisible();
         await expect(page.getByText("Loading 3D preview…")).not.toBeVisible();
-        emptyTable = await table.screenshot();
+        emptyTable = await captureTable();
       }
       await guest.getByLabel("Bet (chips)").fill("8");
       await guest.getByRole("button", { name: "Place bet" }).click();
@@ -186,7 +260,7 @@ test("two players complete five hands and see the same final standings", async (
       if (emptyTable) {
         const bettingTable = emptyTable;
         await expect
-          .poll(async () => bettingTable.equals(await table.screenshot()))
+          .poll(async () => bettingTable.equals(await captureTable()))
           .toBe(false);
         if (process.env.UPDATE_SCREENSHOTS === "1") {
           await expect(
@@ -195,14 +269,11 @@ test("two players complete five hands and see the same final standings", async (
           await expect(
             guest.getByText("Loading 3D preview…"),
           ).not.toBeVisible();
-          await page.getByRole("heading", { name: heading }).click();
           await page.screenshot({
             path: "docs/screenshots/blackjack-playing.png",
-            fullPage: true,
           });
           await guest.screenshot({
             path: "docs/screenshots/blackjack-playing-narrow.png",
-            fullPage: true,
           });
         }
       }
@@ -342,6 +413,7 @@ test("hosts manage settings and CPU seats while other players see live updates",
     ).toBeEnabled();
 
     if (process.env.UPDATE_SCREENSHOTS === "1") {
+      await page.getByText("Room settings", { exact: true }).click();
       await expect(page.getByText("Loading 3D preview…")).not.toBeVisible();
       await expect(page.locator("canvas")).toBeVisible();
       await page
@@ -352,7 +424,6 @@ test("hosts manage settings and CPU seats while other players see live updates",
         });
       await page.screenshot({
         path: "docs/screenshots/blackjack-room.png",
-        fullPage: true,
       });
     }
 
@@ -419,10 +490,8 @@ for (const cpuCount of [0, 3]) {
     }
     if (cpuCount && process.env.UPDATE_SCREENSHOTS === "1") {
       await expect(page.locator("canvas")).toBeVisible();
-      await page.getByRole("heading", { name: "Solo Blackjack" }).click();
       await page.screenshot({
         path: "docs/screenshots/blackjack-solo.png",
-        fullPage: true,
       });
     }
   });

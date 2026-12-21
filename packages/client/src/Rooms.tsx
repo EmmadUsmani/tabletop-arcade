@@ -10,8 +10,14 @@ import {
   roomSettingsSchema,
   type ServerMessage,
 } from "@tabletop-arcade/shared";
-import { type FormEvent, useEffect, useRef, useState } from "react";
-import { BlackjackBoard } from "./BlackjackBoard";
+import {
+  type FormEvent,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import { BlackjackBoard, BlackjackDebugControls } from "./BlackjackBoard";
 import type { RoomIntent } from "./transport";
 import { type RoomAction, roomLink } from "./useRooms";
 
@@ -384,37 +390,80 @@ export function RoomView({
   act,
   disabled,
   notice,
+  connectionStatus,
 }: {
   room: RoomSnapshot;
   playerId: string;
   act: (intent: RoomAction) => Promise<ServerMessage | undefined>;
   disabled: boolean;
   notice: string;
+  connectionStatus: ReactNode;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const canManage = room.hostId === playerId && room.status === "waiting";
+  const debugRoom = room.debugAutoplay !== undefined;
+  const debugHost = debugRoom && room.hostId === playerId;
   const startBlock = room.players.some(
     (player) => player.kind === "human" && !player.connected,
   )
     ? "Wait for players to reconnect before starting."
     : "";
 
-  useEffect(() => heading.current?.focus(), []);
+  useEffect(() => heading.current?.focus({ preventScroll: true }), []);
 
   return (
     <div className="room-view">
-      <p className="room-game">Blackjack</p>
-      <h1 ref={heading} tabIndex={-1}>
-        {room.name}
-      </h1>
-      <p className="room-details">
-        <span className="capitalize">
-          {room.visibility} · {room.status}
-        </span>{" "}
-        · {room.hands} hands
-      </p>
-      {(!room.blackjack || room.debugAutoplay !== undefined) && (
-        <ShareRoom key={room.code} code={room.code} />
+      <div className="room-top">
+        <div className="room-identity">
+          <h1 ref={heading} tabIndex={-1}>
+            {room.name}
+          </h1>
+          <p className="room-details">
+            Blackjack ·{" "}
+            <span className="capitalize">
+              {room.visibility} · {room.status}
+            </span>{" "}
+            · {room.hands} hands
+          </p>
+        </div>
+        <div className="room-tools">
+          {connectionStatus}
+          <button
+            className="room-button compact"
+            type="button"
+            disabled={disabled}
+            onClick={() => void act({ type: "leave_room" })}
+          >
+            Leave room
+          </button>
+          {debugRoom && (
+            <button
+              className="room-button compact"
+              type="button"
+              popoverTarget="debug-tools"
+            >
+              {debugHost ? "Debug tools" : "Share room"}
+            </button>
+          )}
+        </div>
+      </div>
+      {debugRoom && (
+        <section
+          className="room-popover"
+          id="debug-tools"
+          popover="auto"
+          aria-label={debugHost ? "Debug tools" : "Debug room invite"}
+        >
+          {debugHost && (
+            <BlackjackDebugControls room={room} act={act} disabled={disabled} />
+          )}
+          <ShareRoom key={room.code} code={room.code} />
+        </section>
+      )}
+      {notice && (
+        <p className="room-error room-notice" role="alert">
+          {notice}
+        </p>
       )}
       {room.blackjack ? (
         <BlackjackBoard
@@ -424,70 +473,81 @@ export function RoomView({
           disabled={disabled}
         />
       ) : (
-        <>
-          {canManage && (
-            <RoomSettingsForm
-              settings={room}
-              disabled={disabled}
-              save={(settings) =>
-                act({ type: "update_room_settings", ...settings })
-              }
-            />
-          )}
-          <section className="room-seats" aria-labelledby="seats-heading">
-            <div className="seats-heading">
-              <h2 id="seats-heading">
-                Players{" "}
-                <span>
-                  {room.players.length}/{blackjackSeatCount}
-                </span>
-              </h2>
-              {canManage && (
-                <button
-                  className="room-button compact"
-                  type="button"
-                  disabled={
-                    disabled || room.players.length >= blackjackSeatCount
-                  }
-                  onClick={() => void act({ type: "add_cpu" })}
-                >
-                  Add CPU
-                </button>
-              )}
-            </div>
-            <ul className="seat-list">
-              {room.players.map((player) => (
-                <li key={player.id}>
-                  <span className="seat-name">
-                    {player.nickname}
-                    {player.id === playerId && (
-                      <span className="seat-you"> (you)</span>
-                    )}
+        <section className="waiting-panel" aria-label="Waiting room">
+          <section
+            className="waiting-content"
+            aria-label="Room setup"
+            // biome-ignore lint/a11y/noNoninteractiveTabindex: Keyboard players need to scroll through room setup.
+            tabIndex={0}
+          >
+            <ShareRoom key={room.code} code={room.code} />
+            {canManage && (
+              <RoomSettingsForm
+                settings={room}
+                disabled={disabled}
+                save={(settings) =>
+                  act({ type: "update_room_settings", ...settings })
+                }
+              />
+            )}
+            <section className="room-seats" aria-labelledby="seats-heading">
+              <div className="seats-heading">
+                <h2 id="seats-heading">
+                  Players{" "}
+                  <span>
+                    {room.players.length}/{blackjackSeatCount}
                   </span>
-                  <span className="seat-labels">
-                    {player.kind === "cpu" && canManage && (
-                      <button
-                        className="room-button remove-cpu"
-                        type="button"
-                        disabled={disabled}
-                        aria-label={`Remove ${player.nickname}`}
-                        onClick={() =>
-                          void act({ type: "remove_cpu", playerId: player.id })
-                        }
-                      >
-                        Remove
-                      </button>
-                    )}
-                    {player.kind === "human" && !player.connected && (
-                      <span className="seat-away">Reconnecting…</span>
-                    )}
-                    {player.id === room.hostId && (
-                      <span className="host-label">Host</span>
-                    )}
-                  </span>
-                </li>
-              ))}
-            </ul>
+                </h2>
+                {canManage && (
+                  <button
+                    className="room-button compact"
+                    type="button"
+                    disabled={
+                      disabled || room.players.length >= blackjackSeatCount
+                    }
+                    onClick={() => void act({ type: "add_cpu" })}
+                  >
+                    Add CPU
+                  </button>
+                )}
+              </div>
+              <ul className="seat-list">
+                {room.players.map((player) => (
+                  <li key={player.id}>
+                    <span className="seat-name">
+                      {player.nickname}
+                      {player.id === playerId && (
+                        <span className="seat-you"> (you)</span>
+                      )}
+                    </span>
+                    <span className="seat-labels">
+                      {player.kind === "cpu" && canManage && (
+                        <button
+                          className="room-button remove-cpu"
+                          type="button"
+                          disabled={disabled}
+                          aria-label={`Remove ${player.nickname}`}
+                          onClick={() =>
+                            void act({
+                              type: "remove_cpu",
+                              playerId: player.id,
+                            })
+                          }
+                        >
+                          Remove
+                        </button>
+                      )}
+                      {player.kind === "human" && !player.connected && (
+                        <span className="seat-away">Reconnecting…</span>
+                      )}
+                      {player.id === room.hostId && (
+                        <span className="host-label">Host</span>
+                      )}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
           </section>
           {canManage && (
             <div className="start-blackjack">
@@ -503,21 +563,8 @@ export function RoomView({
               {startBlock && <p id="start-block">{startBlock}</p>}
             </div>
           )}
-        </>
+        </section>
       )}
-      {notice && (
-        <p className="room-error" role="alert">
-          {notice}
-        </p>
-      )}
-      <button
-        className="room-button"
-        type="button"
-        disabled={disabled}
-        onClick={() => void act({ type: "leave_room" })}
-      >
-        Leave room
-      </button>
     </div>
   );
 }

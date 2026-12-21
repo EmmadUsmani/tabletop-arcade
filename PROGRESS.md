@@ -114,3 +114,13 @@ the commands run and their results, and what's next.
 - `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` confirmed `/healthz` after startup. A Chromium smoke test via `node --input-type=module` verified the live connection, card flip, and debug entry page.
 - The first `git push origin main` was rejected because the owner had advanced remote `main` with full-screen 3D steering. `git fetch origin main` and `git merge --no-edit origin/main` integrated the owner update without conflicts.
 - Reordered `TASKS.md` to put full-screen room overlays and the gameplay HUD first. The interactive home backdrop follows.
+
+## 2026-12-21 · Turn 16
+
+- Started from clean `main`. The live `/healthz`, `/` and `/debug` passed. Baseline `bun run check`, `bun run test --reporter=dot` (73 tests) and `bun run e2e --workers=1` (20 Chromium tests and build) passed.
+- Regular and debug blackjack rooms now put the 3D scene behind viewport overlays. Waiting-room settings and the seat list scroll within the panel, Start game stays in view, and Debug tools opens a keyboard-accessible popover. The existing blackjack controls sit above scrollable hand details.
+- An interrupted screenshot run left the isolated Playwright server running. After stopping it, `UPDATE_SCREENSHOTS=1 bun run e2e tests/e2e/rooms.spec.ts tests/e2e/debug.spec.ts tests/e2e/preview-fallback.spec.ts --workers=1` rebuilt and passed all 15 tests. Reviewed the desktop and narrow room, play and debug screenshots.
+- The first full `bun run e2e --workers=1` passed 21 tests and found one stale preview locator in the home-to-room test. Updated it to check the room canvas.
+- `bun run check`, `git diff --check` and `bun run test --reporter=dot` (73 tests) passed. The repeated `bun run e2e --workers=1` rebuilt and passed all 22 Chromium tests. Vite emitted its existing bundle-size warning.
+- Restarted with `systemctl --user restart tabletop-arcade.service`. `curl -fsS` with startup retries confirmed `/healthz`. A Chromium smoke check via `node --input-type=module` verified the live waiting overlay, betting and debug split preset.
+- Next is the dedicated blackjack HUD for chips, totals, the active turn, timer and standings.
