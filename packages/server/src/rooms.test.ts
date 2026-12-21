@@ -880,7 +880,7 @@ describe("pool and air hockey debug rooms", () => {
     vi.advanceTimersByTime(2_500);
     expect(lastUpdate(guest)).toMatchObject({
       status: "finished",
-      airHockey: { frame: { score: [7, 6], winner: 0 } },
+      airHockey: { frame: { score: [6, 7], winner: 1 } },
     });
   });
 

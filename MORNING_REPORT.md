@@ -1,25 +1,19 @@
 # Status report
 
-Updated 2026-12-21 for turn 53.
+Updated 2026-12-21 for turn 54.
 
-- The pool HUD saves Classic, Immersive and Custom camera preferences in
-  each browser. Custom sets separate views for your shots, watching others
-  aim and watching their shots.
-  [Desktop menu](docs/screenshots/pool-camera-menu-desktop.png) ·
-  [Narrow menu](docs/screenshots/pool-camera-menu-narrow.png)
-- Follow tracks the cue ball, the first ball it hits and then another
-  rolling ball. Immersive flies to the next shooter's view once the balls
-  stop. Stay keeps the current view through the replay.
-  [Desktop Follow](docs/screenshots/pool-follow-desktop.png) ·
-  [Narrow Follow](docs/screenshots/pool-follow-narrow.png) ·
-  [Stay](docs/screenshots/pool-stay-narrow.png)
-- Aiming remains first-person with an overhead planning peek. Cue
-  placement uses overhead. Camera settings are available between shots
-  so each replay keeps its selected view and shared start time.
-- Static checks, 254 unit tests, all 57 Playwright tests and the build
-  passed. Two browsers verified live aiming, Follow, Stay and saved
-  settings. The live build matched the tested artifacts and passed
+- Air hockey caps the puck at 4.25 m/s. Hits and push shots transfer
+  less speed, and an untouched puck loses about 36% of its speed per
+  second.
+  [Desktop rally](docs/screenshots/air-hockey-rally-desktop.png) ·
+  [Narrow rally](docs/screenshots/air-hockey-rally-narrow.png)
+- In three scripted matches against the CPU, median moving-puck speed
+  fell from 5.60–6.79 m/s to 1.40–2.17 m/s. The peak fell from 8.50
+  to 4.25 m/s. In normal-speed all-CPU play, the median was 1.62 m/s
+  and the peak was 4.03 m/s. All four matches reached seven goals.
+- The build, static checks, 256 unit tests and 57 Playwright tests
+  passed. The live service matches the tested build and passes
   `/healthz`.
 
-Next is slowing air hockey with friction, gentler hits and pushes, and
-a lower puck speed cap.
+Next is improving CPU recovery when the puck gets behind its mallet or
+along its own rails, while keeping the reaction delay and imperfect aim.

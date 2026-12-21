@@ -43,7 +43,7 @@ describe("Air hockey physics", () => {
     ]);
   });
 
-  it("passes a moving mallet's velocity to the puck between steps", () => {
+  it("passes a gentler impulse from a moving mallet to the puck between steps", () => {
     const state = {
       ...createAirHockey(),
       mallets: [
@@ -51,16 +51,43 @@ describe("Air hockey physics", () => {
         { x: -0.4, y: -0.7 },
       ],
     } satisfies AirHockeyState;
+    const step = stepAirHockey(state, [{ x: 0, y: 0.095 }, state.mallets[1]]);
+    expect(step.velocity.y).toBeCloseTo(-3.75);
+    expect(step.puck.y).toBeLessThan(-0.04);
+    expect(step.puck.x).toBeCloseTo(0);
+  });
+
+  it("caps an oblique hard hit at 4.25 m/s and clears the moving mallet", () => {
+    const state = {
+      ...createAirHockey(),
+      puck: { x: 0, y: 0.04 },
+      velocity: { x: 3.6, y: -1 },
+      mallets: [
+        { x: 0, y: 0.17 },
+        { x: -0.4, y: -0.7 },
+      ],
+    } satisfies AirHockeyState;
     const step = stepAirHockey(state, [
       { x: 0, y: malletRadius },
       state.mallets[1],
     ]);
-    expect(step.velocity.y).toBeLessThan(-6);
-    expect(step.puck.y).toBeLessThan(-0.06);
-    expect(step.puck.x).toBeCloseTo(0);
-    const gliding = advance(step, 4);
-    expect(gliding.velocity.y).toBeGreaterThan(step.velocity.y);
-    expect(gliding.velocity.y).toBeLessThan(-5);
+    expect(Math.hypot(step.velocity.x, step.velocity.y)).toBeCloseTo(4.25, 8);
+    expect(step.mallets[0].y - step.puck.y).toBeGreaterThan(
+      malletRadius + puckRadius,
+    );
+  });
+
+  it("slows an untouched puck by over a third in one second", () => {
+    const state = {
+      ...createAirHockey(),
+      puck: { x: 0.35, y: 0 },
+      velocity: { x: 0, y: 1 },
+    };
+    const gliding = advance(state, airHockeyStepsPerSecond);
+    expect(gliding.velocity.y).toBeGreaterThan(0.6);
+    expect(gliding.velocity.y).toBeLessThan(2 / 3);
+    expect(gliding.puck.y).toBeGreaterThan(0.75);
+    expect(gliding.puck.y).toBeLessThan(0.85);
   });
 
   it.each([0, 1] as const)(
@@ -82,7 +109,7 @@ describe("Air hockey physics", () => {
         y: direction * malletRadius,
       });
       expect(result.puck.y * direction).toBeLessThan(-0.2);
-      expect(result.velocity.y * direction).toBeLessThan(-5);
+      expect(result.velocity.y * direction).toBeCloseTo(-3.4, 1);
     },
   );
 
@@ -92,33 +119,33 @@ describe("Air hockey physics", () => {
       {
         ...state,
         puck: { x: width / 2 - puckRadius - 0.01, y: 0 },
-        velocity: { x: 7, y: 1 },
+        velocity: { x: 4, y: 1 },
       },
       state.mallets,
     );
-    expect(side.velocity.x).toBeLessThan(-5);
-    expect(side.velocity.y).toBeCloseTo(0.995, 2);
+    expect(side.velocity.x).toBeCloseTo(-3.454, 2);
+    expect(side.velocity.y).toBeCloseTo(0.9925, 4);
 
     const end = stepAirHockey(
       {
         ...state,
         puck: { x: 0.4, y: -length / 2 + 0.08 },
-        velocity: { x: 0, y: -7 },
+        velocity: { x: 0, y: -4 },
       },
       state.mallets,
     );
-    expect(end.velocity.y).toBeGreaterThan(5);
+    expect(end.velocity.y).toBeCloseTo(3.454, 2);
     expect(end.score).toEqual([0, 0]);
 
     const post = stepAirHockey(
       {
         ...state,
         puck: { x: goalWidth / 2 - 0.015, y: -length / 2 + 0.08 },
-        velocity: { x: 0, y: -7 },
+        velocity: { x: 0, y: -4 },
       },
       state.mallets,
     );
-    expect(post.velocity.x).toBeLessThan(-3);
+    expect(post.velocity.x).toBeLessThan(-2);
     expect(post.velocity.y).toBeGreaterThan(0);
     expect(post.score).toEqual([0, 0]);
   });
@@ -210,7 +237,7 @@ describe("Air hockey physics", () => {
     const towardGoal = {
       ...initial,
       puck: { x: 0, y: 1 },
-      velocity: { x: 0, y: 5 },
+      velocity: { x: 0, y: 4.25 },
     };
     const goal = stepAirHockey(towardGoal, initial.mallets);
     expect(goal).toMatchObject({

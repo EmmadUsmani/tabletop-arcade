@@ -1,4 +1,5 @@
 import { type CDPSession, expect, type Page, test } from "@playwright/test";
+import { airHockeyStepsPerSecond } from "../../packages/shared/src/air-hockey";
 import {
   decodeWebSocketJson,
   serverMessageSchema,
@@ -147,20 +148,29 @@ test("the locked mouse can move and push the mallet, and both Air hockey seats s
     await host.mouse.up();
     await expect(score(host, "You")).toHaveText("1");
     await expect(score(guest, "Rae")).toHaveText("1");
-    await expect
-      .poll(() =>
-        hostFrames.find(
-          ({ frame }) => frame.puck.y < -0.2 && frame.score[0] === 0,
-        ),
-      )
-      .toBeDefined();
-    for (const observed of hostFrames.filter(
-      ({ frame }) => frame.puck.y < -0.2,
-    )) {
+    const flight = hostFrames.filter(
+      ({ frame }) => frame.puck.y < -0.2 && frame.rally === 0,
+    );
+    expect(flight.length).toBeGreaterThan(3);
+    let peakSpeed = 0;
+    let previous: (typeof flight)[number]["frame"] | undefined;
+    for (const observed of flight) {
+      const { frame } = observed;
       expect(
-        guestFrames.find(({ frame }) => frame.tick === observed.frame.tick),
+        guestFrames.find((guest) => guest.frame.tick === frame.tick),
       ).toEqual(observed);
+      if (previous) {
+        const distance = Math.hypot(
+          frame.puck.x - previous.puck.x,
+          frame.puck.y - previous.puck.y,
+        );
+        const seconds = (frame.tick - previous.tick) / airHockeyStepsPerSecond;
+        peakSpeed = Math.max(peakSpeed, distance / seconds);
+      }
+      previous = frame;
     }
+    expect(peakSpeed).toBeGreaterThan(2.5);
+    expect(peakSpeed).toBeLessThanOrEqual(4.25 + 1e-6);
     await expect(rink(host)).toHaveAttribute("data-active", "true");
     await expect(rink(host)).toHaveAttribute("data-locked", "true");
 

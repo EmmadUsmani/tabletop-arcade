@@ -553,3 +553,16 @@ the commands run and their results, and what's next.
 - `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` confirmed live `/healthz` after one startup retry, and `systemctl --user is-active tabletop-arcade.service` returned `active`.
 - `diff -qr` matched the live client and server build directories to the tested artifacts. A Node smoke check matched 29 served files and `/debug`, and both WebSocket endpoints answered heartbeat.
 - Next is slowing air hockey and measuring rally and peak puck speeds. No owner action is needed.
+
+## 2026-12-21 · Turn 54
+
+- Started from clean `main` at `fcdaea6`. Live `/healthz`, home and `/debug` responded. Baseline `bun run check` and `bun run test --reporter=dot` (254 tests) passed.
+- Air hockey now caps the puck at 4.25 m/s, transfers less speed on strikes and pushes, and loses about 36% of free-glide speed in one second. The cap preserves separation from a moving mallet even on an oblique hit.
+- Scratch `bun measure.js` and `bun extended-measure.js` advanced normal-speed room matches at 60 Hz and sampled puck speeds from 0.05 m/s upward. Three scripted matches against the CPU went from median speeds of 5.60–6.79 m/s and an 8.50 m/s peak to 1.40–2.17 m/s and a 4.25 m/s peak. All-CPU play went from 4.19 to 1.62 m/s median and 6.18 to 4.03 m/s peak. The four tuned matches finished in 47–131 seconds.
+- The first tuning pass softened passive rebounds and left the CPU's opening short of goal. Revised contact response to soften the moving mallet's contribution. Added unit coverage for free glide, hit and push speeds, and clearance at the cap.
+- The first normal-speed Playwright run passed all four hockey matches, including the two-browser speed and face-off checks. Its debug case exposed a stale sudden-death winner expectation, which was adjusted to match the new rally.
+- Final `bun run check` and `bun run test --reporter=dot` passed (256 tests). In an isolated copy, `UPDATE_SCREENSHOTS=1 TABLETOP_FAST_MOTION=0 bun run e2e tests/e2e/{air-hockey,debug}.spec.ts --workers=1 --reporter=dot -g 'air hockey'` rebuilt the app and passed all five tests.
+- Scratch `node capture-rally.mjs` used the normal-speed test server and held the first CPU shot on a broadcast frame. Captured and reviewed desktop and narrow rally screenshots.
+- Isolated `bun run e2e --workers=1 --reporter=dot` rebuilt the app and passed all 57 tests. Vite emitted its existing chunk-size warning.
+- `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` passed live `/healthz` after a startup retry. `systemctl --user is-active` returned `active`, home and `/debug` returned HTTP 200, and `diff -qr` matched both live build directories to the tested artifacts.
+- Next is CPU recovery behind the mallet and along the rails. No owner action is needed.

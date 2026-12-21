@@ -1008,10 +1008,10 @@ test("air hockey debug presets, shared invites and CPU speed work in a live room
       .selectOption("fast");
     await autoPlay.click();
     await expect(
-      guest.getByRole("status").filter({ hasText: "Player wins!" }),
+      guest.getByRole("status").filter({ hasText: "You win!" }),
     ).toBeVisible();
     await expect(board.getByText("7", { exact: true })).toBeVisible();
-    await expect(page.getByText("You win!", { exact: true })).toBeVisible();
+    await expect(page.getByText("Lee wins!", { exact: true })).toBeVisible();
   } finally {
     await guestContext.close();
   }

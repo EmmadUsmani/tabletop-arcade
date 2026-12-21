@@ -31,8 +31,10 @@ const halfLength = length / 2;
 const halfGoal = goalWidth / 2;
 const stepSeconds = 1 / airHockeyStepsPerSecond;
 const malletSpeed = 3.8;
-const puckSpeed = 8.5;
-const restitution = 0.87;
+const maxPuckSpeed = 4.25;
+const puckDrag = 0.45;
+const puckRestitution = 0.87;
+const strikeRestitution = 0.25;
 const cornerStallSteps = airHockeyStepsPerSecond * 1.5;
 const cornerStallDistance = 0.075 * stepSeconds;
 const zero = { x: 0, y: 0 };
@@ -258,7 +260,7 @@ export function stepAirHockey(
     ),
   ] as const;
   let puck = state.puck;
-  let velocity = along(zero, state.velocity, 1 - 0.32 * stepSeconds);
+  let velocity = along(zero, state.velocity, 1 - puckDrag * stepSeconds);
   let remaining = stepSeconds;
   // Bound the work even when the puck is pinned between a mallet and a rail.
   for (let hits = 0; remaining > 0 && hits < 12; hits += 1) {
@@ -286,12 +288,33 @@ export function stepAirHockey(
     mallets[0] = along(mallets[0], malletVelocities[0], travel);
     mallets[1] = along(mallets[1], malletVelocities[1], travel);
     const approach = dot(
-      difference(velocity, contact.velocity),
+      difference(contact.velocity, velocity),
       contact.normal,
     );
-    velocity = along(velocity, contact.normal, -(1 + restitution) * approach);
+    // Rails and passive saves keep their bounce. A moving mallet adds less
+    // rebound speed while still separating from the puck.
+    const puckApproach = Math.max(
+      0,
+      Math.min(approach, -dot(velocity, contact.normal)),
+    );
+    const rebound =
+      puckRestitution * puckApproach +
+      strikeRestitution * (approach - puckApproach);
+    velocity = along(velocity, contact.normal, approach + rebound);
     const speed = magnitude(velocity);
-    if (speed > puckSpeed) velocity = along(zero, velocity, puckSpeed / speed);
+    if (speed > maxPuckSpeed) {
+      // Keep enough speed along the normal to escape the moving mallet.
+      const normalSpeed = dot(velocity, contact.normal);
+      const cappedNormal = Math.min(normalSpeed, maxPuckSpeed);
+      const tangent = along(velocity, contact.normal, -normalSpeed);
+      const tangentSpeed = magnitude(tangent);
+      const tangentLimit = Math.sqrt(maxPuckSpeed ** 2 - cappedNormal ** 2);
+      velocity = along(
+        along(zero, contact.normal, cappedNormal),
+        tangent,
+        tangentSpeed > tangentLimit ? tangentLimit / tangentSpeed : 1,
+      );
+    }
     puck = along(puck, contact.normal, 1e-8);
   }
   // A trapped puck can resume as soon as one of the contact surfaces moves away.
