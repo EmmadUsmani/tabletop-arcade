@@ -225,16 +225,25 @@ export class RoomBlackjack {
     const active = turn && players[turn.seatIndex];
     // The rules settle the hand atomically. Reveal the dealer cards and payouts in stages.
     const showPayouts = this.settlement !== "dealer";
+    const dealerCardsShown = Math.max(2, this.dealerVisible);
+    const swept =
+      this.settlement === "clearing" ||
+      (!this.settlement && (phase === "round_over" || phase === "finished"));
+    // Between rounds the shoe still holds the last hand in its in-play list.
+    const priorHandPending = phase === "betting";
     return {
       revision: this.revision,
       change: this.change,
       phase: this.settlement ?? phase,
       fastMotion: this.fastMotion,
       shoeShuffles: this.game.shoeShuffles,
+      shoeCards:
+        this.game.shoeCards + Math.max(0, dealer.length - dealerCardsShown),
+      discardedCards: this.game.discardCount(swept || priorHandPending),
       bettingPlayerId: this.nextCpuBettor(state)?.id ?? null,
       round,
       dealer: dealer
-        .slice(0, Math.max(2, this.dealerVisible))
+        .slice(0, dealerCardsShown)
         .map((card, index) => (index >= this.dealerVisible ? null : card)),
       players: players.map(({ id, chips, hands }) => ({
         id,

@@ -55,6 +55,127 @@ async function startGame(
   await button(host, "Start game").click();
 }
 
+type PieceFrame = {
+  motion: string | undefined;
+  shoe: number;
+  discard: number;
+  launched: number;
+  landed: number;
+};
+
+async function observePieces(page: Page) {
+  const layer = page.locator(".table-label-layer");
+  await expect(layer).toHaveAttribute("data-shoe-cards", "312");
+  await layer.evaluate((element: HTMLElement) => {
+    const frames: PieceFrame[] = [];
+    new MutationObserver(() => {
+      const { tableMotion, shoeCards, discardCards, chipFlights } =
+        element.dataset;
+      const [launched = 0, landed = 0] = (chipFlights ?? "")
+        .split("/")
+        .map(Number);
+      frames.push({
+        motion: tableMotion,
+        shoe: Number(shoeCards),
+        discard: Number(discardCards),
+        launched,
+        landed,
+      });
+      element.dataset.pieceFrames = JSON.stringify(frames);
+    }).observe(element, {
+      attributes: true,
+      attributeFilter: [
+        "data-table-step",
+        "data-shoe-cards",
+        "data-discard-cards",
+        "data-chip-flights",
+      ],
+    });
+  });
+  return async () =>
+    JSON.parse(
+      (await layer.getAttribute("data-piece-frames")) ?? "[]",
+    ) as PieceFrame[];
+}
+
+test("both seats see cards leave the shoe and chips move through bet, win and loss", async ({
+  page: host,
+  guest,
+}) => {
+  await Promise.all(
+    [host, guest].map((page) =>
+      page.emulateMedia({ reducedMotion: "no-preference" }),
+    ),
+  );
+  await startGame(host, guest, []);
+  const observers = await Promise.all([host, guest].map(observePieces));
+  for (const [page, bet] of [
+    [host, "9"],
+    [guest, "7"],
+  ] as const) {
+    await page.getByLabel("Bet (chips)").fill(bet);
+    await button(page, "Place bet").click();
+  }
+  for (const page of [host, guest]) await button(page, "Stand").click();
+  await expect(button(host, "Next hand")).toBeVisible({ timeout: 15_000 });
+
+  for (const [index, page] of [host, guest].entries()) {
+    const layer = page.locator(".table-label-layer");
+    await expect(layer).toHaveAttribute("data-table-motion", "idle");
+    await expect(layer).toHaveAttribute("data-shoe-cards", "305");
+    await expect(layer).toHaveAttribute("data-discard-cards", "7");
+    const frames = (await observers[index]?.()) ?? [];
+    expect(frames).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ motion: "bet", launched: 5, landed: 5 }),
+        expect.objectContaining({ motion: "deal", shoe: 306 }),
+        expect.objectContaining({ motion: "payout", launched: 10, landed: 10 }),
+        expect.objectContaining({ motion: "collect", launched: 3, landed: 3 }),
+      ]),
+    );
+    if (process.env.TABLETOP_FAST_MOTION === "0") {
+      expect(
+        frames.some(
+          ({ motion, launched }) =>
+            motion === "bet" && launched > 1 && launched < 5,
+        ),
+      ).toBe(true);
+      expect(
+        frames.some(
+          ({ motion, shoe }) => motion === "deal" && shoe > 306 && shoe < 312,
+        ),
+      ).toBe(true);
+      expect(
+        frames.some(
+          ({ motion, discard }) =>
+            motion === "discard" && discard > 0 && discard < 7,
+        ),
+      ).toBe(true);
+    }
+  }
+  await guest.emulateMedia({ reducedMotion: "reduce" });
+  await guest.reload();
+  const guestTable = guest.locator(".table-label-layer");
+  await expect(guestTable).toHaveAttribute("data-table-motion", "idle");
+  await expect(guestTable).toHaveAttribute("data-shoe-cards", "305");
+  await expect(guestTable).toHaveAttribute("data-discard-cards", "7");
+
+  if (process.env.UPDATE_SCREENSHOTS === "1") {
+    await button(host, "Next hand").click();
+    for (const page of [host, guest]) await button(page, "Place bet").click();
+    await expect(button(host, "Stand")).toBeVisible();
+    await expect(guestTable).toHaveAttribute("data-shoe-cards", "299");
+    await host.screenshot({
+      path: "docs/screenshots/blackjack-physical-pieces.png",
+    });
+    await host.setViewportSize({ width: 390, height: 844 });
+    await expect(host.locator(".table-dealer-label")).toBeInViewport();
+    await host.screenshot({
+      path: "docs/screenshots/blackjack-physical-pieces-narrow.png",
+    });
+  }
+});
+
 test("both blackjack scoreboards rank live chip counts and respect reduced motion", async ({
   page: host,
   guest,

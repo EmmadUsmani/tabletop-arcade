@@ -15,7 +15,8 @@ export const cardRanks = [
   "K",
 ] as const;
 const deckCount = 6;
-const shoeSize = deckCount * cardSuits.length * cardRanks.length;
+export const blackjackShoeSize =
+  deckCount * cardSuits.length * cardRanks.length;
 
 export interface BlackjackCard {
   readonly suit: (typeof cardSuits)[number];
@@ -61,8 +62,16 @@ export class BlackjackShoe {
     return this.shuffles;
   }
 
+  get remainingCount() {
+    return this.remaining.length;
+  }
+
+  discardCount(includeCurrentHand: boolean) {
+    return this.discards.length + (includeCurrentHand ? this.inPlay.length : 0);
+  }
+
   startRound() {
-    if (this.remaining.length < shoeSize / 4) {
+    if (this.remaining.length < blackjackShoeSize / 4) {
       this.remaining = this.freshCards();
       this.discards = [];
     } else {

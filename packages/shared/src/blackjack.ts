@@ -1,6 +1,7 @@
 import {
   type BlackjackCard,
   BlackjackShoe,
+  blackjackShoeSize,
   blackjackTotal,
   cardValue,
 } from "./blackjack-cards";
@@ -126,7 +127,9 @@ export class BlackjackGame {
     playerIds: readonly string[],
     handCount: BlackjackState["handCount"],
     private readonly shoe: Pick<BlackjackShoe, "startRound" | "draw"> &
-      Partial<Pick<BlackjackShoe, "shuffleCount">> = new BlackjackShoe(),
+      Partial<
+        Pick<BlackjackShoe, "shuffleCount" | "remainingCount" | "discardCount">
+      > = new BlackjackShoe(),
     firstRound = 1,
   ) {
     if (
@@ -164,6 +167,14 @@ export class BlackjackGame {
 
   get shoeShuffles() {
     return this.hasDealt ? (this.shoe.shuffleCount ?? 0) : 0;
+  }
+
+  get shoeCards() {
+    return this.shoe.remainingCount ?? blackjackShoeSize;
+  }
+
+  discardCount(includeCurrentHand: boolean) {
+    return this.shoe.discardCount?.(includeCurrentHand) ?? 0;
   }
 
   get availableActions(): BlackjackAction[] {

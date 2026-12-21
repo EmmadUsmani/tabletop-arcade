@@ -3,6 +3,7 @@ import {
   blackjackStartingChips,
   blackjackTotal,
 } from "./blackjack";
+import { blackjackShoeSize } from "./blackjack-cards";
 import type { BlackjackOutcome, BlackjackView } from "./blackjack-view";
 
 export type HandLocation = { playerId: string; handIndex: number };
@@ -19,7 +20,6 @@ export type ChipTransfer = {
 const duration = {
   bet: 210,
   shuffle: 420,
-  deal: 765,
   blackjack: 340,
   hit: 240,
   stand: 260,
@@ -38,9 +38,37 @@ const duration = {
 export const blackjackMotionRate = (fast: boolean) => (fast ? 5 : 1);
 export const openingCardFlightMs = 240;
 export const openingCardStaggerMs = 35;
+export const chipStaggerMs = 28;
+
+const chipValues = [5000, 1000, 500, 100, 25, 5, 1] as const;
+export type ChipValue = (typeof chipValues)[number];
+
+export function chipPieces(amount: number): ChipValue[] {
+  const chips: ChipValue[] = [];
+  for (const value of chipValues) {
+    const count = Math.floor(amount / value);
+    for (let index = 0; index < count; index++) chips.push(value);
+    amount %= value;
+  }
+  return chips;
+}
+
+export function wagerPieces(bet: number, doubled: boolean): ChipValue[] {
+  if (!doubled) return chipPieces(bet);
+  const stake = chipPieces(bet / 2);
+  return [...stake, ...stake];
+}
+
+export function transferPieces(move: ChipTransfer, before: BlackjackView) {
+  if (move.from !== "wager") return chipPieces(move.amount);
+  const hand = before.players.find(({ id }) => id === move.hand.playerId)
+    ?.hands[move.hand.handIndex];
+  // Clear the top chip first, including both halves of a doubled wager.
+  return wagerPieces(move.amount, !!hand?.doubled).reverse();
+}
 
 export type TableStep = {
-  kind: keyof typeof duration;
+  kind: keyof typeof duration | "deal";
   duration: number;
   before: BlackjackView;
   after: BlackjackView;
@@ -66,6 +94,21 @@ function clearCards(view: BlackjackView): BlackjackView {
   };
 }
 
+function newlyDrawnCards(before: BlackjackView, after: BlackjackView) {
+  const count = (player: BlackjackView["players"][number] | undefined) =>
+    player?.hands.reduce((sum, hand) => sum + hand.cards.length, 0) ?? 0;
+  return after.players.reduce(
+    (sum, player) =>
+      sum +
+      Math.max(
+        0,
+        count(player) -
+          count(before.players.find(({ id }) => id === player.id)),
+      ),
+    Math.max(0, after.dealer.length - before.dealer.length),
+  );
+}
+
 export function tableOnArrival(view: BlackjackView) {
   return view.phase === "finished" ? clearCards(view) : view;
 }
@@ -80,6 +123,8 @@ export function tableSteps(previous: BlackjackView, next: BlackjackView) {
       ...next,
       phase: "betting",
       shoeShuffles: 0,
+      shoeCards: blackjackShoeSize,
+      discardedCards: 0,
       turn: null,
       standings: [],
       dealer: [],
@@ -104,12 +149,17 @@ export function tableSteps(previous: BlackjackView, next: BlackjackView) {
     cues: Cue[] = [],
     transfers: ChipTransfer[] = [],
   ) {
+    draft.shoeCards -= newlyDrawnCards(before, draft);
     const after = structuredClone(draft);
+    const chipCount = transfers.reduce(
+      (count, move) => count + transferPieces(move, before).length,
+      0,
+    );
     const stepDuration =
       kind === "deal"
         ? openingCardFlightMs +
           (draft.players.length * 2 + 1) * openingCardStaggerMs
-        : duration[kind];
+        : duration[kind] + Math.max(0, chipCount - 1) * chipStaggerMs;
     steps.push({
       kind,
       duration: stepDuration,
@@ -150,6 +200,8 @@ export function tableSteps(previous: BlackjackView, next: BlackjackView) {
     }
   }
   if (next.shoeShuffles > previous.shoeShuffles) {
+    draft.shoeCards = next.shoeCards + newlyDrawnCards(previous, next);
+    draft.discardedCards = next.discardedCards;
     add("shuffle", [{ hand: "dealer", label: "Shuffling" }]);
   }
   if (previous.phase === "betting") {
@@ -236,6 +288,7 @@ export function tableSteps(previous: BlackjackView, next: BlackjackView) {
 
   if (next.phase === "clearing" && previous.phase === "results") {
     draft.phase = "clearing";
+    draft.discardedCards = next.discardedCards;
     add("discard");
     return steps;
   }

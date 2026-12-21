@@ -7,14 +7,43 @@ import type {
 import { MathUtils } from "three";
 
 export type Point = [number, number, number];
-export const shoePosition: Point = [1.14, 0.16, -2.12];
+export const shoePosition: Point = [1.14, 0.035, -2.12];
 export const trayPosition: Point = [-1.1, 0.08, -2.14];
-export const discardPosition: Point = [1.85, 0.08, -1.74];
+export const discardPosition: Point = [1.85, 0.071, -1.74];
 export const dealerPosition: Point = [0, 0, -1.68];
 export const stackPosition: Point = [0.84, 0, 0.19];
 export const seatAngles = [0, 38, -38, 76, -76, 112, -112].map(
   MathUtils.degToRad,
 );
+
+export const pileCardScale = 0.35;
+export const roomCardThickness = 0.085;
+const cardLayerSpacing = 0.00155;
+
+export function pileCardPose(pile: "shoe" | "discard", index: number) {
+  const layer = Math.max(0, index);
+  const [x, y, z] = pile === "shoe" ? shoePosition : discardPosition;
+  const spread = pile === "discard" ? 0.027 : 0.003;
+  return {
+    position: [
+      x + Math.sin(layer * 2.4) * spread,
+      y + layer * cardLayerSpacing,
+      z + Math.cos(layer * 2.4) * spread,
+    ] satisfies Point,
+    angle: pile === "shoe" ? -0.2 : Math.sin(layer * 1.2) * 0.17,
+    scale: pileCardScale,
+  };
+}
+
+export const discardCardFlightMs = 310;
+
+export function discardCardDelay(
+  order: number,
+  count: number,
+  duration: number,
+) {
+  return (order * (duration - discardCardFlightMs)) / Math.max(1, count - 1);
+}
 
 export function seatPosition(angle: number): Point {
   return [3.07 * Math.sin(angle), 0, 1.91 * Math.cos(angle)];

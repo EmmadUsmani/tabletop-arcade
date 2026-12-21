@@ -21,6 +21,7 @@ const openingCards: BlackjackCard[] = [
   { rank: "8", suit: "hearts" },
 ];
 
+const drawFromShoe = BlackjackShoe.prototype.draw;
 const nextDraw = new WeakMap<BlackjackShoe, number>();
 
 // This preload runs only in the dedicated Playwright server process.
@@ -28,6 +29,7 @@ BlackjackShoe.prototype.draw = function () {
   const index = nextDraw.get(this) ?? 0;
   const card = openingCards[index];
   if (!card) throw new Error("Split test exhausted its opening cards");
+  drawFromShoe.call(this);
   nextDraw.set(this, index + 1);
   return card;
 };

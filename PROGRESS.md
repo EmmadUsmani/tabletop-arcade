@@ -593,3 +593,15 @@ the commands run and their results, and what's next.
 - `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` passed live `/healthz` after one startup retry, and `systemctl --user is-active` returned `active`.
 - `diff -qr` matched the live server and client build directories to the tested artifacts. `curl -fsS` and `cmp` matched the served home page, `/debug` and the air hockey scene bundle to the build.
 - Next is modeling individual blackjack cards and chips and animating their moves. No owner action is needed.
+
+## 2026-12-21 · Turn 57
+
+- Started from clean `main` at `7d1dd46`. Live home, `/debug` and `/healthz` responded. Baseline `bun run check` and `bun run test --reporter=dot` passed (268 tests).
+- The blackjack shoe and discard pile render individual card models. Sequential deal and sweep frames change each pile count, and authoritative counts restore the piles on refresh and reset them on reshuffle.
+- Wagers, doubled and split wagers, returned stakes, payouts and collections move individual colored chips with staggered launches. The server waits for the final chip before advancing the table sequence.
+- Initial checks identified stale timing assertions and test shoes that returned cards without consuming them. The fixtures consume from the shoe and the timing tests cover the stagger. Screenshot review caught flicker on thin card faces, fixed with a depth offset.
+- Final `bun run check`, `bun run test --reporter=dot` (270 tests) and `git diff --check` passed.
+- Isolated `TABLETOP_FAST_MOTION=0 UPDATE_SCREENSHOTS=1 bun run e2e tests/e2e/blackjack-{multiplayer,motion}.spec.ts --workers=1 --reporter=dot -g 'both seats see cards leave|same ordered split|results hold stay in sync'` built and passed all three cases. Two browser seats observed individual chip transfers, a growing discard pile and the current pile state after a refresh. Reviewed desktop and narrow screenshots.
+- The first full-suite process received SIGTERM. A transient user service reran isolated `bun run e2e --workers=1 --reporter=dot` and passed all 60 tests. Vite emitted its existing chunk-size warning.
+- `systemctl --user restart tabletop-arcade.service`, the live `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` health check, and `systemctl --user is-active` passed. `diff -qr` matched both live build directories to the tested artifacts. `curl -fsS` and `cmp` matched the served home page, `/debug` and the blackjack scene bundle.
+- Next is improving all three table models and giving blackjack seats more room. No owner action is needed.

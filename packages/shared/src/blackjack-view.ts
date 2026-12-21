@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { cardRanks, cardSuits } from "./blackjack-cards";
+import { blackjackShoeSize, cardRanks, cardSuits } from "./blackjack-cards";
 import {
   blackjackMaxBet,
   blackjackMaxHandsPerPlayer,
@@ -63,6 +63,8 @@ export const blackjackViewSchema = z.strictObject({
   phase: blackjackPhaseSchema,
   fastMotion: z.boolean(),
   shoeShuffles: z.int().nonnegative().default(0),
+  shoeCards: z.int().min(0).max(blackjackShoeSize).default(blackjackShoeSize),
+  discardedCards: z.int().min(0).max(blackjackShoeSize).default(0),
   bettingPlayerId: z.uuid().nullable(),
   round: blackjackRoundSchema,
   dealer: z.array(cardSchema.nullable()),

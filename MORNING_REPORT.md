@@ -1,18 +1,19 @@
 # Status report
 
-Updated 2026-12-21 for turn 56.
+Updated 2026-12-21 for turn 57.
 
-- Air hockey starts in first-person. Each player can choose **Overhead view**
-  in the HUD or press **V** with the rink focused or the mouse locked. The
-  camera moves over the rink in about 0.6 seconds. Browsers with reduced
-  motion enabled switch immediately.
-- Each seat sees its own goal at the bottom. Both views support the same
-  mouse, touch and keyboard controls, including switching while the mouse
-  stays locked after a goal.
-  [Desktop overhead](docs/screenshots/air-hockey-overhead-desktop.png) ·
-  [Narrow overhead](docs/screenshots/air-hockey-overhead-narrow.png)
-- Static checks, 268 unit tests, seven normal-speed hockey tests and the
-  full 59-test Playwright suite passed. The live app matches the tested
+- Blackjack deals from a stack of individual face-down cards and sweeps each
+  hand into a discard pile that grows card by card. The shoe and discard
+  counts follow the game through the next hand, a reshuffle, or a reconnect.
+- Bets, returned stakes, winnings and losses move one chip at a time.
+  Denominations keep higher balances compact. The server leaves time for
+  each chip to land, and reduced-motion browsers show the result immediately.
+- The updated screenshots show the discard from the first hand alongside
+  the cards and wagers for the next hand.
+  [Desktop](docs/screenshots/blackjack-physical-pieces.png) ·
+  [Narrow](docs/screenshots/blackjack-physical-pieces-narrow.png)
+- Static checks, 270 unit tests, three targeted Playwright tests and the
+  full 60-test Playwright suite passed. The live app matches the tested
   build and passes `/healthz`.
 
-Next is modeling individual blackjack cards and chips and animating their moves.
+Next is improving all three table models and giving blackjack seats more room.

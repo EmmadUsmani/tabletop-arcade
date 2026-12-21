@@ -1,6 +1,7 @@
 import { RoundedBox } from "@react-three/drei";
 import { useEffect, useState } from "react";
-import { CanvasTexture, SRGBColorSpace } from "three";
+import { CanvasTexture, CylinderGeometry, SRGBColorSpace } from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { cardLength, cardWidth, chipRadius } from "./homeTableMotion";
 
 function createCardFace(rank: string, suit: string, color: string) {
@@ -72,6 +73,7 @@ export function Card({
   position,
   angle = 0,
   scale = 1,
+  thickness = 1,
   flippable = false,
   onDraw,
 }: {
@@ -81,6 +83,7 @@ export function Card({
   position: [number, number, number];
   angle?: number;
   scale?: number;
+  thickness?: number;
   flippable?: boolean;
   onDraw?: () => void;
 }) {
@@ -103,7 +106,7 @@ export function Card({
     <group
       position={position}
       rotation={[0, angle, 0]}
-      scale={scale}
+      scale={[scale, scale * thickness, scale]}
       userData={{ flippable }}
     >
       <RoundedBox
@@ -122,7 +125,13 @@ export function Card({
           receiveShadow
         >
           <planeGeometry args={[1.09, 1.65]} />
-          <meshStandardMaterial map={textures.face} roughness={0.8} />
+          <meshStandardMaterial
+            map={textures.face}
+            roughness={0.8}
+            polygonOffset={thickness < 1}
+            polygonOffsetFactor={-1}
+            polygonOffsetUnits={-2}
+          />
         </mesh>
       )}
       {textures?.back && (
@@ -132,7 +141,13 @@ export function Card({
           receiveShadow
         >
           <planeGeometry args={[1.09, 1.65]} />
-          <meshStandardMaterial map={textures.back} roughness={0.8} />
+          <meshStandardMaterial
+            map={textures.back}
+            roughness={0.8}
+            polygonOffset={thickness < 1}
+            polygonOffsetFactor={-1}
+            polygonOffsetUnits={-2}
+          />
         </mesh>
       )}
     </group>
@@ -140,6 +155,40 @@ export function Card({
 }
 
 export const chipStackSpacing = 0.082;
+const chipEdgeStripes = mergeGeometries(
+  Array.from(
+    { length: 6 },
+    (_, stripe) =>
+      new CylinderGeometry(
+        0.291,
+        0.291,
+        0.077,
+        4,
+        1,
+        true,
+        (stripe * Math.PI) / 3,
+        0.22,
+      ),
+  ),
+);
+
+export function Chip({ color, accent }: { color: string; accent: string }) {
+  return (
+    <>
+      <mesh castShadow receiveShadow>
+        <cylinderGeometry args={[chipRadius, chipRadius, 0.075, 40]} />
+        <meshStandardMaterial color={color} roughness={0.62} />
+      </mesh>
+      <mesh position={[0, 0.038, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[0.19, 0.205, 40]} />
+        <meshStandardMaterial color={accent} />
+      </mesh>
+      <mesh geometry={chipEdgeStripes}>
+        <meshStandardMaterial color={accent} />
+      </mesh>
+    </>
+  );
+}
 
 export function ChipStack({
   position,
@@ -147,14 +196,12 @@ export function ChipStack({
   color,
   accent,
   scale = 1,
-  detailed = true,
 }: {
   position: [number, number, number];
   count: number;
   color: string;
   accent: string;
   scale?: number;
-  detailed?: boolean;
 }) {
   return (
     <group position={position} scale={scale}>
@@ -167,26 +214,7 @@ export function ChipStack({
           position={[0, height, 0]}
           rotation={[0, index * 0.31, 0]}
         >
-          <mesh castShadow receiveShadow>
-            <cylinderGeometry args={[chipRadius, chipRadius, 0.075, 40]} />
-            <meshStandardMaterial color={color} roughness={0.62} />
-          </mesh>
-          <mesh position={[0, 0.038, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-            <ringGeometry args={[0.19, 0.205, 40]} />
-            <meshStandardMaterial color={accent} />
-          </mesh>
-          {detailed &&
-            Array.from(
-              { length: 6 },
-              (_, stripe) => (stripe * Math.PI) / 3,
-            ).map((angle) => (
-              <mesh key={angle} rotation={[0, angle, 0]}>
-                <cylinderGeometry
-                  args={[0.291, 0.291, 0.077, 4, 1, true, 0, 0.22]}
-                />
-                <meshStandardMaterial color={accent} />
-              </mesh>
-            ))}
+          <Chip color={color} accent={accent} />
         </group>
       ))}
     </group>

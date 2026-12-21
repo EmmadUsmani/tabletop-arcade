@@ -1,8 +1,13 @@
 import {
   type BlackjackCard,
   type BlackjackView,
+  blackjackShoeSize,
+  chipPieces,
+  chipStaggerMs,
   tableOnArrival,
   tableSteps,
+  transferPieces,
+  wagerPieces,
 } from "@tabletop-arcade/shared";
 import { describe, expect, it } from "vitest";
 import { cardLayout, sourceCardKey } from "./blackjackLayout";
@@ -37,6 +42,8 @@ function table(options: Partial<BlackjackView>): BlackjackView {
     phase: "playing",
     fastMotion: false,
     shoeShuffles: 0,
+    shoeCards: blackjackShoeSize,
+    discardedCards: 0,
     bettingPlayerId: null,
     round: 1,
     players: [],
@@ -70,6 +77,49 @@ describe("blackjack table animations", () => {
       ],
     });
     expect(payout?.after.players).toEqual(after.players);
+    if (!payout) throw new Error("Missing payout step");
+    expect(
+      payout.transfers.map((move) => transferPieces(move, before)),
+    ).toEqual([
+      [1, 1, 5],
+      [5, 5, 1],
+    ]);
+    expect(payout.duration).toBe(230 + 5 * chipStaggerMs);
+  });
+
+  it("models the full chip amount and keeps both halves of a doubled wager", () => {
+    expect(chipPieces(9)).toEqual([5, 1, 1, 1, 1]);
+    expect(chipPieces(0)).toEqual([]);
+    expect(chipPieces(-25)).toEqual([]);
+    expect(chipPieces(15789).reduce((sum, value) => sum + value, 0)).toBe(
+      15789,
+    );
+    expect(wagerPieces(18, true)).toEqual([5, 1, 1, 1, 1, 5, 1, 1, 1, 1]);
+  });
+
+  it("clears the prior discards at a shuffle before the new opening deal", () => {
+    const before = table({
+      phase: "betting",
+      round: 8,
+      shoeCards: 77,
+      discardedCards: 235,
+      shoeShuffles: 1,
+      players: [player("Rae", 150)],
+    });
+    const after = table({
+      round: 8,
+      shoeCards: 308,
+      shoeShuffles: 2,
+      dealer: [...cards("9"), null],
+      players: [player("Rae", 140, hand(["7", "8"]))],
+    });
+    const [, shuffle, deal] = tableSteps(before, after);
+    expect(shuffle?.before).toMatchObject({
+      shoeCards: 77,
+      discardedCards: 235,
+    });
+    expect(shuffle?.after).toMatchObject({ shoeCards: 312, discardedCards: 0 });
+    expect(deal?.after).toMatchObject({ shoeCards: 308, discardedCards: 0 });
   });
 
   it("opens with a covered hole card, then reveals dealer blackjack before paying a push", () => {
@@ -81,6 +131,7 @@ describe("blackjack table animations", () => {
       phase: "dealer",
       revision: 1,
       shoeShuffles: 1,
+      shoeCards: blackjackShoeSize - 6,
       dealer: [...cards("A"), null],
       players: [
         player("Lee", 90, hand(["A", "Q"])),
@@ -92,6 +143,7 @@ describe("blackjack table animations", () => {
       phase: "results",
       revision: 1,
       shoeShuffles: 1,
+      shoeCards: blackjackShoeSize - 6,
       dealer: cards("A", "K"),
       players: [
         player("Lee", 100, hand(["A", "Q"], { outcome: "push" })),
@@ -103,7 +155,7 @@ describe("blackjack table animations", () => {
       ...tableSteps(before, dealt),
       ...tableSteps(dealt, revealed),
       ...tableSteps(revealed, after),
-      ...tableSteps(after, { ...after, phase: "clearing" }),
+      ...tableSteps(after, { ...after, phase: "clearing", discardedCards: 6 }),
     ];
     expect(steps.map(({ kind }) => kind)).toEqual([
       "bet",
@@ -117,6 +169,11 @@ describe("blackjack table animations", () => {
       "discard",
     ]);
     expect(steps[2]?.after.dealer).toEqual([...cards("A"), null]);
+    expect(steps[2]?.before.shoeCards).toBe(blackjackShoeSize);
+    expect(steps[2]?.after.shoeCards).toBe(blackjackShoeSize - 6);
+    expect(steps[4]?.after.shoeCards).toBe(blackjackShoeSize - 6);
+    expect(steps.at(-1)?.before.discardedCards).toBe(0);
+    expect(steps.at(-1)?.after.discardedCards).toBe(6);
     expect(steps[4]?.after.dealer).toEqual(after.dealer);
     expect(steps[6]?.transfers).toMatchObject([
       { from: "wager", to: "stack", amount: 10 },
@@ -144,10 +201,12 @@ describe("blackjack table animations", () => {
     const before = table({
       players: [player("Rae", 80, hand(["8", "8"]), hand(["8", "9"]))],
       dealer: [...cards("6"), null],
+      shoeCards: 306,
     });
     const after = {
       ...before,
       revision: 1,
+      shoeCards: 304,
       change: {
         type: "action",
         action: "split",
@@ -179,6 +238,9 @@ describe("blackjack table animations", () => {
       firstDeal?.after.players[0]?.hands.map(({ cards }) => cards.length),
     ).toEqual([2, 1, 2]);
     expect(secondDeal?.after.players).toEqual(after.players);
+    expect(
+      [split, firstDeal, secondDeal].map((step) => step?.after.shoeCards),
+    ).toEqual([306, 305, 304]);
   });
 
   it("keeps a doubled card sideways and clears cards after final payouts", () => {

@@ -4,6 +4,7 @@ import {
   blackjackMaxBet,
   blackjackMinBet,
   blackjackTurnMs,
+  chipStaggerMs,
   poolShotTargets,
   recordPoolShot,
   type ServerMessage,
@@ -14,6 +15,7 @@ import { RoomDirectory } from "./rooms";
 import { createArcadeTransport } from "./transport";
 
 const grace = 60_000;
+const drawFromShoe = BlackjackShoe.prototype.draw;
 const createBlackjack = {
   type: "create_room",
   nickname: "Rae",
@@ -456,6 +458,8 @@ describe("debug rooms", () => {
     expect(entrant.room.blackjack).toEqual(opening);
     expect(opening).toMatchObject({
       phase: "dealer",
+      shoeCards: 302,
+      discardedCards: 0,
       dealer: [{ rank: "A" }, null],
       players: Array.from({ length: 4 }, () => ({
         chips: 90,
@@ -463,7 +467,8 @@ describe("debug rooms", () => {
       })),
     });
     // Four wagers, shuffle, opening deal and beats after the deal and before reveal.
-    vi.advanceTimersByTime(4 * 210 + 420 + 555 + 270 + 449);
+    const twoChipWagerMs = 210 + chipStaggerMs;
+    vi.advanceTimersByTime(4 * twoChipWagerMs + 420 + 555 + 270 + 449);
     expect(updatedRoom(host.inbox)?.blackjack).toEqual(opening);
     vi.advanceTimersByTime(1);
     checkBoth({ phase: "dealer", dealer: [{ rank: "A" }, { rank: "K" }] });
@@ -480,20 +485,24 @@ describe("debug rooms", () => {
       players: [{ hands: [{ outcome: "loss" }] }, {}, {}, {}],
     });
     const next = { type: "blackjack_next_round", round: 1 };
-    vi.advanceTimersByTime(4 * 210 + 1_999);
+    vi.advanceTimersByTime(4 * twoChipWagerMs + 1_999);
     checkBoth({ phase: "results" });
     expect(host.request(next)).toMatchObject({
       code: "blackjack_action_unavailable",
     });
     vi.advanceTimersByTime(1);
-    checkBoth({ phase: "clearing" });
+    checkBoth({ phase: "clearing", discardedCards: 10, shoeCards: 302 });
     vi.advanceTimersByTime(619);
     expect(host.request(next)).toMatchObject({
       code: "blackjack_action_unavailable",
     });
     vi.advanceTimersByTime(1);
-    checkBoth({ phase: "round_over" });
-    expect(blackjack(host.request(next)).round).toBe(2);
+    checkBoth({ phase: "round_over", discardedCards: 10, shoeCards: 302 });
+    expect(blackjack(host.request(next))).toMatchObject({
+      round: 2,
+      discardedCards: 10,
+      shoeCards: 302,
+    });
   });
 
   it("shows the CPU bettor while thinking and shortens auto-play only at fast speed", () => {
@@ -520,7 +529,9 @@ describe("debug rooms", () => {
         bettingPlayerId: room.players[1]?.id,
         players: [{ hands: [{ bet: 7 }] }, {}, {}, {}],
       });
-      const secondWagerMs = speed === "fast" ? 196 : 980;
+      const secondWagerMs = Math.ceil(
+        (980 + 2 * chipStaggerMs) / (speed === "fast" ? 5 : 1),
+      );
       vi.advanceTimersByTime(secondWagerMs - 1);
       expect(updatedRoom(host.inbox)?.blackjack?.players[1]?.hands).toEqual([]);
       vi.advanceTimersByTime(1);
@@ -555,7 +566,9 @@ describe("debug rooms", () => {
       enabled: true,
       speed: "normal",
     });
-    const openingAndDecisionMs = (4 * 210 + 420 + 555 + 270 + 700) / 5;
+    const openingAndDecisionMs = Math.ceil(
+      (4 * (210 + chipStaggerMs) + 420 + 555 + 270 + 700) / 5,
+    );
     vi.advanceTimersByTime(openingAndDecisionMs - 1);
     expect(updatedRoom(host.inbox)?.blackjack?.players[0]?.hands).toHaveLength(
       1,
@@ -954,7 +967,10 @@ describe("blackjack rooms", () => {
       "3",
       "2",
     ];
-    vi.spyOn(BlackjackShoe.prototype, "draw").mockImplementation(() => {
+    vi.spyOn(BlackjackShoe.prototype, "draw").mockImplementation(function (
+      this: BlackjackShoe,
+    ) {
+      drawFromShoe.call(this);
       const rank = ranks.shift();
       if (!rank) throw new Error("No test card remaining");
       return { rank, suit: "clubs" };
@@ -1018,7 +1034,10 @@ describe("blackjack rooms", () => {
       "7",
       "3",
     ];
-    vi.spyOn(BlackjackShoe.prototype, "draw").mockImplementation(() => {
+    vi.spyOn(BlackjackShoe.prototype, "draw").mockImplementation(function (
+      this: BlackjackShoe,
+    ) {
+      drawFromShoe.call(this);
       const rank = ranks.shift();
       if (!rank) throw new Error("No test card remaining");
       return { rank, suit: "clubs" };
@@ -1081,7 +1100,10 @@ describe("blackjack rooms", () => {
     vi.spyOn(Math, "random").mockReturnValue(0);
     const ranks: BlackjackCard["rank"][] = ["10", "10", "10", "K", "8", "9"];
     let draw = 0;
-    vi.spyOn(BlackjackShoe.prototype, "draw").mockImplementation(() => {
+    vi.spyOn(BlackjackShoe.prototype, "draw").mockImplementation(function (
+      this: BlackjackShoe,
+    ) {
+      drawFromShoe.call(this);
       const rank = ranks[draw % ranks.length];
       if (!rank) throw new Error("No test card remaining");
       draw += 1;

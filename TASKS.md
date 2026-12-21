@@ -45,7 +45,7 @@ it's bigger than one turn, and keep this list current.
 
 ## Look and playgrounds
 
-- [ ] Model blackjack cards and chips individually and animate their moves.
+- [x] Model blackjack cards and chips individually and animate their moves.
 - [ ] Improve all three table models and give blackjack seats more room.
 - [ ] Add a home game picker with a matching backdrop and camera flights.
 - [ ] Build interactive home playgrounds for blackjack, pool and air hockey.

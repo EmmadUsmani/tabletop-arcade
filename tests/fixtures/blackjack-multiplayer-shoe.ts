@@ -20,6 +20,7 @@ const cards: BlackjackCard[] = [
   { rank: "10", suit: "diamonds" },
 ];
 
+const drawFromShoe = BlackjackShoe.prototype.draw;
 const nextDraw = new WeakMap<BlackjackShoe, number>();
 const startRound = BlackjackShoe.prototype.startRound;
 
@@ -33,6 +34,7 @@ BlackjackShoe.prototype.draw = function () {
   const index = nextDraw.get(this) ?? 0;
   const card = cards[index];
   if (!card) throw new Error("Multiplayer test exhausted its cards");
+  drawFromShoe.call(this);
   nextDraw.set(this, index + 1);
   return card;
 };

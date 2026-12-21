@@ -1,9 +1,10 @@
 import { Html, RoundedBox, useCursor } from "@react-three/drei";
-import { useFrame, useThree } from "@react-three/fiber";
+import { useThree } from "@react-three/fiber";
 import {
   type BlackjackOutcome,
   type BlackjackView,
   blackjackTotal,
+  chipPieces,
   cpuPersonalityLabels,
   openingCardFlightMs,
   openingCardStaggerMs,
@@ -17,14 +18,20 @@ import {
   useRef,
   useState,
 } from "react";
-import { type Group, MathUtils, type Object3D, PerspectiveCamera } from "three";
+import { MathUtils, type Object3D, PerspectiveCamera } from "three";
+import { BlackjackCardPile } from "./BlackjackCardPile";
+import { Chips, trayChips, Wagers } from "./BlackjackChips";
+import { MovingPiece } from "./BlackjackPiece";
 import {
   cardLayout,
-  chipLocation,
   dealerPosition,
+  discardCardDelay,
+  discardCardFlightMs,
   discardPosition,
   handOffset,
   type Point,
+  pileCardPose,
+  roomCardThickness,
   seatAngles,
   seatPosition,
   shoePosition,
@@ -34,7 +41,7 @@ import {
 } from "./blackjackLayout";
 import type { BlackjackUpdates } from "./blackjackUpdates";
 import { cardSymbols } from "./cardSymbols";
-import { Card, ChipStack, chipStackSpacing } from "./TablePieces";
+import { Card } from "./TablePieces";
 import { useBlackjackLabelLayout } from "./useBlackjackLabelLayout";
 import { useBlackjackPlayback } from "./useBlackjackPlayback";
 
@@ -140,70 +147,6 @@ function SceneAction({
   );
 }
 
-type Pose = { position: Point; angle?: number; flip?: number; scale?: number };
-
-function MovingPiece({
-  children,
-  from,
-  to,
-  elapsed,
-  duration,
-  delay = 0,
-  lift = 0,
-  deal = false,
-  hitTarget = false,
-}: {
-  children: ReactNode;
-  from?: Pose;
-  to: Pose;
-  elapsed: RefObject<number>;
-  duration: number;
-  delay?: number;
-  lift?: number;
-  deal?: boolean;
-  hitTarget?: boolean;
-}) {
-  const group = useRef<Group>(null);
-
-  function place(time: number) {
-    const object = group.current;
-    if (!object) return;
-    const start = from ?? to;
-    const progress = from
-      ? MathUtils.clamp((time - delay) / duration, 0, 1)
-      : 1;
-    const eased = 1 - (1 - progress) ** 2;
-    object.visible = !deal || time >= delay;
-    object.position.set(
-      MathUtils.lerp(start.position[0], to.position[0], eased),
-      MathUtils.lerp(start.position[1], to.position[1], eased) +
-        Math.sin(Math.PI * progress) * lift,
-      MathUtils.lerp(start.position[2], to.position[2], eased),
-    );
-    const turn = deal ? MathUtils.smoothstep(progress, 0.48, 1) : eased;
-    object.rotation.set(
-      0,
-      MathUtils.lerp(start.angle ?? 0, to.angle ?? 0, eased),
-      MathUtils.lerp(start.flip ?? 0, to.flip ?? 0, turn),
-      "YXZ",
-    );
-    object.scale.setScalar(
-      MathUtils.lerp(start.scale ?? 1, to.scale ?? 1, eased),
-    );
-  }
-
-  useLayoutEffect(() => place(elapsed.current));
-  useFrame(() => {
-    if (from) place(elapsed.current);
-  });
-
-  return (
-    <group ref={group} userData={{ hitTarget }}>
-      {children}
-    </group>
-  );
-}
-
 function isHitTarget(object: Object3D) {
   for (let piece: Object3D | null = object; piece; piece = piece.parent) {
     if (piece.userData.hitTarget === true) return true;
@@ -233,6 +176,7 @@ function TableCards({
       : cardLayout(game);
   if (step?.kind === "deal") cards.sort((a, b) => a.index - b.index);
 
+  let draws = 0;
   const pieces = cards.map((pose, order) => {
     const earlier = step && previous.get(sourceCardKey(pose, step));
     const dealt = !!step && !earlier;
@@ -240,24 +184,19 @@ function TableCards({
     const red = pose.card?.suit === "hearts" || pose.card?.suit === "diamonds";
     const moving = step?.duration ?? 1;
     const duration = discarding
-      ? 310
+      ? discardCardFlightMs
       : step?.kind === "deal"
         ? openingCardFlightMs
         : moving;
     const delay = discarding
-      ? (order * (moving - duration)) / Math.max(1, cards.length - 1)
+      ? discardCardDelay(order, cards.length, moving)
       : step?.kind === "deal"
         ? order * openingCardStaggerMs
         : 0;
 
     const to = discarding
       ? {
-          position: [
-            discardPosition[0],
-            discardPosition[1] + Math.min(order, 10) * 0.005,
-            discardPosition[2],
-          ] satisfies Point,
-          scale: 0.35,
+          ...pileCardPose("discard", step.before.discardedCards + order),
           flip: pose.card ? Math.PI : 0,
         }
       : pose;
@@ -267,8 +206,7 @@ function TableCards({
         ? { ...earlier, flip: revealed ? Math.PI : 0 }
         : dealt
           ? {
-              position: shoePosition,
-              scale: 0.35,
+              ...pileCardPose("shoe", step.before.shoeCards - ++draws),
               flip: pose.card ? Math.PI : 0,
             }
           : undefined;
@@ -283,6 +221,7 @@ function TableCards({
         elapsed={elapsed}
         lift={discarding ? 0.09 : dealt ? 0.37 : revealed ? 0.17 : 0}
         deal={dealt}
+        hideOnArrival={discarding}
         hitTarget={
           !!onHit &&
           pose.hand !== "dealer" &&
@@ -295,6 +234,7 @@ function TableCards({
           suit={pose.card ? cardSymbols[pose.card.suit] : ""}
           color={red ? "#a73832" : "#20231e"}
           position={origin}
+          thickness={roomCardThickness}
           flippable
         />
       </MovingPiece>
@@ -308,45 +248,11 @@ function TableCards({
   );
 }
 
-const chipDenominations = [
-  { value: 100, color: "#537a91", accent: "#f5d0a3" },
-  { value: 25, color: "#ce5b4b", accent: "#f5d0a3" },
-  { value: 5, color: "#dab075", accent: "#524941" },
-  { value: 1, color: "#e8e0cf", accent: "#375869" },
-];
-
-function Chips({ amount, position }: { amount: number; position: Point }) {
-  if (amount <= 0) return null;
-  let remaining = amount;
-  let height = 0;
-  return (
-    <group position={position} scale={0.48}>
-      {chipDenominations.map(({ value, color, accent }) => {
-        const count = Math.min(5, Math.floor(remaining / value));
-        remaining %= value;
-        if (count === 0) return null;
-        const bottom = height;
-        height += count * chipStackSpacing;
-        return (
-          <ChipStack
-            key={value}
-            position={[0, bottom, 0]}
-            count={count}
-            color={color}
-            accent={accent}
-            detailed={false}
-          />
-        );
-      })}
-    </group>
-  );
-}
-
 function BetStack({ amount, onBet }: { amount: number; onBet?: () => void }) {
   return (
     <SceneAction action={onBet}>
       <group position={stackPosition}>
-        <Chips amount={amount} position={origin} />
+        <Chips values={chipPieces(amount)} position={origin} />
         {onBet && (
           <group position={[0, 0.008, 0]} rotation={[-Math.PI / 2, 0, 0]}>
             <mesh scale={[1, 1.18, 1]}>
@@ -364,27 +270,82 @@ function BetStack({ amount, onBet }: { amount: number; onBet?: () => void }) {
   );
 }
 
-function DealerPieces({ discarded }: { discarded: boolean }) {
+function DealerPieces({
+  view,
+  step,
+  elapsed,
+  labelLayer,
+}: {
+  view: BlackjackView;
+  step?: TableStep;
+  elapsed: RefObject<number>;
+  labelLayer: RefObject<HTMLDivElement | null>;
+}) {
+  const discarding = step?.kind === "discard";
+  const discarded = discarding
+    ? step.before.discardedCards
+    : view.discardedCards;
+  const discardFlights = discarding ? cardLayout(step.before).length : 0;
+  function shoeCount(time: number) {
+    if (step?.kind !== "deal") return view.shoeCards;
+    const draws = step.before.shoeCards - view.shoeCards;
+    return (
+      step.before.shoeCards -
+      Math.min(draws, 1 + Math.floor(time / openingCardStaggerMs))
+    );
+  }
+  function discardCount(time: number) {
+    if (!discarding) return discarded;
+    let count = 0;
+    while (
+      count < discardFlights &&
+      time >=
+        discardCardFlightMs +
+          discardCardDelay(count, discardFlights, step.duration)
+    ) {
+      count++;
+    }
+    return time >= step.duration ? view.discardedCards : discarded + count;
+  }
   return (
     <>
       <group position={shoePosition} rotation={[0, -0.2, 0]}>
-        <RoundedBox args={[0.57, 0.29, 0.86]} radius={0.035} castShadow>
-          <meshStandardMaterial color="#3d2721" roughness={0.52} />
+        <RoundedBox
+          position={[0, -0.017, 0]}
+          args={[0.53, 0.033, 0.68]}
+          radius={0.012}
+          castShadow
+        >
+          <meshStandardMaterial color="#482f27" roughness={0.62} />
         </RoundedBox>
-        <Card
-          rank=""
-          suit=""
-          color="#e4cda8"
-          position={[0, 0.15, 0.045]}
-          scale={0.4}
-        />
+        {[-0.238, 0.238].map((x) => (
+          <RoundedBox
+            key={x}
+            position={[x, 0.056, -0.025]}
+            args={[0.039, 0.114, 0.63]}
+            radius={0.014}
+            castShadow
+          >
+            <meshStandardMaterial color="#482f27" roughness={0.62} />
+          </RoundedBox>
+        ))}
       </group>
+      <BlackjackCardPile
+        pile="shoe"
+        countAt={shoeCount}
+        elapsed={elapsed}
+        labelLayer={labelLayer}
+      />
       <group position={[trayPosition[0], 0.03, trayPosition[2]]}>
-        <RoundedBox args={[0.78, 0.07, 0.43]} radius={0.035} castShadow>
+        <RoundedBox args={[0.96, 0.07, 0.43]} radius={0.035} castShadow>
           <meshStandardMaterial color="#382c23" />
         </RoundedBox>
-        <Chips amount={50} position={[-0.19, 0.03, 0]} />
-        <Chips amount={1} position={[0.17, 0.03, 0]} />
+        <Chips values={[100, 25, 25]} position={[-0.3, 0.034, 0]} />
+        <Chips
+          values={trayChips(step?.before ?? view)}
+          position={[0, trayPosition[1] - 0.03, 0]}
+        />
+        <Chips values={[5, 1, 1, 1]} position={[0.3, 0.034, 0]} />
       </group>
       <RoundedBox
         position={[discardPosition[0], 0.034, discardPosition[2]]}
@@ -394,88 +355,12 @@ function DealerPieces({ discarded }: { discarded: boolean }) {
       >
         <meshStandardMaterial color="#3b2b21" roughness={0.75} />
       </RoundedBox>
-      {discarded && (
-        <Card
-          rank=""
-          suit=""
-          color="#dfcfab"
-          position={discardPosition}
-          scale={0.35}
-        />
-      )}
-    </>
-  );
-}
-
-function Wagers({
-  game,
-  step,
-  elapsed,
-}: {
-  game: BlackjackView;
-  step?: TableStep;
-  elapsed: RefObject<number>;
-}) {
-  const { before = game, after = game, transfers = [] } = step ?? {};
-  const split = step?.kind === "split" ? step.after.change : null;
-  return (
-    <>
-      {after.players.flatMap((player) =>
-        player.hands.map((hand, handIndex) => {
-          const location = { playerId: player.id, handIndex };
-          const arriving = transfers
-            .filter(
-              (move) =>
-                move.to === "wager" &&
-                move.hand.playerId === player.id &&
-                move.hand.handIndex === handIndex,
-            )
-            .reduce((sum, move) => sum + move.amount, 0);
-          const priorIndex =
-            split?.type === "action" &&
-            split.playerId === player.id &&
-            handIndex > split.handIndex
-              ? handIndex - 1
-              : handIndex;
-          return (
-            <MovingPiece
-              // biome-ignore lint/suspicious/noArrayIndexKey: Each bet uses its hand slot on the felt.
-              key={`${player.id}:${handIndex}`}
-              elapsed={elapsed}
-              duration={step?.duration ?? 1}
-              from={
-                split
-                  ? {
-                      position: chipLocation(
-                        before,
-                        { ...location, handIndex: priorIndex },
-                        "wager",
-                      ),
-                    }
-                  : undefined
-              }
-              to={{ position: chipLocation(after, location, "wager") }}
-            >
-              <Chips
-                amount={hand.outcome ? 0 : hand.bet - arriving}
-                position={origin}
-              />
-            </MovingPiece>
-          );
-        }),
-      )}
-      {transfers.map((move) => (
-        <MovingPiece
-          key={`${move.hand.playerId}:${move.hand.handIndex}:${move.from}`}
-          elapsed={elapsed}
-          duration={step?.duration ?? 1}
-          from={{ position: chipLocation(before, move.hand, move.from) }}
-          to={{ position: chipLocation(after, move.hand, move.to) }}
-          lift={0.055}
-        >
-          <Chips amount={move.amount} position={origin} />
-        </MovingPiece>
-      ))}
+      <BlackjackCardPile
+        pile="discard"
+        countAt={discardCount}
+        elapsed={elapsed}
+        labelLayer={labelLayer}
+      />
     </>
   );
 }
@@ -523,19 +408,22 @@ export function BlackjackTable({
     <>
       <SeatCamera angle={seatAngles[ownIndex] ?? 0} />
       <DealerPieces
-        discarded={
-          shown.round > 1 ||
-          shown.phase === "clearing" ||
-          shown.phase === "round_over" ||
-          shown.phase === "finished"
-        }
+        view={view}
+        step={step}
+        elapsed={elapsed}
+        labelLayer={labelLayer}
       />
       <TableCards game={view} step={step} elapsed={elapsed} onHit={hitAction} />
-      <Wagers game={view} step={step} elapsed={elapsed} />
+      <Wagers
+        game={view}
+        step={step}
+        elapsed={elapsed}
+        labelLayer={labelLayer}
+      />
       <group position={dealerPosition}>
         <TableLabel
           portal={labelLayer}
-          position={[0, 0.08, -0.62]}
+          position={[0, 0.55, -0.72]}
           className="table-dealer-label"
           cue={dealerCue}
         >
@@ -572,7 +460,7 @@ export function BlackjackTable({
             {id === playerId ? (
               <BetStack amount={stack} onBet={betAction} />
             ) : (
-              <Chips amount={stack} position={stackPosition} />
+              <Chips values={chipPieces(stack)} position={stackPosition} />
             )}
             <TableLabel
               portal={labelLayer}
