@@ -6,6 +6,28 @@ turn and must not edit it. Newer entries win over older ones and over
 
 ## Current
 
+### 2026-12-21: plain cue ball, Immersive by default
+
+Why: the red dots on the cue ball look odd, and the owner wants the
+Immersive camera as the starting point.
+
+Priority: small; do it next, before the remaining look and playground
+tasks.
+
+1. Replace the cue ball's red dots with a single small emblem in a
+   soft tone, slightly darker than the ball (original design, no real
+   brand). It should be easy to see rolling in Follow and Shooter's
+   view, and barely noticeable overhead. The numbered balls keep
+   rotating from the simulated spin. The spin dot in the HUD, which
+   shows where the cue strikes, stays.
+2. Make **Immersive** the default pool camera preset (Follow,
+   Shooter's view, Follow). This replaces "Classic (the default)" in
+   "pool camera choices". A player who already picked a preset in the
+   camera menu keeps it. Classic and Custom stay in the menu.
+
+Done when: a unit test checks that a browser with no saved choice gets
+Immersive, and the pool screenshots are updated with the new cue ball.
+
 ### 2026-12-21: pool camera choices
 
 Why: the owner wants to stay in first-person or follow views, even while
@@ -21,8 +43,8 @@ and speed, pool shot camera". Everything else there stands.
    - **Watching others aim:** Overhead, or Shooter's view (first-person
      behind their cue ball, following their live aim).
    - **Others' shots:** Follow, Overhead or Stay (keep my current view).
-3. Presets: **Classic** (the default; overhead except for your own
-   aiming), **Immersive** (Follow, Shooter's view, Follow) and
+3. Presets: **Classic** (overhead except for your own aiming; no longer
+   the default, see "plain cue ball, Immersive by default"), **Immersive** (Follow, Shooter's view, Follow) and
    **Custom**. Show the presets in the HUD's camera menu, with the three
    settings under Custom.
 4. Follow works as already described: the cue ball, then the first ball
