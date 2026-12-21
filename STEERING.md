@@ -6,6 +6,19 @@ turn and must not edit it. Newer entries win over older ones and over
 
 ## Current
 
+### 2026-12-20: auto-stand is an optional room setting
+
+Low to mid priority: after CPU pacing and sound, before other polish.
+This replaces the turn timer rule in `MISSION.md`.
+
+- Auto-stand becomes a blackjack room setting, off by default. When it's
+  off, the game waits on a player's turn until they act, and no countdown
+  is shown.
+- The host can turn it on in the room settings. When it's on, it works as
+  it does today: a 30-second countdown, then the player stands.
+- A player who disconnects and whose seat expires is still handled as
+  today, so a game never hangs on someone who has left.
+
 ### 2026-12-20: CPU pacing and sound effects
 
 Do these next, before the remaining tasks: pacing first, then sound.
