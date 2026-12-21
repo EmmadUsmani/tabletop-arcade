@@ -116,6 +116,9 @@ test("debug seats restore independently and stay out of the public room browser"
     await expect(
       page.getByRole("button", { name: "Start game" }),
     ).toBeEnabled();
+    await expect(
+      page.getByRole("button", { name: "All-CPU auto-play" }),
+    ).toHaveCount(0);
     await page.getByText("Room settings", { exact: true }).click();
     await page.getByLabel("Visibility").selectOption("private");
     await page.getByRole("button", { name: "Save settings" }).click();
@@ -137,4 +140,38 @@ test("debug seats restore independently and stay out of the public room browser"
   } finally {
     await observerContext.close();
   }
+});
+
+test("a debug host can watch all seats auto-play or take back control", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/debug");
+  await page.getByRole("button", { name: "Play blackjack" }).click();
+  const autoPlay = page.getByRole("button", { name: "All-CPU auto-play" });
+  await expect(autoPlay).toHaveAttribute("aria-pressed", "false");
+  await autoPlay.click();
+  await expect(autoPlay).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Place bet" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Hand 2 of 5" })).toBeVisible({
+    timeout: 20_000,
+  });
+  if (process.env.UPDATE_SCREENSHOTS === "1") {
+    await page.screenshot({
+      path: "docs/screenshots/blackjack-debug-autoplay.png",
+    });
+  }
+
+  await autoPlay.click();
+  await expect(autoPlay).toHaveAttribute("aria-pressed", "false");
+  await expect(
+    page.getByRole("button", { name: /^(Place bet|Stand|Next hand)$/ }),
+  ).toBeVisible({ timeout: 15_000 });
+  await autoPlay.click();
+
+  const standings = page.getByRole("region", { name: "Final standings" });
+  await expect(standings).toBeVisible({ timeout: 60_000 });
+  await expect(standings.getByRole("listitem")).toHaveCount(4);
+  await expect(standings.getByText(/^Player ·/)).toBeVisible();
 });

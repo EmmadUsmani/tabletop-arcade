@@ -80,3 +80,9 @@ the commands run and their results, and what's next.
 - Finished turn 11's interrupted `/debug` work on `main`. The live landing page and `/healthz` were healthy at the start. One click starts a private five-hand blackjack room with three CPUs. Debug and regular rooms use separate WebSocket routes and stores.
 - `bun run check`, `git diff --check` and `bun run test --reporter=dot` (64 tests) passed. `UPDATE_SCREENSHOTS=1 bun run e2e --workers=1` rebuilt successfully and passed 15 Chromium tests. Reviewed the two new debug screenshots and kept the updated home screenshots. The existing Vite chunk-size warning remains.
 - Restarted `tabletop-arcade.service` with `systemctl --user restart` and checked `/healthz` with `curl -fsS` and startup retries. A `node --input-type=module` smoke test checked the debug page, client bundle, WebSocket heartbeat, private room with three CPUs and isolation from the regular endpoint.
+
+## 2026-12-21 · Turn 13
+
+- Finished the interrupted debug auto-play work on `main` and dropped unrelated regular-room screenshot refreshes. The live `/healthz`, `/` and `/debug` passed at the start.
+- `bun run check`, `bun run test --reporter=dot` (65 tests), `git diff --check` and `UPDATE_SCREENSHOTS=1 bun run e2e --workers=1` (16 Chromium tests and build) passed for auto-play. Reviewed the auto-play screenshot. The existing Vite chunk-size warning remains.
+- `systemctl --user restart tabletop-arcade.service` and `curl -fsS` with startup retries passed. A `node --input-type=module` smoke test verified the live debug page, client bundle and auto-play toggle in a private room.

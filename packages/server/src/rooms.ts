@@ -16,6 +16,7 @@ import { type BlackjackRequest, RoomBlackjack } from "./blackjack";
 
 const roomGraceMs = 60_000;
 const blackjackCpuDelayMs = 500;
+const blackjackAutoplayRoundDelayMs = 1_500;
 
 type HumanSeat = Extract<RoomPlayer, { kind: "human" }> & { token: string };
 type Seat = HumanSeat | Extract<RoomPlayer, { kind: "cpu" }>;
@@ -99,6 +100,9 @@ function snapshot(room: Room, host: HumanSeat): RoomSnapshot {
     hands: room.hands,
     hostId: host.id,
     blackjack: room.blackjack?.view ?? null,
+    ...(room.debugAutoplay !== undefined && {
+      debugAutoplay: room.debugAutoplay,
+    }),
     players: room.players.map((player) =>
       player.kind === "human"
         ? {
@@ -141,6 +145,20 @@ export class RoomDirectory {
     if (request.type === "leave_room") {
       this.leave(connection);
       connection.send({ type: "room_left", requestId });
+      return;
+    }
+
+    if (request.type === "set_debug_autoplay") {
+      if (this.scope !== "debug") return fail("invalid_message");
+      const room = connection.seat && this.store.get(connection.seat.code);
+      const host = room && findHost(room);
+      if (!room || !host || this.seated.get(host.id) !== connection) {
+        return fail("host_only");
+      }
+      if (room.status !== "playing")
+        return fail("blackjack_action_unavailable");
+      room.debugAutoplay = request.enabled;
+      this.publishBlackjack(room, { connection, requestId });
       return;
     }
 
@@ -238,6 +256,7 @@ export class RoomDirectory {
       }
       room.blackjack = new RoomBlackjack(room.players, room.hands);
       room.status = "playing";
+      room.debugAutoplay = false;
     }
     this.attach(connection, room, host, requestId);
     if (room.visibility === "public") this.publishListings();
@@ -310,6 +329,7 @@ export class RoomDirectory {
     if (
       !seat ||
       !room?.blackjack ||
+      room.debugAutoplay ||
       this.seated.get(seat.playerId) !== connection
     ) {
       return "blackjack_action_unavailable";
@@ -344,9 +364,13 @@ export class RoomDirectory {
   private scheduleCpuMove(room: Room) {
     const { code, blackjack } = room;
     this.clearCpuMove(code);
-    const move = blackjack?.nextCpuMove();
+    const move = blackjack?.nextCpuMove(room.debugAutoplay === true);
     if (!blackjack || !move) return;
 
+    const delay =
+      move.command.type === "blackjack_next_round"
+        ? blackjackAutoplayRoundDelayMs
+        : blackjackCpuDelayMs;
     this.cpuTimers.set(
       code,
       setTimeout(() => {
@@ -358,7 +382,7 @@ export class RoomDirectory {
         ) {
           this.publishBlackjack(current);
         }
-      }, blackjackCpuDelayMs),
+      }, delay),
     );
   }
 

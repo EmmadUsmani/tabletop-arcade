@@ -53,9 +53,11 @@ export function BlackjackBoard({
   if (!game) return null;
 
   const { dealer, phase, players, round, standings, turn } = game;
+  const autoplay = room.debugAutoplay === true;
   const activePlayer = players.find(({ id }) => id === turn?.playerId);
   const ownTurn = turn?.playerId === playerId;
   const canBet =
+    !autoplay &&
     phase === "betting" &&
     players.some(({ id, hands }) => id === playerId && hands.length === 0);
   const showDealerTotal = dealer.length > 0 && !dealer.includes(null);
@@ -75,11 +77,34 @@ export function BlackjackBoard({
       <h2 id="blackjack-hand-heading">
         Hand {round} of {room.hands}
       </h2>
+      {room.debugAutoplay !== undefined &&
+        room.hostId === playerId &&
+        phase !== "finished" && (
+          <div className="blackjack-actions">
+            <button
+              className={
+                autoplay ? "room-button compact primary" : "room-button compact"
+              }
+              type="button"
+              aria-pressed={autoplay}
+              disabled={disabled}
+              onClick={() =>
+                act({ type: "set_debug_autoplay", enabled: !autoplay })
+              }
+            >
+              All-CPU auto-play
+            </button>
+          </div>
+        )}
       <p className="blackjack-message" aria-live="polite">
         {phase === "betting" &&
           (canBet ? "Place your bet." : "Waiting for bets…")}
         {phase === "playing" &&
-          (ownTurn ? "Your turn" : `${activePlayer?.nickname}’s turn`)}
+          (ownTurn
+            ? autoplay
+              ? "CPU playing your seat"
+              : "Your turn"
+            : `${activePlayer?.nickname}’s turn`)}
         {phase === "round_over" && "Hand complete"}
         {phase === "finished" && "Game complete"}
       </p>
@@ -154,7 +179,7 @@ export function BlackjackBoard({
           );
         })}
       </ul>
-      {turn && ownTurn && (
+      {turn && ownTurn && !autoplay && (
         <div className="blackjack-actions">
           {turn.actions.map((action) =>
             action === "split" ? null : (
@@ -174,6 +199,7 @@ export function BlackjackBoard({
         </div>
       )}
       {phase === "round_over" &&
+        !autoplay &&
         (room.hostId === playerId ? (
           <button
             className="room-button primary"

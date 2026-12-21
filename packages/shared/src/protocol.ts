@@ -32,6 +32,11 @@ export const clientMessageSchema = z.discriminatedUnion("type", [
     game: z.literal("blackjack"),
   }),
   z.strictObject({
+    type: z.literal("set_debug_autoplay"),
+    requestId: requestIdSchema,
+    enabled: z.boolean(),
+  }),
+  z.strictObject({
     type: z.literal("create_room"),
     requestId: requestIdSchema,
     nickname: nicknameSchema,

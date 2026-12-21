@@ -19,8 +19,8 @@ it's bigger than one turn, and keep this list current.
 - [x] Public `/debug` game list with one-click private, started rooms and
   seated CPUs. Keep debug rooms out of the public browser and isolate debug
   tools from regular rooms.
-- [ ] Debug-only scenario presets, all-CPU auto-play and copyable player
-  invite links.
+- [x] Debug-only all-CPU auto-play, with the option to take back control.
+- [ ] Debug-only scenario presets and copyable player invite links.
 
 ## Interactive home table
 

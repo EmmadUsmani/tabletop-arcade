@@ -98,13 +98,21 @@ export class RoomBlackjack {
     };
   }
 
-  nextCpuMove(): { playerId: string; command: BlackjackCommand } | undefined {
-    if (this.cpuIds.size === 0) return;
-
+  nextCpuMove(
+    autoplay: boolean,
+  ): { playerId: string; command: BlackjackCommand } | undefined {
+    if (!autoplay && this.cpuIds.size === 0) return;
     const { phase, round, players, dealer, turn } = this.game.snapshot;
+    if (autoplay && phase === "round_over" && players[0]) {
+      return {
+        playerId: players[0].id,
+        command: { type: "blackjack_next_round", round },
+      };
+    }
     if (phase === "betting") {
       const cpu = players.find(
-        ({ id, hands }) => this.cpuIds.has(id) && hands.length === 0,
+        ({ id, hands }) =>
+          (autoplay || this.cpuIds.has(id)) && hands.length === 0,
       );
       if (!cpu) return;
 
@@ -120,7 +128,14 @@ export class RoomBlackjack {
     const active = players[turn.seatIndex];
     const hand = active?.hands[turn.handIndex];
     const upcard = dealer[0];
-    if (!active || !this.cpuIds.has(active.id) || !hand || !upcard) return;
+    if (
+      !active ||
+      !hand ||
+      !upcard ||
+      (!autoplay && !this.cpuIds.has(active.id))
+    ) {
+      return;
+    }
 
     return {
       playerId: active.id,

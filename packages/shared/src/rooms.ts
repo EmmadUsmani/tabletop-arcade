@@ -55,6 +55,7 @@ export const roomSnapshotSchema = z.strictObject({
   hostId: playerIdSchema,
   players: z.array(roomPlayerSchema).min(1).max(blackjackSeatCount),
   blackjack: blackjackViewSchema.nullable(),
+  debugAutoplay: z.boolean().optional(),
 });
 
 export type RoomListing = z.infer<typeof roomListingSchema>;

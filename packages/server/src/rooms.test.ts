@@ -151,6 +151,51 @@ describe("debug rooms", () => {
     expect(normalHost.inbox).toEqual([normal]);
     expect(debugHost.inbox).toEqual([debug]);
   });
+
+  it("lets only the debug host start and pause all-CPU auto-play", () => {
+    const host = player(connect);
+    const guest = player(connect);
+    const regular = player(createArcadeTransport());
+    const { playerId, room } = enteredRoom(
+      host.request({ type: "create_debug_room", game: "blackjack" }),
+    );
+    const enable = { type: "set_debug_autoplay", enabled: true };
+    expect(room.debugAutoplay).toBe(false);
+    expect(guest.request(enable)).toMatchObject({ code: "host_only" });
+    const normal = enteredRoom(regular.request(createBlackjack));
+    expect(normal.room.debugAutoplay).toBeUndefined();
+    const rejected = regular.request(enable);
+    expect(rejected).toMatchObject({ code: "invalid_message" });
+
+    expect(host.request(enable)).toMatchObject({
+      room: { debugAutoplay: true },
+    });
+    expect(
+      host.request({ type: "blackjack_bet", round: 1, bet: 10 }),
+    ).toMatchObject({
+      code: "blackjack_action_unavailable",
+    });
+    expect(host.request({ ...enable, enabled: false })).toMatchObject({
+      room: { debugAutoplay: false },
+    });
+    vi.runAllTimers();
+    expect(updatedRoom(host.inbox)?.blackjack).toMatchObject({
+      phase: "betting",
+      round: 1,
+      players: [{ id: playerId, hands: [] }, {}, {}, {}],
+    });
+
+    host.request(enable);
+    vi.runAllTimers();
+    expect(updatedRoom(host.inbox)).toMatchObject({
+      status: "finished",
+      blackjack: { phase: "finished", round: 5 },
+    });
+    const standings = updatedRoom(host.inbox)?.blackjack?.standings;
+    expect(standings).toHaveLength(4);
+    expect(standings).toContainEqual(expect.objectContaining({ playerId }));
+    expect(regular.inbox).toEqual([normal, rejected]);
+  });
 });
 
 describe("blackjack rooms", () => {
