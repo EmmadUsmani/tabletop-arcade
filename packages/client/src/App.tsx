@@ -83,6 +83,7 @@ export function App() {
               <TablePreview
                 inRoom
                 blackjack={blackjack}
+                roomPlayers={room.players}
                 playerId={playerId}
                 onBet={blackjackControls.onBet}
                 onHit={blackjackControls.onHit}

@@ -1,5 +1,4 @@
 import {
-  type BlackjackAction,
   type BlackjackAutoplaySpeed,
   type BlackjackCard,
   type BlackjackDebugScenario,
@@ -9,13 +8,14 @@ import {
   type BlackjackView,
   blackjackMotionRate,
   blackjackPayout,
-  blackjackTotal,
   blackjackTurnMs,
   type ClientMessage,
+  type CpuPersonality,
   type RoomPlayer,
   type RoomSettings,
   tableSteps,
 } from "@tabletop-arcade/shared";
+import { cpuAction, cpuBet } from "./blackjack-cpu";
 
 export type BlackjackRequest = Extract<
   ClientMessage,
@@ -78,39 +78,10 @@ function debugOpeningCards(
   ];
 }
 
-function cpuAction(
-  cards: BlackjackCard[],
-  upcard: BlackjackCard,
-  actions: BlackjackAction[],
-): BlackjackAction {
-  const rank = cards[0]?.rank;
-  if (actions.includes("split") && (rank === "A" || rank === "8"))
-    return "split";
-  const { total, soft } = blackjackTotal(cards);
-  const dealer = blackjackTotal([upcard]).total;
-  if (soft) {
-    return total >= 19 || (total === 18 && dealer <= 8) ? "stand" : "hit";
-  }
-  if (
-    actions.includes("double") &&
-    (total === 10 || total === 11) &&
-    total > dealer
-  ) {
-    return "double";
-  }
-  if (
-    total >= 17 ||
-    (total >= 12 && dealer <= 6 && (total > 12 || dealer >= 4))
-  ) {
-    return "stand";
-  }
-  return "hit";
-}
-
 export class RoomBlackjack {
   private game: BlackjackGame;
   private nicknames: Map<string, string>;
-  private readonly cpuIds: Set<string>;
+  private readonly cpuPersonalities: Map<string, CpuPersonality>;
   private readonly pendingPlayers = new Set<string>();
   private revision = 0;
   private change: BlackjackView["change"] = null;
@@ -142,8 +113,10 @@ export class RoomBlackjack {
       hands,
     );
     this.nicknames = new Map(players.map(({ id, nickname }) => [id, nickname]));
-    this.cpuIds = new Set(
-      players.filter(({ kind }) => kind === "cpu").map(({ id }) => id),
+    this.cpuPersonalities = new Map(
+      players
+        .filter((player) => player.kind === "cpu")
+        .map(({ id, personality }) => [id, personality]),
     );
   }
 
@@ -305,7 +278,7 @@ export class RoomBlackjack {
     if (phase !== "betting") return;
     return players.find(
       ({ id, hands }) =>
-        (this.autoplay || this.cpuIds.has(id)) && hands.length === 0,
+        (this.autoplay || this.cpuPersonalities.has(id)) && hands.length === 0,
     );
   }
 
@@ -326,12 +299,12 @@ export class RoomBlackjack {
 
     const bettor = this.nextCpuBettor(state);
     if (bettor) {
+      const personality = this.cpuPersonalities.get(bettor.id) ?? "balanced";
       return this.cpuDecision(state, bettor.id, null, () =>
         this.apply(bettor.id, {
           type: "blackjack_bet",
           round,
-          // Wager between 6 and 14 whole chips.
-          bet: 6 + Math.floor(Math.random() * 9),
+          bet: cpuBet(personality, Math.random()),
         }),
       );
     }
@@ -340,7 +313,8 @@ export class RoomBlackjack {
     const active = players[turn.seatIndex];
     if (!active) return;
     const turnId = this.turnId;
-    if (this.autoplay || this.cpuIds.has(active.id)) {
+    const personality = this.cpuPersonalities.get(active.id);
+    if (this.autoplay || personality) {
       const hand = active.hands[turn.handIndex];
       const upcard = dealer[0];
       if (!hand || !upcard) return;
@@ -348,7 +322,13 @@ export class RoomBlackjack {
         this.apply(active.id, {
           type: "blackjack_act",
           turnId,
-          action: cpuAction(hand.cards, upcard, this.game.availableActions),
+          action: cpuAction(
+            personality ?? "balanced",
+            hand.cards,
+            upcard,
+            this.game.availableActions,
+            Math.random(),
+          ),
         }),
       );
     }

@@ -231,3 +231,15 @@ the commands run and their results, and what's next.
 - Standalone `bun run build` passed with Vite's existing bundle-size warning. After `systemctl --user restart tabletop-arcade.service`, `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` confirmed live `/healthz`. The service was active and the home page responded.
 - A live Chromium smoke test via `node --input-type=module` passed after correcting its hand-count selector. It split an eligible hand in a regular room on the narrow HUD, verified the two matching wagers and left the room.
 - Next is CPU personalities and human-like mistakes.
+
+## 2026-12-21 · Turn 26
+
+- Started from clean `main`. Live `/healthz` and the home page responded. Baseline `bun run check`, `bun run test --reporter=dot` (88 tests) and `bun run e2e --workers=1` (31 tests) passed.
+- Added Cautious, Balanced and Bold opponents with distinct whole-chip wager ranges. They use multi-deck basic strategy with occasional personality-specific mistakes and show their style in the room, on the table and in Table text.
+- The first static check found a CPU seat type narrowing error. Corrected it and formatted the new tests. Final `bun run check`, `git diff --check` and `bun run test --reporter=dot` (116 tests) passed, including a fixed-shoe two-client test of a bold hit and its payout.
+- `UPDATE_SCREENSHOTS=1 bun run e2e tests/e2e/rooms.spec.ts` filtered to the narrow room, host controls and two CPU game tests passed before and after moving the style beside the seat name. The second run verified that all seven seat labels fit without overlap at 390 px.
+- The full screenshot run and a sharded retry received SIGTERM. Closed their leftover test servers and reran `bun run e2e --workers=1` detached from the command session. All 31 Chromium tests passed, including both browsers seeing the cautious wager and payout.
+- `TABLETOP_FAST_MOTION=0 UPDATE_SCREENSHOTS=1 node ./node_modules/@playwright/test/cli.js test` on the motion and sound specs, filtered to the results hold and sound settings tests with `--workers=1`, passed both. Reviewed the desktop and narrow table screenshots.
+- Standalone `bun run build` passed with the existing Vite bundle-size warning. After `systemctl --user restart tabletop-arcade.service`, `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` confirmed live `/healthz`. The service was active and the home page responded.
+- Live Chromium via `node --input-type=module` confirmed all three labels and wager ranges and finished a regular hand on a narrow screen.
+- Next is a full game with two humans and CPUs through refresh, rejoin and host handover.

@@ -1,4 +1,5 @@
 import { Canvas } from "@react-three/fiber";
+import type { RoomPlayer } from "@tabletop-arcade/shared";
 import { useRef, useState } from "react";
 import type { Group } from "three";
 import { BlackjackTable, SeatCamera } from "./BlackjackTable";
@@ -107,6 +108,7 @@ export default function TablePreview({
   inRoom = false,
   interactive = false,
   playerId,
+  roomPlayers = [],
   onBet,
   onHit,
 }: {
@@ -114,6 +116,7 @@ export default function TablePreview({
   inRoom?: boolean;
   interactive?: boolean;
   playerId?: string;
+  roomPlayers?: RoomPlayer[];
   onBet?: () => void;
   onHit?: () => void;
 }) {
@@ -136,6 +139,7 @@ export default function TablePreview({
           <BlackjackTable
             updates={blackjack}
             playerId={playerId}
+            roomPlayers={roomPlayers}
             labelLayer={labelLayer}
             onBet={onBet}
             onHit={onHit}

@@ -79,7 +79,7 @@ it's bigger than one turn, and keep this list current.
 
 - [x] Add split to regular blackjack, including CPU splits and up to four
   hands per player.
-- [ ] CPU players with personalities and human-like mistakes.
+- [x] CPU players with personalities and human-like mistakes.
 - [ ] Playwright: a full game with two humans and CPUs; refresh and rejoin
   mid-game; host leaving.
 - [ ] Polish pass and screenshots.

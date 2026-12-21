@@ -39,6 +39,14 @@ export const roomSettingsSchema = z.strictObject({
   autoStand: z.boolean().default(false),
 });
 
+const cpuPersonalitySchema = z.enum(["cautious", "balanced", "bold"]);
+export type CpuPersonality = z.infer<typeof cpuPersonalitySchema>;
+export const cpuPersonalityLabels: Record<CpuPersonality, string> = {
+  cautious: "Cautious",
+  balanced: "Balanced",
+  bold: "Bold",
+};
+
 const playerFields = { id: playerIdSchema, nickname: nicknameSchema };
 const roomPlayerSchema = z.discriminatedUnion("kind", [
   z.strictObject({
@@ -46,7 +54,11 @@ const roomPlayerSchema = z.discriminatedUnion("kind", [
     kind: z.literal("human"),
     connected: z.boolean(),
   }),
-  z.strictObject({ ...playerFields, kind: z.literal("cpu") }),
+  z.strictObject({
+    ...playerFields,
+    kind: z.literal("cpu"),
+    personality: cpuPersonalitySchema.default("balanced"),
+  }),
 ]);
 
 const roomFields = {

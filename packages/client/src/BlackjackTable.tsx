@@ -4,8 +4,10 @@ import {
   type BlackjackOutcome,
   type BlackjackView,
   blackjackTotal,
+  cpuPersonalityLabels,
   openingCardFlightMs,
   openingCardStaggerMs,
+  type RoomPlayer,
   type TableStep,
 } from "@tabletop-arcade/shared";
 import {
@@ -480,12 +482,14 @@ function Wagers({
 export function BlackjackTable({
   updates,
   playerId,
+  roomPlayers,
   labelLayer,
   onBet,
   onHit,
 }: {
   updates: BlackjackUpdates;
   playerId: string | undefined;
+  roomPlayers: RoomPlayer[];
   labelLayer: RefObject<HTMLDivElement | null>;
   onBet?: () => void;
   onHit?: () => void;
@@ -549,6 +553,7 @@ export function BlackjackTable({
         </TableLabel>
       </group>
       {players.map(({ id, nickname, chips, hands }, index) => {
+        const seat = roomPlayers.find((player) => player.id === id);
         const angle = seatAngles[index] ?? 0;
         const active = turn?.playerId === id;
         const narrowSplit = narrow && hands.length > 1;
@@ -575,10 +580,15 @@ export function BlackjackTable({
               active={active || shown.bettingPlayerId === id}
               className="table-seat-label"
             >
-              <strong title={nickname}>
-                {nickname}
-                {id === playerId && " (you)"}
-              </strong>
+              <div className="table-seat-name">
+                <strong title={nickname}>
+                  {nickname}
+                  {id === playerId && " (you)"}
+                </strong>
+                {seat?.kind === "cpu" && (
+                  <span>{cpuPersonalityLabels[seat.personality]}</span>
+                )}
+              </div>
               <span>
                 {chips} chips{bet > 0 && ` · ${bet} bet`}
               </span>

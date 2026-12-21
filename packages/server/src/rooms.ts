@@ -3,6 +3,7 @@ import {
   blackjackDebugSetup,
   blackjackSeatCount,
   type ClientMessage,
+  type CpuPersonality,
   type RoomError,
   type RoomListing,
   type RoomPlayer,
@@ -15,6 +16,11 @@ import {
 import { type BlackjackRequest, RoomBlackjack } from "./blackjack";
 
 const roomGraceMs = 60_000;
+const cpuPersonalities: readonly CpuPersonality[] = [
+  "cautious",
+  "balanced",
+  "bold",
+];
 
 type HumanSeat = Extract<RoomPlayer, { kind: "human" }> & { token: string };
 type Seat = HumanSeat | Extract<RoomPlayer, { kind: "cpu" }>;
@@ -81,7 +87,13 @@ function createHuman(nickname: string): HumanSeat {
 }
 
 function createCpu(number: number): Extract<Seat, { kind: "cpu" }> {
-  return { id: crypto.randomUUID(), nickname: `CPU ${number}`, kind: "cpu" };
+  return {
+    id: crypto.randomUUID(),
+    nickname: `CPU ${number}`,
+    kind: "cpu",
+    personality:
+      cpuPersonalities[(number - 1) % cpuPersonalities.length] ?? "balanced",
+  };
 }
 
 function findHost(room: Room) {

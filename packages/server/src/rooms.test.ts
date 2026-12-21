@@ -89,9 +89,9 @@ describe("debug rooms", () => {
       autoStand: false,
       players: [
         { id: playerId, kind: "human", connected: true },
-        { kind: "cpu", nickname: "CPU 1" },
-        { kind: "cpu", nickname: "CPU 2" },
-        { kind: "cpu", nickname: "CPU 3" },
+        { kind: "cpu", nickname: "CPU 1", personality: "cautious" },
+        { kind: "cpu", nickname: "CPU 2", personality: "balanced" },
+        { kind: "cpu", nickname: "CPU 3", personality: "bold" },
       ],
       blackjack: { phase: "betting", round: 1 },
     });
@@ -428,7 +428,7 @@ describe("debug rooms", () => {
       vi.advanceTimersByTime(1);
       expect(updatedRoom(host.inbox)?.blackjack).toMatchObject({
         bettingPlayerId: room.players[2]?.id,
-        players: [{}, { hands: [{ bet: 6 }] }, {}, {}],
+        players: [{}, { hands: [{ bet: 4 }] }, {}, {}],
       });
       host.request({ type: "leave_room" });
     }
@@ -628,6 +628,85 @@ describe("blackjack rooms", () => {
         { bet, cards: [{ rank: "8" }, { rank: "2" }] },
       ],
     });
+  });
+
+  it("publishes personality-driven wagers and a bold hit to both humans", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    const ranks: BlackjackCard["rank"][] = [
+      // Two humans, three CPUs and the dealer.
+      "10",
+      "10",
+      "10",
+      "10",
+      "10",
+      "5",
+      "10",
+      "9",
+      "2",
+      "2",
+      "2",
+      "10",
+      // The bold CPU hits hard 12 against the five. The dealer draws to 18.
+      "7",
+      "3",
+    ];
+    vi.spyOn(BlackjackShoe.prototype, "draw").mockImplementation(() => {
+      const rank = ranks.shift();
+      if (!rank) throw new Error("No test card remaining");
+      return { rank, suit: "clubs" };
+    });
+    const host = player(connect);
+    const guest = player(connect);
+    const { room } = enteredRoom(host.request(createBlackjack));
+    enteredRoom(
+      guest.request({ type: "join_room", code: room.code, nickname: "Lee" }),
+    );
+    for (let count = 0; count < 3; count += 1)
+      host.request({ type: "add_cpu" });
+    host.request({ type: "start_blackjack" });
+    for (const human of [host, guest]) {
+      human.request({ type: "blackjack_bet", round: 1, bet: 10 });
+    }
+    for (const human of [host, guest]) {
+      vi.runAllTimers();
+      const turnId = updatedRoom(human.inbox)?.blackjack?.turn?.id;
+      expect(
+        blackjack(
+          human.request({ type: "blackjack_act", turnId, action: "stand" }),
+        ).change,
+      ).toMatchObject({ action: "stand" });
+    }
+    vi.runAllTimers();
+
+    const settled = updatedRoom(host.inbox);
+    expect(updatedRoom(guest.inbox)).toEqual(settled);
+    expect(settled?.players.slice(2)).toMatchObject([
+      { personality: "cautious" },
+      { personality: "balanced" },
+      { personality: "bold" },
+    ]);
+    expect(settled?.blackjack?.players.slice(2)).toMatchObject([
+      {
+        hands: [
+          { bet: 4, cards: [{ rank: "10" }, { rank: "2" }], outcome: "loss" },
+        ],
+      },
+      {
+        hands: [
+          { bet: 6, cards: [{ rank: "10" }, { rank: "2" }], outcome: "loss" },
+        ],
+      },
+      {
+        hands: [
+          {
+            bet: 11,
+            cards: [{ rank: "10" }, { rank: "2" }, { rank: "7" }],
+            outcome: "win",
+          },
+        ],
+      },
+    ]);
+    expect(ranks).toHaveLength(0);
   });
 
   it("shows whole chip balances to both seats before and after an odd blackjack payout", () => {
@@ -1029,7 +1108,7 @@ describe("blackjack rooms", () => {
         round,
         players: [
           { hands: [] },
-          { hands: [{ bet: 14, cards: [] }] },
+          { hands: [{ bet: 8, cards: [] }] },
           { hands: [{ bet: 14, cards: [] }] },
         ],
       });
@@ -1273,6 +1352,7 @@ describe("blackjack rooms", () => {
       id: expect.any(String),
       nickname: "CPU 1",
       kind: "cpu",
+      personality: "cautious",
     });
     if (!cpu) throw new Error("Expected a CPU seat");
     expect(

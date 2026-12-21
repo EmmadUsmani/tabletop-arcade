@@ -2,6 +2,7 @@ import {
   blackjackHandCounts,
   blackjackSeatCount,
   blackjackTurnMs,
+  cpuPersonalityLabels,
   debugPath,
   nicknameSchema,
   type RoomListing,
@@ -538,6 +539,11 @@ export function RoomView({
                       )}
                     </span>
                     <span className="seat-labels">
+                      {player.kind === "cpu" && (
+                        <span className="seat-personality">
+                          {cpuPersonalityLabels[player.personality]}
+                        </span>
+                      )}
                       {player.kind === "cpu" && canManage && (
                         <button
                           className="room-button remove-cpu"

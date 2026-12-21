@@ -8,6 +8,7 @@ import {
   blackjackMaxBet,
   blackjackMinBet,
   blackjackTotal,
+  cpuPersonalityLabels,
   type RoomSnapshot,
 } from "@tabletop-arcade/shared";
 import { type FormEvent, useEffect, useRef, useState } from "react";
@@ -325,6 +326,11 @@ export function BlackjackHud({
                   </strong>
                   <span>{chips} chips</span>
                 </div>
+                {seat?.kind === "cpu" && (
+                  <span className="seat-personality">
+                    {cpuPersonalityLabels[seat.personality]}
+                  </span>
+                )}
                 {seat?.kind === "human" && !seat.connected && (
                   <span className="seat-away">Reconnecting…</span>
                 )}

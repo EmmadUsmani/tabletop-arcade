@@ -713,7 +713,8 @@ body {
   font-size: 0.78rem;
 }
 
-.seat-away {
+.seat-away,
+.seat-personality {
   color: #d0c6ac;
 }
 
@@ -1019,13 +1020,21 @@ body {
   box-shadow: 0 0 0.6rem #f7d39770;
 }
 
-.table-seat-label > strong {
+.table-seat-name {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  gap: 0.28em;
+}
+
+.table-seat-name > strong {
   max-inline-size: clamp(3.7rem, 16vw, 9rem);
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.table-seat-label > span {
+.table-seat-label > span,
+.table-seat-name > span {
   font-size: 0.86em;
 }
 

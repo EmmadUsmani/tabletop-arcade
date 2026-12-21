@@ -101,6 +101,18 @@ test("a narrow room keeps the scene fixed while a full waiting panel scrolls", a
   for (const sceneSeat of await sceneSeats.all()) {
     await expect(sceneSeat).toBeInViewport({ ratio: 0.98 });
   }
+  for (const [index, personality] of [
+    "Cautious",
+    "Balanced",
+    "Bold",
+  ].entries()) {
+    const nickname = `CPU ${index + 1}`;
+    await expect(
+      sceneSeats
+        .filter({ hasText: nickname })
+        .getByText(personality, { exact: true }),
+    ).toBeInViewport({ ratio: 0.98 });
+  }
   const textView = page.getByRole("region", { name: "Table details" });
   await expect(textView).not.toBeInViewport();
   const tableText = page.getByRole("button", { name: "Table text" });
@@ -111,6 +123,24 @@ test("a narrow room keeps the scene fixed while a full waiting panel scrolls", a
   await expect(textView).not.toBeInViewport();
   await page.getByRole("button", { name: "Place bet" }).click();
   await expect(page.locator(".table-hand-label")).toHaveCount(7);
+  await expect
+    .poll(() =>
+      sceneSeats.evaluateAll((labels) => {
+        const bounds = labels.map((label) => label.getBoundingClientRect());
+        return bounds.some((a, index) =>
+          bounds
+            .slice(index + 1)
+            .some(
+              (b) =>
+                a.left < b.right &&
+                b.left < a.right &&
+                a.top < b.bottom &&
+                b.top < a.bottom,
+            ),
+        );
+      }),
+    )
+    .toBe(false);
   if (process.env.UPDATE_SCREENSHOTS === "1") {
     await page.screenshot({
       path: "docs/screenshots/blackjack-full-table-narrow.png",
@@ -422,13 +452,13 @@ test("hosts manage settings and CPU seats while other players see live updates",
       .inputValue();
     const addCPU = page.getByRole("button", { name: "Add CPU" });
     await addCPU.click();
-    await expect(seat(page, "CPU 1")).toBeVisible();
+    await expect(seat(page, "CPU 1")).toContainText("Cautious");
     await expect(listing).toContainText("2/7 seats");
 
     await guest.goto(link);
     await guest.getByLabel("Your nickname").fill("Lee");
     await guest.getByRole("button", { name: "Join room" }).click();
-    await expect(seat(guest, "CPU 1")).toBeVisible();
+    await expect(seat(guest, "CPU 1")).toContainText("Cautious");
     await expect(listing).toContainText("3/7 seats");
     await expect(guest.getByText("Room settings", { exact: true })).toHaveCount(
       0,
@@ -475,8 +505,8 @@ test("hosts manage settings and CPU seats while other players see live updates",
       page.getByRole("textbox", { name: "Invite link" }),
     ).toHaveValue(link);
     await addCPU.click();
-    await expect(seat(page, "CPU 2")).toBeVisible();
-    await expect(seat(guest, "CPU 2")).toBeVisible();
+    await expect(seat(page, "CPU 2")).toContainText("Balanced");
+    await expect(seat(guest, "CPU 2")).toContainText("Balanced");
     await expect(renamed).toContainText("4/7 seats");
     await expect(
       page.getByRole("button", { name: "Start game" }),
@@ -605,6 +635,16 @@ test("two humans see the same CPU hand and payout", async ({
     await page.getByRole("button", { name: "Add CPU" }).click();
     await expect(seat(guest, "CPU 1")).toBeVisible();
     await page.getByRole("button", { name: "Start game" }).click();
+    for (const participant of [page, guest]) {
+      const cpu = playerHand(participant, "CPU 1");
+      await expect(cpu).toContainText("Cautious");
+      await expect(
+        participant.locator(".table-seat-label").filter({ hasText: "CPU 1" }),
+      ).toContainText("Cautious");
+      await expect(cpu.locator(".blackjack-hand > span")).toHaveText(
+        /^[4-8] bet$/,
+      );
+    }
     await page.getByRole("button", { name: "Place bet" }).click();
     await guest.getByRole("button", { name: "Place bet" }).click();
 
