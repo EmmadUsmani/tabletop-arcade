@@ -6,6 +6,19 @@ turn and must not edit it. Newer entries win over older ones and over
 
 ## Current
 
+### 2026-12-20: bets in steps of 1
+
+Low to mid priority, alongside auto-stand. Replaces the bet rule in
+`MISSION.md`.
+
+- Bets go from 1 to 100 in steps of 1.
+- A blackjack pays 3:2, rounded up to a whole chip: a 5-chip bet wins 8,
+  and a 7-chip bet wins 11. Regular wins, doubles and splits still pay
+  1:1, so nothing else changes.
+- Update the bet controls, add a 1-chip piece to the chips on the table,
+  and update CPU betting and the rules tests, including blackjacks on odd
+  bets.
+
 ### 2026-12-20: auto-stand is an optional room setting
 
 Low to mid priority: after CPU pacing and sound, before other polish.

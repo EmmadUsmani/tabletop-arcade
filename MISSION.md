@@ -65,7 +65,8 @@ Seats count humans and CPUs together.
 ### 3.1 Blackjack
 
 - Chips are **points**, not money. Each player starts with **100 chips**.
-- Bets go from **2 to 100 in steps of 2** (so 3:2 payouts stay whole).
+- Bets go from **1 to 100 in steps of 1**. A blackjack pays 3:2, rounded
+  up to a whole chip.
 - Chips may go **negative**, with no limit. A player in the negative keeps
   betting normally.
 - Rules: 6-deck shoe, dealer stands on soft 17, blackjack pays 3:2,
