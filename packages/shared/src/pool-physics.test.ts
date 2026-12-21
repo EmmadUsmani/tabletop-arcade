@@ -291,7 +291,40 @@ describe("pool cloth and cue spin", () => {
     expect(leftBounce.balls[0]?.velocity.x).toBeGreaterThan(0.3);
     expect(rightBounce.balls[0]?.velocity.x).toBeLessThan(-0.3);
     const spinInPlace = { ...cue, spin: { x: 0, y: 0, z: 120 } };
-    expect(advance([spinInPlace], 600)).toEqual({ balls: [cue], events: [] });
+    const stopped = advance([spinInPlace], 600);
+    expect(stopped).toMatchObject({ balls: [cue], events: [] });
+    expect(stepPoolPhysics(stopped.balls)).toEqual(stopped);
+  });
+
+  it("uses the sweep's angular velocity to turn a stationary ball with side spin", () => {
+    const spinInPlace = { ...cue, spin: { x: 0, y: 0, z: 120 } };
+    const ball = stepPoolPhysics([spinInPlace]).balls[0];
+    const sweepSpin = 120 - (12 + 0.8 * 120) * (poolStepSeconds / 2);
+    const halfAngle = (sweepSpin * poolStepSeconds) / 2;
+    expect(ball?.position).toEqual(cue.position);
+    expect(ball?.orientation).toEqual({
+      x: 0,
+      y: 0,
+      z: Math.sin(halfAngle),
+      w: Math.cos(halfAngle),
+    });
+  });
+
+  it("rolls at the simulated rate and turns in reverse on a draw strike", () => {
+    const rolling = rollingBall(0, cue.position.x, middle, 2, 0);
+    const rolled = advance([rolling], 5).balls[0];
+    if (!rolled?.orientation) throw new Error("Expected a changed pose");
+    const angle = (rolled.position.x - rolling.position.x) / ballRadius;
+    expect(rolled.orientation.y).toBeCloseTo(Math.sin(angle / 2), 12);
+    expect(rolled.orientation.w).toBeCloseTo(Math.cos(angle / 2), 12);
+
+    const draw = strikePoolCueBall(cue, {
+      ...shot,
+      tipOffset: { x: 0, y: -1 },
+    });
+    const drawn = stepPoolPhysics([draw]).balls[0];
+    expect(drawn?.position.x).toBeGreaterThan(cue.position.x);
+    expect(drawn?.orientation?.y).toBeLessThan(0);
   });
 });
 

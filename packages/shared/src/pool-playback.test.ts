@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createPoolBall } from "./pool-physics";
+import { createPoolBall, poolIdentityOrientation } from "./pool-physics";
 import {
   poolPlaybackSchema,
   recordPoolShot,
@@ -24,7 +24,10 @@ describe("Pool playback", () => {
       elapsedMs: 0,
     });
     const first = samplePoolPlayback(playback, 0)(0);
-    expect(first).toEqual(state.balls[0]?.position);
+    expect(first).toEqual({
+      ...state.balls[0]?.position,
+      orientation: poolIdentityOrientation,
+    });
     const frameMs = playback.durationMs / (playback.frames.length - 1);
     const second = samplePoolPlayback(playback, frameMs)(0);
     const between = samplePoolPlayback(playback, frameMs / 2)(0);
@@ -42,6 +45,41 @@ describe("Pool playback", () => {
     expect(fast?.durationMs).toBe(Math.ceil(playback.durationMs / 2));
     expect(fast?.frames).toEqual(playback.frames);
     expect(fast?.state).toEqual(recorded.state);
+  });
+
+  it("keeps the direction of rotations that exceed half a turn in a physics step", () => {
+    const state = createPoolGame(["Rae", "Lee"], () => 0.5);
+    const recorded = recordPoolShot(
+      state,
+      "Rae",
+      { direction: { x: 1, y: 0 }, power: 1, tipOffset: { x: 0, y: -1 } },
+      false,
+    );
+    if (!recorded) throw new Error("Expected a recorded shot");
+    const playback = poolPlaybackSchema.parse({
+      frames: recorded.frames,
+      durationMs: recorded.durationMs,
+      elapsedMs: 0,
+    });
+    const frameMs = playback.durationMs / (playback.frames.length - 1);
+    const end = samplePoolPlayback(playback, frameMs)(0)?.orientation;
+    const middle = samplePoolPlayback(playback, frameMs / 2)(0)?.orientation;
+    if (!end || !middle) throw new Error("Expected both cue poses");
+    expect(end.w).toBeLessThan(0);
+    const halfAngle = Math.acos(end.w) / 2;
+    expect(middle.y).toBeCloseTo(-Math.sin(halfAngle), 6);
+    expect(middle.w).toBeCloseTo(Math.cos(halfAngle), 6);
+
+    const final = samplePoolPlayback(playback, playback.durationMs);
+    for (const { number, orientation } of recorded.state.balls) {
+      const pose = final(number)?.orientation;
+      if (!pose) throw new Error(`Missing replay pose for ball ${number}`);
+      const expected = orientation ?? poolIdentityOrientation;
+      expect(pose.x).toBeCloseTo(expected.x, 4);
+      expect(pose.y).toBeCloseTo(expected.y, 4);
+      expect(pose.z).toBeCloseTo(expected.z, 4);
+      expect(pose.w).toBeCloseTo(expected.w, 4);
+    }
   });
 
   it("removes a scratched cue ball from the remainder of the recorded shot", () => {

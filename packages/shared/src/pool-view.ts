@@ -40,6 +40,9 @@ export const poolViewSchema = z.strictObject({
           position: poolVectorSchema,
           velocity: poolVectorSchema,
           spin: poolVectorSchema.extend({ z: z.number() }),
+          orientation: poolVectorSchema
+            .extend({ z: z.number(), w: z.number() })
+            .optional(),
         }),
       )
       .max(16)

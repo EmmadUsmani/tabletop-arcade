@@ -28,7 +28,7 @@ it's bigger than one turn, and keep this list current.
   the HUD and keyboard as backups. Add a physics-based first-contact aim
   guide for both camera views, visible to everyone while human and CPU
   shooters line up their shots.
-- [ ] Rotate pool balls from simulated spin and keep lighting and shadows fixed.
+- [x] Rotate pool balls from simulated spin and keep lighting and shadows fixed.
 - [ ] Build pool shot summaries on the server and send them with the replay.
   Show the summary for about 2.5 seconds, then keep it in the scoreboard's
   recent turns.

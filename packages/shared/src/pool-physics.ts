@@ -10,6 +10,21 @@ import {
 
 export type PoolVector = Vector2;
 
+/** A unit quaternion in the table's right-handed coordinate system. */
+export interface PoolOrientation {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly w: number;
+}
+
+export const poolIdentityOrientation: PoolOrientation = {
+  x: 0,
+  y: 0,
+  z: 0,
+  w: 1,
+};
+
 export interface PoolBall {
   readonly number: number;
   /** Center in meters, measured from the (0, 0) corner. */
@@ -18,6 +33,8 @@ export interface PoolBall {
   readonly velocity: PoolVector;
   /** Angular velocity in radians per second, with z pointing up from the cloth. */
   readonly spin: PoolVector & { readonly z: number };
+  /** The visible pose. New balls start at the identity. */
+  readonly orientation?: PoolOrientation;
 }
 
 export interface PoolShot {
@@ -117,9 +134,8 @@ const cushionRestitution = 0.78;
 const cushionFriction = 0.18;
 const maxContactsPerStep = 128;
 
-type MovingBall = { -readonly [Key in keyof PoolBall]: PoolBall[Key] } & {
-  pocketed: boolean;
-};
+type MutableBall = { -readonly [Key in keyof PoolBall]: PoolBall[Key] };
+type MovingBall = MutableBall & { pocketed: boolean };
 
 type Contact = { time: number } & (
   | { type: "pocket"; ball: MovingBall; pocket: PoolPocket }
@@ -180,7 +196,7 @@ export function strikePoolCueBall(ball: PoolBall, shot: PoolShot): PoolBall {
   };
 }
 
-function applyCloth(ball: MovingBall, seconds: number): void {
+function applyCloth(ball: MutableBall, seconds: number): void {
   // Slip is the velocity at the ball's point of contact with the cloth.
   const slip = {
     x: ball.velocity.x - ballRadius * ball.spin.y,
@@ -231,6 +247,26 @@ function applyCloth(ball: MovingBall, seconds: number): void {
     x: -ball.velocity.y / ballRadius,
     y: ball.velocity.x / ballRadius,
     z: sideSpin,
+  };
+}
+
+function rotateBall(ball: MutableBall, seconds: number) {
+  const spin = ball.spin;
+  const speed = Math.hypot(spin.x, spin.y, spin.z);
+  if (speed === 0 || seconds === 0) return;
+  const halfAngle = (speed * seconds) / 2;
+  const scale = Math.sin(halfAngle) / speed;
+  const x = spin.x * scale;
+  const y = spin.y * scale;
+  const z = spin.z * scale;
+  const w = Math.cos(halfAngle);
+  const pose = ball.orientation ?? poolIdentityOrientation;
+  // Apply this sweep's rotation in world coordinates before the next impulse.
+  ball.orientation = {
+    x: w * pose.x + x * pose.w + y * pose.z - z * pose.y,
+    y: w * pose.y - x * pose.z + y * pose.w + z * pose.x,
+    z: w * pose.z + x * pose.y - y * pose.x + z * pose.w,
+    w: w * pose.w - x * pose.x - y * pose.y - z * pose.z,
   };
 }
 
@@ -377,8 +413,9 @@ function advancePoolPhysics(
     const contact = findContact(moving, remaining);
     const travel = contact?.time ?? remaining;
     for (const ball of moving) {
-      if (!ball.pocketed)
-        ball.position = along(ball.position, ball.velocity, travel);
+      if (ball.pocketed) continue;
+      ball.position = along(ball.position, ball.velocity, travel);
+      if (!stopAtFirstContact) rotateBall(ball, travel);
     }
     if (!contact) break;
     remaining -= travel;
@@ -387,15 +424,10 @@ function advancePoolPhysics(
   }
 
   const active: PoolBall[] = [];
-  for (const ball of moving) {
-    if (ball.pocketed) continue;
+  for (const { pocketed, ...ball } of moving) {
+    if (pocketed) continue;
     applyCloth(ball, poolStepSeconds / 2);
-    active.push({
-      number: ball.number,
-      position: ball.position,
-      velocity: ball.velocity,
-      spin: ball.spin,
-    });
+    active.push(ball);
   }
   return { balls: active, events };
 }

@@ -6,6 +6,7 @@ import {
   type PoolPlayback,
   type PoolShot,
   type PoolVector,
+  poolIdentityOrientation,
   poolTable,
   previewPoolAim,
   samplePoolPlayback,
@@ -39,6 +40,13 @@ import { poolRailWidth } from "./poolTableGeometry";
 const { length, width, ballRadius } = poolTable;
 const tableCenter = { x: length / 2, y: width / 2 };
 const defaultDirection = { x: 1, y: 0 };
+// Fixed scene coordinates shared by the key light and the cloth shadows.
+const keyLight = { x: 0.8, y: 3.5, z: 1.35 };
+const shadowX = (-keyLight.x * ballRadius) / keyLight.y;
+const shadowZ = (-keyLight.z * ballRadius) / keyLight.y;
+const shadowAngle = Math.atan2(-shadowZ, shadowX);
+const shadowStretch =
+  Math.hypot(keyLight.x, keyLight.y, keyLight.z) / keyLight.y;
 
 export type PoolHudInsets = { top: number; bottom: number };
 
@@ -198,6 +206,21 @@ function ballTexture(number: number) {
       context.textBaseline = "middle";
       context.fillText(String(number), x, 65);
     }
+  } else {
+    context.fillStyle = "#a63a36";
+    for (const [x, y] of [
+      [0, 64],
+      [64, 64],
+      [128, 64],
+      [192, 64],
+      [256, 64],
+      [32, 25],
+      [160, 103],
+    ] as const) {
+      context.beginPath();
+      context.arc(x, y, 5, 0, 2 * Math.PI);
+      context.fill();
+    }
   }
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
@@ -208,16 +231,20 @@ function Ball({
   number,
   position,
   groupRef,
-}: Pick<PoolBall, "number" | "position"> & { groupRef: Ref<Group> }) {
+  sphereRef,
+}: Pick<PoolBall, "number" | "position"> & {
+  groupRef: Ref<Group>;
+  sphereRef: Ref<Group>;
+}) {
   const texture = useMemo(() => ballTexture(number), [number]);
   useEffect(() => () => texture?.dispose(), [texture]);
 
   return (
     <group ref={groupRef} position={[position.x, 0, -position.y]}>
       <mesh
-        rotation={[-Math.PI / 2, 0, 0]}
-        position={[0.006, 0.0014, 0.008]}
-        scale={[1.15, 0.93, 1]}
+        rotation={[-Math.PI / 2, 0, shadowAngle]}
+        position={[shadowX, 0.0014, shadowZ]}
+        scale={[shadowStretch, 1, 1]}
       >
         <circleGeometry args={[ballRadius, 18]} />
         <meshBasicMaterial
@@ -227,14 +254,16 @@ function Ball({
           depthWrite={false}
         />
       </mesh>
-      <mesh position={[0, ballRadius, 0]} rotation={[0.64, 0.28, 0.47]}>
-        <sphereGeometry args={[ballRadius, 24, 16]} />
-        <meshStandardMaterial
-          map={texture}
-          color={texture ? "#fff" : poolBallColor(number)}
-          roughness={0.26}
-        />
-      </mesh>
+      <group ref={sphereRef} position={[0, ballRadius, 0]}>
+        <mesh rotation={[0.64, 0.28, 0.47]}>
+          <sphereGeometry args={[ballRadius, 32, 24]} />
+          <meshStandardMaterial
+            map={texture}
+            color={texture ? "#fff" : poolBallColor(number)}
+            roughness={0.36}
+          />
+        </mesh>
+      </group>
     </group>
   );
 }
@@ -251,8 +280,14 @@ function PoolBalls({
   placing: boolean;
 }) {
   const groups = useRef<(Group | null)[]>([]);
+  const spheres = useRef<(Group | null)[]>([]);
   const reducedMotion = useRef(false);
   const invalidate = useThree(({ invalidate }) => invalidate);
+
+  // A new layout or replay may change only the poses sampled in useFrame.
+  useLayoutEffect(() => {
+    invalidate();
+  });
 
   useLayoutEffect(() => {
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -267,7 +302,7 @@ function PoolBalls({
 
   useFrame(() => {
     const elapsed = performance.now() - playbackClock.current.startedAt;
-    const positionAt =
+    const poseAt =
       playback &&
       samplePoolPlayback(
         playback,
@@ -276,9 +311,15 @@ function PoolBalls({
     for (const ball of balls) {
       const group = groups.current[ball.number];
       if (!group) continue;
-      const position = positionAt ? positionAt(ball.number) : ball.position;
+      const pose = poseAt?.(ball.number);
+      const position = poseAt ? pose : ball.position;
       group.visible = position !== null;
-      if (position) group.position.set(position.x, 0, -position.y);
+      if (!position) continue;
+      group.position.set(position.x, 0, -position.y);
+      const { x, y, z, w } =
+        pose?.orientation ?? ball.orientation ?? poolIdentityOrientation;
+      // Simulation y points along the cloth and z points up. Three uses Y up.
+      spheres.current[ball.number]?.quaternion.set(x, z, -y, w);
     }
     if (playback && !reducedMotion.current && elapsed < playback.durationMs) {
       invalidate();
@@ -293,6 +334,9 @@ function PoolBalls({
         {...ball}
         groupRef={(group) => {
           groups.current[ball.number] = group;
+        }}
+        sphereRef={(sphere) => {
+          spheres.current[ball.number] = sphere;
         }}
       />
     ));
@@ -451,7 +495,7 @@ export default function PoolScene({
         <directionalLight
           color="#fff0d4"
           intensity={2.15}
-          position={[0.8, 3.5, 1.35]}
+          position={[keyLight.x, keyLight.y, keyLight.z]}
         />
         <PoolCamera
           cue={aimCamera ? cue : undefined}

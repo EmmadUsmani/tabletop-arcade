@@ -7,6 +7,7 @@ import {
   decodeWebSocketJson,
   type ServerMessage,
   serverMessageSchema,
+  webSocketPath,
 } from "../../packages/shared/src/protocol";
 
 const roomName = "Corner Pocket";
@@ -794,6 +795,10 @@ test("a Pool shot plays from the same server frames in three browsers", async ({
       (log) => log.find(({ pool }) => pool.playback)?.pool,
     );
     expect(shots[0]?.playback?.frames.length).toBeGreaterThan(60);
+    expect(shots[0]?.playback?.frames[1]?.[0]?.[2]).toBeDefined();
+    expect(shots[0]?.playback?.frames.some((frame) => frame[1]?.[2])).toBe(
+      true,
+    );
     for (const shot of shots.slice(1)) expect(shot).toEqual(shots[0]);
     const settled = (log: ReturnType<typeof observePool>) =>
       log.find(({ pool }) => pool.revision === 1 && !pool.playback)?.pool;
@@ -804,10 +809,144 @@ test("a Pool shot plays from the same server frames in three browsers", async ({
       .toEqual([1, 1, 1]);
     expect(settled(views[1] ?? [])).toEqual(settled(views[0] ?? []));
     expect(settled(views[2] ?? [])).toEqual(settled(views[0] ?? []));
+    expect(
+      settled(views[0] ?? [])?.state.balls.some(
+        ({ number, orientation }) => number !== 0 && orientation,
+      ),
+    ).toBe(true);
     await expect(table(host)).not.toHaveAttribute("data-view", "watch");
     await expect(table(guest)).not.toHaveAttribute("data-view", "watch");
     await expect(table(third)).not.toHaveAttribute("data-view", "watch");
   } finally {
     await Promise.all([guestContext.close(), thirdContext.close()]);
+  }
+});
+
+test("a spectator sees the cue ball spots turn over a steady cloth shadow", async ({
+  page: host,
+  browser,
+}) => {
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    reducedMotion: "reduce",
+  });
+  try {
+    const guest = await context.newPage();
+    let showCueSpin: (() => void) | undefined;
+    await guest.routeWebSocket(`**${webSocketPath}`, (socket) => {
+      const server = socket.connectToServer();
+      server.onMessage((message) => {
+        const parsed = serverMessageSchema.safeParse(
+          decodeWebSocketJson(message),
+        );
+        const data = parsed.data;
+        if (data?.type !== "room_updated" || data.room.game !== "pool") {
+          socket.send(message);
+          return;
+        }
+        const { room } = data;
+        const { pool } = room;
+        const playback = pool?.playback;
+        if (!playback) {
+          if (!showCueSpin) socket.send(message);
+          return;
+        }
+        const first = playback.frames[0];
+        const center = first?.[0];
+        const spin = playback.frames[3]?.[0]?.[2];
+        if (!first || !center || !spin) throw new Error("Missing cue poses");
+        // Compare two real replay orientations at the same center. Reduced
+        // motion holds each replay at its last frame for a stable capture.
+        const spun = [...first];
+        spun[0] = [center[0], center[1], spin];
+        const show = (frame: typeof first) =>
+          socket.send(
+            JSON.stringify({
+              ...data,
+              room: {
+                ...room,
+                pool: {
+                  ...pool,
+                  playback: { ...playback, frames: [first, frame] },
+                },
+              },
+            }),
+          );
+        show(first);
+        showCueSpin = () => show(spun);
+      });
+    });
+
+    const invite = await createPool(host, "private");
+    await joinPool(guest, invite, "Lee");
+    await host.getByRole("button", { name: "Start game" }).click();
+    await expectPoolScene(guest, "overhead");
+    await controls(host)
+      .getByRole("slider", { name: "Power", exact: true })
+      .fill("30");
+    await controls(host).getByRole("slider", { name: "Side spin" }).fill("100");
+    await controls(host)
+      .getByRole("button", { name: "Shoot", exact: true })
+      .click();
+    await expectPoolScene(guest, "watch");
+
+    const canvas = table(guest).locator("canvas");
+    const before = await canvas.screenshot({ scale: "css" });
+    if (!showCueSpin) throw new Error("Expected a real shot from the server");
+    showCueSpin();
+    await expect
+      .poll(async () => {
+        const after = await canvas.screenshot({ scale: "css" });
+        return guest.evaluate(
+          async ([before, after]) => {
+            async function readPixels(png: string) {
+              const bytes = Uint8Array.from(atob(png), (byte) =>
+                byte.charCodeAt(0),
+              );
+              const bitmap = await createImageBitmap(new Blob([bytes]));
+              const { width, height } = bitmap;
+              const context = new OffscreenCanvas(width, height).getContext(
+                "2d",
+              );
+              if (!context) throw new Error("Could not read the pool frame");
+              context.drawImage(bitmap, 0, 0);
+              bitmap.close();
+              return context.getImageData(0, 0, width, height);
+            }
+            const [{ data: still, width }, { data: spun }] = await Promise.all([
+              readPixels(before),
+              readPixels(after),
+            ]);
+            const neighbors = [0, -4, 4, -4 * width, 4 * width];
+            const isCloth = (pixels: Uint8ClampedArray, index: number) =>
+              (pixels[index + 1] ?? 0) - (pixels[index] ?? 0) > 15;
+            let spotsChanged = 0;
+            let clothChanged = 0;
+            for (let index = 0; index < still.length; index += 4) {
+              const red = still[index] ?? 0;
+              const green = still[index + 1] ?? 0;
+              const nextRed = spun[index] ?? 0;
+              const nextGreen = spun[index + 1] ?? 0;
+              if (Math.abs(red - nextRed) + Math.abs(green - nextGreen) < 25)
+                continue;
+              if (red - green > 25 || nextRed - nextGreen > 25) spotsChanged++;
+              // Ignore antialiasing where the turning sphere meets the cloth.
+              if (
+                neighbors.every(
+                  (offset) =>
+                    isCloth(still, index + offset) &&
+                    isCloth(spun, index + offset),
+                )
+              )
+                clothChanged++;
+            }
+            return { spotsTurned: spotsChanged > 4, clothChanged };
+          },
+          [before.toString("base64"), after.toString("base64")] as const,
+        );
+      })
+      .toEqual({ spotsTurned: true, clothChanged: 0 });
+  } finally {
+    await context.close();
   }
 });
