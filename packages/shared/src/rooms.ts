@@ -18,6 +18,22 @@ export const seatClaimSchema = z.strictObject({
   token: rejoinTokenSchema,
 });
 
+export const roomSettingsSchema = z.strictObject({
+  name: roomNameSchema,
+  visibility: roomVisibilitySchema,
+  hands: blackjackHandsSchema,
+});
+
+const playerFields = { id: playerIdSchema, nickname: nicknameSchema };
+const roomPlayerSchema = z.discriminatedUnion("kind", [
+  z.strictObject({
+    ...playerFields,
+    kind: z.literal("human"),
+    connected: z.boolean(),
+  }),
+  z.strictObject({ ...playerFields, kind: z.literal("cpu") }),
+]);
+
 const roomFields = {
   code: roomCodeSchema,
   name: roomNameSchema,
@@ -33,21 +49,13 @@ export const roomListingSchema = z.strictObject({
 
 export const roomSnapshotSchema = z.strictObject({
   ...roomFields,
-  visibility: roomVisibilitySchema,
-  hands: blackjackHandsSchema,
+  ...roomSettingsSchema.shape,
   hostId: playerIdSchema,
-  players: z
-    .array(
-      z.strictObject({
-        id: playerIdSchema,
-        nickname: nicknameSchema,
-        connected: z.boolean(),
-      }),
-    )
-    .min(1)
-    .max(blackjackSeatCount),
+  players: z.array(roomPlayerSchema).min(1).max(blackjackSeatCount),
 });
 
 export type RoomListing = z.infer<typeof roomListingSchema>;
+export type RoomPlayer = z.infer<typeof roomPlayerSchema>;
+export type RoomSettings = z.infer<typeof roomSettingsSchema>;
 export type RoomSnapshot = z.infer<typeof roomSnapshotSchema>;
 export type SeatClaim = z.infer<typeof seatClaimSchema>;

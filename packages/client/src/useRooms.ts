@@ -24,6 +24,9 @@ const roomErrors: Record<RoomError, string> = {
   room_full: "All seats in that room are taken.",
   seat_unavailable:
     "Your previous seat is no longer available. You can try joining again.",
+  host_only: "Only the host can change room settings or CPU seats.",
+  room_already_playing: "Room settings and CPU seats are locked during play.",
+  cpu_not_found: "That CPU seat is no longer available.",
 };
 
 type Membership = { room: RoomSnapshot; playerId: string };
@@ -89,6 +92,12 @@ export function useRooms() {
     setMembership(undefined);
   }, []);
 
+  const updateRoom = useCallback((room: RoomSnapshot) => {
+    setMembership((current) =>
+      current?.room.code === room.code ? { ...current, room } : current,
+    );
+  }, []);
+
   const act = useCallback(
     async (intent: RoomAction) => {
       const client = transport.current;
@@ -116,11 +125,15 @@ export function useRooms() {
             window.history.replaceState(null, "", roomLink());
             setInvite(undefined);
             break;
+          case "room_updated":
+            updateRoom(reply.room);
+            break;
           case "error":
             if (intent.type === "rejoin_room") clearSeat();
             setNotice(roomErrors[reply.code]);
             break;
         }
+        return reply;
       } catch (error) {
         if (transport.current === client) {
           setNotice(
@@ -137,7 +150,7 @@ export function useRooms() {
         }
       }
     },
-    [clearSeat],
+    [clearSeat, updateRoom],
   );
 
   useEffect(() => {
@@ -170,11 +183,7 @@ export function useRooms() {
             setBrowserError("");
             break;
           case "room_updated":
-            setMembership((current) =>
-              current?.room.code === message.room.code
-                ? { ...current, room: message.room }
-                : current,
-            );
+            updateRoom(message.room);
             break;
           case "seat_replaced":
             clearSeat();
@@ -190,7 +199,7 @@ export function useRooms() {
       pending.current = false;
       client.close();
     };
-  }, [act, clearSeat]);
+  }, [act, clearSeat, updateRoom]);
 
   return {
     act,

@@ -65,7 +65,7 @@ export function App() {
           <RoomView
             room={membership.room}
             playerId={membership.playerId}
-            leave={() => void act({ type: "leave_room" })}
+            act={act}
             disabled={disabled}
             notice={notice}
           />

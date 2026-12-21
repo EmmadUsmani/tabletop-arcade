@@ -1,14 +1,12 @@
 import { z } from "zod";
 import {
-  blackjackHandsSchema,
   nicknameSchema,
   playerIdSchema,
   rejoinTokenSchema,
   roomCodeSchema,
   roomListingSchema,
-  roomNameSchema,
+  roomSettingsSchema,
   roomSnapshotSchema,
-  roomVisibilitySchema,
   seatClaimSchema,
 } from "./rooms";
 
@@ -26,9 +24,7 @@ export const clientMessageSchema = z.discriminatedUnion("type", [
     requestId: requestIdSchema,
     nickname: nicknameSchema,
     game: z.literal("blackjack"),
-    name: roomNameSchema,
-    visibility: roomVisibilitySchema,
-    hands: blackjackHandsSchema,
+    ...roomSettingsSchema.shape,
   }),
   z.strictObject({
     type: z.literal("join_room"),
@@ -42,6 +38,17 @@ export const clientMessageSchema = z.discriminatedUnion("type", [
     ...seatClaimSchema.shape,
   }),
   z.strictObject({ type: z.literal("leave_room"), requestId: requestIdSchema }),
+  z.strictObject({
+    type: z.literal("update_room_settings"),
+    requestId: requestIdSchema,
+    ...roomSettingsSchema.shape,
+  }),
+  z.strictObject({ type: z.literal("add_cpu"), requestId: requestIdSchema }),
+  z.strictObject({
+    type: z.literal("remove_cpu"),
+    requestId: requestIdSchema,
+    playerId: playerIdSchema,
+  }),
 ]);
 
 const roomErrorSchema = z.enum([
@@ -50,6 +57,9 @@ const roomErrorSchema = z.enum([
   "room_not_found",
   "room_full",
   "seat_unavailable",
+  "host_only",
+  "room_already_playing",
+  "cpu_not_found",
 ]);
 
 export const serverMessageSchema = z.discriminatedUnion("type", [
@@ -76,7 +86,7 @@ export const serverMessageSchema = z.discriminatedUnion("type", [
   }),
   z.strictObject({
     type: z.literal("room_updated"),
-    requestId: z.null(),
+    requestId: requestIdSchema.nullable(),
     room: roomSnapshotSchema,
   }),
   z.strictObject({ type: z.literal("room_left"), requestId: requestIdSchema }),

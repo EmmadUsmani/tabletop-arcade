@@ -4,6 +4,7 @@ import {
   type ClientMessage,
   type RoomError,
   type RoomListing,
+  type RoomPlayer,
   type RoomSnapshot,
   roomCodeAlphabet,
   roomCodeLength,
@@ -12,9 +13,14 @@ import {
 
 const roomGraceMs = 60_000;
 
-type Seat = RoomSnapshot["players"][number] & { token: string };
+type HumanSeat = Extract<RoomPlayer, { kind: "human" }> & { token: string };
+type Seat = HumanSeat | Extract<RoomPlayer, { kind: "cpu" }>;
 type Room = Omit<RoomSnapshot, "hostId" | "players"> & { players: Seat[] };
 type RoomRequest = Exclude<ClientMessage, { type: "heartbeat" }>;
+type HostRequest = Extract<
+  RoomRequest,
+  { type: "update_room_settings" | "add_cpu" | "remove_cpu" }
+>;
 
 export interface RoomStore {
   get(code: string): Room | undefined;
@@ -54,7 +60,11 @@ function createRoomCode() {
   ).join("");
 }
 
-function snapshot(room: Room, host: Seat): RoomSnapshot {
+function findHost(room: Room) {
+  return room.players.find((player) => player.kind === "human");
+}
+
+function snapshot(room: Room, host: HumanSeat): RoomSnapshot {
   return {
     code: room.code,
     name: room.name,
@@ -63,11 +73,16 @@ function snapshot(room: Room, host: Seat): RoomSnapshot {
     visibility: room.visibility,
     hands: room.hands,
     hostId: host.id,
-    players: room.players.map(({ id, nickname, connected }) => ({
-      id,
-      nickname,
-      connected,
-    })),
+    players: room.players.map((player) =>
+      player.kind === "human"
+        ? {
+            id: player.id,
+            nickname: player.nickname,
+            kind: player.kind,
+            connected: player.connected,
+          }
+        : player,
+    ),
   };
 }
 
@@ -100,6 +115,16 @@ export class RoomDirectory {
       return;
     }
 
+    if (
+      request.type === "update_room_settings" ||
+      request.type === "add_cpu" ||
+      request.type === "remove_cpu"
+    ) {
+      const error = this.controlRoom(connection, request);
+      if (error) fail(error);
+      return;
+    }
+
     if (connection.seat) return fail("already_seated");
 
     switch (request.type) {
@@ -129,9 +154,9 @@ export class RoomDirectory {
       case "rejoin_room": {
         const room = this.store.get(request.code);
         const player = room?.players.find(
-          ({ token }) => token === request.token,
+          (seat) => seat.kind === "human" && seat.token === request.token,
         );
-        if (!room || !player) return fail("seat_unavailable");
+        if (!room || player?.kind !== "human") return fail("seat_unavailable");
 
         clearTimeout(this.seatTimers.get(player.id));
         this.seatTimers.delete(player.id);
@@ -144,6 +169,60 @@ export class RoomDirectory {
         break;
       }
     }
+  }
+
+  private controlRoom(
+    connection: RoomConnection,
+    request: HostRequest,
+  ): RoomError | undefined {
+    const room = connection.seat && this.store.get(connection.seat.code);
+    const host = room && findHost(room);
+    if (!room || !host || this.seated.get(host.id) !== connection)
+      return "host_only";
+    if (room.status !== "waiting") return "room_already_playing";
+
+    const wasPublic = room.visibility === "public";
+    switch (request.type) {
+      case "update_room_settings":
+        room.name = request.name;
+        room.visibility = request.visibility;
+        room.hands = request.hands;
+        break;
+      case "add_cpu": {
+        if (room.players.length >= blackjackSeatCount) return "room_full";
+        const cpuNames = new Set(
+          room.players
+            .filter((player) => player.kind === "cpu")
+            .map(({ nickname }) => nickname),
+        );
+        let number = 1;
+        while (cpuNames.has(`CPU ${number}`)) number += 1;
+        room.players.push({
+          id: crypto.randomUUID(),
+          nickname: `CPU ${number}`,
+          kind: "cpu",
+        });
+        break;
+      }
+      case "remove_cpu": {
+        const index = room.players.findIndex(
+          (player) => player.kind === "cpu" && player.id === request.playerId,
+        );
+        if (index === -1) return "cpu_not_found";
+        room.players.splice(index, 1);
+        break;
+      }
+    }
+
+    this.store.save(room);
+    connection.send({
+      type: "room_updated",
+      requestId: request.requestId,
+      room: snapshot(room, host),
+    });
+    this.publishRoom(room, connection);
+    if (wasPublic || room.visibility === "public") this.publishListings();
+    return undefined;
   }
 
   disconnect(connection: RoomConnection) {
@@ -173,10 +252,11 @@ export class RoomDirectory {
   ) {
     clearTimeout(this.emptyTimers.get(room.code));
     this.emptyTimers.delete(room.code);
-    const player: Seat = {
+    const player: HumanSeat = {
       id: crypto.randomUUID(),
       token: crypto.randomUUID(),
       nickname,
+      kind: "human",
       connected: true,
     };
     room.players.push(player);
@@ -187,10 +267,10 @@ export class RoomDirectory {
   private attach(
     connection: RoomConnection,
     room: Room,
-    player: Seat,
+    player: HumanSeat,
     requestId: number,
   ) {
-    const [host] = room.players;
+    const host = findHost(room);
     if (!host) throw new Error("A player cannot join a room without a seat");
 
     connection.seat = { code: room.code, playerId: player.id };
@@ -215,7 +295,7 @@ export class RoomDirectory {
     this.seated.delete(seat.playerId);
     const room = this.store.get(seat.code);
     const player = room?.players.find(({ id }) => id === seat.playerId);
-    if (room && player) return { room, player };
+    if (room && player?.kind === "human") return { room, player };
   }
 
   private leave(connection: RoomConnection) {
@@ -227,10 +307,11 @@ export class RoomDirectory {
 
   private remove(room: Room, playerId: string, keepEmpty = false) {
     room.players = room.players.filter(({ id }) => id !== playerId);
-    if (room.players.length > 0) {
+    if (findHost(room)) {
       this.store.save(room);
       this.publishRoom(room);
     } else if (keepEmpty) {
+      room.players = [];
       this.store.save(room);
       this.emptyTimers.set(
         room.code,
@@ -278,7 +359,7 @@ export class RoomDirectory {
   }
 
   private publishRoom(room: Room, except?: RoomConnection) {
-    const [host] = room.players;
+    const host = findHost(room);
     if (!host) return;
 
     const update = snapshot(room, host);

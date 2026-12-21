@@ -1,32 +1,31 @@
 # Status report
 
-Updated 2026-12-21 after turn 5.
+Updated 2026-12-21 after turn 6.
 
 ## Available now
 
-Players can choose a nickname and create public or private blackjack rooms
-with 5, 10, 15 or 20 hands. Public rooms update as players join. Every room
-has a shareable code and link. The shared roster shows the host and seats
-held for reconnecting players.
+Players can create blackjack rooms and invite friends by code or link. Hosts
+can rename waiting rooms, switch between public and private, choose 5, 10, 15
+or 20 hands, and add or remove CPU seats. Humans and CPUs share seven seats.
+The roster and public room browser update as the host makes changes.
 
-Refreshing or reconnecting in the same tab reclaims the seat during its
-60-second grace period. When the host leaves, the next remaining seat
-becomes host. Empty rooms close after the grace period.
+Refreshing or reconnecting in the same tab reclaims a seat during its
+60-second grace period. When the host leaves, the next human becomes host.
+Rooms close after the last human leaves and the grace period expires.
 
 [Desktop](docs/screenshots/landing-desktop.png) ·
 [Narrow](docs/screenshots/landing-narrow.png) ·
-[Blackjack room](docs/screenshots/blackjack-room.png)
+[Blackjack room with host controls](docs/screenshots/blackjack-room.png)
 
 ## Verification
 
-Type checks, lint, formatting, 25 Vitest tests and 8 Chromium tests passed.
-Playwright covered code and link invites, public listings, host handover,
-refresh and reconnect across separate browser contexts. The production
-build passed with the existing Vite size warning for the lazy-loaded 3D
-preview. The restarted live service returned HTTP 200 for `/healthz` and
-answered WebSocket heartbeat and room-list requests.
+Type checks, lint, formatting, 29 Vitest tests and 9 Chromium tests passed.
+Playwright verified live settings, CPU seat changes and host handover across
+three browser contexts. The production build passed with the existing Vite
+size warning for the lazy-loaded 3D preview. The restarted service passed
+`/healthz` and a live WebSocket smoke test for the new controls.
 
 ## Next
 
-Add editable room settings and CPU seats for hosts, then build blackjack
-rules and gameplay. No owner input is needed.
+Build the shared blackjack rules engine, then wire it into server gameplay.
+No owner input is needed.

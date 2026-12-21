@@ -162,7 +162,8 @@ body {
   color: #f7eed9;
 }
 
-.room-form {
+.room-form,
+.room-settings fieldset {
   display: grid;
   gap: 0.85rem;
 }
@@ -246,6 +247,12 @@ body {
   white-space: nowrap;
 }
 
+.room-button.remove-cpu {
+  min-height: 1.95rem;
+  padding: 0.25rem 0.65rem;
+  font-size: inherit;
+}
+
 .room-button:hover:enabled {
   background: #39392a;
 }
@@ -254,7 +261,7 @@ body {
   background: #f5cd9f;
 }
 
-:where(a, button, input, select):focus-visible {
+:where(a, button, input, select, summary):focus-visible {
   outline: 2px solid #eec897;
   outline-offset: 3px;
 }
@@ -266,7 +273,8 @@ body {
 }
 
 .public-rooms h2,
-.room-view h2 {
+.room-view h2,
+.room-settings summary {
   margin: 0;
   font-size: 1rem;
 }
@@ -346,12 +354,44 @@ body {
   background: #202219;
 }
 
+.room-settings {
+  padding: 0.85rem;
+  margin-bottom: 1.15rem;
+  border: 1px solid #464739;
+  border-radius: 0.35rem;
+  background: #202219;
+}
+
+.room-settings summary {
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.room-settings summary::marker {
+  color: #e5ad75;
+}
+
+.room-settings fieldset {
+  min-width: 0;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  border: 0;
+}
+
 .share-heading,
-.share-link {
+.share-link,
+.seats-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.65rem;
+}
+
+.settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
 }
 
 .share-link {
@@ -375,7 +415,7 @@ body {
   font-size: 0.8rem;
 }
 
-.share-feedback:not(:empty) {
+.share-room .share-feedback:not(:empty) {
   margin-top: 0.5rem;
 }
 

@@ -82,8 +82,8 @@ describe("blackjack rooms", () => {
       }),
     );
     expect(joined.room.players).toEqual([
-      { id: hidden.playerId, nickname: "Rae", connected: true },
-      { id: joined.playerId, nickname: "Lee", connected: true },
+      { id: hidden.playerId, nickname: "Rae", kind: "human", connected: true },
+      { id: joined.playerId, nickname: "Lee", kind: "human", connected: true },
     ]);
     expect(updatedRoom(host.inbox)).toEqual(joined.room);
     expect(JSON.stringify(host.inbox)).not.toContain(joined.token);
@@ -109,6 +109,136 @@ describe("blackjack rooms", () => {
       }),
     ).toMatchObject({ code: "seat_unavailable" });
   });
+
+  it("publishes validated settings to members and updates the public browser when visibility changes", () => {
+    const browser = player(connect);
+    browser.request({ type: "list_rooms" });
+    const host = player(connect);
+    const { room } = enteredRoom(host.request(createBlackjack));
+    const guest = player(connect);
+    guest.request({ type: "join_room", code: room.code, nickname: "Lee" });
+    const settings = {
+      type: "update_room_settings",
+      name: "  After Dinner  ",
+      hands: 20,
+      visibility: "private",
+    };
+    const before = [...host.inbox];
+    for (const outsider of [guest, browser]) {
+      for (const request of [settings, { type: "add_cpu" }]) {
+        expect(outsider.request(request)).toMatchObject({ code: "host_only" });
+      }
+    }
+    expect(host.inbox).toEqual(before);
+    expect(host.request({ ...settings, hands: 25 })).toMatchObject({
+      code: "invalid_message",
+    });
+
+    const reply = host.request(settings);
+    expect(reply).toMatchObject({
+      type: "room_updated",
+      room: {
+        code: room.code,
+        name: "After Dinner",
+        hands: 20,
+        visibility: "private",
+      },
+    });
+    expect(updatedRoom(guest.inbox)).toEqual(
+      reply?.type === "room_updated" && reply.room,
+    );
+    expect(listedRooms(browser.inbox)).toEqual([]);
+    host.request({ ...settings, visibility: "public" });
+    expect(listedRooms(browser.inbox)).toMatchObject([
+      { code: room.code, name: "After Dinner", seatsTaken: 2 },
+    ]);
+  });
+
+  it("counts CPUs toward room capacity and lets only the host remove CPU seats", () => {
+    const host = player(connect);
+    const { room } = enteredRoom(host.request(createBlackjack));
+    const browser = player(connect);
+    browser.request({ type: "list_rooms" });
+    const guest = player(connect);
+    const joined = enteredRoom(
+      guest.request({ type: "join_room", code: room.code, nickname: "Lee" }),
+    );
+    for (let index = 0; index < 5; index++) {
+      expect(host.request({ type: "add_cpu" })).toMatchObject({
+        type: "room_updated",
+      });
+    }
+    const fullRoom = updatedRoom(guest.inbox);
+    const cpu = fullRoom?.players.find(({ kind }) => kind === "cpu");
+    expect(cpu).toEqual({
+      id: expect.any(String),
+      nickname: "CPU 1",
+      kind: "cpu",
+    });
+    if (!cpu) throw new Error("Expected a CPU seat");
+    expect(
+      fullRoom?.players
+        .filter(({ kind }) => kind === "cpu")
+        .map(({ nickname }) => nickname),
+    ).toEqual(["CPU 1", "CPU 2", "CPU 3", "CPU 4", "CPU 5"]);
+    expect(listedRooms(browser.inbox)).toMatchObject([{ seatsTaken: 7 }]);
+    expect(host.request({ type: "add_cpu" })).toMatchObject({
+      code: "room_full",
+    });
+    expect(
+      browser.request({ type: "join_room", code: room.code, nickname: "Iris" }),
+    ).toMatchObject({ code: "room_full" });
+    expect(
+      browser.request({ type: "rejoin_room", code: room.code, token: cpu.id }),
+    ).toMatchObject({ code: "seat_unavailable" });
+
+    const remove = { type: "remove_cpu", playerId: cpu.id };
+    expect(guest.request(remove)).toMatchObject({ code: "host_only" });
+    expect(
+      host.request({ ...remove, playerId: joined.playerId }),
+    ).toMatchObject({ code: "cpu_not_found" });
+    expect(host.request(remove)).toMatchObject({ type: "room_updated" });
+    expect(host.request(remove)).toMatchObject({ code: "cpu_not_found" });
+    expect(updatedRoom(guest.inbox)?.players).toHaveLength(6);
+    expect(updatedRoom(guest.inbox)?.players).not.toContainEqual(cpu);
+    expect(listedRooms(browser.inbox)).toMatchObject([{ seatsTaken: 6 }]);
+    expect(
+      browser.request({ type: "join_room", code: room.code, nickname: "Iris" }),
+    ).toMatchObject({ type: "room_entered" });
+  });
+
+  it.each(["leave", "disconnect"])(
+    "hands over host duties past a CPU and cleans up after the last human exits by %s",
+    (exit) => {
+      const host = player(connect);
+      const { room } = enteredRoom(host.request(createBlackjack));
+      host.request({ type: "add_cpu" });
+      const guest = player(connect);
+      const joined = enteredRoom(
+        guest.request({ type: "join_room", code: room.code, nickname: "Lee" }),
+      );
+      const browser = player(connect);
+      browser.request({ type: "list_rooms" });
+
+      host.request({ type: "leave_room" });
+      expect(updatedRoom(guest.inbox)).toMatchObject({
+        hostId: joined.playerId,
+        players: [{ kind: "cpu" }, { id: joined.playerId }],
+      });
+      expect(guest.request({ type: "add_cpu" })).toMatchObject({
+        type: "room_updated",
+      });
+      if (exit === "leave") {
+        guest.request({ type: "leave_room" });
+        expect(listedRooms(browser.inbox)).toMatchObject([{ seatsTaken: 0 }]);
+      } else {
+        guest.close();
+        expect(listedRooms(browser.inbox)).toMatchObject([{ seatsTaken: 3 }]);
+      }
+      vi.advanceTimersByTime(grace);
+      expect(listedRooms(browser.inbox)).toEqual([]);
+    },
+  );
 
   it("reclaims an identical seat before expiry and hands the host role over when the host leaves", () => {
     const host = player(connect);

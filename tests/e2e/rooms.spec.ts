@@ -89,15 +89,6 @@ test("friends share a private room by code and by link, then hand over the host 
     ).toBeVisible();
     await expect(seat(lee, "Iris")).toBeVisible();
 
-    if (process.env.UPDATE_SCREENSHOTS === "1") {
-      await expect(page.getByText("Loading 3D preview…")).not.toBeVisible();
-      await expect(page.locator("canvas")).toBeVisible();
-      await page.screenshot({
-        path: "docs/screenshots/blackjack-room.png",
-        fullPage: true,
-      });
-    }
-
     await page.getByRole("button", { name: "Leave room" }).click();
     await expect(
       page.getByRole("heading", { name: "Blackjack", exact: true }),
@@ -108,6 +99,118 @@ test("friends share a private room by code and by link, then hand over the host 
     await expect(seat(iris, "Rae")).toHaveCount(0);
   } finally {
     await Promise.all([codeGuest.close(), linkGuest.close()]);
+  }
+});
+
+test("hosts manage settings and CPU seats while other players see live updates", async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const guestContext = await browser.newContext({ baseURL });
+  const observerContext = await browser.newContext({ baseURL });
+  const guest = await guestContext.newPage();
+  const observer = await observerContext.newPage();
+  await guest.setViewportSize({ width: 390, height: 844 });
+
+  try {
+    const name = "Evening Blackjack";
+    const newName = "After Dinner";
+    await observer.goto("/");
+    const directory = observer.getByRole("region", { name: "Public rooms" });
+    const listing = directory.getByRole("listitem").filter({ hasText: name });
+    const renamed = directory
+      .getByRole("listitem")
+      .filter({ hasText: newName });
+    await createRoom(page, name, "public");
+    const link = await page
+      .getByRole("textbox", { name: "Invite link" })
+      .inputValue();
+    const addCPU = page.getByRole("button", { name: "Add CPU" });
+    await addCPU.click();
+    await expect(seat(page, "CPU 1")).toBeVisible();
+    await expect(listing).toContainText("2/7 seats");
+
+    await guest.goto(link);
+    await guest.getByLabel("Your nickname").fill("Lee");
+    await guest.getByRole("button", { name: "Join room" }).click();
+    await expect(seat(guest, "CPU 1")).toBeVisible();
+    await expect(listing).toContainText("3/7 seats");
+    await expect(guest.getByText("Room settings", { exact: true })).toHaveCount(
+      0,
+    );
+    await expect(guest.getByRole("button", { name: "Add CPU" })).toHaveCount(0);
+    await expect(
+      guest.getByRole("button", { name: "Remove CPU 1" }),
+    ).toHaveCount(0);
+
+    await page.getByText("Room settings", { exact: true }).click();
+    const roomName = page.getByLabel("Room name");
+    const visibility = page.getByLabel("Visibility");
+    const hands = page.getByLabel("Hands");
+    const save = page.getByRole("button", { name: "Save settings" });
+    await expect(roomName).toHaveValue(name);
+    await expect(hands).toHaveValue("15");
+    await roomName.fill("  ");
+    await save.click();
+    await expect(page.getByRole("alert")).toHaveText(
+      "Enter a room name of 1–40 characters.",
+    );
+    await roomName.fill(newName);
+    await visibility.selectOption("private");
+    await hands.selectOption("20");
+    await save.click();
+    await expect(page.getByText("Settings saved.")).toBeVisible();
+    await expect(guest.getByRole("heading", { name: newName })).toBeVisible();
+    await expect(
+      guest.getByText(/private · waiting · 20 hands/i),
+    ).toBeVisible();
+    await expect(listing).toHaveCount(0);
+    await expect(renamed).toHaveCount(0);
+
+    await visibility.selectOption("public");
+    await save.click();
+    await expect(renamed).toContainText("3/7 seats");
+    await expect(guest.getByText(/public · waiting · 20 hands/i)).toBeVisible();
+    await expect(
+      page.getByRole("textbox", { name: "Invite link" }),
+    ).toHaveValue(link);
+    await addCPU.click();
+    await expect(seat(page, "CPU 2")).toBeVisible();
+    await expect(seat(guest, "CPU 2")).toBeVisible();
+    await expect(renamed).toContainText("4/7 seats");
+
+    if (process.env.UPDATE_SCREENSHOTS === "1") {
+      await expect(page.getByText("Loading 3D preview…")).not.toBeVisible();
+      await expect(page.locator("canvas")).toBeVisible();
+      await page
+        .getByRole("textbox", { name: "Invite link" })
+        .evaluate((input: HTMLInputElement) => {
+          const { pathname, search } = new URL(input.value);
+          input.value = `https://arcade.example${pathname}${search}`;
+        });
+      await page.screenshot({
+        path: "docs/screenshots/blackjack-room.png",
+        fullPage: true,
+      });
+    }
+
+    await page.getByRole("button", { name: "Remove CPU 2" }).click();
+    await expect(seat(guest, "CPU 2")).toHaveCount(0);
+    await expect(renamed).toContainText("3/7 seats");
+    await page.getByRole("button", { name: "Leave room" }).click();
+    await expect(seat(guest, "Lee")).toContainText("Host");
+    await guest.getByText("Room settings", { exact: true }).click();
+    await expect(guest.getByLabel("Room name")).toHaveValue(newName);
+    await expect(guest.getByLabel("Hands")).toHaveValue("20");
+    await guest.getByRole("button", { name: "Remove CPU 1" }).click();
+    await expect(renamed).toContainText("1/7 seats");
+    expect(
+      await guest.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(390);
+  } finally {
+    await Promise.all([guestContext.close(), observerContext.close()]);
   }
 });
 

@@ -15,7 +15,7 @@ it's bigger than one turn, and keep this list current.
 - [x] Blackjack rooms: nickname, public and private creation, public room
   browser, join by code and link, host handover, rejoin token, and empty-room
   cleanup. Playwright tests with several browser contexts.
-- [ ] Host room controls: edit blackjack room settings and add or remove
+- [x] Host room controls: edit blackjack room settings and add or remove
   CPU seats. Verify permissions and updates across browser contexts.
 
 ## Blackjack

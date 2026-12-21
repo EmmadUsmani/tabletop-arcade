@@ -32,3 +32,12 @@ the commands run and their results, and what's next.
 - `systemctl --user restart tabletop-arcade.service` succeeded. After startup, `curl -fsS` confirmed HTTP 200 for `/healthz` and `/`. A `node --input-type=module` WebSocket smoke test confirmed heartbeat and room-list replies.
 - The first `git push origin main` was rejected because an owner update had advanced the remote. Fetched and merged that update without conflicts. The tested app files were identical after the merge.
 - Next are host room settings and CPU seats, with owner input unnecessary.
+
+## 2026-12-21 · Turn 6
+
+- Started from a clean `main` with the owner-file restoration commit already present. The live service was healthy. Baseline `bun run check`, `bun run test` (25 tests) and `bun run e2e --workers=1` (8 tests and a build) passed.
+- Hosts can rename waiting blackjack rooms, switch visibility and change the hand count. CPU seats share the seven-seat limit, and host handover goes to the next human. The room browser and roster update live.
+- Final `bun run check`, `bun run test` (29 tests) and `git diff --check` passed.
+- `UPDATE_SCREENSHOTS=1 bun run e2e --workers=1` rebuilt successfully and passed 9 Chromium tests. Three contexts verified settings, visibility, CPU seats and handover. Reviewed the refreshed room screenshot. Vite reported the existing 3D chunk-size warning.
+- `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS` confirmed `/healthz` and `/`. A `node --input-type=module` smoke test verified the live client asset, WebSocket heartbeat, and settings and CPU changes in a private room.
+- Next is the shared blackjack rules engine. No owner input is needed.
