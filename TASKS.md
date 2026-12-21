@@ -22,7 +22,7 @@ it's bigger than one turn, and keep this list current.
 - [x] Debug-only all-CPU auto-play, with the option to take back control.
 - [x] Debug-only blackjack presets for a split hand, dealer blackjack and
   the final hand.
-- [ ] Copyable debug player invite links that let a second human join the
+- [x] Copyable debug player invite links that let a second human join the
   started room.
 
 ## Interactive home table

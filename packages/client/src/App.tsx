@@ -76,11 +76,12 @@ export function App() {
           />
         ) : restoring ? (
           <p className="seat-restoring">Rejoining your seat…</p>
-        ) : debug ? (
+        ) : debug && !invite ? (
           <DebugGameList disabled={disabled} notice={notice} act={act} />
         ) : (
           <RoomEntry
             act={(intent) => void act(intent)}
+            debug={debug}
             invite={invite}
             disabled={disabled}
             notice={notice}

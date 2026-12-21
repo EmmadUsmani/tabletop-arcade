@@ -93,3 +93,12 @@ the commands run and their results, and what's next.
 - `node ./node_modules/@playwright/test/cli.js test tests/e2e/debug.spec.ts --workers=1 --repeat-each=2 --grep 'debug scenarios'` passed twice.
 - Restarted `tabletop-arcade.service` with `systemctl --user restart` and confirmed `/healthz` with `curl -fsS` and startup retries. A `node --input-type=module` smoke test verified the live bundle, all three presets and rejection on the regular endpoint.
 - Next is a copyable invite link that allows a second player to join a started debug room.
+
+## 2026-12-21 · Turn 14
+
+- Started from clean `main`. The live `/healthz`, `/` and `/debug` were healthy. Baseline `bun run check`, `bun run test --reporter=dot` (67 tests) and `bun run e2e --workers=1` (17 Chromium tests and a build) passed.
+- Added a copyable debug invite. Guests can bet while betting is open, queue for the next hand after the deal or wait for a preset in a finished room. Refreshing restores their seat.
+- `bun run check`, `bun run test --reporter=dot` (70 tests) and `git diff --check` passed. Unit tests cover active and pending guests, seat limits, rejoining, leaving, host controls and starting a new scenario after a finished game.
+- `UPDATE_SCREENSHOTS=1 bun run e2e tests/e2e/debug.spec.ts --workers=1` passed all five debug tests and refreshed the debug room screenshots. Reviewed them, including the new shared-room screenshot. `bun run e2e --workers=1` rebuilt successfully and passed all 18 Chromium tests. The existing Vite bundle-size warning remains.
+- Restarted the live service with `systemctl --user restart tabletop-arcade.service`. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` confirmed `/healthz`. A `node --input-type=module` smoke test checked the live invite page and bundle, seating, wagering and isolation from regular rooms.
+- Next is the interactive home table.

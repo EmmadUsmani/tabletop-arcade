@@ -82,6 +82,10 @@ function createHand(bet: number, cards: BlackjackCard[] = []): BlackjackHand {
   return { bet, cards, stood: false, outcome: null };
 }
 
+function createPlayer(id: string): BlackjackPlayer {
+  return { id, chips: blackjackStartingChips, hands: [] };
+}
+
 function isNatural(cards: BlackjackCard[]) {
   return cards.length === 2 && blackjackTotal(cards).total === 21;
 }
@@ -132,11 +136,7 @@ export class BlackjackGame {
       phase: "betting",
       round: firstRound,
       handCount,
-      players: playerIds.map((id) => ({
-        id,
-        chips: blackjackStartingChips,
-        hands: [],
-      })),
+      players: playerIds.map(createPlayer),
       dealer: [],
       turn: null,
       standings: [],
@@ -164,6 +164,19 @@ export class BlackjackGame {
       }
     }
     return actions;
+  }
+
+  addPlayer(playerId: string): boolean {
+    const { phase, players } = this.state;
+    if (
+      phase !== "betting" ||
+      players.length >= blackjackSeatCount ||
+      players.some(({ id }) => id === playerId)
+    ) {
+      return false;
+    }
+    players.push(createPlayer(playerId));
+    return true;
   }
 
   placeBet(playerId: string, bet: number): boolean {

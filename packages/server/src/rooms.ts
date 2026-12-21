@@ -222,7 +222,11 @@ export class RoomDirectory {
       case "join_room": {
         const room = this.store.get(request.code);
         if (!room) return fail("room_not_found");
-        if (room.status !== "waiting") return fail("room_already_playing");
+        if (this.scope === "debug") {
+          if (!findHost(room)) return fail("room_not_found");
+        } else if (room.status !== "waiting") {
+          return fail("room_already_playing");
+        }
         if (room.players.length >= blackjackSeatCount) return fail("room_full");
         this.join(connection, room, request.nickname, requestId);
         break;
@@ -431,6 +435,7 @@ export class RoomDirectory {
     this.emptyTimers.delete(room.code);
     const player = createHuman(nickname);
     room.players.push(player);
+    room.blackjack?.join(player);
     this.attach(connection, room, player, requestId);
     if (room.visibility === "public") this.publishListings();
   }

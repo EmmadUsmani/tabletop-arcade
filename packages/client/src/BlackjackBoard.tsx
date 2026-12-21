@@ -68,6 +68,9 @@ export function BlackjackBoard({
   const { dealer, phase, players, round, standings, turn } = game;
   const isDebug = room.debugAutoplay !== undefined;
   const autoplay = room.debugAutoplay === true;
+  const pendingPlayers = room.players.filter(
+    (seat) => !players.some(({ id }) => id === seat.id),
+  );
   const activePlayer = players.find(({ id }) => id === turn?.playerId);
   const ownTurn = turn?.playerId === playerId;
   const canBet =
@@ -228,6 +231,26 @@ export function BlackjackBoard({
             </li>
           );
         })}
+        {pendingPlayers.map((seat) => (
+          <li key={seat.id}>
+            <div className="blackjack-seat-heading">
+              <strong className="seat-name">
+                {seat.nickname}
+                {seat.id === playerId && (
+                  <span className="seat-you"> (you)</span>
+                )}
+              </strong>
+              <span>
+                {round < room.hands
+                  ? "Joins next hand"
+                  : "Joins when a scenario loads"}
+              </span>
+            </div>
+            {seat.kind === "human" && !seat.connected && (
+              <span className="seat-away">Reconnecting…</span>
+            )}
+          </li>
+        ))}
       </ul>
       {turn && ownTurn && !autoplay && (
         <div className="blackjack-actions">

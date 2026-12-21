@@ -132,7 +132,11 @@ export function useRooms(debug: boolean) {
             break;
           case "error":
             if (intent.type === "rejoin_room") clearSeat();
-            setNotice(roomErrors[reply.code]);
+            setNotice(
+              debug && reply.code === "room_not_found"
+                ? "That debug room couldn't be found. Check the invite link."
+                : roomErrors[reply.code],
+            );
             break;
         }
         return reply;
@@ -152,7 +156,7 @@ export function useRooms(debug: boolean) {
         }
       }
     },
-    [clearSeat, seatKey, updateRoom],
+    [clearSeat, debug, seatKey, updateRoom],
   );
 
   useEffect(() => {

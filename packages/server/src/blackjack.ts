@@ -79,8 +79,9 @@ function cpuAction(
 
 export class RoomBlackjack {
   private game: BlackjackGame;
-  private readonly nicknames: Map<string, string>;
+  private nicknames: Map<string, string>;
   private readonly cpuIds: Set<string>;
+  private readonly pendingPlayers = new Set<string>();
   private turnId = 1;
 
   constructor(players: RoomPlayer[], hands: RoomSettings["hands"]) {
@@ -92,6 +93,11 @@ export class RoomBlackjack {
     this.cpuIds = new Set(
       players.filter(({ kind }) => kind === "cpu").map(({ id }) => id),
     );
+  }
+
+  join({ id, nickname }: Extract<RoomPlayer, { kind: "human" }>) {
+    this.nicknames.set(id, nickname);
+    if (!this.game.addPlayer(id)) this.pendingPlayers.add(id);
   }
 
   loadDebugScenario(
@@ -111,6 +117,8 @@ export class RoomBlackjack {
       this.game = new BlackjackGame(ids, hands, shoe);
       for (const id of ids) this.game.placeBet(id, 10);
     }
+    this.nicknames = new Map(players.map(({ id, nickname }) => [id, nickname]));
+    this.pendingPlayers.clear();
     this.turnId += 1;
   }
 
@@ -214,12 +222,19 @@ export class RoomBlackjack {
         return true;
       case "blackjack_next_round":
         if (request.round !== round || !this.game.nextRound()) return false;
+        for (const id of this.pendingPlayers) this.game.addPlayer(id);
+        this.pendingPlayers.clear();
         this.turnId += 1;
         return true;
     }
   }
 
   withdraw(playerId: string) {
-    if (this.game.withdraw(playerId)) this.turnId += 1;
+    if (this.pendingPlayers.delete(playerId)) {
+      this.nicknames.delete(playerId);
+    } else if (this.game.withdraw(playerId)) {
+      this.nicknames.delete(playerId);
+      this.turnId += 1;
+    }
   }
 }

@@ -65,6 +65,7 @@ interface EntryProps {
   act: (
     intent: Extract<RoomIntent, { type: "create_room" | "join_room" }>,
   ) => void;
+  debug: boolean;
   invite?: string;
   disabled: boolean;
   notice: string;
@@ -74,6 +75,7 @@ interface EntryProps {
 
 export function RoomEntry({
   act,
+  debug,
   invite,
   disabled,
   notice,
@@ -136,9 +138,9 @@ export function RoomEntry({
       {invite ? (
         <>
           <a className="back-link" href={roomLink().href}>
-            ‹ Browse rooms
+            {debug ? "‹ Debug games" : "‹ Browse rooms"}
           </a>
-          <h1>Join blackjack</h1>
+          <h1>{debug ? "Join blackjack debug room" : "Join blackjack"}</h1>
           <p>
             Room code <strong className="room-code">{invite}</strong>
           </p>
@@ -335,31 +337,10 @@ function RoomSettingsForm({
   );
 }
 
-export function RoomView({
-  room,
-  playerId,
-  act,
-  disabled,
-  notice,
-}: {
-  room: RoomSnapshot;
-  playerId: string;
-  act: (intent: RoomAction) => Promise<ServerMessage | undefined>;
-  disabled: boolean;
-  notice: string;
-}) {
+function ShareRoom({ code }: { code: string }) {
   const [shareNotice, setShareNotice] = useState("");
-  const heading = useRef<HTMLHeadingElement>(null);
   const linkInput = useRef<HTMLInputElement>(null);
-  const link = roomLink(room.code).href;
-  const canManage = room.hostId === playerId && room.status === "waiting";
-  const startBlock = room.players.some(
-    (player) => player.kind === "human" && !player.connected,
-  )
-    ? "Wait for players to reconnect before starting."
-    : "";
-
-  useEffect(() => heading.current?.focus(), []);
+  const link = roomLink(code).href;
 
   async function copyLink() {
     try {
@@ -373,6 +354,54 @@ export function RoomView({
   }
 
   return (
+    <section className="share-room" aria-labelledby="share-heading">
+      <div className="share-heading">
+        <h2 id="share-heading">Share room</h2>
+        <span className="share-code">
+          Code <code className="room-code">{code}</code>
+        </span>
+      </div>
+      <div className="share-link">
+        <input ref={linkInput} aria-label="Invite link" value={link} readOnly />
+        <button
+          className="room-button compact"
+          type="button"
+          onClick={() => void copyLink()}
+        >
+          Copy link
+        </button>
+      </div>
+      <p className="share-feedback" aria-live="polite">
+        {shareNotice}
+      </p>
+    </section>
+  );
+}
+
+export function RoomView({
+  room,
+  playerId,
+  act,
+  disabled,
+  notice,
+}: {
+  room: RoomSnapshot;
+  playerId: string;
+  act: (intent: RoomAction) => Promise<ServerMessage | undefined>;
+  disabled: boolean;
+  notice: string;
+}) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  const canManage = room.hostId === playerId && room.status === "waiting";
+  const startBlock = room.players.some(
+    (player) => player.kind === "human" && !player.connected,
+  )
+    ? "Wait for players to reconnect before starting."
+    : "";
+
+  useEffect(() => heading.current?.focus(), []);
+
+  return (
     <div className="room-view">
       <p className="room-game">Blackjack</p>
       <h1 ref={heading} tabIndex={-1}>
@@ -384,6 +413,9 @@ export function RoomView({
         </span>{" "}
         · {room.hands} hands
       </p>
+      {(!room.blackjack || room.debugAutoplay !== undefined) && (
+        <ShareRoom key={room.code} code={room.code} />
+      )}
       {room.blackjack ? (
         <BlackjackBoard
           room={room}
@@ -393,32 +425,6 @@ export function RoomView({
         />
       ) : (
         <>
-          <section className="share-room" aria-labelledby="share-heading">
-            <div className="share-heading">
-              <h2 id="share-heading">Share room</h2>
-              <span className="share-code">
-                Code <code className="room-code">{room.code}</code>
-              </span>
-            </div>
-            <div className="share-link">
-              <input
-                ref={linkInput}
-                aria-label="Invite link"
-                value={link}
-                readOnly
-              />
-              <button
-                className="room-button compact"
-                type="button"
-                onClick={() => void copyLink()}
-              >
-                Copy link
-              </button>
-            </div>
-            <p className="share-feedback" aria-live="polite">
-              {shareNotice}
-            </p>
-          </section>
           {canManage && (
             <RoomSettingsForm
               settings={room}

@@ -185,6 +185,85 @@ test("a debug host can watch all seats auto-play or take back control", async ({
   await expect(standings.getByText(/^Player ·/)).toBeVisible();
 });
 
+test("a copied debug link seats a second human in the same game", async ({
+  page,
+  context,
+  browser,
+  baseURL,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/debug");
+  await page.getByRole("button", { name: "Play blackjack" }).click();
+  await page
+    .getByRole("combobox", { name: "Scenario" })
+    .selectOption("split_hand");
+  await page.getByRole("button", { name: "Load scenario" }).click();
+  const stand = page.getByRole("button", { name: "Stand", exact: true });
+  await expect(stand).toBeVisible();
+  const invite = await page
+    .getByRole("textbox", { name: "Invite link" })
+    .inputValue();
+  expect(invite).toBe(page.url());
+  expect(new URL(invite).pathname).toBe("/debug");
+  await page.getByRole("button", { name: "Copy link" }).click();
+  await expect(page.getByText("Link copied.")).toBeVisible();
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied).toBe(invite);
+
+  const guestContext = await browser.newContext({ baseURL });
+  try {
+    const guest = await guestContext.newPage();
+    await guest.setViewportSize({ width: 390, height: 844 });
+    await guest.goto(copied);
+    await expect(
+      guest.getByRole("heading", { name: "Join blackjack debug room" }),
+    ).toBeVisible();
+    await guest.getByLabel("Your nickname").fill("Lee");
+    await guest.getByRole("button", { name: "Join room" }).click();
+    const hostList = page.getByRole("list", { name: "Player hands" });
+    const guestList = guest.getByRole("list", { name: "Player hands" });
+    const hostView = hostList.locator(":scope > li").filter({ hasText: "Lee" });
+    const guestView = guestList
+      .locator(":scope > li")
+      .filter({ hasText: "Lee (you)" });
+    await expect(hostView).toContainText("Joins next hand");
+    await expect(guestView).toContainText("Joins next hand");
+    await expect(guestList.locator(":scope > li")).toHaveCount(5);
+    await expect(
+      guest.getByRole("button", { name: "Load scenario" }),
+    ).toHaveCount(0);
+    await expect(
+      guest.getByRole("button", { name: "Stand", exact: true }),
+    ).toHaveCount(0);
+    await expect(stand).toBeVisible();
+    expect(
+      await guest.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(390);
+    if (process.env.UPDATE_SCREENSHOTS === "1") {
+      await expect(page.locator("canvas")).toBeVisible();
+      await page.screenshot({
+        path: "docs/screenshots/blackjack-debug-invite.png",
+        fullPage: true,
+      });
+    }
+
+    await guest.reload();
+    await expect(guestView).toContainText("Joins next hand");
+    await stand.click();
+    await page.getByRole("button", { name: "Next hand" }).click();
+    await expect(
+      guest.getByRole("heading", { name: "Hand 2 of 5" }),
+    ).toBeVisible();
+    await expect(guestView).toContainText("100 chips");
+    await guest.getByRole("button", { name: "Place bet" }).click();
+    await expect(hostView).toContainText("10 bet");
+    await expect(guestView).toContainText("10 bet");
+  } finally {
+    await guestContext.close();
+  }
+});
+
 test("debug scenarios deal a pair, reveal dealer blackjack and jump to the final hand", async ({
   page,
   browser,

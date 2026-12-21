@@ -152,6 +152,135 @@ describe("debug rooms", () => {
     expect(debugHost.inbox).toEqual([debug]);
   });
 
+  it("lets a debug guest bet in the current hand while bets are open", () => {
+    const host = player(connect);
+    const guest = player(connect);
+    const { room, playerId } = enteredRoom(
+      host.request({ type: "create_debug_room", game: "blackjack" }),
+    );
+    const bet = { type: "blackjack_bet", round: 1, bet: 10 };
+    host.request(bet);
+    const joined = enteredRoom(
+      guest.request({ type: "join_room", code: room.code, nickname: "Lee" }),
+    );
+    expect(joined.room).toMatchObject({
+      code: room.code,
+      hostId: playerId,
+      status: "playing",
+      blackjack: {
+        phase: "betting",
+        round: 1,
+        players: [
+          { id: playerId, chips: 90, hands: [{ bet: 10 }] },
+          {},
+          {},
+          {},
+          { id: joined.playerId, nickname: "Lee", chips: 100, hands: [] },
+        ],
+      },
+    });
+    expect(updatedRoom(host.inbox)).toEqual(joined.room);
+    vi.runAllTimers();
+    expect(updatedRoom(host.inbox)?.blackjack?.phase).toBe("betting");
+    const dealt = blackjack(guest.request(bet));
+    expect(dealt.players.at(-1)?.hands[0]?.cards).toHaveLength(2);
+    expect(updatedRoom(host.inbox)?.blackjack).toEqual(dealt);
+  });
+
+  it("queues debug guests after the deal and seats those still in the room on the next hand", () => {
+    const host = player(connect);
+    const { room } = enteredRoom(
+      host.request({ type: "create_debug_room", game: "blackjack" }),
+    );
+    const load = {
+      type: "load_debug_blackjack_scenario",
+      scenario: "split_hand",
+    };
+    const game = blackjack(host.request(load));
+    const join = { type: "join_room", code: room.code };
+    const guest = player(connect);
+    const joined = enteredRoom(guest.request({ ...join, nickname: "Lee" }));
+    expect(joined.room.blackjack).toEqual(game);
+    expect(updatedRoom(host.inbox)).toEqual(joined.room);
+    expect(guest.request(load)).toMatchObject({ code: "host_only" });
+    const autoplay = { type: "set_debug_autoplay", enabled: true };
+    expect(guest.request(autoplay)).toMatchObject({ code: "host_only" });
+
+    const leaving = player(connect);
+    enteredRoom(leaving.request({ ...join, nickname: "Iris" }));
+    const finalSeat = player(connect);
+    enteredRoom(finalSeat.request({ ...join, nickname: "Sam" }));
+    expect(player(connect).request({ ...join, nickname: "Jo" })).toMatchObject({
+      code: "room_full",
+    });
+    leaving.request({ type: "leave_room" });
+    guest.close();
+    const returning = player(connect);
+    expect(
+      enteredRoom(
+        returning.request({
+          type: "rejoin_room",
+          code: room.code,
+          token: joined.token,
+        }),
+      ).playerId,
+    ).toBe(joined.playerId);
+
+    host.request({
+      type: "blackjack_act",
+      turnId: game.turn?.id,
+      action: "stand",
+    });
+    vi.runAllTimers();
+    expect(updatedRoom(host.inbox)?.blackjack?.phase).toBe("round_over");
+    const next = blackjack(
+      host.request({ type: "blackjack_next_round", round: 1 }),
+    );
+    expect(next).toMatchObject({ phase: "betting", round: 2 });
+    expect(next.players.map(({ nickname }) => nickname)).toEqual([
+      "Player",
+      "CPU 1",
+      "CPU 2",
+      "CPU 3",
+      "Lee",
+      "Sam",
+    ]);
+    expect(next.players[4]).toMatchObject({ chips: 100, hands: [] });
+    expect(updatedRoom(returning.inbox)?.blackjack).toEqual(next);
+  });
+
+  it("seats guests from a finished debug game when a scenario loads", () => {
+    const host = player(connect);
+    const { room } = enteredRoom(
+      host.request({ type: "create_debug_room", game: "blackjack" }),
+    );
+    const load = {
+      type: "load_debug_blackjack_scenario",
+      scenario: "final_hand",
+    };
+    host.request(load);
+    host.request({ type: "set_debug_autoplay", enabled: true });
+    vi.runAllTimers();
+    const finished = updatedRoom(host.inbox)?.blackjack;
+    expect(finished?.phase).toBe("finished");
+    const guest = player(connect);
+    const join = { type: "join_room", code: room.code, nickname: "Lee" };
+    const joined = enteredRoom(guest.request(join));
+    expect(joined.room.blackjack).toEqual(finished);
+    const restarted = blackjack(host.request(load));
+    expect(restarted).toMatchObject({ phase: "betting", round: 5 });
+    expect(restarted.players.at(-1)).toMatchObject({
+      id: joined.playerId,
+      nickname: "Lee",
+      hands: [],
+    });
+    guest.request({ type: "leave_room" });
+    host.request({ type: "leave_room" });
+    expect(player(connect).request(join)).toMatchObject({
+      code: "room_not_found",
+    });
+  });
+
   it("lets only the debug host start and pause all-CPU auto-play", () => {
     const host = player(connect);
     const guest = player(connect);
