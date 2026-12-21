@@ -25,10 +25,16 @@ it's bigger than one turn, and keep this list current.
   cue placement directly on the table, with the HUD and keyboard as backups.
   Add a physics-based first-contact aim guide for both camera views, visible
   to everyone while human and CPU shooters line up their shots.
-- [ ] Rotate pool balls from simulated spin. Fix lighting and shadows in
-  place, hold shot results briefly and fly between views.
-- [ ] Slow the air hockey puck with friction and a lower top speed. Add an
-  overhead view with a smooth transition from first-person.
+- [ ] Rotate pool balls from simulated spin, keep lighting and shadows fixed,
+  and hold the shot result briefly.
+- [ ] Synchronize pool playback after a smooth camera flight and a short
+  hold. Add saved Overhead and Follow shot camera modes.
+- [ ] Slow air hockey with friction, a puck speed cap around half the
+  current cap, and gentler hits and pushes. Measure rally and peak speeds.
+- [ ] Improve air hockey CPU recovery behind its mallet and along the rails.
+  Keep the reaction delay and aim noise.
+- [ ] Add an air hockey overhead view with a smooth transition from
+  first-person.
 
 ## Look and playgrounds
 

@@ -29,5 +29,5 @@ restarted app matches the verified build and passes `/healthz`. Vite
 still reports its existing chunk-size warning.
 
 Next is blackjack CPU betting that responds to standings, remaining
-hands and personality. The owner's first-contact pool aim guide goes
-with the later in-scene cue controls.
+hands and personality. The task list also tracks the latest pool aim
+guide and shot cameras, plus slower air hockey and CPU recovery.
