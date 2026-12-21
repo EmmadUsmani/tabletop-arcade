@@ -21,7 +21,9 @@ tested state before starting the next.
 
 Inspiration for feel, pacing and camera work: Nintendo's *Clubhouse Games*
 and *Wii Play*. Use them as a reference point, never a copy. All models,
-art, names, sounds and layouts are original.
+art, names and layouts are original. Sound effects may come from
+free-to-use sound libraries, but never from Nintendo's or other commercial
+games.
 
 Controls: keyboard and mouse (standard web pointer controls). Controller
 and touch support are out of scope for now.

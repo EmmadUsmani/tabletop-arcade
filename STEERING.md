@@ -6,6 +6,42 @@ turn and must not edit it. Newer entries win over older ones and over
 
 ## Current
 
+### 2026-12-20: CPU pacing and sound effects
+
+Do these next, before the remaining tasks: pacing first, then sound.
+
+1. **CPU pacing.** CPU turns go by too fast to follow, though the
+   animations themselves are fine. Space actions out so each one can be
+   seen and understood. That's quicker than real people, but never a blur.
+   - Each CPU decision (bet, hit, stand, double, split) comes after a short
+     thinking pause of about 0.7 to 1.5 seconds, varied a little per CPU.
+     The table shows whose turn it is meanwhile.
+   - Add a short beat between seats, after the deal, before the dealer
+     reveals the hole card, before payouts, and after a bust or blackjack.
+   - Results stay on the table for about 2 seconds before the round
+     clears.
+   Pace this on the server so every client sees the same rhythm, and never
+   start an animation before the previous one has finished. Debug all-CPU
+   auto-play gets a speed option (normal or fast). The test setting for
+   animations also shortens these pauses.
+2. **Sound effects for everything, no music.** Every action and event a
+   player sees has a fitting sound: shuffling, cards sliding from the shoe,
+   flips, chips placed, stacked and paid out, hit, stand, double, split,
+   bust, blackjack, win, loss, push, your turn, the timer running low, game
+   over, and button clicks. Sounds follow game events and line up with
+   what's on screen.
+   - Use free-to-use recorded sound effects. Prefer CC0; CC-BY is fine with
+     credit. Nothing marked non-commercial, personal use only or no
+     redistribution, and nothing taken from commercial games. Trim,
+     normalize and compress them into small files.
+   - Commit the sound files and list each one's source, author and license
+     in `docs/sound-credits.md`. Keep the total to a few MB.
+   - The HUD has a mute toggle and a volume control, remembered in the
+     browser.
+   - Start audio after the player's first click, as browsers require.
+   - Tests run with sound off, and the game works normally when audio is
+     unavailable.
+
 ### 2026-12-20: real hands, a shoe, and animate everything
 
 Part of the whole-table work in "game state lives on the table". Build
