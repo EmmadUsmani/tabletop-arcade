@@ -6,7 +6,7 @@ ConditionPathExists=!%h/loop/STOP
 
 [Service]
 Type=simple
-Environment=PATH=%h/.bun/bin:%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+Environment=PATH=%h/.bun/bin:%h/.local/share/mise/shims:%h/.local/bin:/usr/local/bin:/usr/bin:/bin
 Environment=TURN_TIMEOUT_MIN=75
 Environment=RETRY_WAIT_MIN=5
 ExecStart=/usr/bin/env node %h/tabletop-arcade/ops/loop/run.mjs
