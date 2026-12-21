@@ -34,3 +34,5 @@ Playwright tests the built app on a separate port. On Linux, if Chromium
 needs system libraries, add `--with-deps` to its install command. Use
 `UPDATE_SCREENSHOTS=1 bun run e2e` to refresh the
 [landing page and room screenshots](docs/screenshots/).
+
+The shared Pool engine uses these [8-ball and 9-ball rules](docs/pool-rules.md).

@@ -274,3 +274,14 @@ the commands run and their results, and what's next.
 - The final `bun run e2e --workers=1` passed all 34 Chromium tests. `sha256sum` confirmed the final rebuild produced the same shipped JavaScript and HTML as the Playwright build.
 - `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` confirmed live `/healthz`, the service was active, and `cmp` matched the served home page to the built HTML.
 - Next is 8-ball and 9-ball rules, including fouls and ball-in-hand.
+
+## 2026-12-21 · Turn 31
+
+- Started from clean `main`. The live home page matched the built HTML and `/healthz` responded. Baseline `bun run check`, `bun run test --reporter=dot` (134 tests) and `bun run e2e --workers=1` (34 tests) passed.
+- Added shared 8-ball for two players and 9-ball rotation for three to six. Both use the fixed-step physics to resolve turns, fouls, ball-in-hand, spotting and rack wins.
+- The initial `bun run test packages/shared/src/pool-rules.test.ts --reporter=dot` found that a head-on 8-ball break sends only three object balls to cushions. The tests now cover that foul and a legal cut break. Documented whole-table ball-in-hand on break fouls, automatic pockets and the simplified 9-ball rotation.
+- Final `bun run check`, `bun run test --reporter=dot` (157 tests) and `git diff --cached --check` passed. The new tests include physical breaks, rack wins and a scratch followed by cue placement.
+- A seeded `python3` replay bundled with `bun build` ran in Bun and Node. All 1,095 shot results matched byte for byte, with 390 fouls, 414 pocket captures and 13 rack wins.
+- `bun run e2e --workers=1` passed all 34 Chromium tests. Standalone `bun run build` passed with the existing Vite bundle-size warning. A SHA-256 comparison matched all 26 client and server runtime files to the Playwright build.
+- `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` confirmed live `/healthz` after the startup retry. The service was active and `cmp` matched the served home page to the built HTML.
+- Next is Pool room integration and the first-person view for aiming and taking a shot.

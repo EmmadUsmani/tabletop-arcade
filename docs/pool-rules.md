@@ -1,0 +1,45 @@
+# Pool rules
+
+Two players play one rack of 8-ball. Three to six play one rack of
+9-ball. The first seat breaks and turns pass in seat order.
+
+## Breaks and fouls
+
+- The breaker starts at the head spot and may move the cue ball behind the
+  head string. A legal break pockets an object ball or sends at least
+  four different object balls to cushions after contact.
+- A scratch, missing all object balls, hitting the wrong first ball,
+  or making an illegal break gives the next player ball-in-hand. After
+  contact on an ordinary shot, a ball must hit a cushion or an object ball
+  must fall into a pocket. A cushion hit before first contact does not count.
+  Cushion contacts count as recorded by the physics engine, including on
+  frozen balls.
+- Ball-in-hand lets the next player place and reposition the cue ball
+  anywhere on the playing surface until shooting. The cue ball must
+  clear the cushions, pockets and other balls.
+- Break fouls use whole-table ball-in-hand and play continues from the
+  remaining layout. Ordinary object balls pocketed on a foul stay down.
+  When the 8 or 9 must be spotted, it goes on the foot spot or on the
+  nearest clear point along the center line toward the foot rail, then
+  toward the head if there is no room on the foot side.
+
+## 8-ball
+
+- The table stays open after the break. A legally pocketed ball lets
+  the breaker shoot again. The 8 is spotted if it falls on the break.
+- On an open table, hit a solid or stripe first. The first solid or stripe
+  pocketed on a legal shot assigns groups. If an entire group is already
+  gone, either player can play the 8 for that group.
+- Once assigned, hit your group first and pocket one of your own balls
+  on a legal shot to continue. With your group cleared at the start of
+  the shot, hit the 8 first and pocket it legally to win.
+- Pocketing the 8 early or on a foul after the break wins the rack for
+  your opponent. Any pocket counts, including on the winning shot.
+
+## 9-ball
+
+- Hit the lowest numbered ball still on the table first, including
+  on the break. Any object ball pocketed legally lets you continue.
+- Pocket the 9 on any legal shot, including a combination or the break,
+  to win. The 9 is spotted if it falls on a foul.
+- Rotation skips the push-out and three-foul rule.

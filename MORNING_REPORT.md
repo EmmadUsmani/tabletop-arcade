@@ -1,17 +1,17 @@
 # Status report
 
-Updated 2026-12-21 after turn 30.
+Updated 2026-12-21 after turn 31.
 
 ## Pool
 
-The shared physics engine advances at 120 Hz and resolves ball collisions,
-cushion rebounds and all six pockets in impact order. Balls slide before
-rolling to rest. Cue offset controls draw, follow and side spin, which
-changes the cushion rebound. A full-rack replay matched across Bun and
-Node, and 192 seeded shots settled without overlaps or escapes.
+The shared engine plays one rack of 8-ball for two players and 9-ball
+rotation for three to six. It racks the balls, adjudicates fouls from
+120 Hz physics events, and resolves group assignment, ball-in-hand,
+spotting and rack wins. The rules cover the simplified break and pocket
+choices. [Pool rules](docs/pool-rules.md)
 
-Pool rules and the in-room shot view are still pending. Next is 8-ball and
-9-ball rules, including fouls and ball-in-hand.
+Next is wiring Pool into rooms and building the first-person shot view
+with mouse aim, power and spin. Shared playback follows.
 
 ## Blackjack table
 
