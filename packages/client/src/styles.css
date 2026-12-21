@@ -38,6 +38,30 @@ body {
   font-size: 1.15rem;
 }
 
+.connection-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-inline-start: auto;
+  color: #e5ad75;
+  font-size: 0.78rem;
+  letter-spacing: 0.025em;
+  text-transform: none;
+}
+
+.connection-status::before {
+  width: 0.42rem;
+  height: 0.42rem;
+  flex: none;
+  border-radius: 50%;
+  background: currentColor;
+  content: "";
+}
+
+.connection-status[data-status="connected"] {
+  color: #aad8a7;
+}
+
 .hero {
   display: grid;
   grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr);

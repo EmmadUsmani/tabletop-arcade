@@ -1,4 +1,6 @@
 import { z } from "zod";
 
+export * from "./protocol";
+
 export const healthStatusSchema = z.strictObject({ status: z.literal("ok") });
 export type HealthStatus = z.infer<typeof healthStatusSchema>;

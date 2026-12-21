@@ -26,6 +26,7 @@ for (const { name, width, height } of layouts) {
     await page.goto("/");
 
     await expect(page).toHaveTitle("Tabletop Arcade");
+    await expect(page.getByRole("status")).toHaveText("Connected");
     await expect(
       page.getByRole("heading", { name: "Blackjack" }),
     ).toBeVisible();

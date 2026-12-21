@@ -1,6 +1,21 @@
-import { Component, lazy, type ReactNode, Suspense } from "react";
+import { webSocketPath } from "@tabletop-arcade/shared";
+import {
+  Component,
+  lazy,
+  type ReactNode,
+  Suspense,
+  useEffect,
+  useState,
+} from "react";
+import { type ConnectionStatus, connectArcade } from "./transport";
 
 const TablePreview = lazy(() => import("./TablePreview"));
+
+const connectionLabels: Record<ConnectionStatus, string> = {
+  connecting: "Connecting…",
+  connected: "Connected",
+  reconnecting: "Reconnecting…",
+};
 
 class PreviewBoundary extends Component<
   { children: ReactNode },
@@ -22,6 +37,14 @@ class PreviewBoundary extends Component<
 }
 
 export function App() {
+  const [connection, setConnection] = useState<ConnectionStatus>("connecting");
+
+  useEffect(() => {
+    const url = new URL(webSocketPath, window.location.href);
+    url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
+    return connectArcade(url, setConnection);
+  }, []);
+
   return (
     <div className="arcade">
       <header className="masthead">
@@ -29,6 +52,13 @@ export function App() {
           ◆
         </span>
         <span>Tabletop Arcade</span>
+        <span
+          className="connection-status"
+          data-status={connection}
+          role="status"
+        >
+          {connectionLabels[connection]}
+        </span>
       </header>
 
       <main className="hero">

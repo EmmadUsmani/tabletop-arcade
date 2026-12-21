@@ -9,8 +9,9 @@ it's bigger than one turn, and keep this list current.
   strict, lint and format, Vitest, Playwright, and the root scripts in
   `AGENTS.md`. The server serves the built client and `GET /healthz`. The
   live service starts and the page loads.
-- [ ] WebSocket layer: Zod schemas for every message, request IDs for
-  replies, heartbeat, reconnect with backoff. Unit tests.
+- [x] WebSocket layer: Zod schemas for every message, request IDs for
+  replies, heartbeat, reconnect with backoff. Unit tests and browser
+  verification of the connection status.
 - [ ] Rooms: nickname, create a room for a game, public and private rooms,
   public room browser, join by code and by link, host role and host
   handover, rejoin token, empty-room cleanup, CPU seats. Playwright tests
