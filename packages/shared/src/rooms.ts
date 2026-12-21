@@ -36,6 +36,7 @@ export const roomSettingsSchema = z.strictObject({
   name: roomNameSchema,
   visibility: roomVisibilitySchema,
   hands: blackjackHandsSchema,
+  autoStand: z.boolean().default(false),
 });
 
 const playerFields = { id: playerIdSchema, nickname: nicknameSchema };

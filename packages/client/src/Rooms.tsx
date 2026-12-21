@@ -1,6 +1,7 @@
 import {
   blackjackHandCounts,
   blackjackSeatCount,
+  blackjackTurnMs,
   debugPath,
   nicknameSchema,
   type RoomListing,
@@ -29,11 +30,21 @@ function readRoomSettings(form: HTMLFormElement) {
     name: fields.get("name"),
     visibility: fields.get("visibility"),
     hands: Number(fields.get("hands")),
+    autoStand: fields.has("autoStand"),
   });
 }
 
+export function AutoStandField({ defaultChecked = false }) {
+  return (
+    <label className="auto-stand-field">
+      <input type="checkbox" name="autoStand" defaultChecked={defaultChecked} />
+      Auto-stand after {blackjackTurnMs / 1_000} seconds
+    </label>
+  );
+}
+
 function RoomSettingFields({
-  settings = { name: "", visibility: "public", hands: 10 },
+  settings = { name: "", visibility: "public", hands: 10, autoStand: false },
 }: {
   settings?: RoomSettings;
 }) {
@@ -65,6 +76,7 @@ function RoomSettingFields({
           </select>
         </label>
       </div>
+      <AutoStandField defaultChecked={settings.autoStand} />
     </>
   );
 }

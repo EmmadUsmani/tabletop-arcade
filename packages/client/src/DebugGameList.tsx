@@ -1,4 +1,5 @@
 import { blackjackDebugSetup } from "@tabletop-arcade/shared";
+import { AutoStandField } from "./Rooms";
 import type { RoomAction } from "./useRooms";
 
 export function DebugGameList({
@@ -23,26 +24,35 @@ export function DebugGameList({
       <section className="public-rooms" aria-label="Available games">
         <ul className="public-list">
           <li>
-            <div>
-              <strong>Blackjack</strong>
-              <span className="listing-details">
-                {hands} hands · {cpuCount} CPU opponents
-              </span>
-            </div>
-            <button
-              className="room-button compact primary"
-              type="button"
-              disabled={disabled}
-              onClick={() =>
+            <form
+              className="debug-create"
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (disabled) return;
+                const fields = new FormData(event.currentTarget);
                 void act({
                   type: "create_debug_room",
                   game: "blackjack",
                   fastMotion,
-                })
-              }
+                  autoStand: fields.has("autoStand"),
+                });
+              }}
             >
-              Play blackjack
-            </button>
+              <div>
+                <strong>Blackjack</strong>
+                <span className="listing-details">
+                  {hands} hands · {cpuCount} CPU opponents
+                </span>
+                <AutoStandField />
+              </div>
+              <button
+                className="room-button compact primary"
+                type="submit"
+                disabled={disabled}
+              >
+                Play blackjack
+              </button>
+            </form>
           </li>
         </ul>
         {notice && (

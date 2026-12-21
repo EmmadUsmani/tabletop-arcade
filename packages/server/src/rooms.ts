@@ -96,6 +96,7 @@ function snapshot(room: Room, host: HumanSeat): RoomSnapshot {
     status: room.status,
     visibility: room.visibility,
     hands: room.hands,
+    autoStand: room.autoStand,
     hostId: host.id,
     blackjack: room.blackjack?.view ?? null,
     ...(room.debugAutoplay !== undefined && {
@@ -218,6 +219,7 @@ export class RoomDirectory {
             name: "Blackjack debug room",
             visibility: "private",
             hands: blackjackDebugSetup.hands,
+            autoStand: request.autoStand,
           },
           requestId,
           request.fastMotion,
@@ -258,7 +260,7 @@ export class RoomDirectory {
   private createRoom(
     connection: RoomConnection,
     nickname: string,
-    { name, visibility, hands }: RoomSettings,
+    { name, visibility, hands, autoStand }: RoomSettings,
     requestId: number,
     fastMotion = false,
   ) {
@@ -271,6 +273,7 @@ export class RoomDirectory {
       name,
       visibility,
       hands,
+      autoStand,
       game: "blackjack",
       status: "waiting",
       players: [host],
@@ -282,6 +285,7 @@ export class RoomDirectory {
       room.blackjack = new RoomBlackjack(room.players, room.hands, {
         fastMotion: this.fastMotion || fastMotion,
         debug: true,
+        autoStand: room.autoStand,
       });
       room.status = "playing";
       room.debugAutoplay = false;
@@ -314,6 +318,7 @@ export class RoomDirectory {
         }
         room.blackjack = new RoomBlackjack(room.players, room.hands, {
           fastMotion: this.fastMotion,
+          autoStand: room.autoStand,
         });
         room.status = "playing";
         break;
@@ -321,6 +326,7 @@ export class RoomDirectory {
         room.name = request.name;
         room.visibility = request.visibility;
         room.hands = request.hands;
+        room.autoStand = request.autoStand ?? room.autoStand;
         break;
       case "add_cpu": {
         if (room.players.length >= blackjackSeatCount) return "room_full";

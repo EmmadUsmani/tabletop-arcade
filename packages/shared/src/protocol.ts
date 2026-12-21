@@ -33,6 +33,7 @@ export const clientMessageSchema = z.discriminatedUnion("type", [
     requestId: requestIdSchema,
     game: z.literal("blackjack"),
     fastMotion: z.boolean().optional(),
+    autoStand: roomSettingsSchema.shape.autoStand,
   }),
   z.strictObject({
     type: z.literal("set_debug_autoplay"),
@@ -68,6 +69,7 @@ export const clientMessageSchema = z.discriminatedUnion("type", [
     type: z.literal("update_room_settings"),
     requestId: requestIdSchema,
     ...roomSettingsSchema.shape,
+    autoStand: roomSettingsSchema.shape.autoStand.unwrap().optional(),
   }),
   z.strictObject({ type: z.literal("add_cpu"), requestId: requestIdSchema }),
   z.strictObject({

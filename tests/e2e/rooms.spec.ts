@@ -323,6 +323,12 @@ test("two players complete five hands and see the same final standings", async (
         }
       }
       if (await hostTurn.isVisible()) {
+        await expect(page.getByRole("button", { name: "Stand" })).toBeVisible();
+        for (const tab of [page, guest]) {
+          await expect(
+            tab.getByRole("timer", { name: "Time to act" }),
+          ).toHaveCount(0);
+        }
         if (round === 1) {
           await page.getByRole("button", { name: "Hit", exact: true }).click();
           await expect(
@@ -436,9 +442,13 @@ test("hosts manage settings and CPU seats while other players see live updates",
     const roomName = page.getByLabel("Room name");
     const visibility = page.getByLabel("Visibility");
     const hands = page.getByLabel("Hands");
+    const autoStand = page.getByRole("checkbox", {
+      name: "Auto-stand after 30 seconds",
+    });
     const save = page.getByRole("button", { name: "Save settings" });
     await expect(roomName).toHaveValue(name);
     await expect(hands).toHaveValue("15");
+    await expect(autoStand).not.toBeChecked();
     await roomName.fill("  ");
     await save.click();
     await expect(page.getByRole("alert")).toHaveText(
@@ -447,6 +457,7 @@ test("hosts manage settings and CPU seats while other players see live updates",
     await roomName.fill(newName);
     await visibility.selectOption("private");
     await hands.selectOption("20");
+    await autoStand.check();
     await save.click();
     await expect(page.getByText("Settings saved.")).toBeVisible();
     await expect(guest.getByRole("heading", { name: newName })).toBeVisible();
@@ -472,7 +483,6 @@ test("hosts manage settings and CPU seats while other players see live updates",
     ).toBeEnabled();
 
     if (process.env.UPDATE_SCREENSHOTS === "1") {
-      await page.getByText("Room settings", { exact: true }).click();
       await expect(page.getByText("Loading 3D preview…")).not.toBeVisible();
       await expect(page.locator("canvas")).toBeVisible();
       await page
@@ -494,6 +504,25 @@ test("hosts manage settings and CPU seats while other players see live updates",
     await guest.getByText("Room settings", { exact: true }).click();
     await expect(guest.getByLabel("Room name")).toHaveValue(newName);
     await expect(guest.getByLabel("Hands")).toHaveValue("20");
+    const guestAutoStand = guest.getByRole("checkbox", {
+      name: "Auto-stand after 30 seconds",
+    });
+    await expect(guestAutoStand).toBeChecked();
+    if (process.env.UPDATE_SCREENSHOTS === "1") {
+      await expect(guest.locator("canvas")).toBeVisible();
+      await guest
+        .getByRole("textbox", { name: "Invite link" })
+        .evaluate((input: HTMLInputElement) => {
+          const { pathname, search } = new URL(input.value);
+          input.value = `https://arcade.example${pathname}${search}`;
+        });
+      await guest.screenshot({
+        path: "docs/screenshots/blackjack-room-settings-narrow.png",
+      });
+    }
+    await guestAutoStand.uncheck();
+    await guest.getByRole("button", { name: "Save settings" }).click();
+    await expect(guest.getByText("Settings saved.")).toBeVisible();
     await guest.getByRole("button", { name: "Remove CPU 1" }).click();
     await expect(renamed).toContainText("1/7 seats");
     expect(

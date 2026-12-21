@@ -225,6 +225,9 @@ test("the active player hears one low-time warning and the game ends with a cue"
   await page.clock.install();
   const audio = await observeSound(page);
   await page.goto("/debug");
+  await page
+    .getByRole("checkbox", { name: "Auto-stand after 30 seconds" })
+    .check();
   await page.getByRole("button", { name: "Play blackjack" }).click();
   await expect.poll(audio.loaded).toBe(20);
   await loadScenario(page, "split_hand");

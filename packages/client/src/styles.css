@@ -262,7 +262,7 @@ body {
   font-weight: 600;
 }
 
-.room-form input,
+.room-form input:where(:not([type="checkbox"])),
 .room-form select,
 .share-link input {
   width: 100%;
@@ -276,6 +276,27 @@ body {
   font: inherit;
   font-size: 1rem;
   font-weight: 400;
+}
+
+.auto-stand-field,
+.room-form .auto-stand-field {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: fit-content;
+  min-height: 1.5rem;
+  color: #e0d4bb;
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.auto-stand-field input {
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  accent-color: #e5ad75;
+  cursor: inherit;
 }
 
 .room-form .code-input {
@@ -382,6 +403,19 @@ body {
 .listing-details {
   display: block;
   overflow-wrap: anywhere;
+}
+
+.debug-create {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+
+.debug-create .auto-stand-field {
+  margin-top: 0.35rem;
 }
 
 .listing-details,

@@ -84,6 +84,7 @@ describe("debug rooms", () => {
       visibility: "private",
       status: "playing",
       hands: 5,
+      autoStand: false,
       players: [
         { id: playerId, kind: "human", connected: true },
         { kind: "cpu", nickname: "CPU 1" },
@@ -579,6 +580,7 @@ describe("blackjack rooms", () => {
     const { room, playerId } = enteredRoom(
       host.request({ ...createBlackjack, hands: 5 }),
     );
+    expect(room.autoStand).toBe(false);
     const joined = enteredRoom(
       guest.request({ type: "join_room", code: room.code, nickname: "Lee" }),
     );
@@ -642,11 +644,18 @@ describe("blackjack rooms", () => {
     expect(guest.request(hit)).toMatchObject({
       code: "blackjack_action_unavailable",
     });
-    vi.advanceTimersToNextTimer();
-    expect(updatedRoom(host.inbox)?.blackjack?.turn).toMatchObject({
-      actions: ["hit", "stand", "double", "split"],
-      remainingMs: blackjackTurnMs,
+    expect(host.request(hit)).toMatchObject({
+      code: "blackjack_action_unavailable",
     });
+    vi.advanceTimersToNextTimer();
+    const ready = updatedRoom(host.inbox)?.blackjack?.turn;
+    expect(ready).toMatchObject({
+      actions: ["hit", "stand", "double", "split"],
+      remainingMs: null,
+    });
+    expect(vi.getTimerCount()).toBe(0);
+    vi.advanceTimersByTime(2 * blackjackTurnMs);
+    expect(updatedRoom(guest.inbox)?.blackjack?.turn).toEqual(ready);
     const second = blackjack(host.request(hit));
     expect(second.turn).toMatchObject({
       playerId: joined.playerId,
@@ -741,58 +750,81 @@ describe("blackjack rooms", () => {
     expect(updatedRoom(guest.inbox)?.blackjack).toEqual(state);
   });
 
-  it("keeps a started seat through refresh and hands over hosting after the grace period", () => {
-    vi.spyOn(Math, "random").mockReturnValue(0.999999);
-    const host = player(connect);
-    const guest = player(connect);
-    const { room, playerId, token } = enteredRoom(
-      host.request(createBlackjack),
-    );
-    const joined = enteredRoom(
-      guest.request({ type: "join_room", code: room.code, nickname: "Lee" }),
-    );
-    guest.close();
-    expect(host.request({ type: "start_blackjack" })).toMatchObject({
-      code: "blackjack_seats_not_ready",
-    });
-    const rejoinedGuest = player(connect);
-    rejoinedGuest.request({
-      type: "rejoin_room",
-      code: room.code,
-      token: joined.token,
-    });
-    host.request({ type: "start_blackjack" });
-    const bet = { type: "blackjack_bet", round: 1, bet: 10 };
-    host.request(bet);
-    const initial = blackjack(rejoinedGuest.request(bet));
-    expect(initial.turn?.playerId).toBe(playerId);
+  it.each([false, true])(
+    "keeps a started seat through refresh and hands over hosting on seat expiry (auto-stand: %s)",
+    (autoStand) => {
+      vi.spyOn(Math, "random").mockReturnValue(0.999999);
+      const host = player(connect);
+      const guest = player(connect);
+      const { room, playerId, token } = enteredRoom(
+        host.request({ ...createBlackjack, autoStand }),
+      );
+      const joined = enteredRoom(
+        guest.request({ type: "join_room", code: room.code, nickname: "Lee" }),
+      );
+      guest.close();
+      expect(host.request({ type: "start_blackjack" })).toMatchObject({
+        code: "blackjack_seats_not_ready",
+      });
+      const rejoinedGuest = player(connect);
+      rejoinedGuest.request({
+        type: "rejoin_room",
+        code: room.code,
+        token: joined.token,
+      });
+      host.request({ type: "start_blackjack" });
+      const bet = { type: "blackjack_bet", round: 1, bet: 10 };
+      host.request(bet);
+      const initial = blackjack(rejoinedGuest.request(bet));
+      expect(initial.turn?.playerId).toBe(playerId);
 
-    host.close();
-    const returning = player(connect);
-    expect(
-      enteredRoom(
-        returning.request({ type: "rejoin_room", code: room.code, token }),
-      ).room.blackjack,
-    ).toEqual(initial);
-    vi.advanceTimersByTime(grace);
-    expect(updatedRoom(rejoinedGuest.inbox)?.players).toHaveLength(2);
-    returning.close();
-    vi.advanceTimersByTime(grace);
-    const advanced = updatedRoom(rejoinedGuest.inbox);
-    expect(advanced).toMatchObject({
-      hostId: joined.playerId,
-      blackjack: {
+      host.close();
+      const returning = player(connect);
+      expect(
+        enteredRoom(
+          returning.request({ type: "rejoin_room", code: room.code, token }),
+        ).room.blackjack,
+      ).toEqual(initial);
+      vi.advanceTimersByTime(grace);
+      expect(updatedRoom(rejoinedGuest.inbox)?.players).toHaveLength(2);
+      returning.close();
+      vi.advanceTimersByTime(grace);
+      const advanced = updatedRoom(rejoinedGuest.inbox);
+      expect(advanced).toMatchObject({
+        hostId: joined.playerId,
+        blackjack: {
+          players: [{ id: joined.playerId }],
+        },
+      });
+      if (!autoStand) {
+        vi.advanceTimersToNextTimer();
+        const turn = updatedRoom(rejoinedGuest.inbox)?.blackjack?.turn;
+        expect(turn).toMatchObject({
+          playerId: joined.playerId,
+          remainingMs: null,
+          actions: expect.arrayContaining(["stand"]),
+        });
+        expect(vi.getTimerCount()).toBe(0);
+        blackjack(
+          rejoinedGuest.request({
+            type: "blackjack_act",
+            turnId: turn?.id,
+            action: "stand",
+          }),
+        );
+        vi.runAllTimers();
+      }
+      expect(updatedRoom(rejoinedGuest.inbox)?.blackjack).toMatchObject({
         phase: "round_over",
         turn: null,
-        players: [{ id: joined.playerId }],
-      },
-    });
-    expect(
-      blackjack(
-        rejoinedGuest.request({ type: "blackjack_next_round", round: 1 }),
-      ).phase,
-    ).toBe("betting");
-  });
+      });
+      expect(
+        blackjack(
+          rejoinedGuest.request({ type: "blackjack_next_round", round: 1 }),
+        ).phase,
+      ).toBe("betting");
+    },
+  );
 
   it("keeps the same deadline across rejoin and auto-stands once per expired turn", () => {
     vi.spyOn(Math, "random").mockReturnValue(0.999999);
@@ -804,7 +836,18 @@ describe("blackjack rooms", () => {
     const joined = enteredRoom(
       guest.request({ type: "join_room", code: room.code, nickname: "Lee" }),
     );
+    const update = {
+      type: "update_room_settings",
+      name: room.name,
+      visibility: room.visibility,
+      hands: room.hands,
+      autoStand: true,
+    };
+    expect(host.request(update)).toMatchObject({ room: { autoStand: true } });
     host.request({ type: "start_blackjack" });
+    expect(host.request({ ...update, autoStand: false })).toMatchObject({
+      code: "room_already_playing",
+    });
     const bet = { type: "blackjack_bet", round: 1, bet: 10 };
     host.request(bet);
     guest.request(bet);
@@ -1066,6 +1109,7 @@ describe("blackjack rooms", () => {
       name: "  After Dinner  ",
       hands: 20,
       visibility: "private",
+      autoStand: true,
     };
     const before = [...host.inbox];
     for (const outsider of [guest, browser]) {
@@ -1077,6 +1121,9 @@ describe("blackjack rooms", () => {
     expect(host.request({ ...settings, hands: 25 })).toMatchObject({
       code: "invalid_message",
     });
+    expect(host.request({ ...settings, autoStand: "true" })).toMatchObject({
+      code: "invalid_message",
+    });
 
     const reply = host.request(settings);
     expect(reply).toMatchObject({
@@ -1086,16 +1133,22 @@ describe("blackjack rooms", () => {
         name: "After Dinner",
         hands: 20,
         visibility: "private",
+        autoStand: true,
       },
     });
     expect(updatedRoom(guest.inbox)).toEqual(
       reply?.type === "room_updated" && reply.room,
     );
     expect(listedRooms(browser.inbox)).toEqual([]);
-    host.request({ ...settings, visibility: "public" });
+    expect(
+      host.request({ ...settings, visibility: "public", autoStand: undefined }),
+    ).toMatchObject({ room: { autoStand: true } });
     expect(listedRooms(browser.inbox)).toMatchObject([
       { code: room.code, name: "After Dinner", seatsTaken: 2 },
     ]);
+    expect(host.request({ ...settings, autoStand: false })).toMatchObject({
+      room: { autoStand: false },
+    });
   });
 
   it("counts CPUs toward room capacity and lets only the host remove CPU seats", () => {

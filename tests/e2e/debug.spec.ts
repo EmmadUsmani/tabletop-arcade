@@ -27,6 +27,9 @@ test("the public debug game list opens a playable blackjack room in one click", 
   ).toBeVisible();
   await expect(page.getByRole("status")).toHaveText("Connected");
   await expect(page.getByText("5 hands · 3 CPU opponents")).toBeVisible();
+  await expect(
+    page.getByRole("checkbox", { name: "Auto-stand after 30 seconds" }),
+  ).not.toBeChecked();
   await expect(page.locator("canvas")).toBeVisible();
   if (process.env.UPDATE_SCREENSHOTS === "1") {
     await page.screenshot({ path: "docs/screenshots/debug-games.png" });
@@ -396,7 +399,11 @@ test("the turn clock survives refresh and passes play to the next human", async 
   try {
     await page.setViewportSize({ width: 390, height: 640 });
     const guest = await guestContext.newPage();
+    await guest.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/debug");
+    await page
+      .getByRole("checkbox", { name: "Auto-stand after 30 seconds" })
+      .check();
     await page.getByRole("button", { name: "Play blackjack" }).click();
     await expect(page).toHaveURL(/\/debug\?room=[A-Z2-9]{5}$/);
     await guest.goto(page.url());
@@ -432,6 +439,11 @@ test("the turn clock survives refresh and passes play to the next human", async 
     expect(
       Math.abs((await seconds(hostClock)) - (await seconds(guestClock))),
     ).toBeLessThanOrEqual(2);
+
+    if (process.env.UPDATE_SCREENSHOTS === "1") {
+      await captureDebugRoom(page, "-auto-stand-narrow");
+      await captureDebugRoom(guest, "-auto-stand");
+    }
 
     await expect.poll(() => seconds(hostClock)).toBeLessThanOrEqual(26);
     await page.reload();

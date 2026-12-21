@@ -191,3 +191,16 @@ the commands run and their results, and what's next.
 - Final `bun run e2e --workers=1` rebuilt the app and passed all 30 Chromium tests. Vite emitted its existing bundle-size warning.
 - `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` confirmed live `/healthz` after startup. The MP3 returned HTTP 200 and `audio/mpeg`. A live Chromium smoke test via `node --input-type=module` verified the recordings, credits, saved controls and split play while muted.
 - Next is optional auto-stand, followed by one-chip wagers and rounded blackjack winnings.
+
+## 2026-12-21 · Turn 23
+
+- Started from clean main. Live `/healthz` and the home page responded. Baseline `bun run check`, `bun run test --reporter=dot` (81 tests) and `bun run e2e --workers=1` (30 Chromium tests) passed.
+- Added optional 30-second auto-stand to blackjack room creation and pregame host settings. Debug hosts can opt in when creating a debug room. Untimed human turns become ready after the same table animations and wait for a move or seat expiry.
+- The first unit run found that the seat-expiry test asserted readiness before the handoff animation. Advanced to the next scheduled update. The first static check also flagged checkbox selector specificity, which was corrected.
+- `bun run check`, `git diff --check` and `bun run test --reporter=dot` (82 tests) passed. The tests cover a 60-second untimed wait, deadline preservation across rejoin and seat expiry in both modes.
+- `UPDATE_SCREENSHOTS=1 bun run e2e` with the landing, rooms and debug specs filtered to room menus, settings, five hands, debug entry and the turn clock passed six tests. Reviewed the desktop and narrow settings and countdown screenshots.
+- Final `bun run e2e --workers=1` rebuilt successfully and passed all 30 Chromium tests. Vite emitted its existing bundle-size warning.
+- Two `UPDATE_SCREENSHOTS=1 node ./node_modules/@playwright/test/cli.js test` runs refreshed earlier shots that showed the default timer. Five table and debug tests passed, and one sound test passed at normal speed with `TABLETOP_FAST_MOTION=0`.
+- A standalone `bun run build` passed. After `systemctl --user restart tabletop-arcade.service`, `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` returned healthy once startup finished.
+- A live Chromium smoke test via `node --input-type=module` verified active controls and refresh in both modes, then stood and completed the hand in each room.
+- Next is one-chip wagers and rounded blackjack winnings.
