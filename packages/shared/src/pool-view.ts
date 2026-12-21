@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { poolPlaybackSchema } from "./pool-playback";
-import { poolSeatCount } from "./pool-rules";
+import { poolFouls, poolSeatCount } from "./pool-rules";
 
 export const poolRevisionSchema = z.int().nonnegative();
 export const poolVectorSchema = z.strictObject({
@@ -16,18 +16,34 @@ export const poolShotSchema = z.strictObject({
 
 const ballNumber = z.int().min(0).max(15);
 const playerId = z.uuid();
-const poolFoul = z.enum([
-  "scratch",
-  "no-contact",
-  "wrong-first-ball",
-  "illegal-break",
-  "no-rail-or-pocket",
-]);
+const poolFoul = z.enum(poolFouls);
+
+export const poolRecentTurnLimit = 3;
+
+export const poolShotSummarySchema = z.strictObject({
+  revision: poolRevisionSchema,
+  shooter: z.string(),
+  firstContact: z
+    .strictObject({ number: ballNumber, legal: z.boolean() })
+    .nullable(),
+  pocketed: z.array(ballNumber).max(16).readonly(),
+  fouls: z.array(poolFoul).max(poolFoul.options.length).readonly(),
+  groups: z.string().optional(),
+  next: z.string(),
+});
+
+export type PoolShotSummary = z.infer<typeof poolShotSummarySchema>;
 
 export const poolViewSchema = z.strictObject({
   revision: poolRevisionSchema,
   aim: poolShotSchema.optional(),
   playback: poolPlaybackSchema.optional(),
+  shotSummary: poolShotSummarySchema.optional(),
+  recentTurns: z
+    .array(poolShotSummarySchema)
+    .max(poolRecentTurnLimit)
+    .readonly()
+    .default([]),
   state: z.strictObject({
     mode: z.enum(["8-ball", "9-ball"]),
     playerIds: z.array(playerId).min(1).max(poolSeatCount.max).readonly(),

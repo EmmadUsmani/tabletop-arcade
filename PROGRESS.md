@@ -512,3 +512,16 @@ the commands run and their results, and what's next.
 - Final `bun run e2e --workers=1 --reporter=dot` rebuilt the app and passed all 56 tests. The existing Vite chunk-size warning remains.
 - `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` passed `/healthz` after one startup retry, and `systemctl --user is-active tabletop-arcade.service` returned `active`.
 - `sha256sum --check --quiet` matched all 30 runtime files to the tested build. A `node --input-type=module` smoke check matched 29 served files and `/debug`. Narrow Chromium played a live spinning-cue shot and returned to solo setup. Next is shared pool shot summaries. No owner action is needed.
+
+## 2026-12-21 · Turn 51
+
+- Started from clean `main` at `42187fc`. Live home, `/debug` and `/healthz` responded. Baseline `bun run check` and `bun run test --reporter=dot` (232 tests) passed.
+- Pool sends the same shot summary to every client with the replay. Normal play holds the summary for 2.5 seconds, then opens the next turn and keeps the last three shots in the scoreboard. Fast debug playback uses an 800 ms hold. Escaped object balls are spotted and reported as fouls.
+- The first `bun run test --reporter=dot` flagged an off-table fixture that hit a cushion and a stale expected next turn after a departure. Corrected both. Summary tests cover clean pots, scratches, wrong-ball fouls, group assignment, wins on the 8 and 9, reconnects and CPU pacing.
+- `UPDATE_SCREENSHOTS=1 bun run e2e tests/e2e/{pool,debug}.spec.ts --workers=1 --reporter=dot -g "two players aim and shoot|8-ball pool debug|same CPU turn"` passed three cases. Reviewed the desktop and narrow cards and the narrow history.
+- The first full `bun run e2e --workers=1 --reporter=dot` passed all 56 cases. A live `node --input-type=module` browser smoke check then caught the Shoot button clipped at 568×320 after cue placement. Placed the controls beside the scoreboard and compacted the buttons. Stopped an intermediate rerun while finishing the layout.
+- `UPDATE_SCREENSHOTS=1 bun run e2e tests/e2e/pool.spec.ts --workers=1 --reporter=dot -g "two players aim and shoot"` passed with the entire Shoot and Table text buttons in view at 568×320. Reviewed the short-landscape screenshot.
+- Final `git diff --check`, `bun run check`, `bun run test --reporter=dot` (241 tests) and `bun run e2e --workers=1 --reporter=dot` (56 tests) passed. Playwright rebuilt the app with the existing Vite chunk-size warning.
+- `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` confirmed live `/healthz` after one startup retry. `systemctl --user is-active tabletop-arcade.service` returned `active`.
+- `sha256sum --check --quiet` matched all 30 runtime files. A final `node --input-type=module` smoke check matched 29 served files and both entry routes. Two browsers saw the same foul and history with holds of 2,414 ms and 2,500 ms. Cue placement, Shoot and Table text fit at 568×320.
+- Next is synchronized pool playback after a camera flight and a half-second hold.

@@ -234,10 +234,21 @@ test("two players aim and shoot 8-ball, then place the cue after a foul", async 
     await controls(host)
       .getByRole("button", { name: "Shoot", exact: true })
       .click();
+    const summaryCards = [host, guest].map((page) =>
+      page.getByRole("region", { name: "Shot summary" }),
+    );
+    await Promise.all(
+      summaryCards.map(async (card, i) => {
+        await expect(card).toContainText("Ball in hand for Lee");
+        await expect(card).toContainText("Rae’s shot");
+        await expect(card).toContainText("No object ball hit");
+        const viewer = i === 0 ? host : guest;
+        await expect(
+          controls(viewer).getByRole("button", { name: "Confirm placement" }),
+        ).toHaveCount(0);
+      }),
+    );
     await expect(controls(host).getByText("Lee to shoot")).toBeVisible();
-    await expect(
-      controls(host).getByText("Rae · No object ball hit"),
-    ).toBeVisible();
     expect(shots).toHaveLength(1);
     expect(shots[0]?.shot).toMatchObject({
       direction: { x: -1 },
@@ -247,11 +258,14 @@ test("two players aim and shoot 8-ball, then place the cue after a foul", async 
     await expect(
       controls(guest).getByText("Your shot · Ball in hand"),
     ).toBeVisible();
-    await expect(
-      controls(guest).getByText("Rae · No object ball hit"),
-    ).toBeVisible();
     await expectPoolScene(guest, "place");
     for (const page of [host, guest]) {
+      await expect(
+        page.getByRole("region", { name: "Shot summary" }),
+      ).toHaveCount(0);
+      await expect(
+        scoreboard(page).getByRole("list", { name: "Recent turns" }),
+      ).toHaveText("Rae · No object ball hit");
       await expect(
         scoreboard(page).locator('[aria-current="true"]'),
       ).toContainText("Lee");
@@ -285,6 +299,9 @@ test("two players aim and shoot 8-ball, then place the cue after a foul", async 
     await expect(
       controls(guest).getByRole("button", { name: "Shoot", exact: true }),
     ).toBeInViewport();
+    await expect(
+      scoreboard(guest).getByRole("list", { name: "Recent turns" }),
+    ).toHaveText("Rae · No object ball hit");
     if (process.env.UPDATE_SCREENSHOTS === "1") {
       await guest.getByRole("heading", { name }).blur();
       await guest.screenshot({ path: "docs/screenshots/pool-aim-narrow.png" });
@@ -294,6 +311,22 @@ test("two players aim and shoot 8-ball, then place the cue after a foul", async 
     await expect(
       controls(guest).getByRole("button", { name: "Shoot", exact: true }),
     ).toBeInViewport();
+    await guest.setViewportSize({ width: 568, height: 320 });
+    await expectPoolScene(guest, "aim");
+    await expect(
+      controls(guest).getByRole("button", { name: "Shoot", exact: true }),
+    ).toBeInViewport({ ratio: 1 });
+    await expect(
+      controls(guest).getByRole("button", { name: "Table text" }),
+    ).toBeInViewport({ ratio: 1 });
+    await expect(
+      scoreboard(guest).getByRole("list", { name: "Recent turns" }),
+    ).toBeInViewport({ ratio: 1 });
+    if (process.env.UPDATE_SCREENSHOTS === "1") {
+      await guest.screenshot({
+        path: "docs/screenshots/pool-history-landscape.png",
+      });
+    }
     await controls(guest)
       .getByRole("slider", { name: "Power", exact: true })
       .fill("1");

@@ -1,5 +1,4 @@
 import {
-  type PoolFoul,
   type PoolRoomSnapshot,
   type PoolShot,
   type PoolState,
@@ -17,7 +16,7 @@ import {
   useState,
 } from "react";
 import type { PoolHudInsets } from "./PoolScene";
-import { PoolScoreboard } from "./PoolScoreboard";
+import { PoolScoreboard, PoolSummaryCard } from "./PoolScoreboard";
 import { RoomView, type RoomViewProps } from "./Rooms";
 import { ScenePreview } from "./ScenePreview";
 
@@ -25,13 +24,6 @@ const PoolScene = lazy(() => import("./PoolScene"));
 const { length, width, ballRadius } = poolTable;
 const degreesToRadians = Math.PI / 180;
 const headSpot = { x: length / 4, y: width / 2 };
-const fouls: Record<PoolFoul, string> = {
-  scratch: "Scratch",
-  "no-contact": "No object ball hit",
-  "wrong-first-ball": "Wrong ball hit first",
-  "illegal-break": "Illegal break",
-  "no-rail-or-pocket": "No cushion or pocket after contact",
-};
 
 type View = "aim" | "overhead" | "place";
 type RevisionValue<T> = { revision: number; value: T };
@@ -167,6 +159,7 @@ export function PoolRoom({
   const inGame = state !== undefined;
   const revision = pool?.revision ?? 0;
   const playback = pool?.playback;
+  const summary = playback ? undefined : pool?.shotSummary;
   const screen = useRef<HTMLElement>(null);
   const [hudInsets, setHudInsets] = useState<PoolHudInsets>();
   const playbackClock = useRef({ revision: -1, startedAt: 0 });
@@ -215,7 +208,7 @@ export function PoolRoom({
   }, [playback, revision]);
   const cue = state?.balls.find(({ number }) => number === 0)?.position;
   const ownTurn =
-    !room.debugAutoplay && !playback && state?.turnId === playerId;
+    !room.debugAutoplay && !summary && !playback && state?.turnId === playerId;
   const canPlace = !!state && ownTurn && (state.isBreak || state.ballInHand);
   const [requestedView, setRequestedView] = useState<RevisionValue<View>>();
   const [selectedAim, setSelectedAim] = useState<RevisionValue<number>>();
@@ -321,17 +314,6 @@ export function PoolRoom({
   }
 
   const target = ownTurn && state ? firstContactText(state) : "";
-  const lastShot = state?.lastShot;
-  const shooter = room.players.find(({ id }) => id === lastShot?.shooterId);
-  const pocketed = lastShot?.pocketed.filter((number) => number !== 0) ?? [];
-  const shotText = lastShot
-    ? [
-        lastShot.fouls.map((foul) => fouls[foul]).join(" · "),
-        pocketed.length ? `Pocketed ${pocketed.join(", ")}` : "",
-      ]
-        .filter(Boolean)
-        .join(" · ")
-    : "";
 
   return (
     <main ref={screen} className="room-screen pool-screen">
@@ -387,40 +369,45 @@ export function PoolRoom({
         room={room}
         {...viewProps}
         gameScoreboard={
-          state && (
+          pool && (
             <PoolScoreboard
-              state={state}
+              state={pool.state}
               players={room.players}
               playerId={playerId}
+              recentTurns={pool.recentTurns}
+              showingSummary={!!summary}
             />
           )
         }
         gameControls={
           state && (
             <>
-              <section className="pool-controls" aria-label="Pool controls">
-                <div className="pool-control-top">
-                  <p className="pool-turn" aria-live="polite">
-                    {poolTurnText(room, playerId, state, !!playback)}
-                  </p>
-                  {ownTurn && cue && view !== "place" && (
-                    <button
-                      type="button"
-                      className="room-button compact"
-                      disabled={disabled}
-                      onClick={() =>
-                        setView(view === "aim" ? "overhead" : "aim")
-                      }
-                    >
-                      {view === "aim" ? "Overhead view" : "Aim view"}
-                    </button>
-                  )}
+              <section
+                className="pool-controls"
+                aria-label="Pool controls"
+                data-summary={!!summary}
+              >
+                <div role="status">
+                  {summary && <PoolSummaryCard summary={summary} />}
                 </div>
-                {!playback && shotText && (
-                  <p className="pool-outcome" aria-live="polite">
-                    {shooter ? `${shooter.nickname} · ` : ""}
-                    {shotText}
-                  </p>
+                {!summary && (
+                  <div className="pool-control-top">
+                    <p className="pool-turn" aria-live="polite">
+                      {poolTurnText(room, playerId, state, !!playback)}
+                    </p>
+                    {ownTurn && cue && view !== "place" && (
+                      <button
+                        type="button"
+                        className="room-button compact"
+                        disabled={disabled}
+                        onClick={() =>
+                          setView(view === "aim" ? "overhead" : "aim")
+                        }
+                      >
+                        {view === "aim" ? "Overhead view" : "Aim view"}
+                      </button>
+                    )}
+                  </div>
                 )}
                 {target && (
                   <p className="pool-hint">First contact · {target}</p>

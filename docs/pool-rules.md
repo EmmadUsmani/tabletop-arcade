@@ -19,10 +19,13 @@ and vary their aim, power and spin.
   marks a foul on that contact. The amber and teal lines show the object
   ball's direction and the cue ball's response. Open Overhead view to
   plan and return to Aim view to shoot.
-- After you shoot, everyone watches the same overhead playback. Fouls,
-  ball-in-hand and the next turn appear after the balls settle. If you
-  return during the shot, playback resumes from the current point. With
-  reduced motion enabled, the balls go straight to their resting positions.
+- After you shoot, everyone watches the same overhead playback. When the
+  balls settle, the shot card shows the first hit, pots, any fouls and
+  who goes next. After about 2.5 seconds, play resumes and the card moves
+  into the scoreboard's last three turns. If you return during the shot,
+  playback resumes from the current point. With reduced motion enabled,
+  the balls go straight to their resting positions. Fast debug auto-play
+  shortens the shot card's pause.
 - Before a break or with ball-in-hand, grab the cue ball beside the spin
   dot or choose Place cue ball. Drag the preview to an open spot and
   release to place it. A red cue ball marks an invalid spot. You can also
@@ -38,9 +41,11 @@ and vary their aim, power and spin.
   head string. A legal break pockets an object ball or sends at least
   four different object balls to cushions after contact.
 - A scratch, missing all object balls, hitting the wrong first ball,
-  or making an illegal break gives the next player ball-in-hand. After
-  contact on an ordinary shot, a ball must hit a cushion or an object ball
-  must fall into a pocket. A cushion hit before first contact does not count.
+  driving a ball off the table or making an illegal break gives the
+  next player ball-in-hand. Object balls driven off the table are spotted.
+  After contact on an ordinary shot, a ball must hit a cushion or an
+  object ball must fall into a pocket. A cushion hit before first
+  contact does not count.
   Cushion contacts count as recorded by the physics engine, including on
   frozen balls.
 - Ball-in-hand lets the next player place and reposition the cue ball
@@ -48,9 +53,9 @@ and vary their aim, power and spin.
   clear the cushions, pockets and other balls.
 - Break fouls use whole-table ball-in-hand and play continues from the
   remaining layout. Ordinary object balls pocketed on a foul stay down.
-  When the 8 or 9 must be spotted, it goes on the foot spot or on the
-  nearest clear point along the center line toward the foot rail, then
-  toward the head if there is no room on the foot side.
+  Spotted balls go on the foot spot or on the nearest clear point along
+  the center line toward the foot rail, then toward the head if there is
+  no room on the foot side.
 
 ## 8-ball
 
@@ -63,7 +68,8 @@ and vary their aim, power and spin.
   on a legal shot to continue. With your group cleared at the start of
   the shot, hit the 8 first and pocket it legally to win.
 - Pocketing the 8 early or on a foul after the break wins the rack for
-  your opponent. Any pocket counts, including on the winning shot.
+  your opponent. Driving the 8 off the table after the break also loses
+  the rack. Any pocket counts, including on the winning shot.
 
 ## 9-ball
 

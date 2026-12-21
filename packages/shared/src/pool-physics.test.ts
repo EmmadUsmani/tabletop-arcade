@@ -194,6 +194,19 @@ describe("pool cushions and pockets", () => {
       { type: "pocket", ball: 0 },
     ]);
   });
+
+  it("records a ball crossing the outer edge without entering a pocket", () => {
+    const ball = rollingBall(3, 0.075, -0.023, 0, -3);
+    const { balls, events } = stepPoolPhysics([ball]);
+    expect(balls).toEqual([]);
+    expect(events).toEqual([
+      { type: "off-table", time: expect.any(Number), ball: 3 },
+    ]);
+    expect(events[0]?.time).toBeCloseTo(
+      (ballRadius - 0.023) / (3 - (0.2 * poolStepSeconds) / 2),
+      10,
+    );
+  });
 });
 
 describe("pool cloth and cue spin", () => {

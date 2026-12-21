@@ -11,12 +11,15 @@ import {
   strikePoolCueBall,
 } from "./pool-physics";
 
-export type PoolFoul =
-  | "scratch"
-  | "no-contact"
-  | "wrong-first-ball"
-  | "illegal-break"
-  | "no-rail-or-pocket";
+export const poolFouls = [
+  "scratch",
+  "no-contact",
+  "wrong-first-ball",
+  "illegal-break",
+  "no-rail-or-pocket",
+  "ball-off-table",
+] as const;
+export type PoolFoul = (typeof poolFouls)[number];
 
 export interface PoolShotOutcome {
   readonly shooterId: string;
@@ -214,6 +217,8 @@ function adjudicateShot(
   const firstContact = contact ? cueContact(contact) : null;
   const fouls: PoolFoul[] = [];
   if (pocketed.includes(0)) fouls.push("scratch");
+  if (events.some((event) => event.type === "off-table"))
+    fouls.push("ball-off-table");
   if (firstContact === null) {
     fouls.push("no-contact");
   } else {
@@ -276,6 +281,9 @@ export function resolvePoolShot(
   if (shooterId === null) throw new Error("Pool rack is already complete");
   const lastShot = adjudicateShot(state, shooterId, result.events);
   const { pocketed, fouls, firstContact } = lastShot;
+  const offTable = result.events.flatMap((event) =>
+    event.type === "off-table" ? [event.ball] : [],
+  );
   const foul = fouls.length > 0;
   const next = nextPlayer(state, shooterId);
   let winnerId: string | null = null;
@@ -292,7 +300,7 @@ export function resolvePoolShot(
   } else if (state.isBreak) {
     if (pocketed.includes(8)) ballToSpot = 8;
     keepsTurn = pocketed.some((number) => number !== 0);
-  } else if (pocketed.includes(8)) {
+  } else if (pocketed.includes(8) || offTable.includes(8)) {
     winnerId = !foul && firstContact === 8 ? shooterId : next;
   } else if (!foul) {
     if (solidsPlayerId === null) {
@@ -311,6 +319,9 @@ export function resolvePoolShot(
     ({ number }) => !ballInHand || number !== 0,
   );
   if (ballToSpot !== null) balls.push(spotPoolBall(ballToSpot, balls));
+  for (const number of offTable) {
+    if (number !== 0) balls.push(spotPoolBall(number, balls));
+  }
 
   return {
     ...state,

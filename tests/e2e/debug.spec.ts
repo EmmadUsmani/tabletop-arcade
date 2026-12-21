@@ -826,11 +826,36 @@ test("8-ball pool debug presets and a copied invite share the same rack through 
     await speed.selectOption("fast");
     await expect(speed).toHaveValue("fast");
     await page.getByRole("button", { name: "All-CPU auto-play" }).click();
+    await page.keyboard.press("Escape");
     await expect(
       controls.getByRole("button", { name: "Shoot", exact: true }),
     ).toHaveCount(0);
+    await Promise.all(
+      (
+        [
+          [page, "desktop"],
+          [guest, "narrow"],
+        ] as const
+      ).map(async ([viewer, size]) => {
+        const card = viewer.getByRole("region", { name: "Shot summary" });
+        await expect(card.getByText("Player wins on the 8")).toBeVisible({
+          timeout: 10_000,
+        });
+        await expect(
+          card.getByRole("img", { name: "Ball 8", exact: true }),
+        ).toHaveCount(2);
+        if (process.env.UPDATE_SCREENSHOTS === "1") {
+          await viewer.screenshot({
+            path: `docs/screenshots/pool-summary-${size}.png`,
+          });
+        }
+      }),
+    );
     await expect(controls.getByText("You win the rack")).toBeVisible();
     await expect(guest.getByText("Player wins the rack")).toBeVisible();
+    await expect(guest.getByRole("list", { name: "Recent turns" })).toHaveText(
+      "Player · Pocketed 8",
+    );
     await expect.poll(() => poolGuidePixels(guest, "cue")).toBe(0);
   } finally {
     await guestContext.close();

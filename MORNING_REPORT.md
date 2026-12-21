@@ -1,22 +1,24 @@
 # Status report
 
-Updated 2026-12-21 for turn 50.
+Updated 2026-12-21 for turn 51.
 
-- Pool balls turn with the simulated roll, draw and side spin. The cue
-  ball has red spots so players can see its rotation. Shooters and
-  spectators receive the same poses, and balls retain their markings'
-  final orientation when they settle.
-- The key light and contact shadows stay fixed to the table as the view
-  changes. Desktop and narrow pool screenshots show the updated scene.
-  [Desktop](docs/screenshots/pool-shot-desktop.png) ·
-  [Narrow](docs/screenshots/pool-shot-narrow.png)
-- On short landscape screens, the blackjack table now gives payout
-  labels more space and keeps the guest's round controls in view.
-  [Seven-seat payout](docs/screenshots/blackjack-full-table-guest-landscape.png)
+- Everyone in a pool room now sees the same shot card when the balls stop,
+  including for CPU shots. It names the shooter, marks the first hit as
+  legal or illegal, shows pocketed balls, explains fouls, and calls out
+  group assignments, rack results and who shoots next.
+  [Desktop](docs/screenshots/pool-summary-desktop.png) ·
+  [Narrow](docs/screenshots/pool-summary-narrow.png)
+- Normal play holds the card for 2.5 seconds, then opens the next turn
+  and records the shot in the scoreboard's last three turns. Fast debug
+  auto-play uses a shorter pause. History survives reconnecting and
+  placing the cue ball.
+  [Scoreboard and ball in hand](docs/screenshots/pool-placement-narrow.png)
+- On short landscape screens, the aim controls fit beside the scoreboard.
+  Shoot, Place cue ball and Table text stay visible after cue placement.
+  [Short landscape](docs/screenshots/pool-history-landscape.png)
+- Static checks, 241 unit tests and all 56 Playwright tests passed.
+  The live app matches the tested build and passes `/healthz`.
+  Vite still reports its existing chunk-size warning.
 
-Static checks, 232 unit tests and all 56 Playwright tests passed. The live
-app matches the tested build and passes `/healthz`. Vite still reports its
-existing chunk-size warning.
-
-Next is building a shared shot summary with the first contact, pocketed
-balls, fouls and the next turn, then retaining it on the scoreboard.
+Next is synchronizing pool shot playback after a smooth camera flight
+and a half-second hold.

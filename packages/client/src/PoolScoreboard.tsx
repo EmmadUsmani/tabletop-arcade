@@ -1,10 +1,21 @@
 import {
+  type PoolFoul,
   type PoolRoomSnapshot,
+  type PoolShotSummary,
   type PoolState,
   poolShotTargets,
 } from "@tabletop-arcade/shared";
 import type { CSSProperties } from "react";
 import { poolBallColor } from "./poolBallColors";
+
+const foulText: Record<PoolFoul, string> = {
+  scratch: "Scratch",
+  "no-contact": "No object ball hit",
+  "wrong-first-ball": "Wrong ball hit first",
+  "illegal-break": "Break needs a pot or four object balls to hit a rail",
+  "no-rail-or-pocket": "No rail or pocket after contact",
+  "ball-off-table": "Ball off the table",
+};
 
 function BallIcon({ number }: { number: number }) {
   return (
@@ -13,21 +24,74 @@ function BallIcon({ number }: { number: number }) {
       data-stripe={number > 8}
       style={{ "--ball-color": poolBallColor(number) } as CSSProperties}
       role="img"
-      aria-label={`Ball ${number}`}
+      aria-label={number === 0 ? "Cue ball" : `Ball ${number}`}
     >
-      <span className="scoreboard-ball-number">{number}</span>
+      {number !== 0 && <span className="scoreboard-ball-number">{number}</span>}
     </span>
   );
+}
+
+export function PoolSummaryCard({ summary }: { summary: PoolShotSummary }) {
+  const { shooter, firstContact, pocketed, fouls, groups, next } = summary;
+  return (
+    <section className="pool-summary" aria-label="Shot summary">
+      <h2>{shooter}’s shot</h2>
+      <dl>
+        <div>
+          <dt>First hit</dt>
+          <dd>
+            {firstContact ? (
+              <>
+                <BallIcon number={firstContact.number} />
+                <span data-illegal={!firstContact.legal}>
+                  {firstContact.legal ? "Legal" : "Illegal"}
+                </span>
+              </>
+            ) : (
+              "None"
+            )}
+          </dd>
+        </div>
+        <div>
+          <dt>Pocketed</dt>
+          <dd>
+            {pocketed.length
+              ? pocketed.map((number) => (
+                  <BallIcon key={number} number={number} />
+                ))
+              : "None"}
+          </dd>
+        </div>
+      </dl>
+      {fouls.length > 0 && (
+        <p className="pool-summary-fouls">
+          {fouls.map((foul) => foulText[foul]).join(" · ")}
+        </p>
+      )}
+      {groups && <p>{groups}</p>}
+      <p className="pool-summary-next">{next}</p>
+    </section>
+  );
+}
+
+function recentTurnText(summary: PoolShotSummary) {
+  if (summary.fouls[0]) return foulText[summary.fouls[0]];
+  if (summary.pocketed.length) return `Pocketed ${summary.pocketed.join(", ")}`;
+  return "No balls pocketed";
 }
 
 export function PoolScoreboard({
   state,
   players,
   playerId,
+  recentTurns,
+  showingSummary,
 }: {
   state: PoolState;
   players: PoolRoomSnapshot["players"];
   playerId: string;
+  recentTurns: readonly PoolShotSummary[];
+  showingSummary: boolean;
 }) {
   const eightBall = state.mode === "8-ball";
   const onTable = new Set(state.balls.map(({ number }) => number));
@@ -47,7 +111,7 @@ export function PoolScoreboard({
         {state.playerIds.map((id) => {
           const seat = players.find((candidate) => candidate.id === id);
           if (!seat) return null;
-          const shooting = id === state.turnId;
+          const shooting = !showingSummary && id === state.turnId;
           const group = !state.solidsPlayerId
             ? "Open"
             : state.solidsPlayerId === id
@@ -97,6 +161,21 @@ export function PoolScoreboard({
           </dd>
         </div>
       </dl>
+      {recentTurns.length > 0 && (
+        <div className="pool-recent-turns">
+          <h2 id="pool-recent-heading">Recent turns</h2>
+          <ol aria-labelledby="pool-recent-heading">
+            {recentTurns.map((summary) => {
+              const text = `${summary.shooter} · ${recentTurnText(summary)}`;
+              return (
+                <li key={summary.revision} title={text}>
+                  {text}
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      )}
     </section>
   );
 }

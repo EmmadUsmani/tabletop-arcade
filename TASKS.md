@@ -29,7 +29,7 @@ it's bigger than one turn, and keep this list current.
   guide for both camera views, visible to everyone while human and CPU
   shooters line up their shots.
 - [x] Rotate pool balls from simulated spin and keep lighting and shadows fixed.
-- [ ] Build pool shot summaries on the server and send them with the replay.
+- [x] Build pool shot summaries on the server and send them with the replay.
   Show the summary for about 2.5 seconds, then keep it in the scoreboard's
   recent turns.
 - [ ] Synchronize pool playback after a smooth camera flight and a short

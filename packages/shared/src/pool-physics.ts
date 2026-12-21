@@ -61,6 +61,7 @@ interface PoolPocket {
 export type PoolPhysicsEvent = { readonly time: number } & (
   | { readonly type: "ball-contact"; readonly balls: readonly [number, number] }
   | { readonly type: "cushion-contact"; readonly ball: number }
+  | { readonly type: "off-table"; readonly ball: number }
   | {
       readonly type: "pocket";
       readonly ball: number;
@@ -135,10 +136,11 @@ const cushionFriction = 0.18;
 const maxContactsPerStep = 128;
 
 type MutableBall = { -readonly [Key in keyof PoolBall]: PoolBall[Key] };
-type MovingBall = MutableBall & { pocketed: boolean };
+type MovingBall = MutableBall & { removed: boolean };
 
 type Contact = { time: number } & (
   | { type: "pocket"; ball: MovingBall; pocket: PoolPocket }
+  | { type: "off-table"; ball: MovingBall }
   | { type: "ball-contact"; ball: MovingBall; other: MovingBall }
   | { type: "cushion-contact"; ball: MovingBall; normal: PoolVector }
 );
@@ -304,7 +306,7 @@ function findContact(
   let limit = seconds;
   // Capture takes precedence over a solid contact at the same instant.
   for (const ball of balls) {
-    if (ball.pocketed) continue;
+    if (ball.removed) continue;
     for (const pocket of poolTable.pockets) {
       const offset = difference(ball.position, pocket.center);
       const radius = pocket.captureRadius;
@@ -316,12 +318,25 @@ function findContact(
       next = { type: "pocket", time, ball, pocket };
       limit = time;
     }
+    // A ball has left play once it is completely outside the playing surface.
+    const {
+      position: { x, y },
+      velocity,
+    } = ball;
+    const time = Math.min(
+      exitTime(x, velocity.x, length),
+      exitTime(y, velocity.y, width),
+    );
+    if (time <= limit && (!next || time < limit)) {
+      next = { type: "off-table", time, ball };
+      limit = time;
+    }
   }
   for (const [index, ball] of balls.entries()) {
-    if (ball.pocketed) continue;
+    if (ball.removed) continue;
     for (let otherIndex = index + 1; otherIndex < balls.length; otherIndex++) {
       const other = balls[otherIndex];
-      if (!other || other.pocketed) continue;
+      if (!other || other.removed) continue;
       const time = circleContactTime(
         difference(ball.position, other.position),
         difference(ball.velocity, other.velocity),
@@ -339,6 +354,13 @@ function findContact(
     }
   }
   return next;
+}
+
+function exitTime(position: number, velocity: number, size: number): number {
+  if (position < -ballRadius || position > size + ballRadius) return 0;
+  if (velocity < 0) return (-ballRadius - position) / velocity;
+  if (velocity > 0) return (size + ballRadius - position) / velocity;
+  return Infinity;
 }
 
 function resolveContact(contact: Contact, time: number): PoolPhysicsEvent {
@@ -378,7 +400,7 @@ function resolveContact(contact: Contact, time: number): PoolPhysicsEvent {
       return { type: contact.type, time, ball: ball.number };
     }
     case "pocket":
-      ball.pocketed = true;
+      ball.removed = true;
       return {
         type: contact.type,
         time,
@@ -386,6 +408,9 @@ function resolveContact(contact: Contact, time: number): PoolPhysicsEvent {
         pocket: contact.pocket.id,
         position: ball.position,
       };
+    case "off-table":
+      ball.removed = true;
+      return { type: contact.type, time, ball: ball.number };
   }
 }
 
@@ -399,7 +424,7 @@ function advancePoolPhysics(
   stopAtFirstContact = false,
 ) {
   const moving: MovingBall[] = balls
-    .map((ball) => ({ ...ball, pocketed: false }))
+    .map((ball) => ({ ...ball, removed: false }))
     .sort((a, b) => a.number - b.number);
   const events: PoolPhysicsEvent[] = [];
   // Sample cloth drag on either side of the sweep. Contacts use exact impact
@@ -413,7 +438,7 @@ function advancePoolPhysics(
     const contact = findContact(moving, remaining);
     const travel = contact?.time ?? remaining;
     for (const ball of moving) {
-      if (ball.pocketed) continue;
+      if (ball.removed) continue;
       ball.position = along(ball.position, ball.velocity, travel);
       if (!stopAtFirstContact) rotateBall(ball, travel);
     }
@@ -424,8 +449,8 @@ function advancePoolPhysics(
   }
 
   const active: PoolBall[] = [];
-  for (const { pocketed, ...ball } of moving) {
-    if (pocketed) continue;
+  for (const { removed, ...ball } of moving) {
+    if (removed) continue;
     applyCloth(ball, poolStepSeconds / 2);
     active.push(ball);
   }

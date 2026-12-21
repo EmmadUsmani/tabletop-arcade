@@ -1392,6 +1392,33 @@ body {
   margin: 0;
 }
 
+.pool-recent-turns {
+  padding: 0.35rem 0.55rem;
+  border-block-start: 1px solid #7d6b5066;
+}
+
+.pool-recent-turns h2 {
+  margin: 0;
+  color: #e8ba85;
+  font:
+    600 0.7rem system-ui,
+    sans-serif;
+}
+
+.pool-recent-turns ol {
+  margin: 0.2rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.73rem;
+  color: #d0c6ac;
+}
+
+.pool-recent-turns li {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .scoreboard-ball {
   display: inline-grid;
   place-items: center;
@@ -1480,18 +1507,67 @@ body {
   font-size: 1.2rem;
 }
 
-.pool-hint,
-.pool-outcome {
+.pool-hint {
   margin: 0.35rem 0;
+  color: #d5c9ad;
   font-size: 0.79rem;
 }
 
-.pool-hint {
-  color: #d5c9ad;
+.pool-controls[data-summary="true"] {
+  border-color: #c29564;
 }
 
-.pool-outcome {
-  color: #ebbe85;
+.pool-summary {
+  display: grid;
+  gap: 0.32rem;
+  color: #f6e7cb;
+  font-size: 0.82rem;
+  overflow-wrap: anywhere;
+}
+
+.pool-summary h2 {
+  margin: 0;
+  font:
+    1.16rem Georgia,
+    serif;
+}
+
+.pool-summary dl {
+  display: grid;
+  gap: 0.22rem;
+  margin: 0;
+}
+
+.pool-summary dl div {
+  display: grid;
+  grid-template-columns: 4.15rem minmax(0, 1fr);
+  align-items: center;
+}
+
+.pool-summary dt {
+  color: #d0c6ac;
+}
+
+.pool-summary dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.27rem;
+  margin: 0;
+}
+
+.pool-summary p {
+  margin: 0;
+}
+
+.pool-summary-next {
+  font-weight: 700;
+  color: #e8ba85;
+}
+
+.pool-summary-fouls,
+.pool-summary [data-illegal="true"] {
+  color: #ffc2ab;
 }
 
 .pool-range-grid {
@@ -1566,8 +1642,42 @@ body {
 }
 
 @media (max-height: 440px) and (orientation: landscape) {
+  .pool-screen .room-tools {
+    display: flex;
+  }
+
+  .pool-screen .room-status-bar {
+    grid-row: 2 / 4;
+    grid-column: 1;
+    align-self: start;
+  }
+
   .pool-controls {
-    width: min(45vw, 21rem);
+    grid-column: 1;
+    width: min(50vw, calc(100% - 15.75rem), 21rem);
+    padding: 0.45rem 0.55rem;
+  }
+
+  .pool-controls .room-button {
+    min-height: 2rem;
+    padding: 0.35rem 0.55rem;
+    font-size: 0.78rem;
+  }
+
+  .pool-controls .pool-actions {
+    gap: 0.25rem;
+  }
+
+  .pool-actions .room-button {
+    padding-inline: 0.38rem;
+  }
+
+  .pool-turn {
+    font-size: 1rem;
+  }
+
+  #pool-shot > .pool-hint {
+    display: none;
   }
 }
 
