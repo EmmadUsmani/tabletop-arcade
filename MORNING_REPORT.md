@@ -1,6 +1,6 @@
 # Status report
 
-Updated 2026-12-21 after turn 40.
+Updated 2026-12-21 after turn 41.
 
 All tracked tasks are complete. The build, static checks, 186 unit tests and
 40 Playwright tests passed. The restarted app passed its health check and
