@@ -96,9 +96,12 @@ function render(event, stats) {
     case "agent_message":
       return `${time()} ${cyan("agent")} ${clean(item.text)}`;
     case "reasoning": {
-      const text = clean(item.text ?? (item.summary ?? []).map((s) => s.text ?? s).join("\n"));
+      // Summaries arrive as Markdown, often just **headings**.
+      const text = clean(item.text ?? (item.summary ?? []).map((s) => s.text ?? s).join("\n")).replace(/\*\*(.+?)\*\*/g, "$1");
       stats.summaryChars += text.length;
-      return text ? `${time()} ${magenta("thinking")} ${dim(text)}` : null;
+      const lines = text.split("\n").filter((line) => line.trim());
+      if (!lines.length) return null;
+      return `${time()} ${magenta("thinking")} ${dim(lines[0])}${lines.length > 1 ? "\n" + dim(indent(lines.slice(1).join("\n"), "           ")) : ""}`;
     }
     case "command_execution": {
       stats.commands += 1;

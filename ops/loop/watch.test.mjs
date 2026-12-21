@@ -13,7 +13,7 @@ const events = [
   { type: "thread.started", thread_id: "t" },
   { type: "turn.started" },
   { type: "item.completed", item: { id: "1", type: "agent_message", text: "Checking the tests first." } },
-  { type: "item.completed", item: { id: "2", type: "reasoning", text: "The room test fails because the host leaves early." } },
+  { type: "item.completed", item: { id: "2", type: "reasoning", text: "**The room test fails because the host leaves early.**" } },
   { type: "item.started", item: { id: "3", type: "command_execution", command: '/bin/bash -lc "bun run test"', status: "in_progress" } },
   { type: "item.completed", item: { id: "3", type: "command_execution", command: '/bin/bash -lc "bun run test"', aggregated_output: "line1\nline2\n\x1b[31mred\x1b[0m done\n", exit_code: 1, status: "completed" } },
   { type: "item.completed", item: { id: "4", type: "file_change", changes: [{ path: "/repo/packages/server/src/rooms.ts", kind: "update" }, { path: "/repo/notes.md", kind: "add" }] } },
@@ -40,7 +40,7 @@ test("prints messages, thinking, commands, output, edits and token use", () => {
   const out = r.stdout;
   assert.match(out, /── turn 7/);
   assert.match(out, /agent Checking the tests first\./);
-  assert.match(out, /thinking The room test fails/);
+  assert.match(out, /thinking The room test fails because the host leaves early\.\n/);
   assert.match(out, /\$ bun run test/);
   assert.match(out, /exit 1/);
   assert.match(out, /red done/);
