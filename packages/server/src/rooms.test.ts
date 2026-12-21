@@ -2038,8 +2038,13 @@ describe("Pool rooms", () => {
     expect(updates(guest)).toEqual([
       { type: "pool_aim_updated", requestId: null, code, revision: 0, shot },
     ]);
-    host.request({ ...aim, shot: { ...shot, power: 0.9 } });
+    host.request({ ...aim, shot: { ...shot, power: 0.85 } });
+    const finalAim = { ...shot, power: 0.9 };
+    host.request({ ...aim, shot: finalAim });
+    vi.advanceTimersByTime(64);
     expect(updates(guest)).toHaveLength(1);
+    vi.advanceTimersByTime(1);
+    expect(updates(guest).map(({ shot }) => shot)).toEqual([shot, finalAim]);
     expect(updates(host)).toHaveLength(0);
     expect(updates(outsider)).toHaveLength(0);
 
@@ -2047,12 +2052,13 @@ describe("Pool rooms", () => {
     expect(
       enteredPool(restored.request({ type: "rejoin_room", code, token })).room
         .pool?.aim,
-    ).toEqual(shot);
+    ).toEqual(finalAim);
     vi.advanceTimersByTime(100);
     host.request({ ...aim, shot: null });
     expect(updates(restored).at(-1)?.shot).toBeNull();
     vi.advanceTimersByTime(100);
     host.request(aim);
+    host.request({ ...aim, shot: finalAim });
     const actual = { ...shot, direction: { x: -1, y: 0 }, power: 0.05 };
     host.request({ type: "pool_shoot", revision: 0, shot: actual });
     const playback = currentPool(restored).pool?.playback;
@@ -2061,6 +2067,7 @@ describe("Pool rooms", () => {
     );
     expect(currentPool(restored).pool).not.toHaveProperty("aim");
     host.request({ ...aim, revision: 1 });
+    vi.advanceTimersByTime(65);
     expect(updates(restored)).toHaveLength(2);
   });
 

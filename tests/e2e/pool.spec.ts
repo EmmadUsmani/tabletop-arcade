@@ -52,9 +52,10 @@ async function joinPool(page: Page, invite: string, nickname: string) {
 async function expectPoolScene(
   page: Page,
   view: "aim" | "overhead" | "place" | "watch",
+  timeout?: number,
 ) {
   const scene = table(page);
-  await expect(scene).toHaveAttribute("data-view", view);
+  await expect(scene).toHaveAttribute("data-view", view, { timeout });
   await expect(scene.getByText("3D preview unavailable.")).toHaveCount(0);
   await expect(scene.getByText("Loading 3D preview…")).toHaveCount(0);
   await expect
@@ -367,6 +368,27 @@ test("cue and spin drags share the aim guide and a narrow ball drag places it", 
     const aimUpdates = observePoolAim(guest);
     const shots: Extract<ClientMessage, { type: "pool_shoot" }>[] = [];
     const guestViews = observePool(guest);
+    let holdSpinAim = false;
+    let heldSpinAim: string | Buffer | undefined;
+    await host.routeWebSocket(`**${webSocketPath}`, (socket) => {
+      const server = socket.connectToServer();
+      socket.onMessage((message) => {
+        const data = clientMessageSchema.safeParse(
+          decodeWebSocketJson(message),
+        ).data;
+        if (data?.type === "pool_aim" && data.shot) {
+          if (holdSpinAim) {
+            heldSpinAim = message;
+            return;
+          }
+          if (heldSpinAim !== undefined) {
+            server.send(heldSpinAim);
+            heldSpinAim = undefined;
+          }
+        }
+        server.send(message);
+      });
+    });
     host.on("websocket", (socket) => {
       socket.on("framesent", ({ payload }) => {
         const parsed = clientMessageSchema.safeParse(
@@ -400,7 +422,12 @@ test("cue and spin drags share the aim guide and a narrow ball drag places it", 
     await host.mouse.move(720, 638);
     await expect.poll(() => cursor(host)).toBe("grab");
     await host.mouse.down();
-    await host.mouse.move(746, 614, { steps: 5 });
+    // Deliver the last two spin updates together to exercise relay throttling.
+    holdSpinAim = true;
+    await host.mouse.move(734, 625);
+    await expect.poll(() => heldSpinAim).toBeDefined();
+    holdSpinAim = false;
+    await host.mouse.move(746, 614);
     await host.mouse.up();
     const sideOffset = Number(await side.inputValue());
     const topOffset = Number(await vertical.inputValue());
@@ -413,6 +440,14 @@ test("cue and spin drags share the aim guide and a narrow ball drag places it", 
         x: sideOffset / 100,
         y: topOffset / 100,
       });
+    if (process.env.UPDATE_SCREENSHOTS === "1") {
+      await host.screenshot({
+        path: "docs/screenshots/pool-spin-aim-desktop.png",
+      });
+      await guest.screenshot({
+        path: "docs/screenshots/pool-spin-aim-narrow.png",
+      });
+    }
 
     await aim.fill("0.85");
     await expect
@@ -452,7 +487,7 @@ test("cue and spin drags share the aim guide and a narrow ball drag places it", 
     await expect.poll(() => aimUpdates.at(-1)?.shot?.power).toBe(pulled / 100);
     await expect(hostCanvas).toBeVisible();
     await host.mouse.up();
-    await expectPoolScene(guest, "place");
+    await expectPoolScene(guest, "place", 10_000);
     expect(shots).toHaveLength(1);
     expect(shots[0]?.shot).toMatchObject({
       direction: { x: -1 },

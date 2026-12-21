@@ -47,6 +47,7 @@ const fastPoolCameraFlightMs = 280;
 const fastPoolCameraHoldMs = 180;
 const poolSummaryMs = 2_500;
 const fastPoolSummaryMs = 800;
+const poolAimIntervalMs = 65;
 const roomCapacity = {
   blackjack: blackjackSeatCount,
   pool: poolSeatCount.max,
@@ -71,6 +72,7 @@ type PoolRoom = Omit<PoolRoomSnapshot, "hostId" | "players" | "pool"> & {
   pool?: Omit<PoolView, "playback" | "shotSummary"> & {
     pending?: PendingPoolShot;
     lastAimAt?: number;
+    queuedAim?: { connection: RoomConnection; shot: PoolShot | null };
   };
   fastMotion?: boolean;
 };
@@ -399,7 +401,7 @@ export class RoomDirectory {
     }
 
     if (request.type === "pool_aim") {
-      this.updatePoolAim(connection, request);
+      this.updatePoolAim(connection, request.revision, request.shot);
       connection.send({ type: "pool_aim_ack", requestId });
       return;
     }
@@ -778,7 +780,8 @@ export class RoomDirectory {
 
   private updatePoolAim(
     connection: RoomConnection,
-    { revision, shot }: Extract<RoomRequest, { type: "pool_aim" }>,
+    revision: number,
+    shot: PoolShot | null,
   ) {
     const seat = connection.seat;
     const room = seat && this.store.get(seat.code);
@@ -796,7 +799,29 @@ export class RoomDirectory {
       return;
     const now = performance.now();
     const pool = room.pool;
-    if (pool.lastAimAt !== undefined && now - pool.lastAimAt < 65) return;
+    if (pool.queuedAim) {
+      pool.queuedAim.connection = connection;
+      pool.queuedAim.shot = shot;
+      return;
+    }
+    const remaining = poolAimIntervalMs - (now - (pool.lastAimAt ?? -Infinity));
+    if (remaining > 0) {
+      // A delayed browser or transport can deliver the final edit in a burst.
+      const queued = { connection, shot };
+      pool.queuedAim = queued;
+      setTimeout(() => {
+        const current = this.store.get(room.code);
+        if (
+          current?.game !== "pool" ||
+          current.pool !== pool ||
+          pool.queuedAim !== queued
+        )
+          return;
+        delete pool.queuedAim;
+        this.updatePoolAim(queued.connection, revision, queued.shot);
+      }, Math.ceil(remaining));
+      return;
+    }
     pool.lastAimAt = now;
     this.publishPoolAim(room, pool, shot, seat.playerId);
   }
@@ -951,6 +976,7 @@ export class RoomDirectory {
         this.publishPoolAim(room, pool, null);
       return;
     }
+    delete pool.queuedAim;
     const hasCue = state.balls.some(({ number }) => number === 0);
     const shot = hasCue ? choosePoolCpuShot(state) : undefined;
     if (hasCue && !shot) return;
@@ -1070,6 +1096,7 @@ export class RoomDirectory {
     ) {
       delete room.pool.aim;
       delete room.pool.lastAimAt;
+      delete room.pool.queuedAim;
     }
     this.store.save(room);
     this.publishRoom(room);
