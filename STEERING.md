@@ -12,15 +12,15 @@ Why: a solo player shouldn't have to type a name to start.
 
 Priority: a small fix to the single-player menu; do it next.
 
-- In single player, the nickname is optional. The field shows "Player" as
+- In single player, the nickname is optional. The field shows "Me" as
   grayed-out placeholder text, and an empty field starts the game as
-  "Player".
+  "Me".
 - A nickname the player has typed before is still remembered and filled
   in.
 - Multiplayer is unchanged.
 
 Done when: a Playwright test starts a single-player game with the
-nickname field left empty, and the player's seat is named "Player".
+nickname field left empty, and the player's seat is named "Me".
 
 ### 2026-12-21: air hockey CPU and speed, pool shot camera
 
