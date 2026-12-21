@@ -12,6 +12,14 @@ export const roomNameSchema = z.string().trim().min(1).max(40);
 export const roomVisibilitySchema = z.enum(["public", "private"]);
 export { blackjackHandCounts, blackjackSeatCount };
 export const blackjackDebugSetup = { hands: 5, cpuCount: 3 } as const;
+export const blackjackDebugScenarioSchema = z.enum([
+  "split_hand",
+  "dealer_blackjack",
+  "final_hand",
+]);
+export type BlackjackDebugScenario = z.infer<
+  typeof blackjackDebugScenarioSchema
+>;
 export const blackjackHandsSchema = z.literal(blackjackHandCounts);
 export const playerIdSchema = z.uuid();
 export const rejoinTokenSchema = z.uuid();

@@ -99,6 +99,12 @@ test("debug seats restore independently and stay out of the public room browser"
       name: "Blackjack debug room",
     });
     await expect(debugHeading).toBeVisible();
+    await expect(
+      page.getByRole("combobox", { name: "Scenario" }),
+    ).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(390);
     const debugUrl = page.url();
     await page.getByRole("button", { name: "Place bet" }).click();
     const ownHand = page
@@ -118,6 +124,9 @@ test("debug seats restore independently and stay out of the public room browser"
     ).toBeEnabled();
     await expect(
       page.getByRole("button", { name: "All-CPU auto-play" }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "Load scenario" }),
     ).toHaveCount(0);
     await page.getByText("Room settings", { exact: true }).click();
     await page.getByLabel("Visibility").selectOption("private");
@@ -174,4 +183,81 @@ test("a debug host can watch all seats auto-play or take back control", async ({
   await expect(standings).toBeVisible({ timeout: 60_000 });
   await expect(standings.getByRole("listitem")).toHaveCount(4);
   await expect(standings.getByText(/^Player ·/)).toBeVisible();
+});
+
+test("debug scenarios deal a pair, reveal dealer blackjack and jump to the final hand", async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  const otherContext = await browser.newContext({ baseURL });
+  try {
+    const other = await otherContext.newPage();
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await Promise.all([page.goto("/debug"), other.goto("/debug")]);
+    await Promise.all(
+      [page, other].map((tab) =>
+        tab.getByRole("button", { name: "Play blackjack" }).click(),
+      ),
+    );
+
+    const scenario = page.getByRole("combobox", { name: "Scenario" });
+    const load = page.getByRole("button", { name: "Load scenario" });
+    const ownSeat = page
+      .getByRole("list", { name: "Player hands" })
+      .locator(":scope > li")
+      .filter({ hasText: "Player (you)" });
+    const dealer = page.getByRole("region", { name: "Dealer" });
+    await scenario.selectOption({ label: "Split hand" });
+    await load.click();
+    await expect(ownSeat.getByLabel("8 of hearts")).toBeVisible();
+    await expect(ownSeat.getByLabel("8 of diamonds")).toBeVisible();
+    await expect(dealer.getByLabel("Face-down card")).toBeVisible();
+    await page.getByRole("button", { name: "Split", exact: true }).click();
+    await expect(ownSeat.getByRole("list", { name: "Cards" })).toHaveCount(2);
+    await expect(ownSeat.getByText("80 chips")).toBeVisible();
+    await expect(page.locator("canvas")).toBeVisible();
+    if (process.env.UPDATE_SCREENSHOTS === "1") {
+      await page.screenshot({
+        path: "docs/screenshots/blackjack-debug-split.png",
+        fullPage: true,
+      });
+    }
+
+    await scenario.selectOption({ label: "Dealer blackjack" });
+    await load.click();
+    await expect(dealer.getByRole("heading")).toHaveText("Dealer · 21");
+    await expect(dealer.getByLabel("A of spades")).toBeVisible();
+    await expect(dealer.getByLabel("K of spades")).toBeVisible();
+    await expect(ownSeat.getByText(/Loss$/)).toBeVisible();
+
+    await scenario.selectOption({ label: "Final hand" });
+    await load.click();
+    await expect(
+      page.getByRole("heading", { name: "Hand 5 of 5" }),
+    ).toBeVisible();
+    await expect(ownSeat.getByText("100 chips")).toBeVisible();
+    await page.getByRole("button", { name: "All-CPU auto-play" }).click();
+    const standings = page.getByRole("region", { name: "Final standings" });
+    await expect(standings).toBeVisible({ timeout: 20_000 });
+    await expect(standings.getByRole("listitem")).toHaveCount(4);
+    await expect(page.getByRole("button", { name: "Next hand" })).toHaveCount(
+      0,
+    );
+
+    await scenario.selectOption({ label: "Split hand" });
+    await load.click();
+    await expect(standings).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "Split", exact: true }),
+    ).toBeVisible();
+    await expect(
+      other.getByRole("heading", { name: "Hand 1 of 5" }),
+    ).toBeVisible();
+    await expect(
+      other.getByRole("button", { name: "Place bet" }),
+    ).toBeVisible();
+  } finally {
+    await otherContext.close();
+  }
 });

@@ -20,7 +20,10 @@ it's bigger than one turn, and keep this list current.
   seated CPUs. Keep debug rooms out of the public browser and isolate debug
   tools from regular rooms.
 - [x] Debug-only all-CPU auto-play, with the option to take back control.
-- [ ] Debug-only scenario presets and copyable player invite links.
+- [x] Debug-only blackjack presets for a split hand, dealer blackjack and
+  the final hand.
+- [ ] Copyable debug player invite links that let a second human join the
+  started room.
 
 ## Interactive home table
 
@@ -44,7 +47,7 @@ it's bigger than one turn, and keep this list current.
 
 ## Blackjack follow-up
 
-- [ ] Add split to the playing interface and auto-stand on the turn timer.
+- [ ] Add split to regular blackjack and auto-stand on the turn timer.
 - [ ] Refine the 3D table with seats, animated dealing, chip stacks, a camera
   at your seat and clear readable labels.
 - [ ] CPU players with personalities and human-like mistakes.

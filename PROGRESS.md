@@ -86,3 +86,10 @@ the commands run and their results, and what's next.
 - Finished the interrupted debug auto-play work on `main` and dropped unrelated regular-room screenshot refreshes. The live `/healthz`, `/` and `/debug` passed at the start.
 - `bun run check`, `bun run test --reporter=dot` (65 tests), `git diff --check` and `UPDATE_SCREENSHOTS=1 bun run e2e --workers=1` (16 Chromium tests and build) passed for auto-play. Reviewed the auto-play screenshot. The existing Vite chunk-size warning remains.
 - `systemctl --user restart tabletop-arcade.service` and `curl -fsS` with startup retries passed. A `node --input-type=module` smoke test verified the live debug page, client bundle and auto-play toggle in a private room.
+- `git push origin main` published the verified auto-play commit. `git merge-base --is-ancestor` confirmed the previously blocked CPU update is on remote `main`.
+- Added debug-only presets for a playable pair of eights, an immediate dealer blackjack payout and the final hand. Loading a preset resets chips and pauses auto-play in the same room.
+- `bun run check`, `bun run test --reporter=dot` (67 tests) and `git diff --check` passed for the presets. The first `UPDATE_SCREENSHOTS=1 bun run e2e --workers=1` passed 15 tests and found two scenario dropdown locator failures. After switching to the combobox's accessible name, the same command rebuilt and passed all 17 tests.
+- Reviewed the refreshed debug screenshots and the new split-hand screenshot. Chromium verified the presets in two separate debug rooms and checked the control at 390 px.
+- `node ./node_modules/@playwright/test/cli.js test tests/e2e/debug.spec.ts --workers=1 --repeat-each=2 --grep 'debug scenarios'` passed twice.
+- Restarted `tabletop-arcade.service` with `systemctl --user restart` and confirmed `/healthz` with `curl -fsS` and startup retries. A `node --input-type=module` smoke test verified the live bundle, all three presets and rejection on the regular endpoint.
+- Next is a copyable invite link that allows a second player to join a started debug room.

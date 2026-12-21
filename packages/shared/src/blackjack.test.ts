@@ -54,6 +54,23 @@ describe("blackjack cards", () => {
     expect(() => shuffled.draw()).toThrow("Blackjack shoe exhausted");
   });
 
+  it("deals scripted opening cards in order using copies from the six decks", () => {
+    const opening = [card("8"), card("A"), card("8")];
+    const shoe = new BlackjackShoe(() => 0.5, opening);
+    shoe.startRound();
+    const actualOpening = opening.map(() => shoe.draw());
+    const rest = Array.from({ length: 312 - opening.length }, () =>
+      shoe.draw(),
+    );
+    expect(actualOpening).toEqual(opening);
+    expect(
+      rest.filter(({ rank, suit }) => rank === "8" && suit === "clubs"),
+    ).toHaveLength(4);
+    expect(
+      () => new BlackjackShoe(() => 0.5, Array(7).fill(card("8"))),
+    ).toThrow("Opening cards must fit in the shoe");
+  });
+
   it("reshuffles at the next round when fewer than 78 cards remain", () => {
     const shoe = new BlackjackShoe(() => 0.9999);
     shoe.startRound();

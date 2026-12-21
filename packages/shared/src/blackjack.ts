@@ -109,6 +109,7 @@ export class BlackjackGame {
       BlackjackShoe,
       "startRound" | "draw"
     > = new BlackjackShoe(),
+    firstRound = 1,
   ) {
     if (
       playerIds.length < 1 ||
@@ -120,9 +121,16 @@ export class BlackjackGame {
     if (!blackjackHandCounts.includes(handCount)) {
       throw new Error("Unsupported blackjack hand count");
     }
+    if (
+      !Number.isInteger(firstRound) ||
+      firstRound < 1 ||
+      firstRound > handCount
+    ) {
+      throw new Error("Invalid starting blackjack round");
+    }
     this.state = {
       phase: "betting",
-      round: 1,
+      round: firstRound,
       handCount,
       players: playerIds.map((id) => ({
         id,

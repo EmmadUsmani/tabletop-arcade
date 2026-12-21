@@ -148,16 +148,32 @@ export class RoomDirectory {
       return;
     }
 
-    if (request.type === "set_debug_autoplay") {
+    if (
+      request.type === "set_debug_autoplay" ||
+      request.type === "load_debug_blackjack_scenario"
+    ) {
       if (this.scope !== "debug") return fail("invalid_message");
       const room = connection.seat && this.store.get(connection.seat.code);
       const host = room && findHost(room);
       if (!room || !host || this.seated.get(host.id) !== connection) {
         return fail("host_only");
       }
-      if (room.status !== "playing")
-        return fail("blackjack_action_unavailable");
-      room.debugAutoplay = request.enabled;
+      if (!room.blackjack) return fail("blackjack_action_unavailable");
+
+      if (request.type === "set_debug_autoplay") {
+        if (room.status !== "playing")
+          return fail("blackjack_action_unavailable");
+        room.debugAutoplay = request.enabled;
+      } else {
+        room.blackjack.loadDebugScenario(
+          request.scenario,
+          room.players,
+          host.id,
+          room.hands,
+        );
+        room.status = "playing";
+        room.debugAutoplay = false;
+      }
       this.publishBlackjack(room, { connection, requestId });
       return;
     }

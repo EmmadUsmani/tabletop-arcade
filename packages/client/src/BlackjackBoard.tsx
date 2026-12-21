@@ -1,7 +1,9 @@
 import {
   type BlackjackCard,
+  type BlackjackDebugScenario,
   type BlackjackOutcome,
   blackjackBetStep,
+  blackjackDebugScenarioSchema,
   blackjackMaxBet,
   blackjackMinBet,
   blackjackTotal,
@@ -18,7 +20,18 @@ const outcomeLabels: Record<BlackjackOutcome, string> = {
   loss: "Loss",
 };
 
-const actionLabels = { hit: "Hit", stand: "Stand", double: "Double" } as const;
+const actionLabels = {
+  hit: "Hit",
+  stand: "Stand",
+  double: "Double",
+  split: "Split",
+} as const;
+
+const scenarioLabels: Record<BlackjackDebugScenario, string> = {
+  split_hand: "Split hand",
+  dealer_blackjack: "Dealer blackjack",
+  final_hand: "Final hand",
+};
 
 function Cards({ cards }: { cards: (BlackjackCard | null)[] }) {
   return (
@@ -53,6 +66,7 @@ export function BlackjackBoard({
   if (!game) return null;
 
   const { dealer, phase, players, round, standings, turn } = game;
+  const isDebug = room.debugAutoplay !== undefined;
   const autoplay = room.debugAutoplay === true;
   const activePlayer = players.find(({ id }) => id === turn?.playerId);
   const ownTurn = turn?.playerId === playerId;
@@ -69,6 +83,15 @@ export function BlackjackBoard({
     act({ type: "blackjack_bet", round, bet });
   }
 
+  function loadScenario(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const scenario = blackjackDebugScenarioSchema.safeParse(
+      new FormData(event.currentTarget).get("scenario"),
+    );
+    if (disabled || !scenario.success) return;
+    act({ type: "load_debug_blackjack_scenario", scenario: scenario.data });
+  }
+
   return (
     <section
       className="blackjack-board"
@@ -77,25 +100,52 @@ export function BlackjackBoard({
       <h2 id="blackjack-hand-heading">
         Hand {round} of {room.hands}
       </h2>
-      {room.debugAutoplay !== undefined &&
-        room.hostId === playerId &&
-        phase !== "finished" && (
-          <div className="blackjack-actions">
+      {isDebug && room.hostId === playerId && (
+        <>
+          <form className="room-form blackjack-actions" onSubmit={loadScenario}>
+            <label>
+              Scenario
+              <select name="scenario" disabled={disabled}>
+                {blackjackDebugScenarioSchema.options.map((scenario) => (
+                  <option key={scenario} value={scenario}>
+                    {scenarioLabels[scenario]}
+                  </option>
+                ))}
+              </select>
+            </label>
             <button
-              className={
-                autoplay ? "room-button compact primary" : "room-button compact"
-              }
-              type="button"
-              aria-pressed={autoplay}
+              className="room-button compact"
+              type="submit"
               disabled={disabled}
-              onClick={() =>
-                act({ type: "set_debug_autoplay", enabled: !autoplay })
-              }
+              aria-describedby="scenario-help"
             >
-              All-CPU auto-play
+              Load scenario
             </button>
-          </div>
-        )}
+          </form>
+          <p id="scenario-help" className="blackjack-message">
+            Loading a scenario resets the game and chips.
+          </p>
+          {phase !== "finished" && (
+            <div className="blackjack-actions">
+              <button
+                className={
+                  autoplay
+                    ? "room-button compact primary"
+                    : "room-button compact"
+                }
+                type="button"
+                aria-pressed={autoplay}
+                disabled={disabled}
+                onClick={() =>
+                  act({ type: "set_debug_autoplay", enabled: !autoplay })
+                }
+              >
+                All-CPU auto-play
+              </button>
+            </div>
+          )}
+        </>
+      )}
       <p className="blackjack-message" aria-live="polite">
         {phase === "betting" &&
           (canBet ? "Place your bet." : "Waiting for bets…")}
@@ -181,8 +231,9 @@ export function BlackjackBoard({
       </ul>
       {turn && ownTurn && !autoplay && (
         <div className="blackjack-actions">
-          {turn.actions.map((action) =>
-            action === "split" ? null : (
+          {turn.actions
+            .filter((action) => isDebug || action !== "split")
+            .map((action) => (
               <button
                 key={action}
                 className="room-button"
@@ -194,8 +245,7 @@ export function BlackjackBoard({
               >
                 {actionLabels[action]}
               </button>
-            ),
-          )}
+            ))}
         </div>
       )}
       {phase === "round_over" &&

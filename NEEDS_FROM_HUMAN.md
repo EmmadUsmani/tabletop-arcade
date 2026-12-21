@@ -30,3 +30,8 @@ call, record it here and keep working. The owner answers in `STEERING.md`.
   temporary bare clone with object verification enabled both passed. The
   CPU update is committed locally and live. Publication is pending on the
   GitHub push path.
+
+## 2026-12-21 · Turn 13
+
+- Turn 10's CPU update and the debug auto-play update are now on remote
+  `main`.

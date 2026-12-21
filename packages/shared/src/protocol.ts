@@ -5,6 +5,7 @@ import {
   blackjackRoundSchema,
 } from "./blackjack-view";
 import {
+  blackjackDebugScenarioSchema,
   nicknameSchema,
   playerIdSchema,
   rejoinTokenSchema,
@@ -35,6 +36,11 @@ export const clientMessageSchema = z.discriminatedUnion("type", [
     type: z.literal("set_debug_autoplay"),
     requestId: requestIdSchema,
     enabled: z.boolean(),
+  }),
+  z.strictObject({
+    type: z.literal("load_debug_blackjack_scenario"),
+    requestId: requestIdSchema,
+    scenario: blackjackDebugScenarioSchema,
   }),
   z.strictObject({
     type: z.literal("create_room"),

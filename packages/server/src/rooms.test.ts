@@ -196,6 +196,80 @@ describe("debug rooms", () => {
     expect(standings).toContainEqual(expect.objectContaining({ playerId }));
     expect(regular.inbox).toEqual([normal, rejected]);
   });
+
+  it("loads each preset in the host's debug room and invalidates the old turn", () => {
+    const host = player(connect);
+    const visitor = player(connect);
+    const regular = player(createArcadeTransport());
+    const create = { type: "create_debug_room", game: "blackjack" };
+    const { playerId, room } = enteredRoom(host.request(create));
+    const regularRoom = enteredRoom(regular.request(createBlackjack));
+    const load = { type: "load_debug_blackjack_scenario" };
+    const split = { ...load, scenario: "split_hand" };
+    expect(visitor.request(split)).toMatchObject({ code: "host_only" });
+    const otherRoom = enteredRoom(visitor.request(create));
+    const rejected = regular.request(split);
+    expect(rejected).toMatchObject({ code: "invalid_message" });
+
+    host.request({ type: "set_debug_autoplay", enabled: true });
+    const loaded = host.request(split);
+    expect(loaded).toMatchObject({
+      room: { code: room.code, players: room.players, debugAutoplay: false },
+    });
+    const splitGame = blackjack(loaded);
+    expect(splitGame).toMatchObject({
+      phase: "playing",
+      round: 1,
+      dealer: [{ rank: "6" }, null],
+      turn: { playerId, actions: expect.arrayContaining(["split"]) },
+    });
+    expect(
+      splitGame.players[0]?.hands[0]?.cards.map(({ rank }) => rank),
+    ).toEqual(["8", "8"]);
+    vi.runAllTimers();
+    expect(updatedRoom(host.inbox)?.blackjack).toEqual(splitGame);
+    const oldTurn = splitGame.turn?.id;
+    const action = { type: "blackjack_act", action: "split" };
+    expect(
+      blackjack(host.request({ ...action, turnId: oldTurn })).players[0]?.hands,
+    ).toHaveLength(2);
+
+    const dealer = blackjack(
+      host.request({ ...load, scenario: "dealer_blackjack" }),
+    );
+    expect(dealer).toMatchObject({
+      phase: "round_over",
+      dealer: [{ rank: "A" }, { rank: "K" }],
+      turn: null,
+    });
+    for (const seat of dealer.players) {
+      expect(seat).toMatchObject({ chips: 90, hands: [{ outcome: "loss" }] });
+    }
+
+    const final = blackjack(host.request({ ...load, scenario: "final_hand" }));
+    expect(final).toMatchObject({ phase: "betting", round: 5 });
+    for (const seat of final.players) {
+      expect(seat).toMatchObject({ chips: 100, hands: [] });
+    }
+    host.request({ type: "set_debug_autoplay", enabled: true });
+    vi.runAllTimers();
+    expect(updatedRoom(host.inbox)).toMatchObject({
+      status: "finished",
+      blackjack: { phase: "finished", round: 5 },
+    });
+    const restarted = host.request(split);
+    expect(restarted).toMatchObject({
+      room: { status: "playing", debugAutoplay: false },
+    });
+    expect(host.request({ ...action, turnId: oldTurn })).toMatchObject({
+      code: "blackjack_action_unavailable",
+    });
+    expect(updatedRoom(visitor.inbox)).toMatchObject({
+      code: otherRoom.room.code,
+      blackjack: { phase: "betting", round: 1 },
+    });
+    expect(regular.inbox).toEqual([regularRoom, rejected]);
+  });
 });
 
 describe("blackjack rooms", () => {

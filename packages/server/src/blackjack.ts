@@ -1,7 +1,9 @@
 import {
   type BlackjackAction,
   type BlackjackCard,
+  type BlackjackDebugScenario,
   BlackjackGame,
+  BlackjackShoe,
   type BlackjackView,
   blackjackBetStep,
   blackjackTotal,
@@ -21,6 +23,33 @@ type BlackjackCommand = {
     "requestId"
   >;
 }[BlackjackRequest["type"]];
+
+function debugOpeningCards(
+  scenario: Exclude<BlackjackDebugScenario, "final_hand">,
+  playerIds: readonly string[],
+  hostId: string,
+): BlackjackCard[] {
+  // Blackjack deals one card per seat and then to the dealer on each pass.
+  const split = scenario === "split_hand";
+  const firstPass = playerIds.map(
+    (id): BlackjackCard =>
+      id === hostId
+        ? { rank: split ? "8" : "9", suit: "hearts" }
+        : { rank: "10", suit: "clubs" },
+  );
+  const secondPass = playerIds.map(
+    (id): BlackjackCard =>
+      id === hostId
+        ? { rank: "8", suit: "diamonds" }
+        : { rank: "7", suit: "clubs" },
+  );
+  return [
+    ...firstPass,
+    { rank: split ? "6" : "A", suit: "spades" },
+    ...secondPass,
+    { rank: split ? "10" : "K", suit: "spades" },
+  ];
+}
 
 function cpuAction(
   cards: BlackjackCard[],
@@ -49,7 +78,7 @@ function cpuAction(
 }
 
 export class RoomBlackjack {
-  private readonly game: BlackjackGame;
+  private game: BlackjackGame;
   private readonly nicknames: Map<string, string>;
   private readonly cpuIds: Set<string>;
   private turnId = 1;
@@ -63,6 +92,26 @@ export class RoomBlackjack {
     this.cpuIds = new Set(
       players.filter(({ kind }) => kind === "cpu").map(({ id }) => id),
     );
+  }
+
+  loadDebugScenario(
+    scenario: BlackjackDebugScenario,
+    players: RoomPlayer[],
+    hostId: string,
+    hands: RoomSettings["hands"],
+  ) {
+    const ids = players.map(({ id }) => id);
+    if (scenario === "final_hand") {
+      this.game = new BlackjackGame(ids, hands, undefined, hands);
+    } else {
+      const shoe = new BlackjackShoe(
+        Math.random,
+        debugOpeningCards(scenario, ids, hostId),
+      );
+      this.game = new BlackjackGame(ids, hands, shoe);
+      for (const id of ids) this.game.placeBet(id, 10);
+    }
+    this.turnId += 1;
   }
 
   get view(): BlackjackView {

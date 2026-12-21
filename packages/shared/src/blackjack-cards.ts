@@ -39,8 +39,21 @@ export class BlackjackShoe {
   private discards: BlackjackCard[] = [];
   private inPlay: BlackjackCard[] = [];
 
-  constructor(private readonly random: () => number = Math.random) {
+  constructor(
+    private readonly random: () => number = Math.random,
+    openingCards: readonly BlackjackCard[] = [],
+  ) {
     this.remaining = this.freshCards();
+    const openingDraws = openingCards.map(({ suit, rank }) => {
+      const index = this.remaining.findIndex(
+        (card) => card.suit === suit && card.rank === rank,
+      );
+      const card = this.remaining[index];
+      if (!card) throw new Error("Opening cards must fit in the shoe");
+      this.remaining.splice(index, 1);
+      return card;
+    });
+    this.remaining.push(...openingDraws.reverse());
   }
 
   startRound() {
