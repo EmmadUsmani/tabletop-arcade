@@ -35,6 +35,7 @@ export function AirHockeyRoom({
 }) {
   const game = room.airHockey;
   const frame = game?.frame;
+  const rally = frame?.rally;
   const seat = game?.seats[1].id === viewProps.playerId ? 1 : 0;
   const opponent = otherAirHockeySeat(seat);
   const paused = room.players.some(
@@ -42,7 +43,11 @@ export function AirHockeyRoom({
   );
   const serving = (frame?.serveTicks ?? 0) > 0;
   const canPlay =
-    !!game && room.status === "playing" && !viewProps.disabled && !paused;
+    !!game &&
+    room.status === "playing" &&
+    !room.debugAutoplay &&
+    !viewProps.disabled &&
+    !paused;
   const active = canPlay && !serving;
   const rink = useRef<HTMLElement>(null);
   const target = useRef<Vector2>(undefined);
@@ -96,7 +101,8 @@ export function AirHockeyRoom({
       const next = target.current;
       const now = performance.now();
       const push = now - pushQueuedAt.current < pushCooldownMs;
-      if (!next || (next === sent && !push)) return;
+      if (updates.latest.rally !== rally || !next || (next === sent && !push))
+        return;
       if (moveMallet(next, push ? true : undefined)) {
         sent = next;
         if (push) {
@@ -106,7 +112,7 @@ export function AirHockeyRoom({
       }
     }, airHockeyStepMs * 2);
     return () => clearInterval(timer);
-  }, [active, moveMallet, updates]);
+  }, [active, rally, moveMallet, updates]);
 
   function nudge(x: number, y: number) {
     if (!active || !updates) return;
@@ -170,10 +176,14 @@ export function AirHockeyRoom({
   } else if (serving && frame) {
     status =
       frame.lastGoal === null
-        ? "Puck stuck. Face-off at center."
+        ? room.debugAutoplay !== undefined
+          ? "Face-off at center."
+          : "Puck stuck. Face-off at center."
         : frame.lastGoal === seat
           ? "You scored!"
           : `${game?.seats[opponent].nickname} scored!`;
+  } else if (room.debugAutoplay) {
+    status = "CPU controls both mallets.";
   }
 
   return (
@@ -187,7 +197,9 @@ export function AirHockeyRoom({
             data-locked={locked}
             aria-label="Mallet controls"
             aria-describedby={
-              room.status === "playing" ? "air-hockey-instructions" : undefined
+              room.status === "playing" && !room.debugAutoplay
+                ? "air-hockey-instructions"
+                : undefined
             }
             tabIndex={active ? 0 : undefined}
             onPointerDown={(event) => {
@@ -264,7 +276,7 @@ export function AirHockeyRoom({
               <p className="air-hockey-status" role="status">
                 {status}
               </p>
-              {room.status === "playing" && (
+              {room.status === "playing" && !room.debugAutoplay && (
                 <div className="air-hockey-controls">
                   <p id="air-hockey-instructions">
                     {locked ? (

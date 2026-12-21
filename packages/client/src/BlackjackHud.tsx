@@ -1,17 +1,14 @@
 import {
   type BlackjackCard,
-  type BlackjackDebugScenario,
   type BlackjackOutcome,
   type BlackjackRoomSnapshot,
-  blackjackAutoplaySpeedSchema,
   blackjackBetStep,
-  blackjackDebugScenarioSchema,
   blackjackMaxBet,
   blackjackMinBet,
   blackjackTotal,
   cpuPersonalityLabels,
 } from "@tabletop-arcade/shared";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { cardSymbols } from "./cardSymbols";
 import { sound } from "./sound";
 import {
@@ -34,12 +31,6 @@ const actionLabels = {
   double: "Double",
   split: "Split",
 } as const;
-
-const scenarioLabels: Record<BlackjackDebugScenario, string> = {
-  split_hand: "Split hand",
-  dealer_blackjack: "Dealer blackjack",
-  final_hand: "Final hand",
-};
 
 function Cards({ cards }: { cards: (BlackjackCard | null)[] }) {
   return (
@@ -379,87 +370,5 @@ export function BlackjackHud({
         </ul>
       </section>
     </section>
-  );
-}
-
-export function BlackjackDebugControls({
-  room,
-  act,
-  disabled,
-}: {
-  room: BlackjackRoomSnapshot;
-  act: (intent: RoomAction) => void;
-  disabled: boolean;
-}) {
-  const autoplay = room.debugAutoplay === true;
-
-  function loadScenario(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const scenario = blackjackDebugScenarioSchema.safeParse(
-      new FormData(event.currentTarget).get("scenario"),
-    );
-    if (disabled || !scenario.success) return;
-    act({ type: "load_debug_blackjack_scenario", scenario: scenario.data });
-  }
-
-  return (
-    <>
-      <form className="room-form debug-scenario" onSubmit={loadScenario}>
-        <label>
-          Scenario
-          <select name="scenario" disabled={disabled}>
-            {blackjackDebugScenarioSchema.options.map((scenario) => (
-              <option key={scenario} value={scenario}>
-                {scenarioLabels[scenario]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button
-          className="room-button compact"
-          type="submit"
-          disabled={disabled}
-          aria-describedby="scenario-help"
-        >
-          Load scenario
-        </button>
-      </form>
-      <p id="scenario-help" className="blackjack-message">
-        Loading a scenario resets the game and chips.
-      </p>
-      {room.blackjack?.phase !== "finished" && (
-        <div className="room-form debug-scenario">
-          <label>
-            Auto-play speed
-            <select
-              value={room.debugAutoplaySpeed ?? "normal"}
-              disabled={disabled}
-              onChange={(event) => {
-                const speed = blackjackAutoplaySpeedSchema.parse(
-                  event.currentTarget.value,
-                );
-                act({ type: "set_debug_autoplay", enabled: autoplay, speed });
-              }}
-            >
-              <option value="normal">Normal</option>
-              <option value="fast">Fast</option>
-            </select>
-          </label>
-          <button
-            className={
-              autoplay ? "room-button compact primary" : "room-button compact"
-            }
-            type="button"
-            aria-pressed={autoplay}
-            disabled={disabled}
-            onClick={() =>
-              act({ type: "set_debug_autoplay", enabled: !autoplay })
-            }
-          >
-            All-CPU auto-play
-          </button>
-        </div>
-      )}
-    </>
   );
 }

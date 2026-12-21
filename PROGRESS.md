@@ -401,3 +401,15 @@ the commands run and their results, and what's next.
 - `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` confirmed live `/healthz` after one startup retry, and `systemctl --user is-active tabletop-arcade.service` returned `active`.
 - `sha256sum --check --quiet` matched all 29 runtime files to the tested build. Two `node --input-type=module` checks matched all 28 served client files and verified desktop and narrow rendering and WebSocket connection.
 - Pool and air hockey debug rooms are next. No owner action is needed.
+
+## 2026-12-21 · Turn 42
+
+- Started from clean `main` at `a2e49cf`. Baseline `bun run check`, `bun run test --reporter=dot` (191 tests) and live `/healthz` passed. `git fetch origin main` confirmed both refs matched.
+- Added private one-click 8-ball, 9-ball and air hockey debug rooms with presets, two CPU speeds and copyable invites. Guests take CPU seats. Leaving returns the seat to a CPU while a human remains.
+- Fixed a UUID type inference error and a Playwright helper that used an array method outside the configured TypeScript target. Final `bun run check` passed, and `bun run test --reporter=dot` passed 197 tests, including full all-CPU 8-ball and 9-ball racks.
+- A `bun -e` simulation took the 8-ball preset through 100 all-CPU runs and reached a winner in one shot each time. Air hockey CPU matches reached a winner from all three presets.
+- `bun run e2e --workers=1 --reporter=dot` rebuilt the app and passed all 45 tests. The existing Vite chunk-size warning remains.
+- `TABLETOP_FAST_MOTION=0 UPDATE_SCREENSHOTS=1 bun run e2e tests/e2e/debug.spec.ts --workers=1 -g 'one click|pool debug|air hockey debug'` passed four tests before and after the narrow air hockey layout fix. Reviewed the updated menu and desktop and narrow room screenshots.
+- `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` confirmed `/healthz` after one startup retry, and `systemctl --user is-active tabletop-arcade.service` returned `active`.
+- `sha256sum --check --quiet` matched all 29 runtime files. A `node --input-type=module` comparison matched all 28 served client files and the debug route. A live Chromium smoke retry corrected a case-sensitive test locator and verified both debug rooms and their WebSocket.
+- Next is the full-screen `/debug` menu and removal of the home link. No owner action is needed.

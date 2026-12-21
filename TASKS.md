@@ -7,7 +7,7 @@ it's bigger than one turn, and keep this list current.
 
 - [x] Add medium pool CPUs for 8-ball and 9-ball, including the break,
   ball-in-hand placement, noisy aim, varied power and spin, and a thinking pause.
-- [ ] Add private debug rooms for pool and air hockey with one-click start,
+- [x] Add private debug rooms for pool and air hockey with one-click start,
   CPU auto-play with speed control, and copyable invites. Add pool presets
   for the break, ball in hand, one ball left and a shot on the 8. Add air
   hockey presets for 6–6, a face-off and the puck in your half.

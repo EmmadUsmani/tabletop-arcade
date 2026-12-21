@@ -60,7 +60,8 @@ function poolTurnText(
 ) {
   const shooter = room.players.find(({ id }) => id === state.turnId);
   if (watching) {
-    if (state.turnId === playerId) return "Your shot is rolling";
+    if (state.turnId === playerId && !room.debugAutoplay)
+      return "Your shot is rolling";
     return shooter
       ? `${shooter.nickname}’s shot is rolling`
       : "Shot in progress";
@@ -73,6 +74,7 @@ function poolTurnText(
         ? `${winner.nickname} wins the rack`
         : "Rack complete";
   }
+  if (room.debugAutoplay && shooter) return `${shooter.nickname} is thinking`;
   if (state.turnId === playerId) {
     if (state.isBreak) return "Your break";
     return state.ballInHand ? "Your shot · Ball in hand" : "Your shot";
@@ -170,7 +172,8 @@ export function PoolRoom({
     };
   }, [playback, revision]);
   const cue = state?.balls.find(({ number }) => number === 0)?.position;
-  const ownTurn = !playback && state?.turnId === playerId;
+  const ownTurn =
+    !room.debugAutoplay && !playback && state?.turnId === playerId;
   const canPlace = !!state && ownTurn && (state.isBreak || state.ballInHand);
   const [requestedView, setRequestedView] = useState<RevisionValue<View>>();
   const [selectedAim, setSelectedAim] = useState<RevisionValue<number>>();

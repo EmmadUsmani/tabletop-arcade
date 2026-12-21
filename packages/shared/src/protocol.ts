@@ -11,10 +11,12 @@ import {
   poolVectorSchema,
 } from "./pool-view";
 import {
-  blackjackAutoplaySpeedSchema,
+  airHockeyDebugScenarioSchema,
   blackjackDebugScenarioSchema,
+  debugAutoplaySpeedSchema,
   nicknameSchema,
   playerIdSchema,
+  poolDebugScenarioSchema,
   rejoinTokenSchema,
   roomCodeSchema,
   roomListingSchema,
@@ -38,26 +40,48 @@ const createRoomFields = {
   nickname: nicknameSchema,
 };
 
+const createDebugRoomFields = {
+  type: z.literal("create_debug_room"),
+  requestId: requestIdSchema,
+  fastMotion: z.boolean().optional(),
+};
+
 export const clientMessageSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("heartbeat"), requestId: requestIdSchema }),
   z.strictObject({ type: z.literal("list_rooms"), requestId: requestIdSchema }),
-  z.strictObject({
-    type: z.literal("create_debug_room"),
-    requestId: requestIdSchema,
-    game: z.literal("blackjack"),
-    fastMotion: z.boolean().optional(),
-    autoStand: roomSettingsSchema.shape.autoStand,
-  }),
+  z.discriminatedUnion("game", [
+    z.strictObject({
+      ...createDebugRoomFields,
+      game: z.literal("blackjack"),
+      autoStand: roomSettingsSchema.shape.autoStand,
+    }),
+    z.strictObject({
+      ...createDebugRoomFields,
+      game: z.literal("pool"),
+      mode: z.enum(["8-ball", "9-ball"]).default("8-ball"),
+    }),
+    z.strictObject({ ...createDebugRoomFields, game: z.literal("air_hockey") }),
+  ]),
   z.strictObject({
     type: z.literal("set_debug_autoplay"),
     requestId: requestIdSchema,
     enabled: z.boolean(),
-    speed: blackjackAutoplaySpeedSchema.optional(),
+    speed: debugAutoplaySpeedSchema.optional(),
   }),
   z.strictObject({
     type: z.literal("load_debug_blackjack_scenario"),
     requestId: requestIdSchema,
     scenario: blackjackDebugScenarioSchema,
+  }),
+  z.strictObject({
+    type: z.literal("load_debug_pool_scenario"),
+    requestId: requestIdSchema,
+    scenario: poolDebugScenarioSchema,
+  }),
+  z.strictObject({
+    type: z.literal("load_debug_air_hockey_scenario"),
+    requestId: requestIdSchema,
+    scenario: airHockeyDebugScenarioSchema,
   }),
   z.discriminatedUnion("game", [
     z.strictObject({

@@ -1,6 +1,11 @@
 import { expect, type Page, test } from "@playwright/test";
+import {
+  decodeWebSocketJson,
+  type RoomSnapshot,
+  serverMessageSchema,
+} from "../../packages/shared/src";
 
-async function captureDebugRoom(page: Page, name: string) {
+async function captureDebugRoom(page: Page, name: string, game = "blackjack") {
   await expect(page.locator("canvas")).toBeVisible();
   await expect(page.getByText("Loading 3D preview…")).not.toBeVisible();
   const invite = page.getByRole("textbox", { name: "Invite link" });
@@ -11,7 +16,7 @@ async function captureDebugRoom(page: Page, name: string) {
     });
   }
   await page.screenshot({
-    path: `docs/screenshots/blackjack-debug${name}.png`,
+    path: `docs/screenshots/${game}-debug${name}.png`,
   });
 }
 
@@ -32,6 +37,7 @@ test("the public debug game list opens a playable blackjack room in one click", 
   ).not.toBeChecked();
   await expect(page.locator("canvas")).toBeVisible();
   if (process.env.UPDATE_SCREENSHOTS === "1") {
+    await expect(page.getByText("Loading 3D preview…")).toBeHidden();
     await page.screenshot({ path: "docs/screenshots/debug-games.png" });
   }
 
@@ -249,7 +255,7 @@ test("a copied debug link seats a second human in the same game", async ({
     await guest.setViewportSize({ width: 390, height: 844 });
     await guest.goto(copied);
     await expect(
-      guest.getByRole("heading", { name: "Join blackjack debug room" }),
+      guest.getByRole("heading", { name: "Join debug room" }),
     ).toBeVisible();
     await guest.getByLabel("Your nickname").fill("Lee");
     await guest.getByRole("button", { name: "Join room" }).click();
@@ -467,6 +473,261 @@ test("the turn clock survives refresh and passes play to the next human", async 
     ).toBeInViewport();
     await expect(hostClock).toHaveCount(0);
     await expect(guestClock).toHaveCount(0);
+  } finally {
+    await guestContext.close();
+  }
+});
+
+function observeDebugRoom(page: Page) {
+  const rooms: RoomSnapshot[] = [];
+  page.on("websocket", (socket) => {
+    socket.on("framereceived", ({ payload }) => {
+      const message = serverMessageSchema.safeParse(
+        decodeWebSocketJson(payload),
+      );
+      if (!message.success) return;
+      const { data } = message;
+      if (data.type === "room_entered" || data.type === "room_updated")
+        rooms.push(data.room);
+    });
+  });
+  return rooms;
+}
+
+function debugTools(page: Page) {
+  return page.getByRole("button", { name: "Debug tools" });
+}
+
+async function loadScenario(page: Page, scenario: string) {
+  await page.getByRole("combobox", { name: "Scenario" }).selectOption(scenario);
+  await page.getByRole("button", { name: "Load scenario" }).click();
+}
+
+async function copyDebugInvite(page: Page) {
+  await page.getByRole("button", { name: "Copy link" }).click();
+  await expect(page.getByText("Link copied.")).toBeVisible();
+  const link = await page.evaluate(() => navigator.clipboard.readText());
+  expect(link).toBe(page.url());
+  expect(new URL(link).pathname).toBe("/debug");
+  return link;
+}
+
+async function joinDebugRoom(page: Page, link: string, name: string) {
+  await page.goto("/");
+  await expect(
+    page.getByRole("region", { name: "Public rooms" }).getByText(name),
+  ).toHaveCount(0);
+  await page.goto(link);
+  await expect(
+    page.getByRole("heading", { name: "Join debug room" }),
+  ).toBeVisible();
+  await page.getByLabel("Your nickname").fill("Lee");
+  await page.getByRole("button", { name: "Join room", exact: true }).click();
+  await expect(page.getByRole("heading", { name })).toBeVisible();
+  await expect(debugTools(page)).toHaveCount(0);
+}
+
+test("8-ball pool debug presets and a copied invite share the same rack through a CPU win", async ({
+  page,
+  context,
+  browser,
+  baseURL,
+}) => {
+  const name = "Pool debug room";
+  const rooms = observeDebugRoom(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/debug");
+  await page.getByRole("button", { name: "Play pool" }).click();
+  await expect(page.getByRole("heading", { name })).toBeVisible();
+  await expect(page.locator(".room-details")).toContainText(
+    /Private · playing · 8-ball/i,
+  );
+  const controls = page.getByRole("region", { name: "Pool controls" });
+  await expect(controls.getByText("Your break")).toBeVisible();
+  expect(rooms[0]?.players[1]).toMatchObject({
+    kind: "cpu",
+    nickname: "CPU 1",
+  });
+
+  await debugTools(page).click();
+  await loadScenario(page, "ball_in_hand");
+  await expect(controls.getByText("Your shot · Ball in hand")).toBeVisible();
+  await expect(
+    controls.getByRole("button", { name: "Confirm placement" }),
+  ).toBeEnabled();
+  if (process.env.UPDATE_SCREENSHOTS === "1")
+    await captureDebugRoom(page, "-desktop", "pool");
+  await loadScenario(page, "one_ball_left");
+  await expect(controls.getByText("First contact · 3")).toBeVisible();
+  await loadScenario(page, "break");
+  await expect(controls.getByText("Your break")).toBeVisible();
+
+  const link = await copyDebugInvite(page);
+  const guestContext = await browser.newContext({
+    baseURL,
+    viewport: { width: 390, height: 844 },
+  });
+  try {
+    const guest = await guestContext.newPage();
+    await joinDebugRoom(guest, link, name);
+    await expect(guest.getByText("Player to shoot")).toBeVisible();
+    await page.bringToFront();
+    await expect
+      .poll(() => rooms.at(-1)?.players[1])
+      .toMatchObject({ kind: "human", nickname: "Lee" });
+    await page.keyboard.press("Escape");
+    await controls
+      .getByRole("slider", { name: "Aim", exact: true })
+      .fill("180");
+    await controls
+      .getByRole("slider", { name: "Power", exact: true })
+      .fill("5");
+    await controls.getByRole("button", { name: "Shoot", exact: true }).click();
+    await expect(
+      guest.getByRole("button", { name: "Confirm placement" }),
+    ).toBeEnabled();
+    await guest.getByRole("button", { name: "Confirm placement" }).click();
+    await expect(
+      guest.getByRole("button", { name: "Shoot", exact: true }),
+    ).toBeEnabled();
+
+    await page.bringToFront();
+    await debugTools(page).click();
+    await loadScenario(page, "shot_on_8");
+    await expect(controls.getByText("First contact · 8")).toBeVisible();
+    const speed = page.getByRole("combobox", { name: "Auto-play speed" });
+    await expect(speed).toHaveValue("normal");
+    await speed.selectOption("fast");
+    await expect(speed).toHaveValue("fast");
+    await page.getByRole("button", { name: "All-CPU auto-play" }).click();
+    await expect(
+      controls.getByRole("button", { name: "Shoot", exact: true }),
+    ).toHaveCount(0);
+    await expect(controls.getByText("You win the rack")).toBeVisible();
+    await expect(guest.getByText("Player wins the rack")).toBeVisible();
+  } finally {
+    await guestContext.close();
+  }
+});
+
+test("9-ball pool debug opens directly and shows the matching presets on a narrow screen", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/debug");
+  await page
+    .getByRole("combobox", { name: "Pool mode" })
+    .selectOption("9-ball");
+  await page.getByRole("button", { name: "Play pool" }).click();
+  await expect(page.locator(".room-details")).toContainText(
+    /Private · playing · 9-ball/i,
+  );
+  await debugTools(page).click();
+  const scenario = page.getByRole("combobox", { name: "Scenario" });
+  await expect(
+    scenario.getByRole("option", { name: "Shot on the 8" }),
+  ).toHaveCount(0);
+  await loadScenario(page, "one_ball_left");
+  await expect(page.getByText("First contact · 8")).toBeVisible();
+  await expect(scenario).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    390,
+  );
+  if (process.env.UPDATE_SCREENSHOTS === "1")
+    await captureDebugRoom(page, "-narrow", "pool");
+});
+
+test("air hockey debug presets, shared invites and CPU speed work in a live room", async ({
+  page,
+  context,
+  browser,
+  baseURL,
+}) => {
+  const name = "Air hockey debug room";
+  const rooms = observeDebugRoom(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/debug");
+  await page.getByRole("button", { name: "Play air hockey" }).click();
+  await expect(page.getByRole("heading", { name })).toBeVisible();
+  await expect(page.locator(".room-details")).toContainText(
+    /Private · playing · First to 7/i,
+  );
+  await expect(
+    page.getByRole("region", { name: "Air hockey score" }).getByText("CPU 1"),
+  ).toBeVisible();
+  const push = page.getByRole("button", { name: "Push shot" });
+  await expect(push).toBeEnabled();
+
+  await debugTools(page).click();
+  const link = await copyDebugInvite(page);
+  const guestContext = await browser.newContext({
+    baseURL,
+    viewport: { width: 390, height: 844 },
+  });
+  try {
+    const guest = await guestContext.newPage();
+    await joinDebugRoom(guest, link, name);
+    const board = guest.getByRole("region", { name: "Air hockey score" });
+    await expect(board.getByText("Player", { exact: true })).toBeVisible();
+    await expect(
+      guest.getByRole("button", { name: "Push shot" }),
+    ).toBeEnabled();
+    await page.bringToFront();
+
+    await loadScenario(page, "face_off");
+    await expect
+      .poll(() =>
+        rooms
+          .filter(
+            (room) =>
+              room.game === "air_hockey" &&
+              (room.airHockey?.frame.serveTicks ?? 0) > 0,
+          )
+          .at(-1),
+      )
+      .toMatchObject({
+        airHockey: { frame: { score: [0, 0], puck: { x: 0, y: 0 } } },
+      });
+    await loadScenario(page, "puck_in_your_half");
+    await expect
+      .poll(() => rooms.at(-1))
+      .toMatchObject({
+        airHockey: { frame: { puck: { x: 0, y: expect.closeTo(0.41) } } },
+      });
+    if (process.env.UPDATE_SCREENSHOTS === "1")
+      await captureDebugRoom(page, "-desktop", "air-hockey");
+
+    const autoPlay = page.getByRole("button", { name: "All-CPU auto-play" });
+    await autoPlay.click();
+    await expect(autoPlay).toHaveAttribute("aria-pressed", "true");
+    await expect(push).toHaveCount(0);
+    await autoPlay.click();
+    await expect(autoPlay).toHaveAttribute("aria-pressed", "false");
+    await expect(push).toBeEnabled();
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await loadScenario(page, "six_six");
+    await expect(board.getByText("6", { exact: true })).toHaveCount(2);
+    await expect(
+      page.getByRole("combobox", { name: "Scenario" }),
+    ).toBeInViewport();
+    const toolsBox = await debugTools(page).boundingBox();
+    const scoreBox = await page.locator(".air-hockey-board").boundingBox();
+    if (!toolsBox || !scoreBox)
+      throw new Error("Expected the debug tools and score to be visible");
+    expect(scoreBox.y).toBeGreaterThanOrEqual(toolsBox.y + toolsBox.height);
+    if (process.env.UPDATE_SCREENSHOTS === "1")
+      await captureDebugRoom(page, "-narrow", "air-hockey");
+    await page
+      .getByRole("combobox", { name: "Auto-play speed" })
+      .selectOption("fast");
+    await autoPlay.click();
+    await expect(
+      board.getByText("Player wins!", { exact: true }),
+    ).toBeVisible();
+    await expect(page.getByText("You win!", { exact: true })).toBeVisible();
   } finally {
     await guestContext.close();
   }

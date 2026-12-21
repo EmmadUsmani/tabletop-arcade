@@ -24,6 +24,7 @@ import {
   recordPoolShot,
   roomCodeAlphabet,
   roomCodeLength,
+  roomGameLabels,
   type ServerMessage,
   type TableRoomSettings,
 } from "@tabletop-arcade/shared";
@@ -34,6 +35,7 @@ import {
   choosePoolCpuShot,
   poolCpuThinkMs,
 } from "./pool-cpu";
+import { createPoolDebugScenario } from "./pool-debug";
 
 const roomGraceMs = 60_000;
 const roomCapacity = {
@@ -61,6 +63,7 @@ type Room =
   | (Omit<PoolRoomSnapshot, "hostId" | "players" | "pool"> & {
       players: Seat[];
       pool?: Omit<PoolView, "playback"> & { pending?: PendingPoolShot };
+      fastMotion?: boolean;
     })
   | (Omit<AirHockeyRoomSnapshot, "hostId" | "players" | "airHockey"> & {
       players: Seat[];
@@ -70,6 +73,11 @@ type RoomSetup =
   | ({ game: "blackjack" } & RoomSettings)
   | ({ game: "pool" | "air_hockey" } & TableRoomSettings);
 type RoomRequest = Exclude<ClientMessage, { type: "heartbeat" }>;
+type DebugCreateRequest = Extract<RoomRequest, { type: "create_debug_room" }>;
+type DebugControlRequest = Extract<
+  RoomRequest,
+  { type: "set_debug_autoplay" | `load_debug_${string}_scenario` }
+>;
 type PoolRequest = Extract<
   RoomRequest,
   { type: "pool_place_cue" | "pool_shoot" }
@@ -142,9 +150,10 @@ function createHuman(nickname: string): HumanSeat {
 function createCpu(
   number: number,
   personality?: CpuPersonality,
+  id: string = crypto.randomUUID(),
 ): Extract<Seat, { kind: "cpu" }> {
   return {
-    id: crypto.randomUUID(),
+    id,
     nickname: `CPU ${number}`,
     kind: "cpu",
     personality:
@@ -152,6 +161,30 @@ function createCpu(
       cpuPersonalities[(number - 1) % cpuPersonalities.length] ??
       "balanced",
   };
+}
+
+function nextCpuNumber(players: readonly Seat[]) {
+  const names = new Set(
+    players
+      .filter(({ kind }) => kind === "cpu")
+      .map(({ nickname }) => nickname),
+  );
+  let number = 1;
+  while (names.has(`CPU ${number}`)) number += 1;
+  return number;
+}
+
+function createAirHockeyGame(players: readonly Seat[], fastMotion: boolean) {
+  const [first, second] = players;
+  if (!first || !second) throw new Error("Air hockey requires two seats");
+  return new RoomAirHockey(
+    [
+      { id: first.id, nickname: first.nickname },
+      { id: second.id, nickname: second.nickname },
+    ],
+    fastMotion,
+    first.kind === "cpu" ? 0 : second.kind === "cpu" ? 1 : undefined,
+  );
 }
 
 function findHost(room: Room) {
@@ -204,6 +237,10 @@ function snapshot(room: Room, host: HumanSeat): RoomSnapshot {
     status: room.status,
     visibility: room.visibility,
     hostId: host.id,
+    ...(room.debugAutoplay !== undefined && {
+      debugAutoplay: room.debugAutoplay,
+      debugAutoplaySpeed: room.debugAutoplaySpeed,
+    }),
   };
   if (room.game === "pool") {
     return {
@@ -227,10 +264,6 @@ function snapshot(room: Room, host: HumanSeat): RoomSnapshot {
     hands: room.hands,
     autoStand: room.autoStand,
     blackjack: room.blackjack?.view ?? null,
-    ...(room.debugAutoplay !== undefined && {
-      debugAutoplay: room.debugAutoplay,
-      debugAutoplaySpeed: room.debugAutoplaySpeed,
-    }),
     players: room.players.map(publicSeat),
   };
 }
@@ -272,35 +305,12 @@ export class RoomDirectory {
 
     if (
       request.type === "set_debug_autoplay" ||
-      request.type === "load_debug_blackjack_scenario"
+      request.type === "load_debug_blackjack_scenario" ||
+      request.type === "load_debug_pool_scenario" ||
+      request.type === "load_debug_air_hockey_scenario"
     ) {
-      if (this.scope !== "debug") return fail("invalid_message");
-      const room = connection.seat && this.store.get(connection.seat.code);
-      const host = room && findHost(room);
-      if (!room || !host || this.seated.get(host.id) !== connection) {
-        return fail("host_only");
-      }
-      if (room.game !== "blackjack" || !room.blackjack)
-        return fail("blackjack_action_unavailable");
-
-      if (request.type === "set_debug_autoplay") {
-        if (room.status !== "playing")
-          return fail("blackjack_action_unavailable");
-        room.debugAutoplay = request.enabled;
-        room.debugAutoplaySpeed =
-          request.speed ?? room.debugAutoplaySpeed ?? "normal";
-        room.blackjack.setAutoplay(request.enabled, room.debugAutoplaySpeed);
-      } else {
-        room.blackjack.loadDebugScenario(
-          request.scenario,
-          room.players,
-          host.id,
-          room.hands,
-        );
-        room.status = "playing";
-        room.debugAutoplay = false;
-      }
-      this.publishBlackjack(room, { connection, requestId });
+      const error = this.controlDebugRoom(connection, request);
+      if (error) fail(error);
       return;
     }
 
@@ -363,22 +373,28 @@ export class RoomDirectory {
         if (this.scope !== "regular") return fail("invalid_message");
         this.createRoom(connection, request.nickname, request, requestId);
         break;
-      case "create_debug_room":
+      case "create_debug_room": {
         if (this.scope !== "debug") return fail("invalid_message");
+        const settings = {
+          name: `${roomGameLabels[request.game]} debug room`,
+          visibility: "private" as const,
+        };
         this.createRoom(
           connection,
           "Player",
-          {
-            game: "blackjack",
-            name: "Blackjack debug room",
-            visibility: "private",
-            hands: blackjackDebugSetup.hands,
-            autoStand: request.autoStand,
-          },
+          request.game === "blackjack"
+            ? {
+                ...settings,
+                game: request.game,
+                hands: blackjackDebugSetup.hands,
+                autoStand: request.autoStand,
+              }
+            : { ...settings, game: request.game },
           requestId,
-          request.fastMotion,
+          request,
         );
         break;
+      }
       case "join_room": {
         const room = this.store.get(request.code);
         if (!room) return fail("room_not_found");
@@ -387,8 +403,12 @@ export class RoomDirectory {
         } else if (room.status !== "waiting") {
           return fail("room_already_playing");
         }
-        const capacity = roomCapacity[room.game];
-        if (room.players.length >= capacity) return fail("room_full");
+        if (room.debugAutoplay !== undefined && room.game !== "blackjack") {
+          if (!room.players.some(({ kind }) => kind === "cpu"))
+            return fail("room_full");
+        } else if (room.players.length >= roomCapacity[room.game]) {
+          return fail("room_full");
+        }
         this.join(connection, room, request.nickname, requestId);
         break;
       }
@@ -417,7 +437,7 @@ export class RoomDirectory {
     nickname: string,
     settings: RoomSetup,
     requestId: number,
-    fastMotion = false,
+    debug?: DebugCreateRequest,
   ) {
     let code = createRoomCode();
     while (this.store.get(code)) code = createRoomCode();
@@ -439,21 +459,113 @@ export class RoomDirectory {
             autoStand: settings.autoStand,
           }
         : { ...common, game: settings.game };
-    if (room.game === "blackjack" && this.scope === "debug") {
-      for (let number = 1; number <= blackjackDebugSetup.cpuCount; number++) {
-        room.players.push(createCpu(number));
-      }
-      room.blackjack = new RoomBlackjack(room.players, room.hands, {
-        fastMotion: this.fastMotion || fastMotion,
-        autoStand: room.autoStand,
-      });
-      room.status = "playing";
-      room.debugAutoplay = false;
-      room.debugAutoplaySpeed = "normal";
+    if (debug) {
+      this.startDebugRoom(room, debug);
     }
     this.attach(connection, room, host, requestId);
     if (room.visibility === "public") this.publishListings();
     this.scheduleBlackjackMove(room);
+  }
+
+  private startDebugRoom(room: Room, request: DebugCreateRequest) {
+    const fastMotion = this.fastMotion || request.fastMotion === true;
+    room.status = "playing";
+    room.debugAutoplay = false;
+    room.debugAutoplaySpeed = "normal";
+    switch (room.game) {
+      case "blackjack":
+        for (let number = 1; number <= blackjackDebugSetup.cpuCount; number++) {
+          room.players.push(createCpu(number));
+        }
+        room.blackjack = new RoomBlackjack(room.players, room.hands, {
+          fastMotion,
+          autoStand: room.autoStand,
+        });
+        break;
+      case "pool":
+        room.players.push(createCpu(1, "balanced"));
+        if (request.game === "pool" && request.mode === "9-ball")
+          room.players.push(createCpu(2, "balanced"));
+        room.fastMotion = fastMotion;
+        room.pool = {
+          revision: 0,
+          state: createPoolGame(room.players.map(({ id }) => id)),
+        };
+        break;
+      case "air_hockey":
+        room.players.push(createCpu(1, "balanced"));
+        room.airHockey = createAirHockeyGame(room.players, fastMotion);
+        break;
+    }
+  }
+
+  private controlDebugRoom(
+    connection: RoomConnection,
+    request: DebugControlRequest,
+  ): RoomError | undefined {
+    if (this.scope !== "debug") return "invalid_message";
+    const room = connection.seat && this.store.get(connection.seat.code);
+    const host = room && findHost(room);
+    if (!room || !host || this.seated.get(host.id) !== connection)
+      return "host_only";
+    const reply = { connection, requestId: request.requestId };
+
+    if (request.type === "set_debug_autoplay") {
+      if (room.status !== "playing") return `${room.game}_action_unavailable`;
+      const speed = request.speed ?? room.debugAutoplaySpeed ?? "normal";
+      room.debugAutoplay = request.enabled;
+      room.debugAutoplaySpeed = speed;
+      if (room.game === "blackjack") {
+        room.blackjack?.setAutoplay(request.enabled, speed);
+        this.publishBlackjack(room, reply);
+      } else {
+        if (room.game === "air_hockey")
+          room.airHockey?.setAutoplay(request.enabled, speed);
+        this.store.save(room);
+        this.publishRoom(room, reply);
+        this.schedulePoolCpu(room);
+      }
+      return;
+    }
+
+    switch (request.type) {
+      case "load_debug_blackjack_scenario":
+        if (room.game !== "blackjack" || !room.blackjack)
+          return "blackjack_action_unavailable";
+        room.blackjack.loadDebugScenario(
+          request.scenario,
+          room.players,
+          host.id,
+          room.hands,
+        );
+        room.status = "playing";
+        room.debugAutoplay = false;
+        this.publishBlackjack(room, reply);
+        return;
+      case "load_debug_pool_scenario": {
+        if (room.game !== "pool" || !room.pool)
+          return "pool_action_unavailable";
+        const seats = room.players.filter(({ id }) => id !== host.id);
+        const state = createPoolDebugScenario(request.scenario, [
+          host.id,
+          ...seats.map(({ id }) => id),
+        ]);
+        if (!state) return "pool_action_unavailable";
+        this.clearPoolTimer(room.code);
+        room.pool = { state, revision: room.pool.revision + 1 };
+        break;
+      }
+      case "load_debug_air_hockey_scenario":
+        if (room.game !== "air_hockey" || !room.airHockey)
+          return "air_hockey_action_unavailable";
+        room.airHockey.loadDebugScenario(request.scenario, host.id);
+        break;
+    }
+    room.status = "playing";
+    room.debugAutoplay = false;
+    this.store.save(room);
+    this.publishRoom(room, reply);
+    if (room.game === "air_hockey") this.resumeAirHockey(room);
   }
 
   private controlRoom(
@@ -479,14 +591,7 @@ export class RoomDirectory {
           )
         )
           return "air_hockey_seats_not_ready";
-        room.airHockey = new RoomAirHockey(
-          [
-            { id: first.id, nickname: first.nickname },
-            { id: second.id, nickname: second.nickname },
-          ],
-          this.fastMotion,
-          first.kind === "cpu" ? 0 : second.kind === "cpu" ? 1 : undefined,
-        );
+        room.airHockey = createAirHockeyGame(room.players, this.fastMotion);
         room.status = "playing";
         this.resumeAirHockey(room);
         break;
@@ -545,19 +650,11 @@ export class RoomDirectory {
         break;
       case "add_cpu": {
         if (room.players.length >= roomCapacity[room.game]) return "room_full";
-        if (room.game === "air_hockey") {
-          room.players.push(createCpu(1, "balanced"));
-          break;
-        }
-        const cpuNames = new Set(
-          room.players
-            .filter((player) => player.kind === "cpu")
-            .map(({ nickname }) => nickname),
-        );
-        let number = 1;
-        while (cpuNames.has(`CPU ${number}`)) number += 1;
         room.players.push(
-          createCpu(number, room.game === "pool" ? "balanced" : undefined),
+          createCpu(
+            nextCpuNumber(room.players),
+            room.game === "blackjack" ? undefined : "balanced",
+          ),
         );
         break;
       }
@@ -641,6 +738,7 @@ export class RoomDirectory {
       !seat ||
       room?.game !== "pool" ||
       room.status !== "playing" ||
+      room.debugAutoplay ||
       room.pool?.revision !== request.revision ||
       room.pool.pending ||
       this.seated.get(seat.playerId) !== connection
@@ -670,7 +768,12 @@ export class RoomDirectory {
     const pool = room.pool;
     if (!pool || pool.pending) return false;
     const { state, revision } = pool;
-    const recorded = recordPoolShot(state, shooterId, shot, this.fastMotion);
+    const recorded = recordPoolShot(
+      state,
+      shooterId,
+      shot,
+      this.poolFastMotion(room),
+    );
     if (!recorded) return false;
 
     const pending = { ...recorded, startedAt: performance.now() };
@@ -700,19 +803,34 @@ export class RoomDirectory {
     this.schedulePoolCpu(room);
   }
 
-  private schedulePoolCpu(room: Room, placed = false) {
-    if (room.game !== "pool" || room.pool?.pending) return;
-    const { code, pool } = room;
+  private poolFastMotion(room: Extract<Room, { game: "pool" }>) {
+    return (
+      this.fastMotion ||
+      room.fastMotion === true ||
+      (room.debugAutoplay === true && room.debugAutoplaySpeed === "fast")
+    );
+  }
+
+  private clearPoolTimer(code: string) {
     clearTimeout(this.poolTimers.get(code));
     this.poolTimers.delete(code);
+  }
+
+  private schedulePoolCpu(room: Room) {
+    if (room.game !== "pool" || room.pool?.pending) return;
+    const { code, pool } = room;
+    this.clearPoolTimer(code);
     if (!pool || room.status !== "playing") return;
     const { state, revision } = pool;
     const shooter = state.turnId;
     if (
       shooter === null ||
-      !room.players.some(({ id, kind }) => id === shooter && kind === "cpu")
+      (!room.debugAutoplay &&
+        !room.players.some(({ id, kind }) => id === shooter && kind === "cpu"))
     )
       return;
+    const placed =
+      state.ballInHand && state.balls.some(({ number }) => number === 0);
 
     this.poolTimers.set(
       code,
@@ -729,7 +847,7 @@ export class RoomDirectory {
             current.pool = { state: next, revision: revision + 1 };
             this.store.save(current);
             this.publishRoom(current);
-            this.schedulePoolCpu(current, true);
+            this.schedulePoolCpu(current);
           } else {
             const shot = choosePoolCpuShot(state);
             if (!shot || !this.shootPool(current, shooter, shot)) return;
@@ -737,7 +855,7 @@ export class RoomDirectory {
             this.publishRoom(current);
           }
         },
-        poolCpuThinkMs(this.fastMotion, placed),
+        poolCpuThinkMs(this.poolFastMotion(room), placed),
       ),
     );
   }
@@ -842,9 +960,20 @@ export class RoomDirectory {
     clearTimeout(this.emptyTimers.get(room.code));
     this.emptyTimers.delete(room.code);
     const player = createHuman(nickname);
+    if (room.debugAutoplay !== undefined && room.game !== "blackjack") {
+      const index = room.players.findIndex(({ kind }) => kind === "cpu");
+      const cpu = room.players[index];
+      if (!cpu) throw new Error("A debug guest needs a CPU seat");
+      // Keep the seat ID so a running shot or rally survives the handoff.
+      player.id = cpu.id;
+      room.players.splice(index, 1);
+      if (room.game === "air_hockey")
+        room.airHockey?.replacePlayer({ id: player.id, nickname }, false);
+    }
     room.players.push(player);
     if (room.game === "blackjack") room.blackjack?.join(player);
     this.attach(connection, room, player, requestId);
+    this.schedulePoolCpu(room);
     if (room.visibility === "public") this.publishListings();
   }
 
@@ -895,7 +1024,21 @@ export class RoomDirectory {
     if (index === -1) return;
     room.players.splice(index, 1);
     if (findHost(room)) {
-      if (room.game === "blackjack") {
+      if (room.debugAutoplay !== undefined && room.game !== "blackjack") {
+        const cpu = createCpu(
+          nextCpuNumber(room.players),
+          "balanced",
+          playerId,
+        );
+        room.players.push(cpu);
+        if (room.game === "air_hockey") {
+          room.airHockey?.replacePlayer(
+            { id: cpu.id, nickname: cpu.nickname },
+            true,
+          );
+          this.resumeAirHockey(room);
+        }
+      } else if (room.game === "blackjack") {
         room.blackjack?.withdraw(playerId);
         if (room.blackjack?.view.phase === "finished") room.status = "finished";
         this.scheduleBlackjackMove(room);
@@ -921,8 +1064,7 @@ export class RoomDirectory {
     } else {
       this.clearBlackjackMove(room.code);
       this.stopAirHockey(room.code);
-      clearTimeout(this.poolTimers.get(room.code));
-      this.poolTimers.delete(room.code);
+      this.clearPoolTimer(room.code);
       if (room.game === "pool") delete room.pool?.pending;
       if (keepEmpty) {
         room.players = [];

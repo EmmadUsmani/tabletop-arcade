@@ -2,6 +2,7 @@ import {
   type BlackjackCard,
   BlackjackShoe,
   blackjackTurnMs,
+  poolShotTargets,
   type ServerMessage,
   serverMessageSchema,
 } from "@tabletop-arcade/shared";
@@ -562,6 +563,276 @@ describe("debug rooms", () => {
     });
     expect(regular.inbox).toEqual([regularRoom, rejected]);
   });
+});
+
+describe("pool and air hockey debug rooms", () => {
+  let connect: ReturnType<typeof createArcadeTransport>;
+
+  beforeEach(() => {
+    vi.useFakeTimers({
+      toFake: [
+        "setTimeout",
+        "clearTimeout",
+        "setInterval",
+        "clearInterval",
+        "performance",
+      ],
+    });
+    connect = createArcadeTransport(new RoomDirectory("debug"));
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  });
+
+  const loadPool = (scenario: string) => ({
+    type: "load_debug_pool_scenario",
+    scenario,
+  });
+  const loadHockey = (scenario: string) => ({
+    type: "load_debug_air_hockey_scenario",
+    scenario,
+  });
+  const autoplay = { type: "set_debug_autoplay", enabled: true, speed: "fast" };
+
+  function lastUpdate(client: ReturnType<typeof player>) {
+    return client.inbox
+      .filter((message) => message.type === "room_updated")
+      .at(-1)?.room;
+  }
+
+  it.each(["8-ball", "9-ball"] as const)(
+    "loads the %s presets and completes a full CPU rack",
+    (mode) => {
+      let seed = 42;
+      vi.spyOn(Math, "random").mockImplementation(() => {
+        seed = (Math.imul(seed, 1_664_525) + 1_013_904_223) >>> 0;
+        return seed / 2 ** 32;
+      });
+      const host = player(connect);
+      const created = host.request({
+        type: "create_debug_room",
+        game: "pool",
+        mode,
+      });
+      if (created?.type !== "room_entered" || created.room.game !== "pool")
+        throw new Error("Expected a started Pool room");
+      const { room, playerId } = created;
+      expect(room).toMatchObject({
+        visibility: "private",
+        status: "playing",
+        debugAutoplay: false,
+        pool: { state: { mode, turnId: playerId, isBreak: true } },
+      });
+      expect(room.players.filter(({ kind }) => kind === "cpu")).toHaveLength(
+        mode === "8-ball" ? 1 : 2,
+      );
+      expect(host.request(loadHockey("face_off"))).toMatchObject({
+        code: "air_hockey_action_unavailable",
+      });
+      expect(host.request(loadPool("ball_in_hand"))).toMatchObject({
+        room: { pool: { state: { isBreak: false, ballInHand: true } } },
+      });
+      const nearEnd = host.request(loadPool("one_ball_left"));
+      const state =
+        nearEnd?.type === "room_updated" &&
+        nearEnd.room.game === "pool" &&
+        nearEnd.room.pool?.state;
+      if (!state) throw new Error("Expected the one ball left layout");
+      expect(poolShotTargets(state)).toEqual(mode === "8-ball" ? [3] : [8]);
+      expect(state.balls.map(({ number }) => number)).toEqual(
+        mode === "8-ball" ? [0, 3, 8, 11] : [0, 8, 9],
+      );
+      expect(host.request(loadPool("shot_on_8"))).toMatchObject(
+        mode === "8-ball"
+          ? {
+              room: {
+                pool: { state: { solidsPlayerId: playerId, isBreak: false } },
+              },
+            }
+          : { code: "pool_action_unavailable" },
+      );
+      const reset = host.request(loadPool("break"));
+      expect(reset).toMatchObject({
+        room: { pool: { state: { isBreak: true } } },
+      });
+      host.request(autoplay);
+      vi.advanceTimersByTime(100);
+      expect(lastUpdate(host)).toMatchObject({
+        pool: { playback: { elapsedMs: 0 } },
+      });
+      vi.advanceTimersByTime(180_000);
+      const finished = lastUpdate(host);
+      if (finished?.game !== "pool") throw new Error("Expected a Pool result");
+      expect(finished.status).toBe("finished");
+      expect(room.players.map(({ id }) => id)).toContain(
+        finished.pool?.state.winnerId,
+      );
+    },
+  );
+
+  it("cancels pool playback on reset and cancels a CPU's pending turn on take-back", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0.5);
+    const host = player(connect);
+    const created = host.request({ type: "create_debug_room", game: "pool" });
+    expect(created).toMatchObject({ type: "room_entered" });
+    const shot = {
+      type: "pool_shoot",
+      revision: 0,
+      shot: {
+        direction: { x: -1, y: 0 },
+        power: 0.05,
+        tipOffset: { x: 0, y: 0 },
+      },
+    };
+    host.request({ ...autoplay, speed: "normal" });
+    expect(host.request(shot)).toMatchObject({
+      code: "pool_action_unavailable",
+    });
+    vi.advanceTimersByTime(1_099);
+    expect(lastUpdate(host)).toMatchObject({ pool: { revision: 0 } });
+    host.request({ type: "set_debug_autoplay", enabled: false });
+    vi.advanceTimersByTime(1);
+    expect(lastUpdate(host)).toMatchObject({
+      debugAutoplay: false,
+      pool: { revision: 0 },
+    });
+    expect(host.request(shot)).toMatchObject({
+      room: { pool: { playback: { elapsedMs: 0 } } },
+    });
+    expect(host.request(loadPool("ball_in_hand"))).toMatchObject({
+      room: { pool: { revision: 2 } },
+    });
+    expect(host.request(shot)).toMatchObject({
+      code: "pool_action_unavailable",
+    });
+    vi.advanceTimersByTime(60_000);
+    expect(lastUpdate(host)).toMatchObject({
+      pool: { revision: 2, state: { ballInHand: true } },
+    });
+  });
+
+  it("keeps air hockey presets and controls synchronized across a CPU seat handoff", () => {
+    const host = player(connect);
+    const guest = player(connect);
+    const outsider = player(connect);
+    const created = host.request({
+      type: "create_debug_room",
+      game: "air_hockey",
+    });
+    if (created?.type !== "room_entered" || created.room.game !== "air_hockey")
+      throw new Error("Expected to enter an Air hockey room");
+    const { code, players } = created.room;
+    expect(created.room).toMatchObject({
+      status: "playing",
+      visibility: "private",
+      debugAutoplay: false,
+      players: [{ kind: "human" }, { kind: "cpu" }],
+    });
+    expect(host.request(loadHockey("six_six"))).toMatchObject({
+      room: { airHockey: { frame: { score: [6, 6], rally: 1 } } },
+    });
+    expect(host.request(loadHockey("face_off"))).toMatchObject({
+      room: {
+        airHockey: {
+          frame: {
+            score: [0, 0],
+            serveTicks: 60,
+            puck: { x: 0, y: 0 },
+            rally: 2,
+          },
+        },
+      },
+    });
+    const join = { type: "join_room", code, nickname: "Lee" };
+    expect(guest.request(join)).toMatchObject({
+      type: "room_entered",
+      playerId: players[1]?.id,
+      room: {
+        airHockey: { seats: [{ nickname: "Player" }, { nickname: "Lee" }] },
+      },
+    });
+    expect(outsider.request(join)).toMatchObject({ code: "room_full" });
+    expect(guest.request(loadHockey("six_six"))).toMatchObject({
+      code: "host_only",
+    });
+    expect(guest.request(autoplay)).toMatchObject({ code: "host_only" });
+    host.request({ type: "leave_room" });
+    expect(lastUpdate(guest)).toMatchObject({
+      hostId: players[1]?.id,
+      status: "playing",
+      players: [{ nickname: "Lee" }, { kind: "cpu" }],
+    });
+    const loaded = guest.request(loadHockey("puck_in_your_half"));
+    expect(loaded).toMatchObject({
+      room: {
+        airHockey: {
+          frame: { puck: { x: 0, y: expect.closeTo(-0.41) }, rally: 3 },
+        },
+      },
+    });
+    const move = { type: "air_hockey_move", target: { x: 0.1, y: -0.5 } };
+    expect(guest.request({ ...move, rally: 2 })).toMatchObject({
+      code: "air_hockey_action_unavailable",
+    });
+    expect(guest.request({ ...move, rally: 3 })).toMatchObject({
+      type: "air_hockey_move_ack",
+    });
+    guest.request(loadHockey("six_six"));
+    guest.request(autoplay);
+    expect(guest.request({ ...move, rally: 4 })).toMatchObject({
+      code: "air_hockey_action_unavailable",
+    });
+    vi.advanceTimersByTime(2_500);
+    expect(lastUpdate(guest)).toMatchObject({
+      status: "finished",
+      airHockey: { frame: { score: [7, 6], winner: 0 } },
+    });
+  });
+
+  it.each(["pool", "air_hockey"] as const)(
+    "keeps %s debug commands and invites isolated from regular rooms",
+    (game) => {
+      const regular = createArcadeTransport();
+      const normalHost = player(regular);
+      const normal = normalHost.request({
+        type: "create_room",
+        game,
+        nickname: "Rae",
+        name: "Public room",
+        visibility: "public",
+      });
+      const debugHost = player(connect);
+      const create = { type: "create_debug_room", game };
+      const debug = debugHost.request(create);
+      if (normal?.type !== "room_entered" || debug?.type !== "room_entered")
+        throw new Error("Expected both rooms to start");
+      const scenario =
+        game === "pool" ? loadPool("break") : loadHockey("face_off");
+      expect(normalHost.request(scenario)).toMatchObject({
+        code: "invalid_message",
+      });
+      expect(normalHost.request(autoplay)).toMatchObject({
+        code: "invalid_message",
+      });
+      const browser = player(regular);
+      expect(browser.request(create)).toMatchObject({
+        code: "invalid_message",
+      });
+      expect(browser.request({ type: "list_rooms" })).toMatchObject({
+        rooms: [{ name: "Public room" }],
+      });
+      expect(listedRooms(browser.inbox)).toHaveLength(1);
+      const join = { type: "join_room", nickname: "Guest" };
+      expect(browser.request({ ...join, code: debug.room.code })).toMatchObject(
+        { code: "room_not_found" },
+      );
+      expect(
+        player(connect).request({ ...join, code: normal.room.code }),
+      ).toMatchObject({ code: "room_not_found" });
+    },
+  );
 });
 
 describe("blackjack rooms", () => {

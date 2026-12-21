@@ -25,7 +25,8 @@ import {
   useRef,
   useState,
 } from "react";
-import { BlackjackDebugControls, BlackjackHud } from "./BlackjackHud";
+import { BlackjackHud } from "./BlackjackHud";
+import { DebugControls } from "./DebugControls";
 import { SoundSettings } from "./SoundSettings";
 import type { RoomIntent } from "./transport";
 import type { BlackjackControls } from "./useBlackjackControls";
@@ -194,7 +195,7 @@ export function RoomEntry({
           <a className="back-link" href={roomLink().href}>
             {debug ? "‹ Debug games" : "‹ Browse rooms"}
           </a>
-          <h1>{debug ? "Join blackjack debug room" : "Join room"}</h1>
+          <h1>{debug ? "Join debug room" : "Join room"}</h1>
           <p>
             Room code <strong className="room-code">{invite}</strong>
           </p>
@@ -490,8 +491,7 @@ export function RoomView({
       : room.game === "air_hockey"
         ? airHockeySeatCount
         : blackjackSeatCount;
-  const debugRoom =
-    room.game === "blackjack" && room.debugAutoplay !== undefined;
+  const debugRoom = room.debugAutoplay !== undefined;
   const debugHost = debugRoom && room.hostId === playerId;
   const waitingForPoolPlayer =
     room.game === "pool" && room.players.length < poolSeatCount.min;
@@ -564,8 +564,8 @@ export function RoomView({
           popover="auto"
           aria-label={debugHost ? "Debug tools" : "Debug room invite"}
         >
-          {debugHost && room.game === "blackjack" && (
-            <BlackjackDebugControls room={room} act={act} disabled={disabled} />
+          {debugHost && (
+            <DebugControls room={room} act={act} disabled={disabled} />
           )}
           <ShareRoom key={room.code} code={room.code} />
         </section>

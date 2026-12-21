@@ -1,39 +1,38 @@
 # Status report
 
-Updated 2026-12-21 after turn 41.
+Updated 2026-12-21 after turn 42.
 
-Pool now supports medium CPU opponents. The build, static checks, 191 unit
-tests and 42 Playwright tests passed. The restarted app passed `/healthz`.
-Pool and air hockey debug rooms are next in the owner's queue.
+Pool and air hockey now have private debug rooms. Next, the debug menu gets
+a full-screen 3D backdrop and the home page drops its debug link.
 
-## Pool
+Static checks, 197 unit tests and 45 Playwright tests passed. The four
+focused debug tests passed again after the narrow layout fix. The restarted
+app passed `/healthz` and both new debug rooms worked in live Chromium.
 
-Choose **Add CPU** for solo 8-ball or fill seats with any mix of CPUs and
-friends for 9-ball. CPUs pause to think, place the cue ball after a foul,
-and vary their aim, power and spin. Every browser sees the same shot.
+## Debug rooms
 
-[Desktop CPU setup](docs/screenshots/pool-cpu-setup-desktop.png) ·
-[Narrow CPU turn](docs/screenshots/pool-cpu-shot-narrow.png) ·
-[Controls and rules](docs/pool-rules.md)
+Open `/debug` to launch blackjack, 8-ball, 9-ball or air hockey with CPUs
+already seated. The host can load a preset and switch on all-CPU play at
+normal or fast speed. A copied pool or air hockey invite hands a CPU's seat
+to the joining player. Debug rooms stay out of the public room browser.
 
-## Air hockey
+- Pool presets cover the break, ball in hand, one ball left before the 8 or
+  9, and a shot on the 8.
+  [Desktop](docs/screenshots/pool-debug-desktop.png) ·
+  [Narrow](docs/screenshots/pool-debug-narrow.png)
+- Air hockey presets cover 6–6, a center face-off and the puck in the
+  host's half.
+  [Desktop](docs/screenshots/air-hockey-debug-desktop.png) ·
+  [Narrow](docs/screenshots/air-hockey-debug-narrow.png)
 
-Play to seven against a friend or choose **Add CPU**. If the puck stalls in a
-back corner for 1.5 seconds, a center face-off resumes play at the same score.
+## Regular rooms
 
-Click the rink to lock the mouse and click again to push. Use arrow keys
-and Space or drag and tap **Push shot** on a touch screen.
-
-[CPU setup](docs/screenshots/air-hockey-cpu-room.png) ·
-[Solo on a narrow screen](docs/screenshots/air-hockey-cpu-narrow.png) ·
-[Desktop face-off](docs/screenshots/air-hockey-face-off-desktop.png) ·
-[Narrow face-off](docs/screenshots/air-hockey-face-off-narrow.png)
-
-## Blackjack
-
-The full table shows hands, balances, bets and results from each seat.
-Blackjack supports splits, whole-chip bets, optional auto-stand and saved
-audio settings. A five-hand browser test covers two humans and two CPUs.
-
-[Desktop table](docs/screenshots/blackjack-full-table.png) ·
-[Narrow guest view](docs/screenshots/blackjack-full-table-guest-narrow.png)
+- Blackjack supports physical card and chip stacks, splits, whole-chip
+  bets, optional auto-stand and saved audio settings.
+  [Table](docs/screenshots/blackjack-full-table.png)
+- Pool supports medium CPUs for 8-ball and 9-ball. CPUs break, place the
+  cue ball after a foul and share the same shot playback as human players.
+  [Controls and rules](docs/pool-rules.md)
+- Air hockey supports one CPU opponent. Play to seven with the mouse,
+  keyboard or touch.
+  [Narrow CPU game](docs/screenshots/air-hockey-cpu-narrow.png)

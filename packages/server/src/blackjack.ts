@@ -1,5 +1,4 @@
 import {
-  type BlackjackAutoplaySpeed,
   type BlackjackCard,
   type BlackjackDebugScenario,
   BlackjackGame,
@@ -11,6 +10,7 @@ import {
   blackjackTurnMs,
   type ClientMessage,
   type CpuPersonality,
+  type DebugAutoplaySpeed,
   type RoomPlayer,
   type RoomSettings,
   tableSteps,
@@ -91,7 +91,7 @@ export class RoomBlackjack {
   private settlement: Settlement | null = null;
   private dealerVisible = 1;
   private autoplay = false;
-  private autoplaySpeed: BlackjackAutoplaySpeed = "normal";
+  private autoplaySpeed: DebugAutoplaySpeed = "normal";
   private cpuPlan: {
     playerId: string;
     round: number;
@@ -134,7 +134,7 @@ export class RoomBlackjack {
     );
   }
 
-  setAutoplay(enabled: boolean, speed: BlackjackAutoplaySpeed) {
+  setAutoplay(enabled: boolean, speed: DebugAutoplaySpeed) {
     if (this.autoplay === enabled && this.autoplaySpeed === speed) return;
     const previous = this.view;
     if (this.autoplay !== enabled) this.humanTurn = null;

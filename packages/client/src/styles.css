@@ -1426,6 +1426,21 @@ body {
   margin: 0;
 }
 
+.air-hockey-screen #debug-tools {
+  inline-size: min(24rem, calc(100% - 2 * var(--room-inset)));
+}
+
+@media (max-width: 600px) {
+  .air-hockey-screen .room-view:has(#debug-tools) {
+    --room-popover-offset: 10.8rem;
+  }
+
+  .air-hockey-screen .room-view:has(#debug-tools) .air-hockey-board {
+    position: static;
+    grid-row: 2;
+  }
+}
+
 .air-hockey-score {
   --seat-color: #ff9966;
   inline-size: clamp(7.25rem, 30vw, 10.5rem);

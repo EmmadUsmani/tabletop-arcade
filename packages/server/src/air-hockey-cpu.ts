@@ -30,10 +30,11 @@ export class AirHockeyCpu {
     this.target = undefined;
   }
 
-  move(state: AirHockeyState): Vector2 {
+  move(state: AirHockeyState, openingDelaySteps = 0): Vector2 {
     if (!this.observed) {
       this.observed = state;
-      this.openingEnds = state.tick + this.difficulty.openingWaitSteps;
+      this.openingEnds =
+        state.tick + this.difficulty.openingWaitSteps + openingDelaySteps;
     } else if (
       state.tick - this.observed.tick >=
       this.difficulty.reactionSteps

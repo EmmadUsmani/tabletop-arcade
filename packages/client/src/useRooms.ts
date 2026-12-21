@@ -139,6 +139,7 @@ export function useRooms(debug: boolean) {
       room.game !== "air_hockey" ||
       !room.airHockey ||
       room.status !== "playing" ||
+      room.debugAutoplay ||
       pending.current ||
       malletRequest.current
     )
