@@ -63,6 +63,58 @@ body {
   color: #aad8a7;
 }
 
+.home-screen {
+  --home-inset: clamp(0.65rem, 2vw, 1.5rem);
+  --home-header: 2.65rem;
+  --entry-title-size: clamp(2rem, 4vw, 3.25rem);
+}
+
+.home-screen .masthead {
+  position: absolute;
+  z-index: 2;
+  inset: var(--home-inset) var(--home-inset) auto;
+  min-height: var(--home-header);
+  padding: 0 0.85rem;
+}
+
+.home-main {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  align-items: start;
+  padding: calc(var(--home-header) + 2 * var(--home-inset)) var(--home-inset)
+    var(--home-inset);
+}
+
+.home-scene {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+}
+
+.home-scene canvas {
+  cursor: move;
+}
+
+.home-screen .masthead,
+.home-main > :is(.hero-copy, .seat-restoring) {
+  border: 1px solid #7d6b50;
+  border-radius: 0.45rem;
+  background: rgba(27, 31, 23, 0.95);
+  box-shadow: 0 0.25rem 1rem #0c0e0a66;
+}
+
+.home-main > :is(.hero-copy, .seat-restoring) {
+  z-index: 1;
+  inline-size: min(22rem, 100%);
+  max-block-size: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 1rem;
+  scrollbar-width: thin;
+}
+
 .hero {
   display: grid;
   grid-template-columns: minmax(19rem, 0.8fr) minmax(0, 1.2fr);
@@ -74,7 +126,7 @@ body {
 .hero-copy h1 {
   margin: 0 0 1rem;
   font-family: Georgia, serif;
-  font-size: clamp(3.5rem, 6.6vw, 6.75rem);
+  font-size: var(--entry-title-size, clamp(3.5rem, 6.6vw, 6.75rem));
   font-weight: 400;
   line-height: 0.95;
   letter-spacing: -0.075em;
@@ -118,8 +170,6 @@ body {
 .preview figcaption,
 .preview-controls {
   position: absolute;
-  right: 1.3rem;
-  bottom: 1.1rem;
   padding: 0.48rem 0.65rem;
   border: 1px solid #948665;
   border-radius: 0.2rem;
@@ -131,23 +181,18 @@ body {
   text-transform: uppercase;
 }
 
+.preview figcaption {
+  right: 1.3rem;
+  bottom: 1.1rem;
+}
+
 .preview-controls {
-  top: 1.1rem;
-  bottom: auto;
-  max-width: calc(100% - 2.6rem);
+  top: calc(var(--home-header) + 2 * var(--home-inset));
+  right: var(--home-inset);
+  max-width: calc(100% - 2 * var(--home-inset));
   margin: 0;
   line-height: 1.5;
   pointer-events: none;
-}
-
-.preview-interactive {
-  height: auto;
-  max-height: clamp(25rem, 67svh, 43rem);
-  aspect-ratio: 5 / 4;
-}
-
-.preview-interactive canvas {
-  cursor: move;
 }
 
 .preview-status {
@@ -162,7 +207,7 @@ body {
   gap: 0.45rem 1.3rem;
   min-width: 0;
   padding: 0;
-  margin: 1.5rem 0 1.05rem;
+  margin: 0.7rem 0 1.05rem;
   border: 0;
   border-bottom: 1px solid #464739;
 }
@@ -190,7 +235,7 @@ body {
 
 .back-link + h1 {
   margin-top: 0.7rem;
-  font-size: clamp(3rem, 5.45vw, 5.5rem);
+  font-size: var(--entry-title-size, clamp(3rem, 5.45vw, 5.5rem));
 }
 
 .back-link {
@@ -346,15 +391,19 @@ body {
   font-size: 0.8rem;
 }
 
+.home-screen,
 .room-screen {
-  --room-inset: clamp(0.65rem, 2vw, 1.5rem);
-  --room-panel: rgba(27, 31, 23, 0.95);
   position: fixed;
   inset: 0;
   block-size: 100dvh;
   overflow: hidden;
   isolation: isolate;
   background: radial-gradient(ellipse at 50% 37%, #554b34, #25291f 70%);
+}
+
+.room-screen {
+  --room-inset: clamp(0.65rem, 2vw, 1.5rem);
+  --room-panel: rgba(27, 31, 23, 0.95);
 }
 
 .room-scene {
@@ -953,6 +1002,30 @@ body {
 }
 
 @media (max-width: 760px) {
+  .home-main > :is(.hero-copy, .seat-restoring) {
+    align-self: end;
+    inline-size: 100%;
+    max-block-size: min(54dvh, 100%);
+    padding: 0.75rem;
+  }
+
+  .home-main :where(.hero-copy) h1 {
+    margin-block-end: 0.5rem;
+  }
+
+  .home-main :where(.room-form) {
+    gap: 0.65rem;
+  }
+
+  .home-main :where(.public-rooms) {
+    margin-block-start: 0.9rem;
+    padding-block-start: 0.8rem;
+  }
+
+  .home-scene .preview-status {
+    transform: translateY(-15dvh);
+  }
+
   .blackjack-hud {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, auto) minmax(0, auto);
@@ -974,23 +1047,16 @@ body {
   }
 
   .hero-copy h1 {
-    font-size: clamp(3.25rem, 12.5vw, 5rem);
+    font-size: var(--entry-title-size, clamp(3.25rem, 12.5vw, 5rem));
   }
 
-  .preview:not(.preview-interactive) {
+  .preview {
     height: clamp(15rem, 72vw, 26rem);
   }
 
-  .preview figcaption,
-  .preview-controls {
+  .preview figcaption {
     right: 0.65rem;
     bottom: 0.65rem;
-  }
-
-  .preview-controls {
-    top: 0.65rem;
-    bottom: auto;
-    max-width: calc(100% - 1.3rem);
   }
 }
 

@@ -40,7 +40,7 @@ it's bigger than one turn, and keep this list current.
   and discards. Verify their order across clients through CPU turns.
 - [x] Build the client-side home table interactions. Limit camera orbit,
   flip cards on click and let cards and chips slide within the rail.
-- [ ] Use the interactive table as the full-screen home backdrop, with
+- [x] Use the interactive table as the full-screen home backdrop, with
   nickname, create, join and public room menus in overlay panels.
 - [ ] Let players click scene objects for actions such as bet and hit.
   Keep an accessible HUD button and keyboard shortcut for each action.

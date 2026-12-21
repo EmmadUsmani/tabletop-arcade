@@ -16,7 +16,7 @@ const layouts = [
 ];
 
 for (const { name, width, height } of layouts) {
-  test(`the ${name} landing page renders the blackjack preview`, async ({
+  test(`the ${name} room menus overlay a full-screen interactive table`, async ({
     page,
   }) => {
     const errors: string[] = [];
@@ -36,16 +36,28 @@ for (const { name, width, height } of layouts) {
     await expect(
       page.getByText("Drag felt to orbit", { exact: false }),
     ).toBeVisible();
-    await expect(page.locator("canvas")).toBeVisible();
+    const canvas = page.locator("canvas");
+    await expect(canvas).toBeVisible();
+    await expect
+      .poll(() => canvas.boundingBox())
+      .toEqual({ x: 0, y: 0, width, height });
     await expect(
       page.getByRole("heading", { name: "Public rooms" }),
-    ).toBeVisible();
-    await expect(page.getByLabel("Your nickname")).toBeVisible();
+    ).toBeInViewport();
+    await expect(page.getByLabel("Your nickname")).toBeInViewport();
     await expect(page.getByText("Loading 3D preview…")).not.toBeVisible();
     await expect(page.getByText("3D preview unavailable.")).not.toBeVisible();
     expect(
-      await page.evaluate(() => document.documentElement.scrollWidth),
-    ).toBe(width);
+      await page.evaluate(() => {
+        window.scrollTo(100, 100);
+        return [
+          document.documentElement.scrollWidth,
+          document.documentElement.scrollHeight,
+          window.scrollX,
+          window.scrollY,
+        ];
+      }),
+    ).toEqual([width, height, 0, 0]);
     expect(errors).toEqual([]);
 
     if (process.env.UPDATE_SCREENSHOTS === "1") {
@@ -62,9 +74,7 @@ test("the home table flips cards and limits the camera orbit", async ({
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
-  await expect(
-    page.getByText("Click cards to flip", { exact: false }),
-  ).toBeVisible();
+  await expect(page.getByText("cards to flip", { exact: false })).toBeVisible();
   const canvas = page.locator("canvas");
   const bounds = await canvas.boundingBox();
   if (!bounds) throw new Error("The home table is missing");
@@ -83,7 +93,7 @@ test("the home table flips cards and limits the camera orbit", async ({
     .poll(async () => initial.equals(await canvas.screenshot()))
     .toBe(true);
 
-  const feltX = bounds.x + bounds.width * 0.15;
+  const feltX = bounds.x + bounds.width * 0.65;
   const feltY = bounds.y + bounds.height * 0.2;
   await page.mouse.move(feltX, feltY);
   await expect(canvas).toHaveCSS("cursor", "move");
@@ -119,6 +129,36 @@ test("the home table flips cards and limits the camera orbit", async ({
   expect(orbitLimit.equals(await canvas.screenshot())).toBe(false);
   await page.mouse.move(cardX, cardY);
   await expect(canvas).toHaveCSS("cursor", "grab");
+});
+
+test("a short viewport keeps the table interactive while room menus scroll", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  await page.goto("/");
+  const canvas = page.locator("canvas");
+  await expect(page.getByText("cards to flip", { exact: false })).toBeVisible();
+  await page.mouse.move(195, 254);
+  await expect(canvas).toHaveCSS("cursor", "grab");
+  const before = await canvas.screenshot();
+  await page.mouse.click(195, 254);
+  await expect
+    .poll(async () => before.equals(await canvas.screenshot()))
+    .toBe(false);
+
+  const debugLink = page.getByRole("link", { name: "Debug games" });
+  await expect(debugLink).not.toBeInViewport();
+  await debugLink.focus();
+  await expect(debugLink).toBeInViewport();
+  await expect
+    .poll(() => canvas.boundingBox())
+    .toEqual({ x: 0, y: 0, width: 390, height: 700 });
+
+  await page.getByRole("button", { name: "Join by code" }).click();
+  await expect(page.getByLabel("Your nickname")).toBeInViewport();
+  await expect(
+    page.getByRole("textbox", { name: "Room code" }),
+  ).toBeInViewport();
 });
 
 test("the home table keeps dragged cards on the felt and lets chips slide", async ({

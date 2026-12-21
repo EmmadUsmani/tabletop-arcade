@@ -154,7 +154,6 @@ export function RoomEntry({
       ) : (
         <>
           <h1>Blackjack</h1>
-          <p>Create a room with friends or take a seat in a public room.</p>
           <fieldset className="entry-modes" aria-label="Room options">
             <button
               type="button"

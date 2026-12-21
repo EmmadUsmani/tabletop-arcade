@@ -92,10 +92,11 @@ export function App() {
     );
   }
 
-  const homeTable = !debug && !invite && !restoring;
+  const home = !debug;
+  const interactive = home && !restoring;
 
   return (
-    <div className="arcade">
+    <div className={home ? "home-screen" : "arcade"}>
       <header className="masthead">
         <span aria-hidden="true" className="arcade-mark">
           ◆
@@ -104,7 +105,7 @@ export function App() {
         {connectionStatus}
       </header>
 
-      <main className="hero">
+      <main className={home ? "home-main" : "hero"}>
         {restoring ? (
           <p className="seat-restoring">Rejoining your seat…</p>
         ) : debug && !invite ? (
@@ -121,23 +122,20 @@ export function App() {
           />
         )}
         <figure
-          className={homeTable ? "preview preview-interactive" : "preview"}
-          aria-label={homeTable ? "Interactive table" : undefined}
-          aria-labelledby={homeTable ? undefined : "table-caption"}
+          className={home ? "home-scene" : "preview"}
+          aria-label={home ? "Interactive table" : undefined}
+          aria-labelledby={home ? undefined : "table-caption"}
         >
           <div className="preview-scene">
             <PreviewBoundary>
               <Suspense
                 fallback={<p className="preview-status">Loading 3D preview…</p>}
               >
-                <TablePreview
-                  key={homeTable ? "home" : "preview"}
-                  interactive={homeTable}
-                />
+                <TablePreview interactive={interactive} />
               </Suspense>
             </PreviewBoundary>
           </div>
-          {!homeTable && (
+          {!home && (
             <figcaption id="table-caption">3D table preview</figcaption>
           )}
         </figure>

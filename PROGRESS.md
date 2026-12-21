@@ -146,3 +146,9 @@ the commands run and their results, and what's next.
 - `UPDATE_SCREENSHOTS=1 bun run e2e --workers=1` rebuilt and passed all 24 Chromium tests, including ordered playback across two contexts. Vite emitted its existing bundle-size warning.
 - Screenshot review found the desktop standings could be captured during settlement. Added scene assertions before capture. `UPDATE_SCREENSHOTS=1 node ./node_modules/@playwright/test/cli.js test tests/e2e/rooms.spec.ts --workers=1 --grep 'same final standings|completes five hands with 3'` passed both tests. Reviewed the updated desktop and narrow shots.
 - `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` confirmed live `/healthz`. A Chromium smoke check via `node --input-type=module` verified live regular betting and debug split playback.
+- The home table now fills the viewport behind the nickname, create, join and public room menus. On narrow screens the menu scrolls independently, leaving the cards and chips accessible above it.
+- The first home `bun run check` found CSS specificity and formatting issues. Final `bun run check`, `git diff --check` and `bun run test --reporter=dot` (78 tests) passed.
+- `UPDATE_SCREENSHOTS=1 bun run e2e tests/e2e/landing.spec.ts tests/e2e/preview-fallback.spec.ts --workers=1` rebuilt and passed all eight tests. Reviewed the desktop, narrow and table-interaction screenshots.
+- `bun run e2e --workers=1` rebuilt and passed all 25 Chromium tests for the home change and the existing room flows.
+- Restarted `tabletop-arcade.service` again with `systemctl --user restart` and confirmed `/healthz` with the same `curl` retries. A Chromium smoke check via `node --input-type=module` verified the live narrow home overlay and private room creation.
+- Next is clicking scene objects to bet and hit, with HUD and keyboard equivalents.

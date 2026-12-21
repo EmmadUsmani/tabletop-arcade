@@ -4,6 +4,13 @@ Updated 2026-12-21 after turn 19.
 
 ## Available now
 
+The interactive table fills the home page behind the nickname, create,
+join and public room menus. On narrow screens, the menu scrolls over the
+table while the cards and chips remain accessible above it.
+
+[Home on desktop](docs/screenshots/landing-desktop.png) ·
+[Home on a narrow screen](docs/screenshots/landing-narrow.png)
+
 Blackjack plays wagers, deals, player actions and dealer play in order on
 the 3D table. Split cards slide apart before their new cards arrive. A
 double adds chips to the wager and deals the last card sideways. Winners
@@ -26,6 +33,5 @@ completed standings after playback.
 
 ## Next
 
-Make the interactive home table the full-screen backdrop for nickname,
-create, join and public room menus. Then add scene actions with HUD and
-keyboard equivalents.
+Add scene actions such as clicking chips to bet and clicking cards to
+hit, with HUD buttons and keyboard shortcuts for each action.
