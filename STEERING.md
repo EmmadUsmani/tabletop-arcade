@@ -6,6 +6,36 @@ turn and must not edit it. Newer entries win over older ones and over
 
 ## Current
 
+### 2026-12-20: full-screen game view
+
+Games must feel like video games, not web pages with a 3D picture. This is
+the top priority now, ahead of the remaining tasks; the interactive home
+table from "demo first" becomes step 2 below. Split and reorder TASKS.md to
+match, and apply the same layout to every later game.
+
+1. **Room view, full screen.** Once you're in a room, the 3D scene fills the
+   whole window: no page header, side columns or page scrolling. All game UI
+   is a HUD over the scene: chips, bet, hand totals, whose turn it is, the
+   turn timer, action buttons and final standings. Host settings, the
+   waiting room and debug tools become overlay panels on the table.
+2. **Home page backdrop.** The interactive home table (see "demo first")
+   fills the home page behind the menus. Nickname, create, join and the room
+   browser stay ordinary web UI, shown as panels over the table.
+3. **The whole table in 3D.** Every seat with its name, cards and chip
+   stack, plus the dealer, with dealing and flipping animations, seen from a
+   camera at your seat.
+4. **Act in the scene.** Where it feels natural, click chips to bet and the
+   table or your cards to hit. Every scene action also has a HUD button and
+   a keyboard shortcut.
+
+Rules for all four steps:
+- Keep the game playable after every turn; land each step in small
+  commits.
+- HUD controls stay real, accessible DOM elements, so Playwright can still
+  drive the game.
+- Update the screenshots in `docs/screenshots/` at the end of each step,
+  desktop and narrow; the owner reviews them and may steer again.
+
 ### 2026-12-20: demo first
 
 Priorities, in this order. They come before the remaining Foundation and
