@@ -203,4 +203,5 @@ the commands run and their results, and what's next.
 - Two `UPDATE_SCREENSHOTS=1 node ./node_modules/@playwright/test/cli.js test` runs refreshed earlier shots that showed the default timer. Five table and debug tests passed, and one sound test passed at normal speed with `TABLETOP_FAST_MOTION=0`.
 - A standalone `bun run build` passed. After `systemctl --user restart tabletop-arcade.service`, `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` returned healthy once startup finished.
 - A live Chromium smoke test via `node --input-type=module` verified active controls and refresh in both modes, then stood and completed the hand in each room.
+- The first `git push origin main` was rejected because the owner advanced remote main. `git fetch --quiet origin main` and `git merge --no-edit origin/main` incorporated the two loop commits. The app sources matched the verified build, and live `/healthz` passed again.
 - Next is one-chip wagers and rounded blackjack winnings.
