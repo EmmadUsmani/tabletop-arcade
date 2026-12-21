@@ -6,6 +6,22 @@ turn and must not edit it. Newer entries win over older ones and over
 
 ## Current
 
+### 2026-12-21: single player doesn't need a nickname
+
+Why: a solo player shouldn't have to type a name to start.
+
+Priority: a small fix to the single-player menu; do it next.
+
+- In single player, the nickname is optional. The field shows "Player" as
+  grayed-out placeholder text, and an empty field starts the game as
+  "Player".
+- A nickname the player has typed before is still remembered and filled
+  in.
+- Multiplayer is unchanged.
+
+Done when: a Playwright test starts a single-player game with the
+nickname field left empty, and the player's seat is named "Player".
+
 ### 2026-12-21: air hockey CPU and speed, pool shot camera
 
 Why: owner play-testing. The air hockey CPU gives up when the puck gets
