@@ -29,6 +29,9 @@ const roomErrors: Record<RoomError, string> = {
   cpu_not_found: "That CPU seat is no longer available.",
   blackjack_seats_not_ready: "Wait for players to reconnect before starting.",
   blackjack_action_unavailable: "That action is no longer available.",
+  pool_seats_not_ready: "Pool needs at least two connected players to start.",
+  pool_action_unavailable:
+    "That Pool action is unavailable. Check the turn or cue ball position.",
 };
 
 type Membership = {
@@ -105,7 +108,7 @@ export function useRooms(debug: boolean) {
     const current = latestMembership.current;
     if (current?.room.code !== room.code) return;
     let blackjack = current.blackjack;
-    if (room.blackjack) {
+    if (room.game === "blackjack" && room.blackjack) {
       if (blackjack) blackjack.publish(room.blackjack);
       else blackjack = new BlackjackUpdates(room.blackjack);
     }
@@ -136,9 +139,10 @@ export function useRooms(debug: boolean) {
             const entered = {
               room,
               playerId,
-              blackjack: room.blackjack
-                ? new BlackjackUpdates(room.blackjack)
-                : null,
+              blackjack:
+                room.game === "blackjack" && room.blackjack
+                  ? new BlackjackUpdates(room.blackjack)
+                  : null,
             };
             latestMembership.current = entered;
             setMembership(entered);

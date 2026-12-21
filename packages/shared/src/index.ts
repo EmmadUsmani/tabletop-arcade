@@ -5,6 +5,7 @@ export * from "./blackjack-timeline";
 export type { BlackjackView } from "./blackjack-view";
 export * from "./pool-physics";
 export * from "./pool-rules";
+export * from "./pool-view";
 export * from "./protocol";
 export * from "./rooms";
 

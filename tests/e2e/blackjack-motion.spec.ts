@@ -177,7 +177,12 @@ function observeDealer(page: Page) {
     socket.on("framereceived", ({ payload }) => {
       if (typeof payload !== "string") return;
       const parsed = serverMessageSchema.safeParse(JSON.parse(payload));
-      if (!parsed.success || parsed.data.type !== "room_updated") return;
+      if (
+        !parsed.success ||
+        parsed.data.type !== "room_updated" ||
+        parsed.data.room.game !== "blackjack"
+      )
+        return;
       const game = parsed.data.room.blackjack;
       if (!game || game.revision <= revision || game.round !== 1) return;
       revision = game.revision;

@@ -276,7 +276,7 @@ test("friends share a private room by code and by link, then hand over the host 
 
     await iris.goto(invite);
     await expect(
-      iris.getByRole("heading", { name: "Join blackjack" }),
+      iris.getByRole("heading", { name: "Join room" }),
     ).toBeVisible();
     await iris.getByLabel("Your nickname").fill("Iris");
     await iris.getByRole("button", { name: "Join room" }).click();

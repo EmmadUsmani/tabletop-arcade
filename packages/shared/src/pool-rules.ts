@@ -38,6 +38,8 @@ export interface PoolState {
   readonly lastShot: PoolShotOutcome | null;
 }
 
+export const poolSeatCount = { min: 2, max: 6 } as const;
+
 const { length, width, ballRadius, pockets } = poolTable;
 const headSpot = length / 4;
 const footSpot = (3 * length) / 4;
@@ -108,13 +110,13 @@ export function createPoolGame(
   const [breaker] = playerIds;
   if (
     breaker === undefined ||
-    playerIds.length < 2 ||
-    playerIds.length > 6 ||
+    playerIds.length < poolSeatCount.min ||
+    playerIds.length > poolSeatCount.max ||
     new Set(playerIds).size !== playerIds.length
   ) {
     throw new RangeError("Pool requires two to six distinct players");
   }
-  const mode = playerIds.length === 2 ? "8-ball" : "9-ball";
+  const mode = playerIds.length === poolSeatCount.min ? "8-ball" : "9-ball";
   return {
     mode,
     playerIds: [...playerIds],

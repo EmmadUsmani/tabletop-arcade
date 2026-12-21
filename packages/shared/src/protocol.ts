@@ -5,10 +5,16 @@ import {
   blackjackRoundSchema,
 } from "./blackjack-view";
 import {
+  poolRevisionSchema,
+  poolShotSchema,
+  poolVectorSchema,
+} from "./pool-view";
+import {
   blackjackAutoplaySpeedSchema,
   blackjackDebugScenarioSchema,
   nicknameSchema,
   playerIdSchema,
+  poolRoomSettingsSchema,
   rejoinTokenSchema,
   roomCodeSchema,
   roomListingSchema,
@@ -24,6 +30,12 @@ export const debugWebSocketPath = `${debugPath}/ws`;
 const requestIdSchema = z.int().positive();
 
 export const requestReferenceSchema = z.object({ requestId: requestIdSchema });
+
+const createRoomFields = {
+  type: z.literal("create_room"),
+  requestId: requestIdSchema,
+  nickname: nicknameSchema,
+};
 
 export const clientMessageSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("heartbeat"), requestId: requestIdSchema }),
@@ -46,13 +58,18 @@ export const clientMessageSchema = z.discriminatedUnion("type", [
     requestId: requestIdSchema,
     scenario: blackjackDebugScenarioSchema,
   }),
-  z.strictObject({
-    type: z.literal("create_room"),
-    requestId: requestIdSchema,
-    nickname: nicknameSchema,
-    game: z.literal("blackjack"),
-    ...roomSettingsSchema.shape,
-  }),
+  z.discriminatedUnion("game", [
+    z.strictObject({
+      ...createRoomFields,
+      game: z.literal("blackjack"),
+      ...roomSettingsSchema.shape,
+    }),
+    z.strictObject({
+      ...createRoomFields,
+      game: z.literal("pool"),
+      ...poolRoomSettingsSchema.shape,
+    }),
+  ]),
   z.strictObject({
     type: z.literal("join_room"),
     requestId: requestIdSchema,
@@ -70,6 +87,11 @@ export const clientMessageSchema = z.discriminatedUnion("type", [
     requestId: requestIdSchema,
     ...roomSettingsSchema.shape,
     autoStand: roomSettingsSchema.shape.autoStand.unwrap().optional(),
+  }),
+  z.strictObject({
+    type: z.literal("update_pool_room_settings"),
+    requestId: requestIdSchema,
+    ...poolRoomSettingsSchema.shape,
   }),
   z.strictObject({ type: z.literal("add_cpu"), requestId: requestIdSchema }),
   z.strictObject({
@@ -98,6 +120,19 @@ export const clientMessageSchema = z.discriminatedUnion("type", [
     requestId: requestIdSchema,
     round: blackjackRoundSchema,
   }),
+  z.strictObject({ type: z.literal("start_pool"), requestId: requestIdSchema }),
+  z.strictObject({
+    type: z.literal("pool_place_cue"),
+    requestId: requestIdSchema,
+    revision: poolRevisionSchema,
+    position: poolVectorSchema,
+  }),
+  z.strictObject({
+    type: z.literal("pool_shoot"),
+    requestId: requestIdSchema,
+    revision: poolRevisionSchema,
+    shot: poolShotSchema,
+  }),
 ]);
 
 const roomErrorSchema = z.enum([
@@ -111,6 +146,8 @@ const roomErrorSchema = z.enum([
   "cpu_not_found",
   "blackjack_seats_not_ready",
   "blackjack_action_unavailable",
+  "pool_seats_not_ready",
+  "pool_action_unavailable",
 ]);
 
 export const serverMessageSchema = z.discriminatedUnion("type", [

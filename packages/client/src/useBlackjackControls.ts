@@ -1,4 +1,7 @@
-import type { BlackjackAction, RoomSnapshot } from "@tabletop-arcade/shared";
+import type {
+  BlackjackAction,
+  BlackjackRoomSnapshot,
+} from "@tabletop-arcade/shared";
 import { type FormEvent, useEffect, useEffectEvent, useRef } from "react";
 import type { RoomAction } from "./useRooms";
 
@@ -6,7 +9,7 @@ export const betShortcut = "Alt+Shift+B";
 export const hitShortcut = "Alt+Shift+H";
 
 export function useBlackjackControls(
-  room: RoomSnapshot | undefined,
+  room: BlackjackRoomSnapshot | undefined,
   playerId: string | undefined,
   disabled: boolean,
   act: (intent: RoomAction) => void,

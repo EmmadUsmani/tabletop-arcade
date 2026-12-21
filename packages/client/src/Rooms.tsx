@@ -5,10 +5,14 @@ import {
   cpuPersonalityLabels,
   debugPath,
   nicknameSchema,
+  poolRoomSettingsSchema,
+  poolSeatCount,
+  type RoomGame,
   type RoomListing,
-  type RoomSettings,
   type RoomSnapshot,
   roomCodeSchema,
+  roomGameLabels,
+  roomGameSchema,
   roomSettingsSchema,
   type ServerMessage,
 } from "@tabletop-arcade/shared";
@@ -25,14 +29,22 @@ import type { RoomIntent } from "./transport";
 import type { BlackjackControls } from "./useBlackjackControls";
 import { type RoomAction, roomLink } from "./useRooms";
 
-function readRoomSettings(form: HTMLFormElement) {
+function readRoomSettings(form: HTMLFormElement, game: RoomGame) {
   const fields = new FormData(form);
-  return roomSettingsSchema.safeParse({
+  const common = {
     name: fields.get("name"),
     visibility: fields.get("visibility"),
+  };
+  if (game === "pool") {
+    const result = poolRoomSettingsSchema.safeParse(common);
+    return result.success ? { game, ...result.data } : undefined;
+  }
+  const result = roomSettingsSchema.safeParse({
+    ...common,
     hands: Number(fields.get("hands")),
     autoStand: fields.has("autoStand"),
   });
+  return result.success ? { game, ...result.data } : undefined;
 }
 
 export function AutoStandField({ defaultChecked = false }) {
@@ -45,10 +57,13 @@ export function AutoStandField({ defaultChecked = false }) {
 }
 
 function RoomSettingFields({
-  settings = { name: "", visibility: "public", hands: 10, autoStand: false },
+  game,
+  settings,
 }: {
-  settings?: RoomSettings;
+  game: RoomGame;
+  settings?: RoomSnapshot;
 }) {
+  const blackjack = settings?.game === "blackjack" ? settings : undefined;
   return (
     <>
       <label>
@@ -57,27 +72,34 @@ function RoomSettingFields({
           name="name"
           required
           maxLength={40}
-          defaultValue={settings.name}
+          defaultValue={settings?.name}
         />
       </label>
       <div className="room-fields">
         <label>
           Visibility
-          <select name="visibility" defaultValue={settings.visibility}>
+          <select
+            name="visibility"
+            defaultValue={settings?.visibility ?? "public"}
+          >
             <option value="public">Public</option>
             <option value="private">Private</option>
           </select>
         </label>
-        <label>
-          Hands
-          <select name="hands" defaultValue={settings.hands}>
-            {blackjackHandCounts.map((hands) => (
-              <option key={hands}>{hands}</option>
-            ))}
-          </select>
-        </label>
+        {game === "blackjack" && (
+          <label>
+            Hands
+            <select name="hands" defaultValue={blackjack?.hands ?? 10}>
+              {blackjackHandCounts.map((hands) => (
+                <option key={hands}>{hands}</option>
+              ))}
+            </select>
+          </label>
+        )}
       </div>
-      <AutoStandField defaultChecked={settings.autoStand} />
+      {game === "blackjack" && (
+        <AutoStandField defaultChecked={blackjack?.autoStand} />
+      )}
     </>
   );
 }
@@ -104,6 +126,7 @@ export function RoomEntry({
   browserError,
 }: EntryProps) {
   const [mode, setMode] = useState<"create" | "join">("create");
+  const [game, setGame] = useState<RoomGame>("blackjack");
   const [error, setError] = useState("");
   const nicknameInput = useRef<HTMLInputElement>(null);
   const joinMode = !!invite || mode === "join";
@@ -140,19 +163,27 @@ export function RoomEntry({
 
     const nickname = getNickname();
     if (!nickname) return;
-    const settings = readRoomSettings(event.currentTarget);
-    if (!settings.success) {
+    const settings = readRoomSettings(event.currentTarget, game);
+    if (!settings) {
       setError("Enter a room name of 1–40 characters.");
       return;
     }
     setError("");
-    act({
-      type: "create_room",
-      game: "blackjack",
-      nickname,
-      ...settings.data,
-    });
+    act({ type: "create_room", nickname, ...settings });
   }
+
+  const nicknameField = (
+    <label>
+      Your nickname
+      <input
+        name="nickname"
+        ref={nicknameInput}
+        autoComplete="nickname"
+        required
+        maxLength={24}
+      />
+    </label>
+  );
 
   return (
     <div className="hero-copy">
@@ -161,14 +192,14 @@ export function RoomEntry({
           <a className="back-link" href={roomLink().href}>
             {debug ? "‹ Debug games" : "‹ Browse rooms"}
           </a>
-          <h1>{debug ? "Join blackjack debug room" : "Join blackjack"}</h1>
+          <h1>{debug ? "Join blackjack debug room" : "Join room"}</h1>
           <p>
             Room code <strong className="room-code">{invite}</strong>
           </p>
         </>
       ) : (
         <>
-          <h1>Blackjack</h1>
+          <h1>{joinMode ? "Join room" : roomGameLabels[game]}</h1>
           <fieldset className="entry-modes" aria-label="Room options">
             <button
               type="button"
@@ -194,16 +225,25 @@ export function RoomEntry({
         </>
       )}
       <form className="room-form" onSubmit={submit}>
-        <label>
-          Your nickname
-          <input
-            name="nickname"
-            ref={nicknameInput}
-            autoComplete="nickname"
-            required
-            maxLength={24}
-          />
-        </label>
+        {joinMode ? (
+          nicknameField
+        ) : (
+          <div className="room-fields">
+            {nicknameField}
+            <label>
+              Game
+              <select
+                value={game}
+                onChange={(event) =>
+                  setGame(roomGameSchema.parse(event.currentTarget.value))
+                }
+              >
+                <option value="blackjack">Blackjack</option>
+                <option value="pool">Pool</option>
+              </select>
+            </label>
+          </div>
+        )}
         {joinMode ? (
           !invite && (
             <label>
@@ -219,7 +259,7 @@ export function RoomEntry({
             </label>
           )
         ) : (
-          <RoomSettingFields />
+          <RoomSettingFields game={game} />
         )}
         {(error || notice) && (
           <p className="room-error" role="alert">
@@ -231,7 +271,9 @@ export function RoomEntry({
           type="submit"
           disabled={disabled}
         >
-          {joinMode ? "Join room" : "Create blackjack room"}
+          {joinMode
+            ? "Join room"
+            : `Create ${roomGameLabels[game].toLowerCase()} room`}
         </button>
       </form>
       {!invite && (
@@ -274,8 +316,9 @@ function PublicRooms({
               <div>
                 <strong>{room.name}</strong>
                 <span className="listing-details">
-                  Blackjack · <span className="capitalize">{room.status}</span>{" "}
-                  · {room.seatsTaken}/{room.seatCount} seats
+                  {roomGameLabels[room.game]} ·{" "}
+                  <span className="capitalize">{room.status}</span> ·{" "}
+                  {room.seatsTaken}/{room.seatCount} seats
                 </span>
               </div>
               {room.status !== "waiting" ? null : room.seatsTaken ===
@@ -305,11 +348,11 @@ function PublicRooms({
 function RoomSettingsForm({
   settings,
   disabled,
-  save,
+  act,
 }: {
-  settings: RoomSettings;
+  settings: RoomSnapshot;
   disabled: boolean;
-  save: (settings: RoomSettings) => Promise<ServerMessage | undefined>;
+  act: (intent: RoomAction) => Promise<ServerMessage | undefined>;
 }) {
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
@@ -318,13 +361,23 @@ function RoomSettingsForm({
     event.preventDefault();
     if (disabled) return;
     setSaved(false);
-    const next = readRoomSettings(event.currentTarget);
-    if (!next.success) {
+    const next = readRoomSettings(event.currentTarget, settings.game);
+    if (!next) {
       setError("Enter a room name of 1–40 characters.");
       return;
     }
     setError("");
-    const reply = await save(next.data);
+    const { game, ...fields } = next;
+    const reply =
+      game === "blackjack"
+        ? await act({
+            type: "update_room_settings",
+            name: next.name,
+            visibility: next.visibility,
+            hands: next.hands,
+            autoStand: next.autoStand,
+          })
+        : await act({ type: "update_pool_room_settings", ...fields });
     setSaved(reply?.type === "room_updated");
   }
 
@@ -337,7 +390,7 @@ function RoomSettingsForm({
         onChange={() => setSaved(false)}
       >
         <fieldset disabled={disabled}>
-          <RoomSettingFields settings={settings} />
+          <RoomSettingFields game={settings.game} settings={settings} />
           {error && (
             <p className="room-error" role="alert">
               {error}
@@ -398,32 +451,47 @@ function ShareRoom({ code }: { code: string }) {
   );
 }
 
+export interface RoomViewProps {
+  room: RoomSnapshot;
+  playerId: string;
+  act: (intent: RoomAction) => Promise<ServerMessage | undefined>;
+  blackjackControls: BlackjackControls;
+  poolControls?: ReactNode;
+  disabled: boolean;
+  notice: string;
+  connectionStatus: ReactNode;
+}
+
 export function RoomView({
   room,
   playerId,
   act,
   blackjackControls,
+  poolControls,
   disabled,
   notice,
   connectionStatus,
-}: {
-  room: RoomSnapshot;
-  playerId: string;
-  act: (intent: RoomAction) => Promise<ServerMessage | undefined>;
-  blackjackControls: BlackjackControls;
-  disabled: boolean;
-  notice: string;
-  connectionStatus: ReactNode;
-}) {
+}: RoomViewProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   const canManage = room.hostId === playerId && room.status === "waiting";
-  const debugRoom = room.debugAutoplay !== undefined;
+  const debugRoom =
+    room.game === "blackjack" && room.debugAutoplay !== undefined;
   const debugHost = debugRoom && room.hostId === playerId;
-  const startBlock = room.players.some(
+  const waitingForPoolPlayer =
+    room.game === "pool" && room.players.length < poolSeatCount.min;
+  const waitingForReconnect = room.players.some(
     (player) => player.kind === "human" && !player.connected,
-  )
+  );
+  const startBlock = waitingForReconnect
     ? "Wait for players to reconnect before starting."
-    : "";
+    : waitingForPoolPlayer
+      ? "Pool needs at least two players."
+      : "";
+  const poolMode =
+    room.game === "pool"
+      ? (room.pool?.state.mode ??
+        (room.players.length > poolSeatCount.min ? "9-ball" : "8-ball"))
+      : null;
 
   useEffect(() => heading.current?.focus({ preventScroll: true }), []);
 
@@ -435,16 +503,21 @@ export function RoomView({
             {room.name}
           </h1>
           <p className="room-details">
-            Blackjack ·{" "}
+            {roomGameLabels[room.game]} ·{" "}
             <span className="capitalize">
               {room.visibility} · {room.status}
             </span>{" "}
-            · {room.hands} hands
+            ·{" "}
+            {room.game === "pool" ? (
+              <span className="pool-mode">{poolMode}</span>
+            ) : (
+              `${room.hands} hands`
+            )}
           </p>
         </div>
         <div className="room-tools">
           {connectionStatus}
-          <SoundSettings />
+          {room.game === "blackjack" && <SoundSettings />}
           <button
             className="room-button compact"
             type="button"
@@ -471,7 +544,7 @@ export function RoomView({
           popover="auto"
           aria-label={debugHost ? "Debug tools" : "Debug room invite"}
         >
-          {debugHost && (
+          {debugHost && room.game === "blackjack" && (
             <BlackjackDebugControls room={room} act={act} disabled={disabled} />
           )}
           <ShareRoom key={room.code} code={room.code} />
@@ -482,7 +555,7 @@ export function RoomView({
           {notice}
         </p>
       )}
-      {room.blackjack ? (
+      {room.game === "blackjack" && room.blackjack ? (
         <BlackjackHud
           room={room}
           playerId={playerId}
@@ -490,6 +563,8 @@ export function RoomView({
           controls={blackjackControls}
           disabled={disabled}
         />
+      ) : room.game === "pool" && room.pool ? (
+        poolControls
       ) : (
         <section className="waiting-panel" aria-label="Waiting room">
           <section
@@ -500,23 +575,20 @@ export function RoomView({
           >
             <ShareRoom key={room.code} code={room.code} />
             {canManage && (
-              <RoomSettingsForm
-                settings={room}
-                disabled={disabled}
-                save={(settings) =>
-                  act({ type: "update_room_settings", ...settings })
-                }
-              />
+              <RoomSettingsForm settings={room} disabled={disabled} act={act} />
             )}
             <section className="room-seats" aria-labelledby="seats-heading">
               <div className="seats-heading">
                 <h2 id="seats-heading">
                   Players{" "}
                   <span>
-                    {room.players.length}/{blackjackSeatCount}
+                    {room.players.length}/
+                    {room.game === "pool"
+                      ? poolSeatCount.max
+                      : blackjackSeatCount}
                   </span>
                 </h2>
-                {canManage && (
+                {canManage && room.game === "blackjack" && (
                   <button
                     className="room-button compact"
                     type="button"
@@ -579,7 +651,12 @@ export function RoomView({
                 type="button"
                 disabled={disabled || !!startBlock}
                 aria-describedby={startBlock ? "start-block" : undefined}
-                onClick={() => void act({ type: "start_blackjack" })}
+                onClick={() =>
+                  void act({
+                    type:
+                      room.game === "pool" ? "start_pool" : "start_blackjack",
+                  })
+                }
               >
                 Start game
               </button>

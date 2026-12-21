@@ -1,7 +1,9 @@
 import { debugPath } from "@tabletop-arcade/shared";
-import { Component, lazy, type ReactNode, Suspense, useEffect } from "react";
+import { lazy, useEffect } from "react";
 import { DebugGameList } from "./DebugGameList";
+import { PoolRoom } from "./PoolRoom";
 import { RoomEntry, RoomView } from "./Rooms";
+import { ScenePreview } from "./ScenePreview";
 import { enableSoundOnClick } from "./sound";
 import type { ConnectionStatus } from "./transport";
 import { useBlackjackControls } from "./useBlackjackControls";
@@ -14,29 +16,6 @@ const connectionLabels: Record<ConnectionStatus, string> = {
   connected: "Connected",
   reconnecting: "Reconnecting…",
 };
-
-class PreviewBoundary extends Component<
-  { children: ReactNode },
-  { failed: boolean }
-> {
-  state = { failed: false };
-
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-
-  render() {
-    if (this.state.failed) {
-      return (
-        <p className="preview-status preview-unavailable">
-          3D preview unavailable.
-        </p>
-      );
-    }
-
-    return this.props.children;
-  }
-}
 
 export function App() {
   useEffect(() => {
@@ -60,7 +39,7 @@ export function App() {
   } = useRooms(debug);
   const disabled = connection !== "connected" || busy;
   const blackjackControls = useBlackjackControls(
-    membership?.room,
+    membership?.room.game === "blackjack" ? membership.room : undefined,
     membership?.playerId,
     disabled,
     act,
@@ -73,33 +52,31 @@ export function App() {
 
   if (membership) {
     const { room, playerId, blackjack } = membership;
+    const viewProps = {
+      playerId,
+      act,
+      blackjackControls,
+      disabled,
+      notice,
+      connectionStatus,
+    };
+    if (room.game === "pool")
+      return <PoolRoom key={room.code} room={room} {...viewProps} />;
     return (
       <main className="room-screen">
         <figure className="room-scene" aria-label="Blackjack table">
-          <PreviewBoundary>
-            <Suspense
-              fallback={<p className="preview-status">Loading 3D preview…</p>}
-            >
-              <TablePreview
-                inRoom
-                blackjack={blackjack}
-                roomPlayers={room.players}
-                playerId={playerId}
-                onBet={blackjackControls.onBet}
-                onHit={blackjackControls.onHit}
-              />
-            </Suspense>
-          </PreviewBoundary>
+          <ScenePreview>
+            <TablePreview
+              inRoom
+              blackjack={blackjack}
+              roomPlayers={room.players}
+              playerId={playerId}
+              onBet={blackjackControls.onBet}
+              onHit={blackjackControls.onHit}
+            />
+          </ScenePreview>
         </figure>
-        <RoomView
-          room={room}
-          playerId={playerId}
-          act={act}
-          blackjackControls={blackjackControls}
-          disabled={disabled}
-          notice={notice}
-          connectionStatus={connectionStatus}
-        />
+        <RoomView room={room} {...viewProps} />
       </main>
     );
   }
@@ -139,13 +116,9 @@ export function App() {
           aria-labelledby={home ? undefined : "table-caption"}
         >
           <div className="preview-scene">
-            <PreviewBoundary>
-              <Suspense
-                fallback={<p className="preview-status">Loading 3D preview…</p>}
-              >
-                <TablePreview interactive={interactive} />
-              </Suspense>
-            </PreviewBoundary>
+            <ScenePreview>
+              <TablePreview interactive={interactive} />
+            </ScenePreview>
           </div>
           {!home && (
             <figcaption id="table-caption">3D table preview</figcaption>

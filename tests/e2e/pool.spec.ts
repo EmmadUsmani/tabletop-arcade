@@ -1,0 +1,286 @@
+import { expect, type Page, test } from "@playwright/test";
+import {
+  type ClientMessage,
+  clientMessageSchema,
+  decodeWebSocketJson,
+} from "../../packages/shared/src/protocol";
+
+const roomName = "Corner Pocket";
+
+function table(page: Page) {
+  return page.getByRole("figure", { name: "Pool table" });
+}
+
+function controls(page: Page) {
+  return page.getByRole("region", { name: "Pool controls" });
+}
+
+async function createPool(page: Page, visibility: "public" | "private") {
+  await page.goto("/");
+  await page.getByLabel("Game").selectOption("pool");
+  await page.getByLabel("Your nickname").fill("Rae");
+  await page.getByLabel("Room name").fill(roomName);
+  await page.getByLabel("Visibility").selectOption(visibility);
+  await expect(page.getByLabel("Hands")).toHaveCount(0);
+  await page.getByRole("button", { name: "Create pool room" }).click();
+  await expect(page.getByRole("heading", { name: roomName })).toBeVisible();
+  return page.getByRole("textbox", { name: "Invite link" }).inputValue();
+}
+
+async function joinPool(page: Page, invite: string, nickname: string) {
+  await page.goto(invite);
+  await expect(page.getByRole("heading", { name: "Join room" })).toBeVisible();
+  await page.getByLabel("Your nickname").fill(nickname);
+  await page.getByRole("button", { name: "Join room", exact: true }).click();
+  await expect(page.getByRole("heading", { name: roomName })).toBeVisible();
+}
+
+async function expectPoolScene(page: Page, view: "aim" | "overhead" | "place") {
+  const scene = table(page);
+  await expect(scene).toHaveAttribute("data-view", view);
+  await expect(scene.getByText("3D preview unavailable.")).toHaveCount(0);
+  await expect(scene.getByText("Loading 3D preview…")).toHaveCount(0);
+  await expect
+    .poll(() => scene.locator("canvas").boundingBox())
+    .toEqual({
+      x: 0,
+      y: 0,
+      ...page.viewportSize(),
+    });
+}
+
+test("two players aim and shoot 8-ball, then place the cue after a foul", async ({
+  page: host,
+  browser,
+}) => {
+  await host.setViewportSize({ width: 1440, height: 900 });
+  const guestContext = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+  });
+  const guest = await guestContext.newPage();
+  const shots: Extract<ClientMessage, { type: "pool_shoot" }>[] = [];
+  host.on("websocket", (socket) => {
+    socket.on("framesent", ({ payload }) => {
+      const message = clientMessageSchema.safeParse(
+        decodeWebSocketJson(payload),
+      );
+      if (message.success && message.data.type === "pool_shoot")
+        shots.push(message.data);
+    });
+  });
+  try {
+    await createPool(host, "public");
+    const start = host.getByRole("button", { name: "Start game" });
+    await expect(start).toBeDisabled();
+    await expect(host.getByRole("button", { name: "Add CPU" })).toHaveCount(0);
+
+    await guest.goto("/");
+    await guest.getByLabel("Your nickname").fill("Lee");
+    const listing = guest.getByRole("listitem").filter({ hasText: roomName });
+    await expect(listing).toContainText("Pool · waiting · 1/6 seats");
+    await listing.getByRole("button", { name: `Join ${roomName}` }).click();
+    await expect(
+      guest.getByRole("heading", { name: "Players 2/6" }),
+    ).toBeVisible();
+    await start.click();
+    await expect(host.locator(".room-details")).toContainText("8-ball");
+    await expect(controls(host).getByText("Your break")).toBeVisible();
+    await expect(controls(guest).getByText("Rae to shoot")).toBeVisible();
+    await expect(
+      controls(guest).getByRole("button", { name: "Shoot" }),
+    ).toHaveCount(0);
+    await expectPoolScene(host, "aim");
+    await expectPoolScene(guest, "overhead");
+    await controls(guest).getByRole("button", { name: "Table text" }).click();
+    const tableText = guest.getByRole("region", { name: "Ball positions" });
+    await expect(tableText.getByRole("row")).toHaveCount(17);
+    await expect(
+      tableText.getByRole("rowheader", { name: "Cue" }),
+    ).toBeVisible();
+    await guest.keyboard.press("Escape");
+    await expect(tableText).toBeHidden();
+
+    const aim = controls(host).getByRole("slider", {
+      name: "Aim",
+      exact: true,
+    });
+    const canvas = table(host).locator("canvas");
+    const before = await canvas.screenshot();
+    await expect(aim).toHaveValue("0");
+    await host.mouse.move(720, 425);
+    await host.mouse.down();
+    await host.mouse.move(680, 425, { steps: 4 });
+    await host.mouse.up();
+    await expect(aim).toHaveValue("6");
+    await expect
+      .poll(async () => before.equals(await canvas.screenshot()))
+      .toBe(false);
+    await aim.press("ArrowRight");
+    await expect(aim).toHaveValue("6.05");
+    await controls(host).getByRole("button", { name: "Overhead view" }).click();
+    await expectPoolScene(host, "overhead");
+    await expect(
+      controls(host).getByRole("button", { name: "Shoot" }),
+    ).toHaveCount(0);
+    await controls(host).getByRole("button", { name: "Aim view" }).click();
+    await expect(aim).toHaveValue("6.05");
+
+    await controls(host)
+      .getByRole("button", { name: "Place cue ball" })
+      .click();
+    await expectPoolScene(host, "place");
+    const confirmBreakPlacement = controls(host).getByRole("button", {
+      name: "Confirm placement",
+    });
+    await expect(confirmBreakPlacement).toBeEnabled();
+    await host.mouse.click(720, 392);
+    await expect(confirmBreakPlacement).toBeDisabled();
+    await controls(host)
+      .getByRole("button", { name: "Cancel", exact: true })
+      .click();
+    await expect(aim).toHaveValue("6.05");
+
+    const power = controls(host).getByRole("slider", {
+      name: "Power",
+      exact: true,
+    });
+    const side = controls(host).getByRole("slider", { name: "Side spin" });
+    const vertical = controls(host).getByRole("slider", {
+      name: "Top / back spin",
+    });
+    await aim.fill("0");
+    await power.fill("62");
+    await side.fill("30");
+    await vertical.fill("-40");
+    await expect(side).toHaveAttribute("aria-valuetext", "30 percent right");
+    await expect(vertical).toHaveAttribute("aria-valuetext", "40 percent back");
+    await expect(power).toHaveAttribute("aria-valuetext", "62 percent");
+    if (process.env.UPDATE_SCREENSHOTS === "1") {
+      await host.screenshot({ path: "docs/screenshots/pool-aim-desktop.png" });
+    }
+    await aim.fill("180");
+    await power.fill("5");
+    await controls(host)
+      .getByRole("button", { name: "Shoot", exact: true })
+      .click();
+    await expect(controls(host).getByText("Lee to shoot")).toBeVisible();
+    await expect(
+      controls(host).getByText("Rae · No object ball hit"),
+    ).toBeVisible();
+    expect(shots).toHaveLength(1);
+    expect(shots[0]?.shot).toMatchObject({
+      direction: { x: -1 },
+      power: 0.05,
+      tipOffset: { x: 0.3, y: -0.4 },
+    });
+    await expect(
+      controls(guest).getByText("Your shot · Ball in hand"),
+    ).toBeVisible();
+    await expect(
+      controls(guest).getByText("Rae · No object ball hit"),
+    ).toBeVisible();
+    await expectPoolScene(guest, "place");
+
+    const along = controls(guest).getByRole("slider", { name: "Along table" });
+    const across = controls(guest).getByRole("slider", {
+      name: "Across table",
+    });
+    const initial = await along.inputValue();
+    await guest.mouse.click(220, 367);
+    await expect(along).not.toHaveValue(initial);
+    const acrossBefore = await across.inputValue();
+    await across.press("ArrowRight");
+    await expect(across).not.toHaveValue(acrossBefore);
+    if (process.env.UPDATE_SCREENSHOTS === "1") {
+      await across.blur();
+      await guest.screenshot({
+        path: "docs/screenshots/pool-placement-narrow.png",
+      });
+    }
+    await controls(guest)
+      .getByRole("button", { name: "Confirm placement" })
+      .click();
+    await expectPoolScene(guest, "aim");
+    await guest.reload();
+    await expectPoolScene(guest, "aim");
+    await expect(
+      controls(guest).getByRole("button", { name: "Shoot", exact: true }),
+    ).toBeInViewport();
+    if (process.env.UPDATE_SCREENSHOTS === "1") {
+      await guest.getByRole("heading", { name: roomName }).blur();
+      await guest.screenshot({ path: "docs/screenshots/pool-aim-narrow.png" });
+    }
+    await guest.setViewportSize({ width: 390, height: 700 });
+    await expectPoolScene(guest, "aim");
+    await expect(
+      controls(guest).getByRole("button", { name: "Shoot", exact: true }),
+    ).toBeInViewport();
+    await controls(guest)
+      .getByRole("slider", { name: "Power", exact: true })
+      .fill("1");
+    await controls(guest)
+      .getByRole("button", { name: "Shoot", exact: true })
+      .click();
+    await expect(
+      controls(host).getByText("Your shot · Ball in hand"),
+    ).toBeVisible();
+    await expect(controls(guest).getByText("Rae to shoot")).toBeVisible();
+  } finally {
+    await guestContext.close();
+  }
+});
+
+test("three invited players rotate turns in 9-ball", async ({
+  page: host,
+  browser,
+}) => {
+  const guestContext = await browser.newContext();
+  const thirdContext = await browser.newContext();
+  try {
+    const [guest, third] = await Promise.all([
+      guestContext.newPage(),
+      thirdContext.newPage(),
+    ]);
+    const invite = await createPool(host, "private");
+    await joinPool(guest, invite, "Lee");
+    await joinPool(third, invite, "Iris");
+    await expect(
+      host.getByRole("heading", { name: "Players 3/6" }),
+    ).toBeVisible();
+    await host.getByRole("button", { name: "Start game" }).click();
+    for (const page of [host, guest, third]) {
+      await expect(page.locator(".room-details")).toContainText("9-ball");
+    }
+    await controls(host)
+      .getByRole("slider", { name: "Power", exact: true })
+      .fill("1");
+    await controls(host)
+      .getByRole("button", { name: "Shoot", exact: true })
+      .click();
+    await expect(
+      controls(guest).getByText("Your shot · Ball in hand"),
+    ).toBeVisible();
+    await expect(controls(third).getByText("Lee to shoot")).toBeVisible();
+    await expect(
+      controls(guest).getByText("First contact · 1", { exact: true }),
+    ).toBeVisible();
+    await controls(guest)
+      .getByRole("button", { name: "Confirm placement" })
+      .click();
+    await controls(guest)
+      .getByRole("slider", { name: "Power", exact: true })
+      .fill("1");
+    await controls(guest)
+      .getByRole("button", { name: "Shoot", exact: true })
+      .click();
+    await expect(
+      controls(third).getByText("Your shot · Ball in hand"),
+    ).toBeVisible();
+    await expect(controls(host).getByText("Iris to shoot")).toBeVisible();
+    await host.getByRole("button", { name: "Leave room" }).click();
+    await guest.getByRole("button", { name: "Leave room" }).click();
+    await expect(controls(third).getByText("You win the rack")).toBeVisible();
+  } finally {
+    await Promise.all([guestContext.close(), thirdContext.close()]);
+  }
+});

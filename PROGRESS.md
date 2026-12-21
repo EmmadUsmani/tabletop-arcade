@@ -285,3 +285,15 @@ the commands run and their results, and what's next.
 - `bun run e2e --workers=1` passed all 34 Chromium tests. Standalone `bun run build` passed with the existing Vite bundle-size warning. A SHA-256 comparison matched all 26 client and server runtime files to the Playwright build.
 - `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` confirmed live `/healthz` after the startup retry. The service was active and `cmp` matched the served home page to the built HTML.
 - Next is Pool room integration and the first-person view for aiming and taking a shot.
+
+## 2026-12-21 · Turn 32
+
+- Started from clean `main`. Live `/healthz` responded. Baseline `bun run check`, `bun run test --reporter=dot` (157 tests) and `bun run e2e --workers=1` (34 tests) passed.
+- Added public and private Pool rooms for two to six humans. The server chooses 8-ball or 9-ball, checks shot and placement intents against the current turn and revision, and publishes the settled table. Seats can rejoin, and the last player remaining wins by forfeit.
+- Added a first-person cue camera, drag and keyboard aim, power, side and vertical spin, an overhead view, cue placement and accessible ball positions with angles.
+- Focused checks caught a canvas that held its old height after a narrow resize, along with test assertions for listing casing and the shared module import. Corrected them.
+- `UPDATE_SCREENSHOTS=1 bun run e2e tests/e2e/pool.spec.ts tests/e2e/landing.spec.ts --workers=1` passed all eight tests. Reviewed the refreshed landing and Pool screenshots.
+- `bun run check`, `bun run test --reporter=dot` (159 tests) and `git diff --cached --check` passed.
+- Final `bun run e2e --workers=1` passed all 36 Chromium tests. Standalone `bun run build` passed with the existing Vite chunk-size warning. SHA-256 checks matched all 28 client and server runtime files across both builds and the service rebuild.
+- `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` confirmed live `/healthz` after a startup retry. The service was active and `cmp` matched the served home page to the tested build.
+- Next is shared playback of each Pool shot for the shooter and the rest of the room.

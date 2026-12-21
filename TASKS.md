@@ -89,7 +89,8 @@ it's bigger than one turn, and keep this list current.
 
 - [x] Physics engine: collisions, rails, pockets, sliding and rolling, spin.
 - [x] 8-ball and 9-ball rules.
-- [ ] First-person shot view with precise mouse aiming, power and spin.
+- [x] Pool rooms and first-person shots with precise mouse aiming, power,
+  spin and cue-ball placement.
 - [ ] Shared shot playback for every player. Playwright tests.
 
 ## Air hockey

@@ -37,20 +37,24 @@ function player(connect: ReturnType<typeof createArcadeTransport>) {
 }
 
 function enteredRoom(reply: ServerMessage | undefined) {
-  if (reply?.type !== "room_entered")
-    throw new Error("Expected to enter a room");
-  return reply;
+  if (reply?.type !== "room_entered" || reply.room.game !== "blackjack")
+    throw new Error("Expected to enter a Blackjack room");
+  return { ...reply, room: reply.room };
 }
 
 function updatedRoom(inbox: ServerMessage[]) {
   const lastUpdate = inbox
     .filter((message) => message.type === "room_updated")
     .at(-1);
-  return lastUpdate?.room;
+  return lastUpdate?.room.game === "blackjack" ? lastUpdate.room : undefined;
 }
 
 function blackjack(reply: ServerMessage | undefined) {
-  if (reply?.type !== "room_updated" || !reply.room.blackjack)
+  if (
+    reply?.type !== "room_updated" ||
+    reply.room.game !== "blackjack" ||
+    !reply.room.blackjack
+  )
     throw new Error("Expected a blackjack update");
   return reply.room.blackjack;
 }
@@ -1547,5 +1551,214 @@ describe("blackjack rooms", () => {
     expect(secondTab.request(createBlackjack)).toMatchObject({
       code: "already_seated",
     });
+  });
+});
+
+describe("Pool rooms", () => {
+  let connect: ReturnType<typeof createArcadeTransport>;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    connect = createArcadeTransport();
+  });
+
+  afterEach(() => vi.useRealTimers());
+
+  const createPool = {
+    type: "create_room",
+    game: "pool",
+    name: "Sunday Pool",
+    nickname: "Rae",
+    visibility: "public",
+  };
+  const start = { type: "start_pool" };
+
+  function enteredPool(reply: ServerMessage | undefined) {
+    if (reply?.type !== "room_entered" || reply.room.game !== "pool") {
+      throw new Error("Expected to enter a Pool room");
+    }
+    return { ...reply, room: reply.room };
+  }
+
+  function currentPool(client: ReturnType<typeof player>) {
+    const update = client.inbox
+      .filter((message) => message.type === "room_updated")
+      .at(-1);
+    if (update?.room.game !== "pool") throw new Error("Expected a Pool update");
+    return update.room;
+  }
+
+  it("validates shot and placement intents, then broadcasts the same 8-ball turn", () => {
+    const host = player(connect);
+    const guest = player(connect);
+    const created = enteredPool(host.request(createPool));
+    const { code } = created.room;
+    expect(host.request(start)).toMatchObject({ code: "pool_seats_not_ready" });
+    expect(host.request({ type: "add_cpu" })).toMatchObject({
+      code: "pool_action_unavailable",
+    });
+    expect(host.request({ type: "start_blackjack" })).toMatchObject({
+      code: "blackjack_action_unavailable",
+    });
+    expect(
+      host.request({
+        type: "update_pool_room_settings",
+        name: "Pool night",
+        visibility: "private",
+      }),
+    ).toMatchObject({
+      room: { name: "Pool night", visibility: "private" },
+    });
+
+    const joined = enteredPool(
+      guest.request({ type: "join_room", code, nickname: "Lee" }),
+    );
+    expect(guest.request(start)).toMatchObject({ code: "host_only" });
+    host.request(start);
+    expect(currentPool(guest).pool).toMatchObject({
+      revision: 0,
+      state: { mode: "8-ball", turnId: created.playerId, isBreak: true },
+    });
+    expect(currentPool(guest).pool?.state.balls).toHaveLength(16);
+
+    const shoot = {
+      type: "pool_shoot",
+      revision: 0,
+      shot: {
+        direction: { x: -1, y: 0 },
+        power: 0.05,
+        tipOffset: { x: 0.2, y: -0.4 },
+      },
+    };
+    expect(guest.request(shoot)).toMatchObject({
+      code: "pool_action_unavailable",
+    });
+    expect(
+      host.request({
+        ...shoot,
+        shot: { ...shoot.shot, tipOffset: { x: 1, y: 1 } },
+      }),
+    ).toMatchObject({
+      code: "invalid_message",
+    });
+    const place = {
+      type: "pool_place_cue",
+      revision: 0,
+      position: { x: 0.45, y: 0.5 },
+    };
+    expect(
+      host.request({ ...place, position: { x: 0.75, y: 0.5 } }),
+    ).toMatchObject({ code: "pool_action_unavailable" });
+    expect(host.request(place)).toMatchObject({
+      room: { pool: { revision: 1 } },
+    });
+    expect(host.request(shoot)).toMatchObject({
+      code: "pool_action_unavailable",
+    });
+    host.request({ ...shoot, revision: 1 });
+    const fouled = currentPool(host);
+    expect(fouled).toEqual(currentPool(guest));
+    expect(fouled.pool).toMatchObject({
+      revision: 2,
+      state: {
+        turnId: joined.playerId,
+        ballInHand: true,
+        lastShot: { shooterId: created.playerId, fouls: ["no-contact"] },
+      },
+    });
+    expect(fouled.pool?.state.balls.some(({ number }) => number === 0)).toBe(
+      false,
+    );
+    expect(guest.request({ ...shoot, revision: 2 })).toMatchObject({
+      code: "pool_action_unavailable",
+    });
+    expect(guest.request({ ...place, revision: 2 })).toMatchObject({
+      room: { pool: { revision: 3 } },
+    });
+
+    guest.close();
+    const returning = player(connect);
+    const restored = enteredPool(
+      returning.request({ type: "rejoin_room", code, token: joined.token }),
+    );
+    expect(restored.room.pool).toEqual(currentPool(host).pool);
+    expect(restored.room.pool?.state.balls[0]).toMatchObject({
+      number: 0,
+      position: place.position,
+    });
+  });
+
+  it("fills six 9-ball seats, holds a disconnected turn and advances the rotation on expiry", () => {
+    const host = player(connect);
+    const browser = player(connect);
+    browser.request({ type: "list_rooms" });
+    const {
+      room: { code },
+    } = enteredPool(host.request(createPool));
+    const guests = Array.from({ length: 5 }, (_, index) => {
+      const client = player(connect);
+      const joined = enteredPool(
+        client.request({
+          type: "join_room",
+          code,
+          nickname: `Guest ${index + 1}`,
+        }),
+      );
+      return { client, ...joined };
+    });
+    expect(listedRooms(browser.inbox)).toEqual([
+      {
+        code,
+        name: createPool.name,
+        game: "pool",
+        status: "waiting",
+        seatCount: 6,
+        seatsTaken: 6,
+      },
+    ]);
+    const join = { type: "join_room", code, nickname: "Late guest" };
+    expect(player(connect).request(join)).toMatchObject({ code: "room_full" });
+    host.request(start);
+    expect(currentPool(host).pool?.state).toMatchObject({
+      mode: "9-ball",
+      isBreak: true,
+    });
+    expect(currentPool(host).pool?.state.balls).toHaveLength(10);
+    expect(player(connect).request(join)).toMatchObject({
+      code: "room_already_playing",
+    });
+    const [first, second, third, fourth, last] = guests;
+    if (!first || !second || !third || !fourth || !last)
+      throw new Error("Missing guests");
+    host.request({ type: "leave_room" });
+    expect(currentPool(last.client)).toMatchObject({
+      hostId: first.playerId,
+      pool: { state: { turnId: first.playerId } },
+    });
+    first.client.close();
+    vi.advanceTimersByTime(grace - 1);
+    expect(currentPool(last.client).pool?.state.turnId).toBe(first.playerId);
+    vi.advanceTimersByTime(1);
+    expect(currentPool(last.client)).toMatchObject({
+      hostId: second.playerId,
+      pool: { state: { turnId: second.playerId } },
+    });
+    for (const { client } of [second, third, fourth])
+      client.request({ type: "leave_room" });
+    expect(currentPool(last.client)).toMatchObject({
+      status: "finished",
+      hostId: last.playerId,
+      pool: {
+        state: {
+          mode: "9-ball",
+          winnerId: last.playerId,
+          turnId: null,
+          playerIds: [last.playerId],
+        },
+      },
+    });
+    expect(listedRooms(browser.inbox)).toMatchObject([
+      { status: "finished", seatsTaken: 1 },
+    ]);
   });
 });

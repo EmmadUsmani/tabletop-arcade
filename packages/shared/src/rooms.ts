@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { blackjackHandCounts, blackjackSeatCount } from "./blackjack-rules";
 import { blackjackViewSchema } from "./blackjack-view";
+import { poolSeatCount } from "./pool-rules";
+import { poolViewSchema } from "./pool-view";
 
 export const roomCodeAlphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 export const roomCodeLength = 5;
@@ -32,9 +34,11 @@ export const seatClaimSchema = z.strictObject({
   token: rejoinTokenSchema,
 });
 
-export const roomSettingsSchema = z.strictObject({
+export const poolRoomSettingsSchema = z.strictObject({
   name: roomNameSchema,
   visibility: roomVisibilitySchema,
+});
+export const roomSettingsSchema = poolRoomSettingsSchema.extend({
   hands: blackjackHandsSchema,
   autoStand: z.boolean().default(false),
 });
@@ -48,12 +52,13 @@ export const cpuPersonalityLabels: Record<CpuPersonality, string> = {
 };
 
 const playerFields = { id: playerIdSchema, nickname: nicknameSchema };
+const humanPlayerSchema = z.strictObject({
+  ...playerFields,
+  kind: z.literal("human"),
+  connected: z.boolean(),
+});
 const roomPlayerSchema = z.discriminatedUnion("kind", [
-  z.strictObject({
-    ...playerFields,
-    kind: z.literal("human"),
-    connected: z.boolean(),
-  }),
+  humanPlayerSchema,
   z.strictObject({
     ...playerFields,
     kind: z.literal("cpu"),
@@ -64,28 +69,59 @@ const roomPlayerSchema = z.discriminatedUnion("kind", [
 const roomFields = {
   code: roomCodeSchema,
   name: roomNameSchema,
-  game: z.literal("blackjack"),
   status: z.enum(["waiting", "playing", "finished"]),
 };
 
-export const roomListingSchema = z.strictObject({
-  ...roomFields,
-  seatsTaken: z.int().min(0).max(blackjackSeatCount),
-  seatCount: z.literal(blackjackSeatCount),
-});
+export const roomGameSchema = z.enum(["blackjack", "pool"]);
+export const roomGameLabels = { blackjack: "Blackjack", pool: "Pool" } as const;
+export const roomListingSchema = z.discriminatedUnion("game", [
+  z.strictObject({
+    ...roomFields,
+    game: z.literal("blackjack"),
+    seatsTaken: z.int().min(0).max(blackjackSeatCount),
+    seatCount: z.literal(blackjackSeatCount),
+  }),
+  z.strictObject({
+    ...roomFields,
+    game: z.literal("pool"),
+    seatsTaken: z.int().min(0).max(poolSeatCount.max),
+    seatCount: z.literal(poolSeatCount.max),
+  }),
+]);
 
-export const roomSnapshotSchema = z.strictObject({
+const snapshotFields = {
   ...roomFields,
-  ...roomSettingsSchema.shape,
   hostId: playerIdSchema,
-  players: z.array(roomPlayerSchema).min(1).max(blackjackSeatCount),
-  blackjack: blackjackViewSchema.nullable(),
-  debugAutoplay: z.boolean().optional(),
-  debugAutoplaySpeed: blackjackAutoplaySpeedSchema.optional(),
-});
+};
 
+export const roomSnapshotSchema = z.discriminatedUnion("game", [
+  z.strictObject({
+    ...snapshotFields,
+    ...roomSettingsSchema.shape,
+    game: z.literal("blackjack"),
+    players: z.array(roomPlayerSchema).min(1).max(blackjackSeatCount),
+    blackjack: blackjackViewSchema.nullable(),
+    debugAutoplay: z.boolean().optional(),
+    debugAutoplaySpeed: blackjackAutoplaySpeedSchema.optional(),
+  }),
+  z.strictObject({
+    ...snapshotFields,
+    ...poolRoomSettingsSchema.shape,
+    game: z.literal("pool"),
+    players: z.array(humanPlayerSchema).min(1).max(poolSeatCount.max),
+    pool: poolViewSchema.nullable(),
+  }),
+]);
+
+export type RoomGame = z.infer<typeof roomGameSchema>;
 export type RoomListing = z.infer<typeof roomListingSchema>;
 export type RoomPlayer = z.infer<typeof roomPlayerSchema>;
+export type PoolRoomSettings = z.infer<typeof poolRoomSettingsSchema>;
 export type RoomSettings = z.infer<typeof roomSettingsSchema>;
 export type RoomSnapshot = z.infer<typeof roomSnapshotSchema>;
+export type BlackjackRoomSnapshot = Extract<
+  RoomSnapshot,
+  { game: "blackjack" }
+>;
+export type PoolRoomSnapshot = Extract<RoomSnapshot, { game: "pool" }>;
 export type SeatClaim = z.infer<typeof seatClaimSchema>;

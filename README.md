@@ -17,9 +17,9 @@ bun run build
 bun run start
 ```
 
-Open http://localhost:8000 to create a blackjack room, join a public room
-or use a friend's room code. Set `HOST` or `PORT` to change where the
-server listens. The readiness endpoint is `GET /healthz`.
+Open http://localhost:8000 to create a Blackjack or Pool room, join a
+public room or use a friend's room code. Set `HOST` or `PORT` to change
+where the server listens. The readiness endpoint is `GET /healthz`.
 
 ## Verify
 
@@ -35,4 +35,4 @@ needs system libraries, add `--with-deps` to its install command. Use
 `UPDATE_SCREENSHOTS=1 bun run e2e` to refresh the
 [landing page and room screenshots](docs/screenshots/).
 
-The shared Pool engine uses these [8-ball and 9-ball rules](docs/pool-rules.md).
+Pool controls and rules for two to six players. [Playing Pool](docs/pool-rules.md)

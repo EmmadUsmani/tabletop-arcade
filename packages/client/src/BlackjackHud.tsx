@@ -2,6 +2,7 @@ import {
   type BlackjackCard,
   type BlackjackDebugScenario,
   type BlackjackOutcome,
+  type BlackjackRoomSnapshot,
   blackjackAutoplaySpeedSchema,
   blackjackBetStep,
   blackjackDebugScenarioSchema,
@@ -9,7 +10,6 @@ import {
   blackjackMinBet,
   blackjackTotal,
   cpuPersonalityLabels,
-  type RoomSnapshot,
 } from "@tabletop-arcade/shared";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { cardSymbols } from "./cardSymbols";
@@ -108,7 +108,7 @@ export function BlackjackHud({
   controls,
   disabled,
 }: {
-  room: RoomSnapshot;
+  room: BlackjackRoomSnapshot;
   playerId: string;
   act: (intent: RoomAction) => void;
   controls: BlackjackControls;
@@ -387,7 +387,7 @@ export function BlackjackDebugControls({
   act,
   disabled,
 }: {
-  room: RoomSnapshot;
+  room: BlackjackRoomSnapshot;
   act: (intent: RoomAction) => void;
   disabled: boolean;
 }) {

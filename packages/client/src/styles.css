@@ -1222,3 +1222,156 @@ body {
     display: none;
   }
 }
+
+.pool-screen {
+  --room-panel: rgba(23, 30, 25, 0.97);
+  background: radial-gradient(ellipse at 50% 22%, #524939, #272921 70%);
+}
+
+.pool-mode {
+  white-space: nowrap;
+}
+
+.pool-stage {
+  position: absolute;
+  inset: 0;
+}
+
+.pool-stage .preview-status {
+  position: absolute;
+  inset: 45% 0 auto;
+  text-align: center;
+  pointer-events: none;
+}
+
+.pool-screen .room-scene[data-view="aim"] .pool-stage {
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.pool-screen .room-scene[data-view="place"] canvas {
+  cursor: crosshair;
+}
+
+.pool-controls {
+  grid-row: 3;
+  align-self: end;
+  width: min(100%, 23rem);
+  max-height: 100%;
+  overflow: auto;
+  padding: 0.65rem 0.8rem;
+  pointer-events: auto;
+  border: 1px solid #7d6b50;
+  border-radius: 0.45rem;
+  background: var(--room-panel);
+  box-shadow: 0 0.25rem 1rem #0c0e0a66;
+}
+
+.pool-control-top,
+.pool-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.pool-control-top {
+  justify-content: space-between;
+}
+
+.pool-turn {
+  margin: 0;
+  color: #f6e7cb;
+  font-family: Georgia, serif;
+  font-size: 1.2rem;
+}
+
+.pool-hint,
+.pool-outcome {
+  margin: 0.35rem 0;
+  font-size: 0.79rem;
+}
+
+.pool-hint {
+  color: #d5c9ad;
+}
+
+.pool-outcome {
+  color: #ebbe85;
+}
+
+.pool-range-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.35rem 0.7rem;
+}
+
+.pool-range-grid label {
+  display: grid;
+  align-content: center;
+  color: #ecdfc6;
+  font-size: 0.79rem;
+}
+
+.pool-range-grid input {
+  width: 100%;
+  min-height: 1.45rem;
+  margin: 0;
+  accent-color: #e5ad75;
+}
+
+.pool-value {
+  float: right;
+  color: #ebbe85;
+  font-variant-numeric: tabular-nums;
+}
+
+.pool-spin {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.6rem;
+  margin-block: 0.2rem;
+}
+
+.pool-spin-ball {
+  position: relative;
+  width: 2rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 37% 28%, #fffcec, #c0b5a0);
+}
+
+.pool-spin-contact {
+  position: absolute;
+  width: 0.37rem;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border: 1px solid #fff3d6;
+  border-radius: 50%;
+  background: #923d36;
+}
+
+.pool-actions {
+  flex-wrap: wrap;
+  margin-top: 0.4rem;
+}
+
+.pool-table-text table {
+  inline-size: 100%;
+  margin-block-start: 0.65rem;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.pool-table-text :is(th, td) {
+  padding: 0.24rem 0.35rem;
+  text-align: start;
+  border-block-end: 1px solid #494c3e;
+}
+
+@media (max-height: 440px) and (orientation: landscape) {
+  .pool-controls {
+    width: min(45vw, 21rem);
+  }
+}
