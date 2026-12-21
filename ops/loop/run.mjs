@@ -25,7 +25,7 @@ const APP_UNIT = env.APP_UNIT ?? "tabletop-arcade.service";
 const KEEP_TURNS = Number(env.KEEP_TURNS ?? "300");
 const HEALTH_WAIT_MS = Number(env.HEALTH_WAIT_SEC ?? "120") * 1000;
 const ONCE = process.argv.includes("--once");
-const OWNER_PATHS = ["MISSION.md", "STEERING.md", "ops/loop"];
+const OWNER_PATHS = ["MISSION.md", "STEERING.md", "ops/loop", ".claude"];
 
 const LOGS = path.join(LOOP_HOME, "logs");
 const STATUS = path.join(LOOP_HOME, "status");
@@ -237,10 +237,15 @@ function guardOwnerFiles() {
   const dirty = git(["status", "--porcelain", "--", ...OWNER_PATHS]).out;
   if (!committed && !dirty) return;
   log(`WARNING: owner files differ from origin/main; restoring them.\n${committed}\n${dirty}`);
-  git(["restore", "--source=origin/main", "--staged", "--worktree", "--", ...OWNER_PATHS]);
+  // git restore fails on a pathspec that matches nothing, so skip owner paths
+  // that exist neither on origin/main nor locally.
+  const known = OWNER_PATHS.filter(
+    (p) => git(["ls-tree", "-r", "--name-only", "origin/main", "--", p]).out || git(["ls-files", "--", p]).out,
+  );
+  if (known.length) git(["restore", "--source=origin/main", "--staged", "--worktree", "--", ...known]);
   git(["clean", "-fdq", "--", ...OWNER_PATHS]);
   if (committed) {
-    git(["-c", "core.hooksPath=/dev/null", "commit", "-q", "-m", "Restore owner files from origin/main", "--", ...OWNER_PATHS]);
+    git(["-c", "core.hooksPath=/dev/null", "commit", "-q", "-m", "Restore owner files from origin/main", "--", ...known]);
   }
 }
 

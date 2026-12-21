@@ -6,6 +6,10 @@ hockey, played with friends in shared rooms. See [MISSION.md](MISSION.md).
 An autonomous Codex loop builds it. See [ops/loop/README.md](ops/loop/README.md).
 Status: [MORNING_REPORT.md](MORNING_REPORT.md).
 
+Owner skills for coding agents live in [.claude/skills](.claude/skills):
+`status-check` (how is it going), `steer` (write approved steering) and
+`vm-control` (start, stop or check the build VM on homebox).
+
 ## Run locally
 
 Use Bun 1.5 or later and Node.js 24 LTS. Bun installs dependencies and runs
