@@ -6,6 +6,31 @@ turn and must not edit it. Newer entries win over older ones and over
 
 ## Current
 
+### 2026-12-20: game state lives on the table
+
+Amends "full-screen game view". Do this next, before the remaining HUD
+and home-backdrop tasks.
+
+1. **Whole table first.** Do step 3 now: the dealer and every seat,
+   humans and CPUs, placed around the table. Each seat shows its name,
+   cards and a physical chip stack. Your camera sits at your own seat in a
+   first-person view from which you can see everyone. Animate dealing and
+   flips.
+2. **Show game state in the scene, not in a panel.** At each seat:
+   the chip count beside the stack, the current bet as physical chips in
+   the betting spot, the hand total, and the result (win, loss, push,
+   blackjack, bust). The dealer's total sits at the dealer area. Highlight
+   whose turn it is at the table. Show the final standings on the table
+   when the game ends.
+3. **Keep the HUD small.** It holds only your own controls (bet amount,
+   deal, hit, stand, double, split), the turn timer, the hand count and the
+   menus. Don't repeat per-seat information in a side panel. Keep an
+   accessible text version of the table state (visually hidden or
+   collapsible) for screen readers and Playwright.
+
+Labels in the scene face the camera and stay readable from your seat,
+including on narrow screens.
+
 ### 2026-12-20: full-screen game view
 
 Games must feel like video games, not web pages with a 3D picture. This is
