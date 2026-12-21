@@ -51,9 +51,9 @@ async function startGame(host: Page, guest: Page) {
   await button(host, "Start game").click();
 }
 
-async function betAndHit(host: Page, guest: Page, round: number) {
+async function betAndHit(host: Page, guest: Page, round: number, hostBet = 5) {
   for (const [page, bet] of [
-    [host, "5"],
+    [host, String(hostBet)],
     [guest, "7"],
   ] as const) {
     await expect(
@@ -63,11 +63,11 @@ async function betAndHit(host: Page, guest: Page, round: number) {
     await button(page, "Place bet").click();
   }
   await button(host, "Hit").click();
-  await expect(player(guest, "Rae")).toContainText("5 bet · 20 total");
+  await expect(player(guest, "Rae")).toContainText(`${hostBet} bet · 20 total`);
   await expect(button(host, "Stand")).toBeEnabled();
 }
 
-test("two humans and two CPUs complete five hands through a refresh and a reconnect", async ({
+test("CPU wagers chase the lead across five hands with a refresh and a reconnect", async ({
   page: host,
   guest,
 }) => {
@@ -93,10 +93,25 @@ test("two humans and two CPUs complete five hands through a refresh and a reconn
 
   try {
     await startGame(host, guest);
+    const views = [
+      [host, ""],
+      [guest, "-narrow"],
+    ] as const;
+    let raeChips = 100;
     let cpu1Chips = 100;
     let cpu2Chips = 100;
-    for (let round = 1; round <= 5; round += 1) {
-      await betAndHit(host, guest, round);
+    let previousCpu1Bet = 0;
+    for (const [index, hostBet] of [5, 75, 25, 25, 50].entries()) {
+      const round = index + 1;
+      await betAndHit(host, guest, round, hostBet);
+      if (round === 5 && process.env.UPDATE_SCREENSHOTS === "1") {
+        for (const [page, suffix] of views) {
+          await expectReadableTableLabels(page, { dealtSeats: 4 });
+          await page.screenshot({
+            path: `docs/screenshots/blackjack-cpu-betting${suffix}.png`,
+          });
+        }
+      }
       if (round === 1) {
         await host.reload();
         const own = player(host, "Rae (you)");
@@ -140,13 +155,30 @@ test("two humans and two CPUs complete five hands through a refresh and a reconn
       const cpu2 = player(host, "CPU 2");
       const cpu1Result = cpu1.locator(".blackjack-hand > span");
       const cpu2Result = cpu2.locator(".blackjack-hand > span");
-      await expect(cpu1Result).toHaveText(/^[4-8] bet · 18 total · Loss$/);
-      await expect(cpu2Result).toHaveText(
-        /^(?:[6-9]|1[0-4]) bet · 20 total · Win$/,
-      );
+      await expect(cpu1Result).toHaveText(/^\d+ bet · 18 total · Loss$/);
+      await expect(cpu2Result).toHaveText(/^\d+ bet · 20 total · Win$/);
       await expect(cpu1.getByLabel("10 of diamonds")).toBeVisible();
-      cpu1Chips -= Number.parseInt(await cpu1Result.innerText(), 10);
-      cpu2Chips += Number.parseInt(await cpu2Result.innerText(), 10);
+      const cpu1Bet = Number.parseInt(await cpu1Result.innerText(), 10);
+      const cpu2Bet = Number.parseInt(await cpu2Result.innerText(), 10);
+      if (round === 1) {
+        expect(cpu1Bet).toBeGreaterThanOrEqual(4);
+        expect(cpu1Bet).toBeLessThanOrEqual(8);
+        expect(cpu2Bet).toBeGreaterThanOrEqual(6);
+        expect(cpu2Bet).toBeLessThanOrEqual(14);
+      }
+      if (round >= 3) {
+        expect(raeChips).toBeGreaterThan(cpu2Chips);
+        expect(cpu1Bet).toBeGreaterThan(previousCpu1Bet);
+      }
+      if (round === 5) {
+        expect(raeChips - cpu1Chips).toBeGreaterThanOrEqual(100);
+        expect(cpu1Bet).toBe(100);
+        expect(cpu2Bet).toBe(raeChips - cpu2Chips + 1);
+      }
+      previousCpu1Bet = cpu1Bet;
+      raeChips += hostBet;
+      cpu1Chips -= cpu1Bet;
+      cpu2Chips += cpu2Bet;
       await expect(cpu1).toContainText(`${cpu1Chips} chips`);
       await expect(cpu2).toContainText(`${cpu2Chips} chips`);
       await expect(player(guest, "CPU 1")).toHaveText(await cpu1.innerText(), {
@@ -159,10 +191,10 @@ test("two humans and two CPUs complete five hands through a refresh and a reconn
         [host, "Rae (you)", "Lee"],
         [guest, "Rae", "Lee (you)"],
       ] as const) {
+        await expect(player(page, rae)).toContainText(`${raeChips} chips`);
         await expect(player(page, rae)).toContainText(
-          `${100 + round * 5} chips`,
+          `${hostBet} bet · 20 total · Win`,
         );
-        await expect(player(page, rae)).toContainText("5 bet · 20 total · Win");
         await expect(player(page, lee)).toContainText("100 chips");
         await expect(player(page, lee)).toContainText(
           "7 bet · 19 total · Push",
@@ -177,10 +209,7 @@ test("two humans and two CPUs complete five hands through a refresh and a reconn
       }
     }
 
-    for (const [page, suffix] of [
-      [host, ""],
-      [guest, "-narrow"],
-    ] as const) {
+    for (const [page, suffix] of views) {
       await expect(
         page.getByText("Game complete", { exact: true }),
       ).toBeVisible();
@@ -188,8 +217,8 @@ test("two humans and two CPUs complete five hands through a refresh and a reconn
         .getByRole("region", { name: "Final standings" })
         .getByRole("listitem");
       await expect(standings).toHaveText([
+        `Rae${raeChips} chips`,
         `CPU 2${cpu2Chips} chips`,
-        "Rae125 chips",
         "Lee100 chips",
         `CPU 1${cpu1Chips} chips`,
       ]);

@@ -288,7 +288,7 @@ export class RoomBlackjack {
 
   nextTimedMove(): TimedBlackjackMove | undefined {
     const state = this.game.snapshot;
-    const { phase, round, players, dealer, turn } = state;
+    const { phase, round, handCount, players, dealer, turn } = state;
     if (this.settlement)
       return this.at(this.readyAt, () => this.advanceSettlement());
     if (phase === "round_over" && this.autoplay) {
@@ -300,11 +300,29 @@ export class RoomBlackjack {
     const bettor = this.nextCpuBettor(state);
     if (bettor) {
       const personality = this.cpuPersonalities.get(bettor.id) ?? "balanced";
+      let rival: { chips: number; bet: number } | undefined;
+      for (const { id, chips, hands } of players) {
+        if (id === bettor.id) continue;
+        const bet = hands[0]?.bet ?? 0;
+        // A stake already on the table still counts toward the pre-hand standings.
+        const startingChips = chips + bet;
+        if (
+          !rival ||
+          startingChips > rival.chips ||
+          (startingChips === rival.chips && bet > rival.bet)
+        ) {
+          rival = { chips: startingChips, bet };
+        }
+      }
       return this.cpuDecision(state, bettor.id, null, () =>
         this.apply(bettor.id, {
           type: "blackjack_bet",
           round,
-          bet: cpuBet(personality, Math.random()),
+          bet: cpuBet(
+            personality,
+            { chips: bettor.chips, rival, handsLeft: handCount - round + 1 },
+            Math.random(),
+          ),
         }),
       );
     }

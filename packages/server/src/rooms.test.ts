@@ -1,6 +1,8 @@
 import {
   type BlackjackCard,
   BlackjackShoe,
+  blackjackMaxBet,
+  blackjackMinBet,
   blackjackTurnMs,
   poolShotTargets,
   type ServerMessage,
@@ -1074,6 +1076,53 @@ describe("blackjack rooms", () => {
     expect(ranks).toHaveLength(0);
   });
 
+  it("bets to close a growing human lead even after the leader stakes their chips", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    const ranks: BlackjackCard["rank"][] = ["10", "10", "10", "K", "8", "9"];
+    let draw = 0;
+    vi.spyOn(BlackjackShoe.prototype, "draw").mockImplementation(() => {
+      const rank = ranks[draw % ranks.length];
+      if (!rank) throw new Error("No test card remaining");
+      draw += 1;
+      return { rank, suit: "clubs" };
+    });
+    const host = player(connect);
+    host.request({ ...createBlackjack, hands: 5 });
+    host.request({ type: "add_cpu" });
+    host.request({ type: "start_blackjack" });
+
+    const wagers = [];
+    for (let round = 1; round <= 5; round += 1) {
+      const betting = blackjack(
+        host.request({
+          type: "blackjack_bet",
+          round,
+          bet: round === 5 ? 100 : 10,
+        }),
+      );
+      if (round === 5) {
+        expect(betting.players).toMatchObject([{ chips: 40 }, { chips: 48 }]);
+      }
+      vi.runAllTimers();
+      const dealt = updatedRoom(host.inbox)?.blackjack;
+      wagers.push(dealt?.players[1]?.hands[0]?.bet);
+      host.request({
+        type: "blackjack_act",
+        turnId: dealt?.turn?.id,
+        action: "stand",
+      });
+      vi.runAllTimers();
+      const settled = updatedRoom(host.inbox)?.blackjack;
+      expect(settled?.players).toMatchObject([
+        { hands: [{ outcome: "win" }] },
+        { hands: [{ outcome: "loss" }] },
+      ]);
+      if (round < 5) host.request({ type: "blackjack_next_round", round });
+    }
+
+    expect(wagers).toEqual([4, 8, 14, 26, 93]);
+  });
+
   it("shows whole chip balances to both seats before and after an odd blackjack payout", () => {
     // This shoe gives the host A–J, the guest K–10 and the dealer Q–9.
     vi.spyOn(Math, "random").mockReturnValue(0);
@@ -1473,10 +1522,16 @@ describe("blackjack rooms", () => {
         round,
         players: [
           { hands: [] },
-          { hands: [{ bet: 8, cards: [] }] },
-          { hands: [{ bet: 14, cards: [] }] },
+          { hands: [{ cards: [] }] },
+          { hands: [{ cards: [] }] },
         ],
       });
+      const bets = betting?.players.slice(1).map(({ hands }) => hands[0]?.bet);
+      if (round === 1) expect(bets).toEqual([8, 14]);
+      for (const bet of bets ?? []) {
+        expect(bet).toBeGreaterThanOrEqual(blackjackMinBet);
+        expect(bet).toBeLessThanOrEqual(blackjackMaxBet);
+      }
       const dealt = blackjack(
         host.request({ type: "blackjack_bet", round, bet: 10 }),
       );

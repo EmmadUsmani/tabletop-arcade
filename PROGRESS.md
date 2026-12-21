@@ -437,3 +437,15 @@ the commands run and their results, and what's next.
 - `sha256sum --check --quiet` matched 29 runtime files. A `node --input-type=module` smoke check matched all 28 served client files and both entry routes, then verified desktop pool rejoin and exit, the narrow room browser and narrow solo air hockey in Chromium.
 - `git fetch origin main` and `git merge --ff-only origin/main` picked up owner steering at `eba487d`. The pool aim guide is tracked alongside the in-scene cue controls.
 - The first `git push origin main` was rejected with `fetch first`. `git fetch origin main` found a second owner steering update at `46a04e7`. `git merge --no-commit origin/main` merged it cleanly and the task list now includes air hockey CPU recovery and speed tuning, and pool shot cameras. Next is standings-aware blackjack CPU betting.
+
+## 2026-12-21 · Turn 45
+
+- Started from clean `main` at `0c83855`. `git fetch origin main` confirmed both refs matched. Baseline live `/healthz`, `bun run check`, `bun run test --reporter=dot` (207 tests) and `bun run e2e --workers=1 --reporter=dot` (51 tests) passed.
+- Blackjack CPUs now bet from pre-hand chip totals and raise wagers as the leader pulls away and hands run out. Cautious leaders protect their lead. A trailing CPU aims for sole first place on the last hand if the leader's score holds, up to 100 chips.
+- The first `bun run test --reporter=dot` found a room test still expecting fixed wagers in later hands. Updated those assertions to check legal single wagers and retained the exact opening bets. Sorted imports after Biome flagged them. Final `bun run check` and `bun run test --reporter=dot` passed with 216 tests.
+- The scripted server game produced cautious wagers of 4, 8, 14, 26 and 93 chips as the human pulled ahead. A `bun -e` arithmetic check passed all 1,024 combinations of minimum and maximum rolls for the browser scenario.
+- `UPDATE_SCREENSHOTS=1 bun run e2e tests/e2e/blackjack-multiplayer.spec.ts --workers=1 --reporter=dot` passed both tests. Two browser contexts saw the last-hand bets hit the 100-chip cap and the exact catch-up target. Reviewed the new betting screenshots and refreshed standings, desktop and narrow.
+- Final `bun run e2e --workers=1 --reporter=dot` rebuilt the app and passed all 51 Playwright tests. The existing Vite chunk-size warning remains.
+- `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` confirmed `/healthz` after one startup retry and `systemctl --user is-active tabletop-arcade.service` returned `active`.
+- `sha256sum --check --quiet` matched all 29 runtime files to the tested build. A `node --input-type=module` smoke check matched 28 served client files and both entry routes, then verified a CPU wager and exit in narrow solo blackjack over the live WebSocket.
+- `git fetch origin main` and `git merge --ff-only origin/main` picked up the owner steering at `8fa8a64`. The optional solo nickname with the default "Me" is next, ahead of the scoreboards. No owner action is needed.

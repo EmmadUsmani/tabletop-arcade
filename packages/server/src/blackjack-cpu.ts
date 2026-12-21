@@ -1,22 +1,60 @@
 import {
   type BlackjackAction,
   type BlackjackCard,
+  blackjackMaxBet,
+  blackjackMinBet,
   blackjackTotal,
   type CpuPersonality,
 } from "@tabletop-arcade/shared";
 
 const mediumProfiles = {
-  cautious: { minBet: 4, maxBet: 8, mistakeChance: 0.12 },
-  balanced: { minBet: 6, maxBet: 14, mistakeChance: 0.08 },
-  bold: { minBet: 11, maxBet: 19, mistakeChance: 0.16 },
+  cautious: { minBet: 4, maxBet: 8, chaseRate: 0.55, mistakeChance: 0.12 },
+  balanced: { minBet: 6, maxBet: 14, chaseRate: 0.75, mistakeChance: 0.08 },
+  bold: { minBet: 11, maxBet: 19, chaseRate: 0.95, mistakeChance: 0.16 },
 } satisfies Record<
   CpuPersonality,
-  { minBet: number; maxBet: number; mistakeChance: number }
+  { minBet: number; maxBet: number; chaseRate: number; mistakeChance: number }
 >;
 
-export function cpuBet(personality: CpuPersonality, roll: number) {
-  const { minBet, maxBet } = mediumProfiles[personality];
-  return minBet + Math.floor(roll * (maxBet - minBet + 1));
+export function cpuBet(
+  personality: CpuPersonality,
+  {
+    chips,
+    rival,
+    handsLeft,
+  }: {
+    chips: number;
+    rival?: { chips: number; bet: number };
+    handsLeft: number;
+  },
+  roll: number,
+) {
+  const { minBet, maxBet, chaseRate } = mediumProfiles[personality];
+  const baseBet = minBet + Math.floor(roll * (maxBet - minBet + 1));
+  if (!rival) return baseBet;
+
+  const gap = rival.chips - chips;
+  if (gap > 0) {
+    // A regular win puts us ahead if the leader's chips stay put.
+    const bet =
+      handsLeft === 1
+        ? gap + 1
+        : baseBet + Math.round((gap * chaseRate) / Math.sqrt(handsLeft));
+    return Math.min(blackjackMaxBet, bet);
+  }
+
+  if (gap === 0 || personality !== "cautious") return baseBet;
+
+  // Leave room for a loss against a rival winning a matching or larger bet.
+  const lead = -gap;
+  const protectedBet = Math.min(
+    Math.floor((lead - 1) / 2),
+    lead - rival.bet - 1,
+  );
+  return Math.max(
+    blackjackMinBet,
+    Math.min(protectedBet, maxBet, Math.max(baseBet, rival.bet)),
+  );
 }
 
 function shouldSplit(rank: BlackjackCard["rank"], dealer: number) {

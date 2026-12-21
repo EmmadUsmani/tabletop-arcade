@@ -1,33 +1,30 @@
 # Status report
 
-Updated 2026-12-21 after turn 44.
+Updated 2026-12-21 after turn 45.
 
-The home menu opens with **Single player** and **Multiplayer**. Single
-player starts a private server game as soon as the player chooses settings.
-Refreshing restores the game in the same tab. Multiplayer keeps room
-creation, join by code or link, and the public room browser.
-[Home desktop](docs/screenshots/landing-desktop.png) ·
-[Home narrow](docs/screenshots/landing-narrow.png) ·
-[Solo setup desktop](docs/screenshots/solo-setup-desktop.png) ·
-[Solo setup narrow](docs/screenshots/solo-setup-narrow.png)
+Blackjack CPUs increase their wagers as the chip gap grows and the game
+nears the end. Cautious leaders protect narrow leads and can match a small
+chaser wager. Balanced and bold leaders keep their usual bet ranges. On
+the last hand a trailing CPU bets enough for a regular win to pass a
+leader whose score holds, up to 100 chips.
 
-## Single player
+A scripted five-hand game saw a cautious CPU raise its wagers from 4 to
+8, 14, 26 and 93 chips as the human pulled ahead. In a two-browser game,
+one CPU reached the 100-chip cap and the other bet exactly what it needed
+to move into first place if the leader's score stayed put.
+[Final-hand bets, desktop](docs/screenshots/blackjack-cpu-betting.png) ·
+[Narrow](docs/screenshots/blackjack-cpu-betting-narrow.png) ·
+[Final standings](docs/screenshots/blackjack-standings.png)
 
-- Blackjack seats zero to six CPUs, with a choice of hands and optional
-  auto-stand. [Final standings](docs/screenshots/blackjack-solo.png)
-- Pool uses 8-ball with one CPU and 9-ball with two to five CPUs.
-  [Pool break](docs/screenshots/pool-solo-desktop.png)
-- Air hockey plays to seven against one CPU.
-  [Narrow game](docs/screenshots/air-hockey-solo-narrow.png)
+The home menu starts private single-player games of blackjack, pool and
+air hockey, or opens the multiplayer room flow. Visit `/debug` directly
+for presets and all-CPU play. [Home menu](docs/screenshots/landing-desktop.png)
 
-Open `/debug` directly for presets, shareable debug rooms and all-CPU
-auto-play. [Debug games](docs/screenshots/debug-games.png)
+Static checks, 216 unit tests and 51 Playwright tests passed. The live app
+matches the tested build and passes `/healthz`. Vite still reports its
+existing chunk-size warning.
 
-Static checks, 207 unit tests and 51 Playwright tests passed. Playwright
-finished all three solo games and a fresh all-CPU 9-ball rack. The
-restarted app matches the verified build and passes `/healthz`. Vite
-still reports its existing chunk-size warning.
-
-Next is blackjack CPU betting that responds to standings, remaining
-hands and personality. The task list also tracks the latest pool aim
-guide and shot cameras, plus slower air hockey and CPU recovery.
+Next is the optional single-player nickname. An empty field will default
+to “Me” and a previously entered name will be remembered. The compact
+scoreboards follow, along with pool controls and cameras and air hockey
+speed and CPU recovery.

@@ -1,7 +1,8 @@
-import type {
-  BlackjackAction,
-  BlackjackCard,
-  CpuPersonality,
+import {
+  type BlackjackAction,
+  type BlackjackCard,
+  blackjackMaxBet,
+  type CpuPersonality,
 } from "@tabletop-arcade/shared";
 import { describe, expect, it } from "vitest";
 import { cpuAction, cpuBet } from "./blackjack-cpu";
@@ -14,20 +15,89 @@ const canSplit: BlackjackAction[] = [...canDouble, "split"];
 
 describe("blackjack CPU personalities", () => {
   it.each([
-    ["cautious", 4, 8],
-    ["balanced", 6, 14],
-    ["bold", 11, 19],
-  ] satisfies [CpuPersonality, number, number][])(
-    "%s wagers vary across their whole-chip range",
-    (personality, min, max) => {
+    ["cautious", 4, 8, 1],
+    ["balanced", 6, 14, 10],
+    ["bold", 11, 19, 15],
+  ] satisfies [CpuPersonality, number, number, number][])(
+    "%s keeps its usual wager range when tied and uses its personality when ahead",
+    (personality, min, max, narrowLeadBet) => {
+      const rival = { chips: 100, bet: 0 };
       const range = Array.from({ length: max - min + 1 }, (_, index) =>
-        cpuBet(personality, (index + 0.5) / (max - min + 1)),
+        cpuBet(
+          personality,
+          { chips: 100, rival, handsLeft: 5 },
+          (index + 0.5) / (max - min + 1),
+        ),
       );
       expect(range).toEqual(
         Array.from({ length: max - min + 1 }, (_, index) => min + index),
       );
+      for (const handsLeft of [3, 1]) {
+        expect(cpuBet(personality, { chips: 102, rival, handsLeft }, 0.5)).toBe(
+          narrowLeadBet,
+        );
+        expect(
+          cpuBet(personality, { chips: 300, rival, handsLeft }, 0.999),
+        ).toBe(max);
+      }
     },
   );
+
+  it.each([
+    ["cautious", 22],
+    ["balanced", 31],
+    ["bold", 42],
+  ] satisfies [CpuPersonality, number][])(
+    "%s increases its wager with the chip gap and the approaching finish",
+    (personality, lateBet) => {
+      const rival = { chips: 100, bet: 0 };
+      const bet = (chips: number, handsLeft: number, roll = 0.5) =>
+        cpuBet(personality, { chips, rival, handsLeft }, roll);
+
+      expect(bet(60, 2)).toBe(lateBet);
+      expect(bet(60, 5)).toBeLessThan(lateBet);
+      expect(bet(80, 2)).toBeLessThan(lateBet);
+      expect(bet(60, 2, 0)).toBeLessThan(lateBet);
+      expect(bet(60, 2, 0.999)).toBeGreaterThan(lateBet);
+      expect(bet(-1000, 5)).toBe(blackjackMaxBet);
+    },
+  );
+
+  it.each(["cautious", "balanced", "bold"] as const)(
+    "%s bets for an outright lead on the final hand up to the table limit",
+    (personality) => {
+      const rival = { chips: 60, bet: 12 };
+      for (const roll of [0, 0.999]) {
+        expect(
+          cpuBet(personality, { chips: 59, rival, handsLeft: 1 }, roll),
+        ).toBe(2);
+        expect(
+          cpuBet(personality, { chips: -10, rival, handsLeft: 1 }, roll),
+        ).toBe(71);
+        expect(
+          cpuBet(personality, { chips: -80, rival, handsLeft: 1 }, roll),
+        ).toBe(blackjackMaxBet);
+      }
+    },
+  );
+
+  it("lets a cautious leader match a small chaser wager when the lead allows it", () => {
+    const bet = (lead: number, wager: number) =>
+      cpuBet(
+        "cautious",
+        { chips: 100 + lead, rival: { chips: 100, bet: wager }, handsLeft: 1 },
+        0,
+      );
+
+    expect(bet(17, 8)).toBe(8);
+    expect(bet(16, 8)).toBe(7);
+    expect(bet(20, 18)).toBe(1);
+    expect(bet(150, 100)).toBe(8);
+  });
+
+  it("uses the personality's usual bet when there are no opponents", () => {
+    expect(cpuBet("balanced", { chips: -40, handsLeft: 1 }, 0.5)).toBe(10);
+  });
 
   it.each([
     [["10", "6"], "6", hitOrStand, "stand"],
