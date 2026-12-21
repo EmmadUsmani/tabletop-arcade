@@ -1,14 +1,15 @@
 import { useFrame, useThree } from "@react-three/fiber";
-import type { BlackjackView } from "@tabletop-arcade/shared";
-import { useLayoutEffect, useRef, useState } from "react";
 import {
+  type BlackjackView,
+  blackjackMotionRate,
   type TableStep,
   tableOnArrival,
   tableSteps,
-} from "./blackjackTimeline";
+} from "@tabletop-arcade/shared";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { BlackjackUpdates } from "./blackjackUpdates";
 
-export function useBlackjackPlayback(updates: BlackjackUpdates, fast: boolean) {
+export function useBlackjackPlayback(updates: BlackjackUpdates) {
   const [presentation, show] = useState<{
     view: BlackjackView;
     step?: TableStep;
@@ -73,12 +74,9 @@ export function useBlackjackPlayback(updates: BlackjackUpdates, fast: boolean) {
     if (!step || elapsed.current >= step.duration) return;
     const now = performance.now();
     if (lastFrame.current !== null) {
-      // Keep several visible frames per step even when the browser misses frames.
-      const delta = (now - lastFrame.current) * (fast ? 8 : 1);
-      elapsed.current = Math.min(
-        step.duration,
-        elapsed.current + Math.min(delta, fast ? step.duration / 2 : 60),
-      );
+      const delta =
+        (now - lastFrame.current) * blackjackMotionRate(step.after.fastMotion);
+      elapsed.current = Math.min(step.duration, elapsed.current + delta);
     }
     lastFrame.current = now;
     if (elapsed.current >= step.duration) advance.current?.(step);

@@ -14,11 +14,7 @@ import {
   blackjackStartingChips,
   blackjackTurnMs,
 } from "./blackjack-rules";
-import type {
-  BlackjackAction,
-  BlackjackOutcome,
-  BlackjackView,
-} from "./blackjack-view";
+import type { BlackjackAction, BlackjackOutcome } from "./blackjack-view";
 
 export {
   type BlackjackAction,
@@ -59,7 +55,7 @@ interface BlackjackStanding {
 }
 
 export interface BlackjackState {
-  phase: BlackjackView["phase"];
+  phase: "betting" | "playing" | "round_over" | "finished";
   round: number;
   handCount: (typeof blackjackHandCounts)[number];
   players: BlackjackPlayer[];

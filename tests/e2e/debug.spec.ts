@@ -185,6 +185,10 @@ test("a debug host can watch all seats auto-play or take back control", async ({
   await page.getByRole("button", { name: "Play blackjack" }).click();
   await page.getByRole("button", { name: "Debug tools" }).click();
   const autoPlay = page.getByRole("button", { name: "All-CPU auto-play" });
+  const speed = page.getByRole("combobox", { name: "Auto-play speed" });
+  await expect(speed).toHaveValue("normal");
+  await speed.selectOption("fast");
+  await expect(speed).toHaveValue("fast");
   await expect(autoPlay).toHaveAttribute("aria-pressed", "false");
   await autoPlay.click();
   await expect(autoPlay).toHaveAttribute("aria-pressed", "true");

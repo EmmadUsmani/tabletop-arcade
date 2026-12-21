@@ -100,6 +100,7 @@ function snapshot(room: Room, host: HumanSeat): RoomSnapshot {
     blackjack: room.blackjack?.view ?? null,
     ...(room.debugAutoplay !== undefined && {
       debugAutoplay: room.debugAutoplay,
+      debugAutoplaySpeed: room.debugAutoplaySpeed,
     }),
     players: room.players.map((player) =>
       player.kind === "human"
@@ -125,6 +126,7 @@ export class RoomDirectory {
     private scope: "regular" | "debug" = "regular",
     private store: RoomStore = new MemoryRoomStore(),
     private graceMs = roomGraceMs,
+    private fastMotion = false,
   ) {}
 
   receive(connection: RoomConnection, request: RoomRequest) {
@@ -162,6 +164,9 @@ export class RoomDirectory {
         if (room.status !== "playing")
           return fail("blackjack_action_unavailable");
         room.debugAutoplay = request.enabled;
+        room.debugAutoplaySpeed =
+          request.speed ?? room.debugAutoplaySpeed ?? "normal";
+        room.blackjack.setAutoplay(request.enabled, room.debugAutoplaySpeed);
       } else {
         room.blackjack.loadDebugScenario(
           request.scenario,
@@ -215,6 +220,7 @@ export class RoomDirectory {
             hands: blackjackDebugSetup.hands,
           },
           requestId,
+          request.fastMotion,
         );
         break;
       case "join_room": {
@@ -254,6 +260,7 @@ export class RoomDirectory {
     nickname: string,
     { name, visibility, hands }: RoomSettings,
     requestId: number,
+    fastMotion = false,
   ) {
     let code = createRoomCode();
     while (this.store.get(code)) code = createRoomCode();
@@ -272,9 +279,13 @@ export class RoomDirectory {
       for (let number = 1; number <= blackjackDebugSetup.cpuCount; number++) {
         room.players.push(createCpu(number));
       }
-      room.blackjack = new RoomBlackjack(room.players, room.hands);
+      room.blackjack = new RoomBlackjack(room.players, room.hands, {
+        fastMotion: this.fastMotion || fastMotion,
+        debug: true,
+      });
       room.status = "playing";
       room.debugAutoplay = false;
+      room.debugAutoplaySpeed = "normal";
     }
     this.attach(connection, room, host, requestId);
     if (room.visibility === "public") this.publishListings();
@@ -301,7 +312,9 @@ export class RoomDirectory {
         ) {
           return "blackjack_seats_not_ready";
         }
-        room.blackjack = new RoomBlackjack(room.players, room.hands);
+        room.blackjack = new RoomBlackjack(room.players, room.hands, {
+          fastMotion: this.fastMotion,
+        });
         room.status = "playing";
         break;
       case "update_room_settings":
@@ -359,7 +372,7 @@ export class RoomDirectory {
       return "host_only";
     }
     if (
-      (request.type === "blackjack_act" && room.blackjack.turnExpired) ||
+      (request.type === "blackjack_act" && !room.blackjack.canAct) ||
       !room.blackjack.apply(seat.playerId, request)
     ) {
       return "blackjack_action_unavailable";
@@ -385,7 +398,7 @@ export class RoomDirectory {
   private scheduleBlackjackMove(room: Room) {
     const { code, blackjack } = room;
     this.clearBlackjackMove(code);
-    const move = blackjack?.nextTimedMove(room.debugAutoplay === true);
+    const move = blackjack?.nextTimedMove();
     if (!blackjack || !move) return;
 
     this.blackjackTimers.set(
@@ -394,11 +407,8 @@ export class RoomDirectory {
         this.blackjackTimers.delete(code);
         const current = this.store.get(code);
         if (current?.blackjack !== blackjack) return;
-        if (move.kind === "timeout" && !blackjack.turnExpired) {
-          this.scheduleBlackjackMove(current);
-        } else if (blackjack.apply(move.playerId, move.command)) {
-          this.publishBlackjack(current);
-        }
+        if (move.run()) this.publishBlackjack(current);
+        else this.scheduleBlackjackMove(current);
       }, move.delay),
     );
   }

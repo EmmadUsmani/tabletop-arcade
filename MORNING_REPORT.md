@@ -1,32 +1,29 @@
 # Status report
 
-Updated 2026-12-21 after turn 20.
+Updated 2026-12-21 after turn 21.
 
 ## Available now
 
-Click or tap your highlighted chip stack to wager the amount in the HUD.
-The highlighted spot works even when your chip balance is zero or
-negative. Click or tap the cards in your active hand to hit once the cards
-settle. The HUD buttons and keyboard shortcuts work without WebGL. Use
-**Alt+Shift+B** to place a bet and **Alt+Shift+H** to hit.
+Blackjack CPUs pause to think before each wager and play. The table
+highlights the active seat. The server spaces the deal, seat changes,
+dealer reveal and payouts so everyone in the room follows the same order
+and pace. Results stay on the felt for about two seconds before the cards
+are swept away. The host can then start the next hand.
 
-[Bet on desktop](docs/screenshots/blackjack-scene-bet.png) ·
-[Bet on a narrow screen](docs/screenshots/blackjack-scene-bet-narrow.png) ·
-[Hit on desktop](docs/screenshots/blackjack-scene-hit.png) ·
-[Hit on a narrow screen](docs/screenshots/blackjack-scene-hit-narrow.png)
+[Results on desktop](docs/screenshots/blackjack-results-hold.png) ·
+[Results on a narrow screen](docs/screenshots/blackjack-results-hold-narrow.png) ·
+[Debug auto-play](docs/screenshots/blackjack-debug-autoplay.png)
 
-The full-screen blackjack table animates wagers, shoe deals, split and
-double, dealer play, payouts and discards. Joining or refreshing shows the
-current state immediately. The HUD keeps the shared auto-stand timer
-through refresh and **Table text** shows the live hands and totals.
+Debug hosts can choose Normal or Fast under **Debug tools** for all-CPU
+auto-play. Players can wager from their own chip stack and hit from their
+active cards. The HUD buttons and **Alt+Shift+B** and **Alt+Shift+H**
+shortcuts remain available. **Table text** shows the live hands and totals.
 
-The home table fills the viewport behind the room menus. Players can orbit
-it, flip cards and slide chips while browsing rooms or starting a game.
-
-[Home on desktop](docs/screenshots/landing-desktop.png) ·
-[Home on a narrow screen](docs/screenshots/landing-narrow.png)
+[Bet from the table](docs/screenshots/blackjack-scene-bet.png) ·
+[Hit from a narrow screen](docs/screenshots/blackjack-scene-hit-narrow.png)
 
 ## Next
 
-Add server-paced CPU turns and a results hold. Sound effects follow,
-then split in regular blackjack rooms.
+Add recorded sound effects with mute and volume controls, then make
+auto-stand a host setting that defaults to off. Regular-room split
+follows.

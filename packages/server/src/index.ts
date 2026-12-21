@@ -16,9 +16,20 @@ if (!(await Bun.file(new URL("index.html", client)).exists())) {
 }
 
 const app = createApp();
+const fastMotion = process.env.TABLETOP_FAST_MOTION === "1";
 const sockets = [
-  [webSocketPath, createArcadeTransport()],
-  [debugWebSocketPath, createArcadeTransport(new RoomDirectory("debug"))],
+  [
+    webSocketPath,
+    createArcadeTransport(
+      new RoomDirectory("regular", undefined, undefined, fastMotion),
+    ),
+  ],
+  [
+    debugWebSocketPath,
+    createArcadeTransport(
+      new RoomDirectory("debug", undefined, undefined, fastMotion),
+    ),
+  ],
 ] as const;
 
 for (const [path, connect] of sockets) {

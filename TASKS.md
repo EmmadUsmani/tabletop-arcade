@@ -62,13 +62,15 @@ it's bigger than one turn, and keep this list current.
 
 ## CPU pacing and sound
 
-- [ ] Pace blackjack on the server with varied CPU thinking pauses, beats
+- [x] Pace blackjack on the server with varied CPU thinking pauses, beats
   between actions and a two-second hold on results. Verify shared timing
   across clients and add normal and fast debug auto-play with shorter
   pauses for Playwright.
 - [ ] Add sound effects tied to action playback and HUD events. Start audio
   after player interaction, add persistent mute and volume controls, and
   credit each recorded sound in `docs/sound-credits.md`. Test with sound off.
+- [ ] Add a host-controlled auto-stand room setting, off by default. When
+  enabled, keep the 30-second countdown. Keep seat expiry working either way.
 
 ## Blackjack follow-up
 

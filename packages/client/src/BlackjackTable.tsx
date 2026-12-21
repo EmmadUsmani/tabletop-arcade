@@ -4,6 +4,7 @@ import {
   type BlackjackOutcome,
   type BlackjackView,
   blackjackTotal,
+  type TableStep,
 } from "@tabletop-arcade/shared";
 import {
   type ReactNode,
@@ -27,7 +28,6 @@ import {
   stackPosition,
   trayPosition,
 } from "./blackjackLayout";
-import type { TableStep } from "./blackjackTimeline";
 import type { BlackjackUpdates } from "./blackjackUpdates";
 import { cardSymbols } from "./cardSymbols";
 import { Card, ChipStack } from "./TablePieces";
@@ -223,7 +223,7 @@ function TableCards({
   const discarding = step?.kind === "discard";
   const cards = discarding
     ? [...previous.values()]
-    : game.phase === "round_over"
+    : game.phase === "round_over" || game.phase === "clearing"
       ? []
       : cardLayout(game);
   if (step?.kind === "deal") cards.sort((a, b) => a.index - b.index);
@@ -454,21 +454,19 @@ function Wagers({
 
 export function BlackjackTable({
   updates,
-  fastMotion,
   playerId,
   labelLayer,
   onBet,
   onHit,
 }: {
   updates: BlackjackUpdates;
-  fastMotion: boolean;
   playerId: string | undefined;
   labelLayer: RefObject<HTMLDivElement | null>;
   onBet?: () => void;
   onHit?: () => void;
 }) {
   const narrow = useThree(({ size }) => size.width <= 600);
-  const { view, step, elapsed } = useBlackjackPlayback(updates, fastMotion);
+  const { view, step, elapsed } = useBlackjackPlayback(updates);
   const shown = step?.before ?? view;
   const { dealer, players, standings, turn } = shown;
   const ownIndex = players.findIndex(({ id }) => id === playerId);
@@ -497,6 +495,7 @@ export function BlackjackTable({
       <DealerPieces
         discarded={
           shown.round > 1 ||
+          shown.phase === "clearing" ||
           shown.phase === "round_over" ||
           shown.phase === "finished"
         }
@@ -547,7 +546,7 @@ export function BlackjackTable({
             <TableLabel
               portal={labelLayer}
               position={[0, 0.1, narrow ? 0.64 : 0.53]}
-              active={active}
+              active={active || shown.bettingPlayerId === id}
               className="table-seat-label"
             >
               <strong title={nickname}>

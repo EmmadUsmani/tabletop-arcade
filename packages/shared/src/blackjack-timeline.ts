@@ -1,10 +1,9 @@
 import {
-  type BlackjackOutcome,
-  type BlackjackView,
   blackjackPayoutMultipliers,
   blackjackStartingChips,
   blackjackTotal,
-} from "@tabletop-arcade/shared";
+} from "./blackjack";
+import type { BlackjackOutcome, BlackjackView } from "./blackjack-view";
 
 export type HandLocation = { playerId: string; handIndex: number };
 type Cue = { hand: HandLocation | "dealer"; label: string };
@@ -34,6 +33,8 @@ const duration = {
   collect: 210,
   discard: 620,
 };
+
+export const blackjackMotionRate = (fast: boolean) => (fast ? 5 : 1);
 
 export type TableStep = {
   kind: keyof typeof duration;
@@ -91,6 +92,7 @@ export function tableSteps(previous: BlackjackView, next: BlackjackView) {
   const draft = structuredClone(previous);
   draft.change = change;
   draft.revision = next.revision;
+  draft.fastMotion = next.fastMotion;
   let before = previous;
   function add(
     kind: TableStep["kind"],
@@ -142,6 +144,7 @@ export function tableSteps(previous: BlackjackView, next: BlackjackView) {
     }
     if (!next.dealer.length) return steps;
     draft.phase = "playing";
+    draft.bettingPlayerId = null;
     draft.dealer = [next.dealer[0] ?? null, null];
     const naturals: Cue[] = [];
     for (const player of draft.players) {
@@ -220,9 +223,13 @@ export function tableSteps(previous: BlackjackView, next: BlackjackView) {
     }
   }
 
-  if (next.phase !== "finished" && next.phase !== "round_over") return steps;
-  if (previous.phase === "round_over" || previous.phase === "finished")
+  if (next.phase === "clearing" && previous.phase === "results") {
+    draft.phase = "clearing";
+    add("discard");
     return steps;
+  }
+
+  if (next.phase !== "dealer" && next.phase !== "results") return steps;
   draft.turn = null;
   const hole = next.dealer[1];
   if (draft.dealer[1] === null && hole) {
@@ -238,9 +245,15 @@ export function tableSteps(previous: BlackjackView, next: BlackjackView) {
     draft.dealer.push(card);
     add("dealer-hit", [{ hand: "dealer", label: "Hit" }]);
   }
-  if (blackjackTotal(next.dealer.filter((card) => card !== null)).total > 21)
+  if (
+    next.dealer.length > previous.dealer.length &&
+    blackjackTotal(next.dealer.filter((card) => card !== null)).total > 21
+  ) {
     add("bust", [{ hand: "dealer", label: "Bust" }]);
+  }
+  if (next.phase !== "results") return steps;
 
+  draft.phase = "results";
   for (const player of draft.players) {
     const final = next.players.find(({ id }) => id === player.id);
     for (const [handIndex, hand] of player.hands.entries()) {
@@ -277,9 +290,5 @@ export function tableSteps(previous: BlackjackView, next: BlackjackView) {
     }
   }
 
-  // Keep the completed totals and outcomes on the table until the next bet.
-  draft.phase = next.phase;
-  if (next.phase === "finished") Object.assign(draft, clearCards(draft));
-  add("discard");
   return steps;
 }

@@ -104,7 +104,6 @@ function PreviewPieces({
 
 export default function TablePreview({
   blackjack,
-  fastMotion = false,
   inRoom = false,
   interactive = false,
   playerId,
@@ -112,7 +111,6 @@ export default function TablePreview({
   onHit,
 }: {
   blackjack?: BlackjackUpdates | null;
-  fastMotion?: boolean;
   inRoom?: boolean;
   interactive?: boolean;
   playerId?: string;
@@ -137,7 +135,6 @@ export default function TablePreview({
         {blackjack ? (
           <BlackjackTable
             updates={blackjack}
-            fastMotion={fastMotion}
             playerId={playerId}
             labelLayer={labelLayer}
             onBet={onBet}

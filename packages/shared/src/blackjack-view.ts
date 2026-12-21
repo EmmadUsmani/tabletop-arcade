@@ -17,6 +17,9 @@ const outcomeSchema = z.enum(["blackjack", "win", "push", "loss"]);
 const blackjackPhaseSchema = z.enum([
   "betting",
   "playing",
+  "dealer",
+  "results",
+  "clearing",
   "round_over",
   "finished",
 ]);
@@ -60,6 +63,8 @@ export const blackjackViewSchema = z.strictObject({
     ])
     .nullable(),
   phase: blackjackPhaseSchema,
+  fastMotion: z.boolean(),
+  bettingPlayerId: z.uuid().nullable(),
   round: blackjackRoundSchema,
   dealer: z.array(cardSchema.nullable()),
   players: z

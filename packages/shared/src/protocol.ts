@@ -5,6 +5,7 @@ import {
   blackjackRoundSchema,
 } from "./blackjack-view";
 import {
+  blackjackAutoplaySpeedSchema,
   blackjackDebugScenarioSchema,
   nicknameSchema,
   playerIdSchema,
@@ -31,11 +32,13 @@ export const clientMessageSchema = z.discriminatedUnion("type", [
     type: z.literal("create_debug_room"),
     requestId: requestIdSchema,
     game: z.literal("blackjack"),
+    fastMotion: z.boolean().optional(),
   }),
   z.strictObject({
     type: z.literal("set_debug_autoplay"),
     requestId: requestIdSchema,
     enabled: z.boolean(),
+    speed: blackjackAutoplaySpeedSchema.optional(),
   }),
   z.strictObject({
     type: z.literal("load_debug_blackjack_scenario"),

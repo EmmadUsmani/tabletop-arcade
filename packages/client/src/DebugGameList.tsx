@@ -11,6 +11,8 @@ export function DebugGameList({
   act: (intent: RoomAction) => void;
 }) {
   const { hands, cpuCount } = blackjackDebugSetup;
+  const fastMotion =
+    new URLSearchParams(window.location.search).get("table-motion") === "fast";
 
   return (
     <div className="hero-copy">
@@ -32,7 +34,11 @@ export function DebugGameList({
               type="button"
               disabled={disabled}
               onClick={() =>
-                void act({ type: "create_debug_room", game: "blackjack" })
+                void act({
+                  type: "create_debug_room",
+                  game: "blackjack",
+                  fastMotion,
+                })
               }
             >
               Play blackjack

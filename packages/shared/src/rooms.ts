@@ -20,6 +20,10 @@ export const blackjackDebugScenarioSchema = z.enum([
 export type BlackjackDebugScenario = z.infer<
   typeof blackjackDebugScenarioSchema
 >;
+export const blackjackAutoplaySpeedSchema = z.enum(["normal", "fast"]);
+export type BlackjackAutoplaySpeed = z.infer<
+  typeof blackjackAutoplaySpeedSchema
+>;
 export const blackjackHandsSchema = z.literal(blackjackHandCounts);
 export const playerIdSchema = z.uuid();
 export const rejoinTokenSchema = z.uuid();
@@ -64,6 +68,7 @@ export const roomSnapshotSchema = z.strictObject({
   players: z.array(roomPlayerSchema).min(1).max(blackjackSeatCount),
   blackjack: blackjackViewSchema.nullable(),
   debugAutoplay: z.boolean().optional(),
+  debugAutoplaySpeed: blackjackAutoplaySpeedSchema.optional(),
 });
 
 export type RoomListing = z.infer<typeof roomListingSchema>;

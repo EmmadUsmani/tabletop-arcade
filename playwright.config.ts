@@ -15,7 +15,11 @@ export default defineConfig({
   },
   webServer: {
     command: "bun run start",
-    env: { HOST: "localhost", PORT: port },
+    env: {
+      HOST: "localhost",
+      PORT: port,
+      TABLETOP_FAST_MOTION: process.env.TABLETOP_FAST_MOTION ?? "1",
+    },
     url: `${baseURL}/healthz`,
     reuseExistingServer: false,
   },

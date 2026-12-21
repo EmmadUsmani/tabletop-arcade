@@ -1,6 +1,10 @@
-import type { BlackjackCard, BlackjackView } from "@tabletop-arcade/shared";
+import type {
+  BlackjackCard,
+  BlackjackView,
+  HandLocation,
+  TableStep,
+} from "@tabletop-arcade/shared";
 import { MathUtils } from "three";
-import type { HandLocation, TableStep } from "./blackjackTimeline";
 
 export type Point = [number, number, number];
 export const shoePosition: Point = [1.14, 0.16, -2.12];

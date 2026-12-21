@@ -68,7 +68,10 @@ describe("debug rooms", () => {
     connect = createArcadeTransport(new RoomDirectory("debug"));
   });
 
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  });
 
   it("creates a private room already taking bets with three CPUs", () => {
     const host = player(connect);
@@ -90,7 +93,7 @@ describe("debug rooms", () => {
       blackjack: { phase: "betting", round: 1 },
     });
     host.close();
-    vi.advanceTimersByTime(1_500);
+    vi.advanceTimersByTime(5_000);
 
     const returning = player(connect);
     const rejoined = enteredRoom(
@@ -227,6 +230,7 @@ describe("debug rooms", () => {
       ).playerId,
     ).toBe(joined.playerId);
 
+    vi.advanceTimersToNextTimer();
     host.request({
       type: "blackjack_act",
       turnId: game.turn?.id,
@@ -327,6 +331,143 @@ describe("debug rooms", () => {
     expect(regular.inbox).toEqual([normal, rejected]);
   });
 
+  it("paces the reveal, payout, results hold and discard across both seats", () => {
+    const host = player(connect);
+    const guest = player(connect);
+    const { room } = enteredRoom(
+      host.request({ type: "create_debug_room", game: "blackjack" }),
+    );
+    const opening = blackjack(
+      host.request({
+        type: "load_debug_blackjack_scenario",
+        scenario: "dealer_blackjack",
+      }),
+    );
+    const entrant = enteredRoom(
+      guest.request({ type: "join_room", code: room.code, nickname: "Lee" }),
+    );
+    const checkBoth = (expected: object) => {
+      const game = updatedRoom(host.inbox)?.blackjack;
+      expect(game).toMatchObject(expected);
+      expect(updatedRoom(guest.inbox)?.blackjack).toEqual(game);
+    };
+
+    expect(entrant.room.blackjack).toEqual(opening);
+    expect(opening).toMatchObject({
+      phase: "dealer",
+      dealer: [{ rank: "A" }, null],
+      players: Array.from({ length: 4 }, () => ({
+        chips: 90,
+        hands: [{ outcome: null }],
+      })),
+    });
+    // Four wagers, the opening deal, a beat after the deal and a beat before reveal.
+    vi.advanceTimersByTime(4 * 210 + 555 + 270 + 449);
+    expect(updatedRoom(host.inbox)?.blackjack).toEqual(opening);
+    vi.advanceTimersByTime(1);
+    checkBoth({ phase: "dealer", dealer: [{ rank: "A" }, { rank: "K" }] });
+    expect(
+      updatedRoom(host.inbox)?.blackjack?.players[0]?.hands[0]?.outcome,
+    ).toBeNull();
+
+    // Flip, blackjack cue and beats before revealing the payouts.
+    vi.advanceTimersByTime(240 + 340 + 300 + 399);
+    checkBoth({ phase: "dealer" });
+    vi.advanceTimersByTime(1);
+    checkBoth({
+      phase: "results",
+      players: [{ hands: [{ outcome: "loss" }] }, {}, {}, {}],
+    });
+    const next = { type: "blackjack_next_round", round: 1 };
+    vi.advanceTimersByTime(4 * 210 + 1_999);
+    checkBoth({ phase: "results" });
+    expect(host.request(next)).toMatchObject({
+      code: "blackjack_action_unavailable",
+    });
+    vi.advanceTimersByTime(1);
+    checkBoth({ phase: "clearing" });
+    vi.advanceTimersByTime(619);
+    expect(host.request(next)).toMatchObject({
+      code: "blackjack_action_unavailable",
+    });
+    vi.advanceTimersByTime(1);
+    checkBoth({ phase: "round_over" });
+    expect(blackjack(host.request(next)).round).toBe(2);
+  });
+
+  it("shows the CPU bettor while thinking and shortens auto-play only at fast speed", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    for (const speed of ["normal", "fast"]) {
+      const host = player(connect);
+      const { playerId, room } = enteredRoom(
+        host.request({ type: "create_debug_room", game: "blackjack" }),
+      );
+      expect(room.blackjack?.bettingPlayerId).toBe(room.players[1]?.id);
+      const starting = blackjack(
+        host.request({ type: "set_debug_autoplay", enabled: true, speed }),
+      );
+      expect(starting).toMatchObject({
+        fastMotion: speed === "fast",
+        bettingPlayerId: playerId,
+      });
+      const firstWagerMs = speed === "fast" ? 140 : 700;
+      vi.advanceTimersByTime(firstWagerMs - 1);
+      expect(updatedRoom(host.inbox)?.blackjack).toEqual(starting);
+      vi.advanceTimersByTime(1);
+      expect(updatedRoom(host.inbox)?.blackjack).toMatchObject({
+        bettingPlayerId: room.players[1]?.id,
+        players: [{ hands: [{ bet: 6 }] }, {}, {}, {}],
+      });
+      const secondWagerMs = speed === "fast" ? 196 : 980;
+      vi.advanceTimersByTime(secondWagerMs - 1);
+      expect(updatedRoom(host.inbox)?.blackjack?.players[1]?.hands).toEqual([]);
+      vi.advanceTimersByTime(1);
+      expect(updatedRoom(host.inbox)?.blackjack).toMatchObject({
+        bettingPlayerId: room.players[2]?.id,
+        players: [{}, { hands: [{ bet: 6 }] }, {}, {}],
+      });
+      host.request({ type: "leave_room" });
+    }
+  });
+
+  it("uses fast room motion for a paced CPU split in the debug preset", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    const host = player(connect);
+    const { playerId } = enteredRoom(
+      host.request({
+        type: "create_debug_room",
+        game: "blackjack",
+        fastMotion: true,
+      }),
+    );
+    expect(
+      blackjack(
+        host.request({
+          type: "load_debug_blackjack_scenario",
+          scenario: "split_hand",
+        }),
+      ),
+    ).toMatchObject({ fastMotion: true, turn: { playerId } });
+    host.request({
+      type: "set_debug_autoplay",
+      enabled: true,
+      speed: "normal",
+    });
+    const openingAndDecisionMs = (4 * 210 + 555 + 270 + 700) / 5;
+    vi.advanceTimersByTime(openingAndDecisionMs - 1);
+    expect(updatedRoom(host.inbox)?.blackjack?.players[0]?.hands).toHaveLength(
+      1,
+    );
+    vi.advanceTimersByTime(1);
+    const split = updatedRoom(host.inbox)?.blackjack;
+    expect(split?.change).toMatchObject({
+      type: "action",
+      action: "split",
+      playerId,
+    });
+    expect(split?.players[0]?.hands).toHaveLength(2);
+  });
+
   it("loads each preset in the host's debug room and invalidates the old turn", () => {
     const host = player(connect);
     const visitor = player(connect);
@@ -353,7 +494,7 @@ describe("debug rooms", () => {
       phase: "playing",
       round: 1,
       dealer: [{ rank: "6" }, null],
-      turn: { playerId, actions: expect.arrayContaining(["split"]) },
+      turn: { playerId, actions: [], remainingMs: null },
     });
     expect(
       splitGame.players[0]?.hands[0]?.cards.map(({ rank }) => rank),
@@ -362,23 +503,30 @@ describe("debug rooms", () => {
     expect(updatedRoom(host.inbox)?.blackjack).toEqual(splitGame);
     const oldTurn = splitGame.turn?.id;
     const action = { type: "blackjack_act", action: "split" };
+    expect(host.request({ ...action, turnId: oldTurn })).toMatchObject({
+      code: "blackjack_action_unavailable",
+    });
+    vi.advanceTimersByTime(1_300);
+    expect(updatedRoom(host.inbox)?.blackjack?.turn?.actions).toContain(
+      "split",
+    );
     const splitResult = blackjack(host.request({ ...action, turnId: oldTurn }));
     expect(splitResult.players[0]?.hands).toHaveLength(2);
     expect(splitResult).toMatchObject({
-      revision: splitGame.revision + 1,
+      revision: splitGame.revision + 2,
       change: { type: "action", playerId, handIndex: 0, action: "split" },
       dealer: [{ rank: "6" }, null],
     });
 
-    const dealer = blackjack(
-      host.request({ ...load, scenario: "dealer_blackjack" }),
-    );
+    host.request({ ...load, scenario: "dealer_blackjack" });
+    vi.runAllTimers();
+    const dealer = updatedRoom(host.inbox)?.blackjack;
     expect(dealer).toMatchObject({
       phase: "round_over",
       dealer: [{ rank: "A" }, { rank: "K" }],
       turn: null,
     });
-    for (const seat of dealer.players) {
+    for (const seat of dealer?.players ?? []) {
       expect(seat).toMatchObject({ chips: 90, hands: [{ outcome: "loss" }] });
     }
 
@@ -481,7 +629,8 @@ describe("blackjack rooms", () => {
       turn: {
         playerId,
         handIndex: 0,
-        actions: ["hit", "stand", "double", "split"],
+        actions: [],
+        remainingMs: null,
       },
     });
     expect(updatedRoom(host.inbox)?.blackjack).toEqual(first);
@@ -493,22 +642,36 @@ describe("blackjack rooms", () => {
     expect(guest.request(hit)).toMatchObject({
       code: "blackjack_action_unavailable",
     });
-    vi.advanceTimersByTime(1_000);
+    vi.advanceTimersToNextTimer();
+    expect(updatedRoom(host.inbox)?.blackjack?.turn).toMatchObject({
+      actions: ["hit", "stand", "double", "split"],
+      remainingMs: blackjackTurnMs,
+    });
     const second = blackjack(host.request(hit));
     expect(second.turn).toMatchObject({
       playerId: joined.playerId,
-      remainingMs: blackjackTurnMs,
+      remainingMs: null,
     });
     expect(guest.request(hit)).toMatchObject({
       code: "blackjack_action_unavailable",
     });
-    const settled = blackjack(
+    vi.advanceTimersToNextTimer();
+    const doubling = blackjack(
       guest.request({
         type: "blackjack_act",
         action: "double",
         turnId: second.turn?.id,
       }),
     );
+    expect(doubling).toMatchObject({
+      phase: "dealer",
+      dealer: [{ rank: "J" }, null],
+    });
+    expect(host.request(next)).toMatchObject({
+      code: "blackjack_action_unavailable",
+    });
+    vi.runAllTimers();
+    const settled = updatedRoom(host.inbox)?.blackjack;
     expect(settled).toMatchObject({
       phase: "round_over",
       dealer: [{ rank: "J" }, { rank: "8" }],
@@ -536,7 +699,6 @@ describe("blackjack rooms", () => {
       ],
     });
     expect(guest.request(next)).toMatchObject({ code: "host_only" });
-    let state = settled;
     for (let round = 2; round <= 5; round++) {
       expect(
         blackjack(host.request({ ...next, round: round - 1 })),
@@ -547,8 +709,9 @@ describe("blackjack rooms", () => {
         turn: null,
       });
       host.request({ ...bet, round });
-      state = blackjack(guest.request({ ...bet, round }));
+      let state = blackjack(guest.request({ ...bet, round }));
       while (state.turn) {
+        vi.advanceTimersToNextTimer();
         const active = state.turn.playerId === playerId ? host : guest;
         state = blackjack(
           active.request({
@@ -558,9 +721,13 @@ describe("blackjack rooms", () => {
           }),
         );
       }
-      expect(state.phase).toBe(round === 5 ? "finished" : "round_over");
+      vi.runAllTimers();
+      expect(updatedRoom(host.inbox)?.blackjack?.phase).toBe(
+        round === 5 ? "finished" : "round_over",
+      );
     }
-    expect(updatedRoom(host.inbox)?.blackjack).toEqual(state);
+    const state = updatedRoom(host.inbox)?.blackjack;
+    if (!state) throw new Error("Expected final standings");
     expect(updatedRoom(guest.inbox)?.blackjack).toEqual(state);
     expect(state.standings).toHaveLength(2);
     expect(state.standings[0]?.chips).toBeGreaterThanOrEqual(
@@ -640,7 +807,9 @@ describe("blackjack rooms", () => {
     host.request({ type: "start_blackjack" });
     const bet = { type: "blackjack_bet", round: 1, bet: 10 };
     host.request(bet);
-    const firstTurn = blackjack(guest.request(bet)).turn;
+    guest.request(bet);
+    vi.advanceTimersToNextTimer();
+    const firstTurn = updatedRoom(guest.inbox)?.blackjack?.turn;
     expect(firstTurn).toMatchObject({ playerId, remainingMs: blackjackTurnMs });
     expect(updatedRoom(host.inbox)?.blackjack?.turn).toEqual(firstTurn);
 
@@ -661,6 +830,11 @@ describe("blackjack rooms", () => {
     vi.advanceTimersByTime(blackjackTurnMs - 13_001);
     expect(updatedRoom(guest.inbox)?.blackjack?.turn?.id).toBe(firstTurn?.id);
     vi.advanceTimersByTime(1);
+    expect(updatedRoom(guest.inbox)?.blackjack?.turn).toMatchObject({
+      playerId: joined.playerId,
+      remainingMs: null,
+    });
+    vi.advanceTimersToNextTimer();
 
     const advanced = updatedRoom(guest.inbox)?.blackjack;
     expect(advanced?.turn).toMatchObject({
@@ -676,6 +850,7 @@ describe("blackjack rooms", () => {
       }),
     ).toMatchObject({ code: "blackjack_action_unavailable" });
     vi.advanceTimersByTime(blackjackTurnMs);
+    vi.runAllTimers();
     expect(updatedRoom(guest.inbox)?.blackjack).toMatchObject({
       phase: "round_over",
       turn: null,
@@ -716,6 +891,7 @@ describe("blackjack rooms", () => {
       const dealt = blackjack(
         host.request({ type: "blackjack_bet", round, bet: 10 }),
       );
+      if (dealt.turn?.playerId === playerId) vi.advanceTimersToNextTimer();
       const afterHuman =
         dealt.turn?.playerId === playerId
           ? blackjack(
@@ -737,9 +913,9 @@ describe("blackjack rooms", () => {
         ).toMatchObject({
           code: "blackjack_action_unavailable",
         });
-        vi.advanceTimersByTime(499);
+        vi.advanceTimersByTime(700);
         expect(updatedRoom(host.inbox)?.blackjack).toEqual(afterHuman);
-        vi.advanceTimersByTime(1);
+        vi.advanceTimersToNextTimer();
         expect(updatedRoom(host.inbox)?.blackjack?.turn?.playerId).toBe(
           cpuIds[1],
         );
@@ -782,14 +958,14 @@ describe("blackjack rooms", () => {
     const bet = { type: "blackjack_bet", round: 1, bet: 10 };
     host.request(bet);
     guest.request(bet);
-    vi.advanceTimersByTime(500);
+    vi.advanceTimersToNextTimer();
 
     host.request({ type: "leave_room" });
     expect(updatedRoom(guest.inbox)).toMatchObject({
       hostId: joined.playerId,
       blackjack: { turn: { playerId: cpuId, remainingMs: null } },
     });
-    vi.advanceTimersByTime(500);
+    vi.advanceTimersToNextTimer();
     expect(updatedRoom(guest.inbox)?.blackjack?.turn?.playerId).toBe(
       joined.playerId,
     );

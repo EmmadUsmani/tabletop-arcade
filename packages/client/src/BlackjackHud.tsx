@@ -2,6 +2,7 @@ import {
   type BlackjackCard,
   type BlackjackDebugScenario,
   type BlackjackOutcome,
+  blackjackAutoplaySpeedSchema,
   blackjackBetStep,
   blackjackDebugScenarioSchema,
   blackjackMaxBet,
@@ -113,6 +114,7 @@ export function BlackjackHud({
     (seat) => !players.some(({ id }) => id === seat.id),
   );
   const activePlayer = players.find(({ id }) => id === turn?.playerId);
+  const cpuBettor = players.find(({ id }) => id === game.bettingPlayerId);
   const ownTurn = turn?.playerId === playerId;
   const { actions, betForm, canBet, play, submitBet } = controls;
   const canHit = actions.includes("hit");
@@ -135,14 +137,24 @@ export function BlackjackHud({
               aria-live="polite"
             >
               {phase === "betting" &&
-                (canBet ? "Place your bet." : "Waiting for bets…")}
+                (canBet
+                  ? "Place your bet."
+                  : cpuBettor
+                    ? cpuBettor.id === playerId
+                      ? "CPU betting for your seat"
+                      : `${cpuBettor.nickname} is betting…`
+                    : "Waiting for bets…")}
               {phase === "playing" &&
                 (ownTurn
                   ? autoplay
                     ? "CPU playing your seat"
                     : "Your turn"
                   : `${activePlayer?.nickname}’s turn`)}
-              {phase === "round_over" && "Hand complete"}
+              {phase === "dealer" && "Dealer’s turn"}
+              {(phase === "results" ||
+                phase === "clearing" ||
+                phase === "round_over") &&
+                "Hand complete"}
               {phase === "finished" && "Game complete"}
             </p>
           </div>
@@ -385,7 +397,23 @@ export function BlackjackDebugControls({
         Loading a scenario resets the game and chips.
       </p>
       {room.blackjack?.phase !== "finished" && (
-        <div className="blackjack-actions">
+        <div className="room-form debug-scenario">
+          <label>
+            Auto-play speed
+            <select
+              value={room.debugAutoplaySpeed ?? "normal"}
+              disabled={disabled}
+              onChange={(event) => {
+                const speed = blackjackAutoplaySpeedSchema.parse(
+                  event.currentTarget.value,
+                );
+                act({ type: "set_debug_autoplay", enabled: autoplay, speed });
+              }}
+            >
+              <option value="normal">Normal</option>
+              <option value="fast">Fast</option>
+            </select>
+          </label>
           <button
             className={
               autoplay ? "room-button compact primary" : "room-button compact"

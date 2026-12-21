@@ -1,7 +1,11 @@
-import type { BlackjackCard, BlackjackView } from "@tabletop-arcade/shared";
+import {
+  type BlackjackCard,
+  type BlackjackView,
+  tableOnArrival,
+  tableSteps,
+} from "@tabletop-arcade/shared";
 import { describe, expect, it } from "vitest";
 import { cardLayout, sourceCardKey } from "./blackjackLayout";
-import { tableOnArrival, tableSteps } from "./blackjackTimeline";
 import { BlackjackUpdates } from "./blackjackUpdates";
 
 type Player = BlackjackView["players"][number];
@@ -30,6 +34,8 @@ function table(options: Partial<BlackjackView>): BlackjackView {
     revision: 0,
     change: null,
     phase: "playing",
+    fastMotion: false,
+    bettingPlayerId: null,
     round: 1,
     players: [],
     dealer: [],
@@ -45,8 +51,18 @@ describe("blackjack table animations", () => {
       phase: "betting",
       players: [player("Lee", 90, hand([])), player("Rae", 100)],
     });
+    const dealt = table({
+      phase: "dealer",
+      revision: 1,
+      dealer: [...cards("A"), null],
+      players: [
+        player("Lee", 90, hand(["A", "Q"])),
+        player("Rae", 90, hand(["8", "9"])),
+      ],
+    });
+    const revealed = { ...dealt, dealer: cards("A", "K") };
     const after = table({
-      phase: "round_over",
+      phase: "results",
       revision: 1,
       dealer: cards("A", "K"),
       players: [
@@ -55,7 +71,12 @@ describe("blackjack table animations", () => {
       ],
     });
 
-    const steps = tableSteps(before, after);
+    const steps = [
+      ...tableSteps(before, dealt),
+      ...tableSteps(dealt, revealed),
+      ...tableSteps(revealed, after),
+      ...tableSteps(after, { ...after, phase: "clearing" }),
+    ];
     expect(steps.map(({ kind }) => kind)).toEqual([
       "bet",
       "deal",
@@ -128,7 +149,7 @@ describe("blackjack table animations", () => {
         player("Lee", 90, hand(["7", "10"])),
       ],
     });
-    const after = table({
+    const doubled = table({
       revision: 1,
       change: {
         type: "action",
@@ -137,7 +158,18 @@ describe("blackjack table animations", () => {
         handIndex: 0,
       },
       round: 5,
-      phase: "finished",
+      phase: "dealer",
+      dealer: [...cards("6"), null],
+      players: [
+        player("Rae", 80, hand(["2", "9", "K"], { doubled: true, bet: 20 })),
+        player("Lee", 90, hand(["7", "10"])),
+      ],
+    });
+    const revealed = { ...doubled, change: null, dealer: cards("6", "6") };
+    const drawn = { ...revealed, dealer: cards("6", "6", "Q") };
+    const after = table({
+      round: 5,
+      phase: "results",
       dealer: cards("6", "6", "Q"),
       players: [
         player(
@@ -150,7 +182,13 @@ describe("blackjack table animations", () => {
       standings: [{ playerId: "Rae", chips: 120, place: 1 }],
     });
 
-    const steps = tableSteps(before, after);
+    const steps = [
+      ...tableSteps(before, doubled),
+      ...tableSteps(doubled, revealed),
+      ...tableSteps(revealed, drawn),
+      ...tableSteps(drawn, after),
+      ...tableSteps(after, { ...after, phase: "clearing" }),
+    ];
     expect(steps.map(({ kind }) => kind)).toEqual([
       "double",
       "reveal",
@@ -171,9 +209,10 @@ describe("blackjack table animations", () => {
     ]);
     const swept = steps.at(-1);
     expect(swept?.before.players).toEqual(after.players);
-    expect(swept?.after.dealer).toEqual([]);
-    expect(cardLayout(tableOnArrival(after))).toEqual([]);
-    expect(tableOnArrival(after).standings).toEqual(after.standings);
+    expect(swept?.after.phase).toBe("clearing");
+    const finished = { ...after, phase: "finished" } as const;
+    expect(cardLayout(tableOnArrival(finished))).toEqual([]);
+    expect(tableOnArrival(finished).standings).toEqual(after.standings);
   });
 
   it("feeds every revision in sequence and starts fresh subscribers at the latest view", () => {

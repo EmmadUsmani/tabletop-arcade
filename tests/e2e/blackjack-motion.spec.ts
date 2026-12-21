@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { serverMessageSchema } from "../../packages/shared/src/protocol";
 
 function layer(page: Page) {
   return page.locator(".table-label-layer");
@@ -155,6 +156,130 @@ test("two blackjack seats see the same ordered split, double, CPU turns and sett
       .toContain("bet");
     await expect(layer(page)).toHaveAttribute("data-table-motion", "idle");
     await expect(page.locator(".table-hand-label")).toHaveCount(0);
+  } finally {
+    await guestContext.close();
+  }
+});
+
+function observeDealer(page: Page) {
+  const updates: { kind: string; time: number }[] = [];
+  let revision = -1;
+  page.on("websocket", (socket) => {
+    socket.on("framereceived", ({ payload }) => {
+      if (typeof payload !== "string") return;
+      const parsed = serverMessageSchema.safeParse(JSON.parse(payload));
+      if (!parsed.success || parsed.data.type !== "room_updated") return;
+      const game = parsed.data.room.blackjack;
+      if (!game || game.revision <= revision || game.round !== 1) return;
+      revision = game.revision;
+      if (game.phase === "dealer") {
+        updates.push({
+          kind: game.dealer[1] ? "revealed" : "covered",
+          time: performance.now(),
+        });
+      } else if (["results", "clearing", "round_over"].includes(game.phase)) {
+        updates.push({ kind: game.phase, time: performance.now() });
+      }
+    });
+  });
+  return updates;
+}
+
+test("dealer reveal, payouts and the results hold stay in sync for two seats", async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  const normal = process.env.TABLETOP_FAST_MOTION === "0";
+  const guestContext = await browser.newContext({
+    baseURL,
+    reducedMotion: "reduce",
+  });
+  try {
+    const guest = await guestContext.newPage();
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await guest.setViewportSize({ width: 390, height: 844 });
+    const hostUpdates = observeDealer(page);
+    const guestUpdates = observeDealer(guest);
+    await page.goto("/debug");
+    await page.getByRole("button", { name: "Play blackjack" }).click();
+    await expect(page).toHaveURL(/room=[A-Z2-9]{5}/);
+    await guest.goto(page.url());
+    await guest.getByLabel("Your nickname").fill("Lee");
+    await guest.getByRole("button", { name: "Join room" }).click();
+    await expect(
+      guest.getByRole("button", { name: "Place bet" }),
+    ).toBeVisible();
+    for (const seat of [page, guest]) {
+      await expect(layer(seat)).toHaveAttribute("data-table-motion", "idle");
+    }
+    await page.getByRole("button", { name: "Debug tools" }).click();
+    await page
+      .getByRole("combobox", { name: "Scenario" })
+      .selectOption("dealer_blackjack");
+    await page.getByRole("button", { name: "Load scenario" }).click();
+    await page.keyboard.press("Escape");
+
+    if (normal && process.env.UPDATE_SCREENSHOTS === "1") {
+      await Promise.all(
+        [page, guest].map(async (seat) => {
+          await expect(
+            seat.getByText("Hand complete", { exact: true }),
+          ).toBeVisible();
+          await expect(
+            seat.getByRole("button", { name: "Next hand" }),
+          ).toHaveCount(0);
+          await expect(seat.locator(".table-dealer-label")).toHaveText(
+            "Dealer21",
+          );
+          await expect(
+            seat.locator(".table-hand-label").filter({ hasText: "Loss" }),
+          ).toHaveCount(5);
+          await seat.screenshot({
+            path:
+              seat === page
+                ? "docs/screenshots/blackjack-results-hold.png"
+                : "docs/screenshots/blackjack-results-hold-narrow.png",
+          });
+        }),
+      );
+    }
+
+    for (const seat of [page, guest]) {
+      await expect(seat.getByLabel("K of spades")).toBeVisible();
+    }
+    await expect(page.getByRole("button", { name: "Next hand" })).toBeVisible({
+      timeout: 12_000,
+    });
+
+    const sequence = [
+      "covered",
+      "revealed",
+      "results",
+      "clearing",
+      "round_over",
+    ];
+    for (const updates of [hostUpdates, guestUpdates]) {
+      await expect
+        .poll(() => updates.map(({ kind }) => kind))
+        .toEqual(sequence);
+      const [covered, revealed, results, clearing] = updates;
+      if (!covered || !revealed || !results || !clearing)
+        throw new Error("Missing blackjack timing updates");
+      expect(revealed.time - covered.time).toBeGreaterThan(
+        normal ? 1_900 : 320,
+      );
+      expect(results.time - revealed.time).toBeGreaterThan(
+        normal ? 1_000 : 150,
+      );
+      expect(clearing.time - results.time).toBeGreaterThan(
+        normal ? 2_700 : 475,
+      );
+    }
+    await page.getByRole("button", { name: "Next hand" }).click();
+    await expect(
+      guest.getByRole("heading", { name: "Hand 2 of 5" }),
+    ).toBeVisible();
   } finally {
     await guestContext.close();
   }

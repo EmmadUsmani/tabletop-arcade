@@ -79,12 +79,6 @@ export function App() {
                 playerId={playerId}
                 onBet={blackjackControls.onBet}
                 onHit={blackjackControls.onHit}
-                fastMotion={
-                  debug &&
-                  new URLSearchParams(window.location.search).get(
-                    "table-motion",
-                  ) === "fast"
-                }
               />
             </Suspense>
           </PreviewBoundary>

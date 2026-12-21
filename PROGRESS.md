@@ -164,3 +164,17 @@ the commands run and their results, and what's next.
 - Final `bun run e2e --workers=1` rebuilt and passed all 27 Chromium tests. Two browser contexts saw the same wagers from mouse and touch, and the split-hand test covered card and keyboard input.
 - `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` confirmed live `/healthz` after startup. A Chromium run via `node --input-type=module` verified betting on the live chips and hitting on the live cards.
 - Next is server-paced CPU turns, followed by sound effects.
+
+## 2026-12-21 · Turn 21
+
+- Started from clean main. Live `/healthz`, baseline `bun run check`, `bun run test --reporter=dot` (78 tests) and `bun run e2e --workers=1` (27 Chromium tests) passed.
+- The server now spaces CPU wagers and decisions, seat handoffs, the opening deal, dealer play and payouts. Results hold for two seconds after payouts, then the cards sweep away before the next hand.
+- Added Normal and Fast debug auto-play. The fast animation setting now scales the whole room's pauses. The human countdown starts when the next player's controls are ready.
+- An initial `bun run e2e --workers=1` rebuilt successfully and failed to load the new browser spec through a workspace alias. Fixed the spec import. Vite emitted its existing bundle-size warning.
+- `TABLETOP_FAST_MOTION=0 UPDATE_SCREENSHOTS=1 node ./node_modules/@playwright/test/cli.js test tests/e2e/blackjack-motion.spec.ts --workers=1 --grep 'results hold'` passed in two contexts. Reviewed the desktop and narrow results shots.
+- `git fetch --quiet origin main` and `git merge --ff-only origin/main` integrated the owner's optional auto-stand instruction. Queued it after sound effects.
+- Final `bun run test --reporter=dot` (81 tests), `bun run check` and `git diff --check` passed.
+- Final `bun run e2e --workers=1` rebuilt and passed 28 Chromium tests. A separate `bun run build` also passed.
+- `UPDATE_SCREENSHOTS=1 node ./node_modules/@playwright/test/cli.js test tests/e2e/debug.spec.ts --workers=1 --grep 'watch all seats|debug seats restore|debug scenarios'` passed three tests. Reviewed the refreshed debug shots. The five-seat narrow results shot shows some existing label crowding.
+- `systemctl --user restart tabletop-arcade.service` and `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` confirmed live `/healthz`. A Chromium smoke test via `node --input-type=module` passed the speed selector, timed reveal, results hold and next hand.
+- Next is recorded sound effects with volume and mute controls.

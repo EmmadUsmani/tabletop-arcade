@@ -1,5 +1,6 @@
 import {
   type BlackjackAction,
+  type BlackjackAutoplaySpeed,
   type BlackjackCard,
   type BlackjackDebugScenario,
   BlackjackGame,
@@ -7,11 +8,14 @@ import {
   type BlackjackState,
   type BlackjackView,
   blackjackBetStep,
+  blackjackMotionRate,
+  blackjackPayoutMultipliers,
   blackjackTotal,
   blackjackTurnMs,
   type ClientMessage,
   type RoomPlayer,
   type RoomSettings,
+  tableSteps,
 } from "@tabletop-arcade/shared";
 
 export type BlackjackRequest = Extract<
@@ -26,13 +30,16 @@ type BlackjackCommand = {
   >;
 }[BlackjackRequest["type"]];
 
-type BlackjackMove = { playerId: string; command: BlackjackCommand };
-type TimedBlackjackMove = BlackjackMove & {
-  kind: "cpu" | "timeout";
-  delay: number;
-};
-const blackjackCpuDelayMs = 500;
-const blackjackAutoplayRoundDelayMs = 1_500;
+type TimedBlackjackMove = { delay: number; run: () => boolean };
+type Settlement = "dealer" | "results" | "clearing";
+
+const resultsHoldMs = 2_000;
+const seatBeatMs = 220;
+const dealBeatMs = 270;
+const cueBeatMs = 300;
+const revealBeatMs = 450;
+const dealerDrawBeatMs = 260;
+const payoutBeatMs = 400;
 
 function debugOpeningCards(
   scenario: Exclude<BlackjackDebugScenario, "final_hand">,
@@ -76,7 +83,11 @@ function cpuAction(
   cards: BlackjackCard[],
   upcard: BlackjackCard,
   actions: BlackjackAction[],
+  allowSplit: boolean,
 ): BlackjackAction {
+  const rank = cards[0]?.rank;
+  if (allowSplit && actions.includes("split") && (rank === "A" || rank === "8"))
+    return "split";
   const { total, soft } = blackjackTotal(cards);
   const dealer = blackjackTotal([upcard]).total;
   if (soft) {
@@ -107,8 +118,24 @@ export class RoomBlackjack {
   private change: BlackjackView["change"] = null;
   private turnId = 1;
   private turnClock: { turnId: number; endsAt: number } | null = null;
+  private readyAt = 0;
+  private settlement: Settlement | null = null;
+  private dealerVisible = 1;
+  private autoplay = false;
+  private autoplaySpeed: BlackjackAutoplaySpeed = "normal";
+  private cpuPlan: {
+    playerId: string;
+    round: number;
+    turnId: number | null;
+    startedAt: number;
+    thinkingMs: number;
+  } | null = null;
 
-  constructor(players: RoomPlayer[], hands: RoomSettings["hands"]) {
+  constructor(
+    players: RoomPlayer[],
+    hands: RoomSettings["hands"],
+    private readonly options: { fastMotion?: boolean; debug?: boolean } = {},
+  ) {
     this.game = new BlackjackGame(
       players.map(({ id }) => id),
       hands,
@@ -120,14 +147,68 @@ export class RoomBlackjack {
   }
 
   join({ id, nickname }: Extract<RoomPlayer, { kind: "human" }>) {
+    const previous = this.view;
     this.nicknames.set(id, nickname);
-    if (this.game.addPlayer(id)) this.recordChange();
+    if (this.game.addPlayer(id)) this.recordChange(previous);
     else this.pendingPlayers.add(id);
   }
 
-  private recordChange(change: BlackjackView["change"] = null) {
+  private get fastMotion() {
+    return (
+      this.options.fastMotion === true ||
+      (this.autoplay && this.autoplaySpeed === "fast")
+    );
+  }
+
+  setAutoplay(enabled: boolean, speed: BlackjackAutoplaySpeed) {
+    if (this.autoplay === enabled && this.autoplaySpeed === speed) return;
+    const previous = this.view;
+    if (this.autoplay !== enabled) this.turnClock = null;
+    this.autoplay = enabled;
+    this.autoplaySpeed = speed;
+    this.cpuPlan = null;
+    this.recordChange(previous);
+  }
+
+  private recordChange(
+    previous: BlackjackView,
+    change: BlackjackView["change"] = null,
+    beat = 0,
+  ) {
     this.revision += 1;
     this.change = change;
+
+    // Reserve time for the same queued steps the clients render.
+    const next = this.view;
+    const steps = tableSteps(previous, next);
+    const handoff =
+      previous.turn &&
+      next.turn &&
+      previous.turn.playerId !== next.turn.playerId;
+    const animations = steps.reduce((total, step) => total + step.duration, 0);
+    if (steps.some(({ kind }) => kind === "deal")) beat += dealBeatMs;
+    if (steps.some(({ kind }) => kind === "bust" || kind === "blackjack"))
+      beat += cueBeatMs;
+    if (handoff) beat += seatBeatMs;
+    if (animations || beat) {
+      this.readyAt =
+        Math.max(performance.now(), this.readyAt) +
+        (animations + beat) / blackjackMotionRate(this.fastMotion);
+    }
+  }
+
+  private beginSettlement(previous: BlackjackView["phase"]) {
+    const { phase } = this.game.snapshot;
+    if (
+      !this.settlement &&
+      previous !== "round_over" &&
+      previous !== "finished" &&
+      (phase === "round_over" || phase === "finished")
+    ) {
+      this.settlement = "dealer";
+      return revealBeatMs;
+    }
+    return 0;
   }
 
   loadDebugScenario(
@@ -136,6 +217,7 @@ export class RoomBlackjack {
     hostId: string,
     hands: RoomSettings["hands"],
   ) {
+    const previous = this.view;
     const ids = players.map(({ id }) => id);
     if (scenario === "final_hand") {
       this.game = new BlackjackGame(ids, hands, undefined, hands);
@@ -149,31 +231,54 @@ export class RoomBlackjack {
     }
     this.nicknames = new Map(players.map(({ id, nickname }) => [id, nickname]));
     this.pendingPlayers.clear();
+    this.autoplay = false;
+    this.turnClock = null;
+    this.cpuPlan = null;
+    this.readyAt = 0;
+    this.dealerVisible = 1;
+    this.settlement = null;
     this.turnId += 1;
-    this.recordChange({ type: "reset" });
+    this.recordChange(
+      previous,
+      { type: "reset" },
+      this.beginSettlement("betting"),
+    );
   }
 
   get view(): BlackjackView {
-    const { phase, round, dealer, players, turn, standings } =
-      this.game.snapshot;
+    const state = this.game.snapshot;
+    const { phase, round, dealer, players, turn, standings } = state;
     const active = turn && players[turn.seatIndex];
+    const remainingMs = this.remainingMs;
+    // The rules settle the hand atomically. Reveal the dealer cards and payouts in stages.
+    const showPayouts = this.settlement !== "dealer";
     return {
       revision: this.revision,
       change: this.change,
-      phase,
+      phase: this.settlement ?? phase,
+      fastMotion: this.fastMotion,
+      bettingPlayerId: this.nextCpuBettor(state)?.id ?? null,
       round,
-      dealer: dealer.map((card, index) =>
-        phase === "playing" && index === 1 ? null : card,
-      ),
+      dealer: dealer
+        .slice(0, Math.max(2, this.dealerVisible))
+        .map((card, index) => (index >= this.dealerVisible ? null : card)),
       players: players.map(({ id, chips, hands }) => ({
         id,
         nickname: this.nicknames.get(id) ?? "",
-        chips,
+        chips: showPayouts
+          ? chips
+          : chips -
+            hands.reduce(
+              (payout, { bet, outcome }) =>
+                payout +
+                (outcome ? bet * blackjackPayoutMultipliers[outcome] : 0),
+              0,
+            ),
         hands: hands.map(({ cards, bet, doubled, outcome }) => ({
           cards,
           bet,
           doubled,
-          outcome,
+          outcome: showPayouts ? outcome : null,
         })),
       })),
       turn:
@@ -181,12 +286,12 @@ export class RoomBlackjack {
           ? {
               playerId: active.id,
               handIndex: turn.handIndex,
-              actions: this.game.availableActions,
+              actions: remainingMs === null ? [] : this.game.availableActions,
               id: this.turnId,
-              remainingMs: this.remainingMs,
+              remainingMs,
             }
           : null,
-      standings,
+      standings: this.settlement ? [] : standings,
     };
   }
 
@@ -195,95 +300,149 @@ export class RoomBlackjack {
     return Math.max(0, Math.ceil(this.turnClock.endsAt - performance.now()));
   }
 
-  get turnExpired() {
-    return this.remainingMs === 0;
+  private nextCpuBettor({ phase, players }: BlackjackState) {
+    if (phase !== "betting") return;
+    return players.find(
+      ({ id, hands }) =>
+        (this.autoplay || this.cpuIds.has(id)) && hands.length === 0,
+    );
   }
 
-  nextTimedMove(autoplay: boolean): TimedBlackjackMove | undefined {
+  private at(deadline: number, run: () => boolean): TimedBlackjackMove {
+    return { delay: Math.max(0, Math.ceil(deadline - performance.now())), run };
+  }
+
+  nextTimedMove(): TimedBlackjackMove | undefined {
     const state = this.game.snapshot;
-    const cpu = this.nextCpuMove(state, autoplay);
-    if (cpu) {
-      this.turnClock = null;
-      return {
-        ...cpu,
-        kind: "cpu",
-        delay:
-          cpu.command.type === "blackjack_next_round"
-            ? blackjackAutoplayRoundDelayMs
-            : blackjackCpuDelayMs,
-      };
+    const { phase, round, players, dealer, turn } = state;
+    if (this.settlement)
+      return this.at(this.readyAt, () => this.advanceSettlement());
+    if (phase === "round_over" && this.autoplay) {
+      return this.at(this.readyAt, () =>
+        this.apply("", { type: "blackjack_next_round", round }),
+      );
     }
 
-    const { players, turn } = state;
-    const active = turn && players[turn.seatIndex];
-    if (!active || autoplay || this.cpuIds.has(active.id)) {
-      this.turnClock = null;
-      return;
+    const bettor = this.nextCpuBettor(state);
+    if (bettor) {
+      return this.cpuDecision(state, bettor.id, null, () =>
+        this.apply(bettor.id, {
+          type: "blackjack_bet",
+          round,
+          // Wager 6–14 chips in the same increments offered to human players.
+          bet: blackjackBetStep * (3 + Math.floor(Math.random() * 5)),
+        }),
+      );
     }
-    if (this.turnClock?.turnId !== this.turnId) {
-      this.turnClock = {
-        turnId: this.turnId,
-        endsAt: performance.now() + blackjackTurnMs,
-      };
+
+    if (!turn) return;
+    const active = players[turn.seatIndex];
+    if (!active) return;
+    const turnId = this.turnId;
+    if (this.autoplay || this.cpuIds.has(active.id)) {
+      const hand = active.hands[turn.handIndex];
+      const upcard = dealer[0];
+      if (!hand || !upcard) return;
+      return this.cpuDecision(state, active.id, turnId, () =>
+        this.apply(active.id, {
+          type: "blackjack_act",
+          turnId,
+          action: cpuAction(
+            hand.cards,
+            upcard,
+            this.game.availableActions,
+            this.options.debug === true,
+          ),
+        }),
+      );
     }
-    return {
-      kind: "timeout",
-      playerId: active.id,
-      command: { type: "blackjack_act", turnId: this.turnId, action: "stand" },
-      delay: this.remainingMs ?? blackjackTurnMs,
-    };
+
+    if (this.turnClock?.turnId === turnId) {
+      return this.at(
+        this.turnClock.endsAt,
+        () =>
+          this.remainingMs === 0 &&
+          this.apply(active.id, {
+            type: "blackjack_act",
+            turnId,
+            action: "stand",
+          }),
+      );
+    }
+    return this.at(this.readyAt, () => {
+      const previous = this.view;
+      this.turnClock = { turnId, endsAt: performance.now() + blackjackTurnMs };
+      this.recordChange(previous);
+      return true;
+    });
   }
 
-  private nextCpuMove(
-    { phase, round, players, dealer, turn }: BlackjackState,
-    autoplay: boolean,
-  ): BlackjackMove | undefined {
-    if (!autoplay && this.cpuIds.size === 0) return;
-    if (autoplay && phase === "round_over" && players[0]) {
-      return {
-        playerId: players[0].id,
-        command: { type: "blackjack_next_round", round },
-      };
-    }
-    if (phase === "betting") {
-      const cpu = players.find(
-        ({ id, hands }) =>
-          (autoplay || this.cpuIds.has(id)) && hands.length === 0,
-      );
-      if (!cpu) return;
-
-      // Wager 6–14 chips in the same increments offered to human players.
-      const bet = blackjackBetStep * (3 + Math.floor(Math.random() * 5));
-      return {
-        playerId: cpu.id,
-        command: { type: "blackjack_bet", round, bet },
-      };
-    }
-    if (!turn) return;
-
-    const active = players[turn.seatIndex];
-    const hand = active?.hands[turn.handIndex];
-    const upcard = dealer[0];
+  private cpuDecision(
+    { round, players }: BlackjackState,
+    playerId: string,
+    turnId: number | null,
+    run: () => boolean,
+  ) {
+    let plan = this.cpuPlan;
     if (
-      !active ||
-      !hand ||
-      !upcard ||
-      (!autoplay && !this.cpuIds.has(active.id))
+      plan?.playerId !== playerId ||
+      plan.round !== round ||
+      plan.turnId !== turnId
     ) {
-      return;
+      const index = players.findIndex(({ id }) => id === playerId);
+      plan = {
+        playerId,
+        round,
+        turnId,
+        startedAt: performance.now(),
+        thinkingMs:
+          (700 + index * 70 + Math.floor(Math.random() * 380)) /
+          blackjackMotionRate(this.fastMotion),
+      };
+      this.cpuPlan = plan;
     }
+    return this.at(
+      Math.max(plan.startedAt, this.readyAt) + plan.thinkingMs,
+      run,
+    );
+  }
 
-    return {
-      playerId: active.id,
-      command: {
-        type: "blackjack_act",
-        turnId: this.turnId,
-        action: cpuAction(hand.cards, upcard, this.game.availableActions),
-      },
-    };
+  private advanceSettlement() {
+    const previous = this.view;
+    const { dealer } = this.game.snapshot;
+    let beat = 0;
+    switch (this.settlement) {
+      case "dealer":
+        if (this.dealerVisible < dealer.length) {
+          this.dealerVisible += 1;
+          beat =
+            this.dealerVisible < dealer.length
+              ? dealerDrawBeatMs
+              : payoutBeatMs;
+        } else {
+          this.settlement = "results";
+          beat = resultsHoldMs;
+        }
+        break;
+      case "results":
+        this.settlement = "clearing";
+        break;
+      case "clearing":
+        this.settlement = null;
+        break;
+      case null:
+        return false;
+    }
+    this.recordChange(previous, null, beat);
+    return true;
+  }
+
+  get canAct() {
+    return this.remainingMs !== null && this.remainingMs > 0;
   }
 
   apply(playerId: string, request: BlackjackCommand) {
+    const previous = this.view;
     const { round, turn } = this.game.snapshot;
     switch (request.type) {
       case "blackjack_bet":
@@ -292,7 +451,7 @@ export class RoomBlackjack {
           !this.game.placeBet(playerId, request.bet)
         )
           return false;
-        this.recordChange();
+        this.recordChange(previous, null, this.beginSettlement(previous.phase));
         return true;
       case "blackjack_act":
         if (
@@ -302,20 +461,31 @@ export class RoomBlackjack {
         ) {
           return false;
         }
+        this.turnClock = null;
         this.turnId += 1;
-        this.recordChange({
-          type: "action",
-          playerId,
-          handIndex: turn.handIndex,
-          action: request.action,
-        });
+        this.recordChange(
+          previous,
+          {
+            type: "action",
+            playerId,
+            handIndex: turn.handIndex,
+            action: request.action,
+          },
+          this.beginSettlement(previous.phase),
+        );
         return true;
       case "blackjack_next_round":
-        if (request.round !== round || !this.game.nextRound()) return false;
+        if (
+          this.settlement ||
+          request.round !== round ||
+          !this.game.nextRound()
+        )
+          return false;
         for (const id of this.pendingPlayers) this.game.addPlayer(id);
         this.pendingPlayers.clear();
+        this.dealerVisible = 1;
         this.turnId += 1;
-        this.recordChange();
+        this.recordChange(previous);
         return true;
     }
   }
@@ -325,10 +495,13 @@ export class RoomBlackjack {
       this.nicknames.delete(playerId);
       return;
     }
-    const { players, turn } = this.game.snapshot;
+    const previous = this.view;
     if (!this.game.withdraw(playerId)) return;
     this.nicknames.delete(playerId);
-    this.recordChange();
-    if (turn && players[turn.seatIndex]?.id === playerId) this.turnId += 1;
+    if (previous.turn?.playerId === playerId) {
+      this.turnClock = null;
+      this.turnId += 1;
+    }
+    this.recordChange(previous, null, this.beginSettlement(previous.phase));
   }
 }
