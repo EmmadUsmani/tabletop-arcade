@@ -34,7 +34,7 @@ it's bigger than one turn, and keep this list current.
   recent turns.
 - [x] Synchronize pool playback after a smooth camera flight and a short
   hold.
-- [ ] Add saved pool camera choices for your shots, other players' aim and
+- [x] Add saved pool camera choices for your shots, other players' aim and
   other players' shots, with Classic, Immersive and Custom presets.
 - [ ] Slow air hockey with friction, a puck speed cap around half the
   current cap, and gentler hits and pushes. Measure rally and peak speeds.

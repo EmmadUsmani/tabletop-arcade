@@ -1327,6 +1327,49 @@ body {
   white-space: nowrap;
 }
 
+.pool-camera-menu {
+  background: #171e19;
+}
+
+.pool-camera-menu h2 {
+  margin: 0 0 0.65rem;
+  font:
+    400 1.3rem Georgia,
+    serif;
+}
+
+.pool-camera-menu fieldset {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.pool-camera-menu label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 8.75rem;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.88rem;
+}
+
+.pool-camera-menu select {
+  min-width: 0;
+  padding: 0.42rem;
+  border: 1px solid #7d6b50;
+  border-radius: 0.3rem;
+  background: #292e25;
+  color: inherit;
+  font: inherit;
+}
+
+@media (max-width: 600px) {
+  .pool-screen .room-tools > .pool-camera-button {
+    grid-column: auto;
+  }
+}
+
 .pool-scoreboard {
   inline-size: min(15.5rem, calc(100vw - 2 * var(--room-inset)));
 }

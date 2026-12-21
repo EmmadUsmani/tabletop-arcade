@@ -320,6 +320,9 @@ test("two players aim and shoot 8-ball, then place the cue after a foul", async 
       controls(guest).getByRole("button", { name: "Table text" }),
     ).toBeInViewport({ ratio: 1 });
     await expect(
+      guest.getByRole("button", { name: "Camera", exact: true }),
+    ).toBeInViewport({ ratio: 1 });
+    await expect(
       scoreboard(guest).getByRole("list", { name: "Recent turns" }),
     ).toBeInViewport({ ratio: 1 });
     if (process.env.UPDATE_SCREENSHOTS === "1") {
@@ -940,6 +943,163 @@ test("a Pool shot plays from the same server frames in three browsers", async ({
     await expect(table(third)).not.toHaveAttribute("data-view", "watch");
   } finally {
     await Promise.all([guestContext.close(), thirdContext.close()]);
+  }
+});
+
+test("pool camera presets save per browser and follow the shooter", async ({
+  page: host,
+  browser,
+}) => {
+  const capture = process.env.UPDATE_SCREENSHOTS === "1";
+  await host.setViewportSize(
+    capture ? { width: 1440, height: 900 } : { width: 1080, height: 700 },
+  );
+  await host.emulateMedia({ reducedMotion: "no-preference" });
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    reducedMotion: "no-preference",
+  });
+  try {
+    const guest = await context.newPage();
+    const aimUpdates = observePoolAim(guest);
+    const invite = await createPool(host, "private");
+    await joinPool(guest, invite, "Lee");
+    await host.getByRole("button", { name: "Start game" }).click();
+    await Promise.all([
+      expectPoolScene(host, "aim"),
+      expectPoolScene(guest, "overhead"),
+    ]);
+
+    const cameraMenu = async (page: Page) => {
+      await page.getByRole("button", { name: "Camera", exact: true }).click();
+      return page.getByRole("region", { name: "Camera", exact: true });
+    };
+    const hostMenu = await cameraMenu(host);
+    const hostPreset = hostMenu.getByLabel("Preset");
+    await expect(hostPreset).toHaveValue("classic");
+    if (capture) {
+      await hostPreset.selectOption("custom");
+      await hostMenu.getByLabel("My shots").selectOption("follow");
+      await hostMenu.getByLabel("Watching others aim").selectOption("shooter");
+      await hostMenu.getByLabel("Others’ shots").selectOption("follow");
+      await hostPreset.blur();
+      await host.screenshot({
+        path: "docs/screenshots/pool-camera-menu-desktop.png",
+      });
+    }
+    await hostPreset.selectOption("immersive");
+    await expect(hostMenu.getByLabel("My shots")).toHaveCount(0);
+    await host.keyboard.press("Escape");
+
+    const guestMenu = await cameraMenu(guest);
+    const guestPreset = guestMenu.getByLabel("Preset");
+    await expect(guestPreset).toHaveValue("classic");
+    await guestPreset.selectOption("immersive");
+    await expect(table(guest)).toHaveAttribute("data-camera", "shooter");
+    await guestPreset.selectOption("custom");
+    await guestMenu.getByLabel("Watching others aim").selectOption("shooter");
+    await guestMenu.getByLabel("Others’ shots").selectOption("stay");
+    await guest.keyboard.press("Escape");
+    const hostHud = controls(host);
+    const aim = hostHud.getByRole("slider", { name: "Aim", exact: true });
+    const guestRails = () =>
+      guest.screenshot({ clip: { x: 20, y: 335, width: 100, height: 120 } });
+    const original = await guestRails();
+    await aim.fill("80");
+    await expect
+      .poll(() => aimUpdates.at(-1)?.shot?.direction.y)
+      .toBeGreaterThan(0.97);
+    await expect
+      .poll(async () => original.equals(await guestRails()))
+      .toBe(false);
+
+    // The planning peek keeps the shared aim live. Placement uses overhead.
+    await hostHud.getByRole("button", { name: "Overhead view" }).click();
+    await expect(table(host)).toHaveAttribute("data-camera", "overhead");
+    await expect(table(guest)).toHaveAttribute("data-camera", "shooter");
+    await hostHud.getByRole("button", { name: "Aim view" }).click();
+    await hostHud.getByRole("button", { name: "Place cue ball" }).click();
+    await expect(table(host)).toHaveAttribute("data-camera", "overhead");
+    await expect(table(guest)).toHaveAttribute("data-camera", "overhead");
+    await hostHud.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(table(guest)).toHaveAttribute("data-camera", "shooter");
+
+    // A shallow cut on the rack is a legal dry break, so Lee is next.
+    await aim.fill("2.75");
+    await hostHud
+      .getByRole("slider", { name: "Power", exact: true })
+      .fill("100");
+    await expect
+      .poll(() => aimUpdates.at(-1)?.shot?.direction.y)
+      .toBeCloseTo(0.048, 3);
+    const farRail = () =>
+      guest.screenshot({ clip: { x: 20, y: 220, width: 100, height: 58 } });
+    let linedUp = await farRail();
+    await expect
+      .poll(async () => {
+        const frame = await farRail();
+        const settled = linedUp.equals(frame);
+        linedUp = frame;
+        return settled;
+      })
+      .toBe(true);
+    if (capture) {
+      await cameraMenu(guest);
+      await guest.screenshot({
+        path: "docs/screenshots/pool-camera-menu-narrow.png",
+      });
+      await guest.keyboard.press("Escape");
+    }
+    await hostHud.getByRole("button", { name: "Shoot", exact: true }).click();
+    await Promise.all([
+      expect(table(host)).toHaveAttribute("data-camera", "follow"),
+      expect(table(guest)).toHaveAttribute("data-camera", "stay"),
+      expect(table(host)).toHaveAttribute("data-shot-phase", "rolling"),
+      expect(table(guest)).toHaveAttribute("data-shot-phase", "rolling"),
+    ]);
+    expect(linedUp.equals(await farRail())).toBe(true);
+    if (capture) {
+      await Promise.all([
+        host.screenshot({ path: "docs/screenshots/pool-follow-desktop.png" }),
+        guest.screenshot({ path: "docs/screenshots/pool-stay-narrow.png" }),
+      ]);
+    }
+    await expect(table(host)).toHaveAttribute("data-camera", "shooter");
+    await expect(table(guest)).toHaveAttribute("data-camera", "aim");
+    await expect(
+      controls(guest).getByRole("button", { name: "Shoot", exact: true }),
+    ).toBeEnabled();
+
+    await guest.reload();
+    await expectPoolScene(guest, "aim");
+    const saved = await cameraMenu(guest);
+    await expect(saved.getByLabel("Preset")).toHaveValue("custom");
+    await expect(saved.getByLabel("My shots")).toHaveValue("overhead");
+    await expect(saved.getByLabel("Watching others aim")).toHaveValue(
+      "shooter",
+    );
+    await expect(saved.getByLabel("Others’ shots")).toHaveValue("stay");
+    await saved.getByLabel("Preset").selectOption("immersive");
+    await guest.keyboard.press("Escape");
+    const guestHud = controls(guest);
+    await guestHud
+      .getByRole("slider", { name: "Aim", exact: true })
+      .fill("180");
+    await guestHud
+      .getByRole("slider", { name: "Power", exact: true })
+      .fill("35");
+    await guestHud.getByRole("button", { name: "Shoot", exact: true }).click();
+    await Promise.all([
+      expect(table(host)).toHaveAttribute("data-camera", "follow"),
+      expect(table(guest)).toHaveAttribute("data-camera", "follow"),
+      expect(table(guest)).toHaveAttribute("data-shot-phase", "rolling"),
+    ]);
+    if (capture)
+      await guest.screenshot({
+        path: "docs/screenshots/pool-follow-narrow.png",
+      });
+  } finally {
+    await context.close();
   }
 });
 

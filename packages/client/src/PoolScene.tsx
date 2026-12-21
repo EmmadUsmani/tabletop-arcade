@@ -33,6 +33,8 @@ import {
 } from "./PoolPointer";
 import PoolTable from "./PoolTable";
 import { poolBallColor } from "./poolBallColors";
+import type { PoolCameraView } from "./poolCameraPreferences";
+import { buildPoolFollow } from "./poolFollow";
 
 const { ballRadius } = poolTable;
 // Fixed scene coordinates shared by the key light and the cloth shadows.
@@ -323,7 +325,10 @@ export default function PoolScene({
   playback,
   shotTiming,
   cue,
-  aimCamera,
+  cameraView,
+  cameraCue,
+  cameraDirection,
+  firstContact,
   shot,
   targets,
   hudInsets,
@@ -335,7 +340,10 @@ export default function PoolScene({
   playback?: PoolPlayback;
   shotTiming?: PoolShotTiming;
   cue?: PoolVector;
-  aimCamera: boolean;
+  cameraView: PoolCameraView;
+  cameraCue?: PoolVector;
+  cameraDirection: PoolVector;
+  firstContact: number | null;
   shot?: PoolShot;
   targets: readonly number[];
   hudInsets?: PoolHudInsets;
@@ -357,6 +365,13 @@ export default function PoolScene({
     () => (shot && cue ? previewPoolAim(balls, shot) : undefined),
     [balls, cue, shot],
   );
+  const follow = useMemo(
+    () =>
+      playback && cameraView === "follow"
+        ? buildPoolFollow(playback, firstContact)
+        : undefined,
+    [cameraView, firstContact, playback],
+  );
   return (
     <>
       <Canvas
@@ -373,8 +388,10 @@ export default function PoolScene({
           position={[keyLight.x, keyLight.y, keyLight.z]}
         />
         <PoolCamera
-          cue={aimCamera ? cue : undefined}
-          direction={aimCamera ? shot?.direction : undefined}
+          view={cameraView}
+          cue={cameraCue}
+          direction={cameraDirection}
+          follow={follow}
           hudInsets={hudInsets}
           shotTiming={shotTiming}
           reducedMotion={reducedMotion}
@@ -387,7 +404,9 @@ export default function PoolScene({
           reducedMotion={reducedMotion}
           placing={!!placement}
         />
-        {cue && shot && <Cue position={cue} shot={shot} showSpin={aimCamera} />}
+        {cue && shot && (
+          <Cue position={cue} shot={shot} showSpin={cameraView === "aim"} />
+        )}
         {cue && preview && (
           <AimGuide
             cue={cue}

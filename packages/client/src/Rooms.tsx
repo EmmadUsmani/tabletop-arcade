@@ -493,6 +493,7 @@ export interface RoomViewProps {
   playerId: string;
   act: (intent: RoomAction) => Promise<ServerMessage | undefined>;
   blackjackControls: BlackjackControls;
+  gameTools?: ReactNode;
   gameControls?: ReactNode;
   gameScoreboard?: ReactNode;
   disabled: boolean;
@@ -505,6 +506,7 @@ export function RoomView({
   playerId,
   act,
   blackjackControls,
+  gameTools,
   gameControls,
   gameScoreboard,
   disabled,
@@ -578,6 +580,7 @@ export function RoomView({
         <div className="room-tools">
           {connectionStatus}
           {room.game === "blackjack" && <SoundSettings />}
+          {gameTools}
           <button
             className="room-button compact"
             type="button"

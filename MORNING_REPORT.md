@@ -1,23 +1,25 @@
 # Status report
 
-Updated 2026-12-21 for turn 52.
+Updated 2026-12-21 for turn 53.
 
-- Pool now flies from the aiming view to overhead, holds a still table
-  for half a second and starts the replay on a shared server schedule.
-  Players who reconnect during a shot resume at the current point.
-  [Desktop](docs/screenshots/pool-shot-hold-desktop.png) ·
-  [Narrow](docs/screenshots/pool-shot-hold-narrow.png)
-- The same sequence runs for human and CPU shots. Reduced motion switches
-  directly to overhead and shows the resting layout at the scheduled start.
-  Fast debug auto-play uses a shorter flight and hold.
-  [Desktop replay](docs/screenshots/pool-shot-desktop.png) ·
-  [Narrow replay](docs/screenshots/pool-shot-narrow.png)
-- After each replay, the shot card shows the ruling and next turn. The
-  scoreboard keeps the three most recent shots.
-  [Shot summary](docs/screenshots/pool-summary-desktop.png)
-- Static checks, 242 unit tests and all 56 Playwright tests passed. The
-  live app matches the tested build and passes `/healthz`. Tabs opened
-  before the rollout need a refresh to use the new replay protocol.
+- The pool HUD saves Classic, Immersive and Custom camera preferences in
+  each browser. Custom sets separate views for your shots, watching others
+  aim and watching their shots.
+  [Desktop menu](docs/screenshots/pool-camera-menu-desktop.png) ·
+  [Narrow menu](docs/screenshots/pool-camera-menu-narrow.png)
+- Follow tracks the cue ball, the first ball it hits and then another
+  rolling ball. Immersive flies to the next shooter's view once the balls
+  stop. Stay keeps the current view through the replay.
+  [Desktop Follow](docs/screenshots/pool-follow-desktop.png) ·
+  [Narrow Follow](docs/screenshots/pool-follow-narrow.png) ·
+  [Stay](docs/screenshots/pool-stay-narrow.png)
+- Aiming remains first-person with an overhead planning peek. Cue
+  placement uses overhead. Camera settings are available between shots
+  so each replay keeps its selected view and shared start time.
+- Static checks, 254 unit tests, all 57 Playwright tests and the build
+  passed. Two browsers verified live aiming, Follow, Stay and saved
+  settings. The live build matched the tested artifacts and passed
+  `/healthz`.
 
-Next is adding saved camera choices for your own shots, watching others
-aim, and watching others shoot, with Classic, Immersive and Custom presets.
+Next is slowing air hockey with friction, gentler hits and pushes, and
+a lower puck speed cap.

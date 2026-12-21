@@ -16,7 +16,16 @@ import {
   useState,
 } from "react";
 import type { PoolHudInsets } from "./PoolCamera";
+import { PoolCameraMenu } from "./PoolCameraMenu";
 import { PoolScoreboard, PoolSummaryCard } from "./PoolScoreboard";
+import {
+  choosePoolCamera,
+  type PoolCameraSituation,
+  poolCameraSettings,
+  readPoolCameraPreferences,
+  savePoolCameraPreferences,
+} from "./poolCameraPreferences";
+import { poolReplayDirection } from "./poolFollow";
 import { RoomView, type RoomViewProps } from "./Rooms";
 import { ScenePreview } from "./ScenePreview";
 
@@ -31,6 +40,11 @@ type RevisionValue<T> = { revision: number; value: T };
 
 function wrapAngle(angle: number) {
   return (((Math.round(angle * 20) % 7200) + 7200) % 7200) / 20;
+}
+
+function aimDirection(aim: number) {
+  const angle = aim * degreesToRadians;
+  return { x: Math.cos(angle), y: Math.sin(angle) };
 }
 
 function startingAngle(state: PoolState, cue: PoolVector) {
@@ -151,7 +165,10 @@ export function PoolRoom({
   sendAim,
   localTimeForServerTime,
   ...viewProps
-}: Omit<RoomViewProps, "room" | "gameControls" | "gameScoreboard"> & {
+}: Omit<
+  RoomViewProps,
+  "room" | "gameControls" | "gameScoreboard" | "gameTools"
+> & {
   room: PoolRoomSnapshot;
   sendAim?: (revision: number, shot: PoolShot | null) => void;
   localTimeForServerTime: (serverTime: number) => number;
@@ -163,6 +180,10 @@ export function PoolRoom({
   const revision = pool?.revision ?? 0;
   const playback = pool?.playback;
   const summary = playback ? undefined : pool?.shotSummary;
+  const [cameraPreferences, setCameraPreferences] = useState(
+    readPoolCameraPreferences,
+  );
+  const cameraSettings = poolCameraSettings(cameraPreferences);
   const screen = useRef<HTMLElement>(null);
   const [hudInsets, setHudInsets] = useState<PoolHudInsets>();
   const serverStart = playback?.startsAt;
@@ -235,8 +256,8 @@ export function PoolRoom({
   }, [inGame]);
 
   const cue = state?.balls.find(({ number }) => number === 0)?.position;
-  const ownTurn =
-    !room.debugAutoplay && !summary && !playback && state?.turnId === playerId;
+  const ownShooter = !room.debugAutoplay && state?.turnId === playerId;
+  const ownTurn = ownShooter && !summary && !playback;
   const canPlace = !!state && ownTurn && (state.isBreak || state.ballInHand);
   const [requestedView, setRequestedView] = useState<RevisionValue<View>>();
   const [selectedAim, setSelectedAim] = useState<RevisionValue<number>>();
@@ -259,14 +280,14 @@ export function PoolRoom({
         : requestedView?.revision === revision
           ? requestedView.value
           : "aim";
-  const shot = useMemo(() => {
-    const angle = aim * degreesToRadians;
-    return {
-      direction: { x: Math.cos(angle), y: Math.sin(angle) },
+  const shot = useMemo(
+    () => ({
+      direction: aimDirection(aim),
       power: power / 100,
       tipOffset: { x: tip.x / 100, y: tip.y / 100 },
-    };
-  }, [aim, power, tip]);
+    }),
+    [aim, power, tip],
+  );
   const maxX = state?.isBreak ? headSpot.x : length - ballRadius;
   const position =
     selectedPosition?.revision === revision
@@ -286,6 +307,38 @@ export function PoolRoom({
         ? shot
         : undefined
       : pool?.aim;
+  // A missing cue means placement is required. While a break or ball-in-hand
+  // shooter repositions an existing cue, their shared aim is cleared.
+  const watchingPlacement =
+    !summary &&
+    !ownShooter &&
+    (state?.isBreak || state?.ballInHand) &&
+    !pool?.aim;
+  let situation: PoolCameraSituation = "idle";
+  if (playback) {
+    situation = ownShooter ? "own-shot" : "other-shot";
+  } else if (
+    state?.turnId &&
+    (!summary || cameraSettings.watchingAim === "shooter")
+  ) {
+    if (!cue || view === "place" || watchingPlacement) situation = "placement";
+    else if (!ownShooter) situation = "other-aim";
+    else situation = view === "overhead" && !summary ? "planning" : "own-aim";
+  }
+  const cameraView = choosePoolCamera(cameraSettings, situation);
+  const staysInAim =
+    cameraView === "stay" &&
+    (ownShooter || cameraSettings.watchingAim === "shooter");
+  const cameraCue =
+    cameraView === "aim" || cameraView === "shooter" || staysInAim
+      ? cue
+      : undefined;
+  const cameraDirection =
+    cameraView === "shooter"
+      ? (pool?.aim?.direction ?? aimDirection(aim))
+      : staysInAim && playback
+        ? poolReplayDirection(playback)
+        : shot.direction;
   const latestAim = useRef<PoolShot | null>(null);
   const canShareAim = ownTurn && !!cue;
   useLayoutEffect(() => {
@@ -349,6 +402,7 @@ export function PoolRoom({
         className="room-scene"
         aria-label="Pool table"
         data-view={view}
+        data-camera={cameraView}
         data-shot-phase={shotPhase}
       >
         <div className="pool-stage">
@@ -358,7 +412,10 @@ export function PoolRoom({
               playback={playback}
               shotTiming={shotTiming}
               cue={cue}
-              aimCamera={view === "aim"}
+              cameraView={cameraView}
+              cameraCue={cameraCue}
+              cameraDirection={cameraDirection}
+              firstContact={pool?.shotSummary?.firstContact?.number ?? null}
               shot={shownShot}
               targets={targets}
               hudInsets={inGame ? hudInsets : undefined}
@@ -401,6 +458,17 @@ export function PoolRoom({
       <RoomView
         room={room}
         {...viewProps}
+        gameTools={
+          inGame && (
+            <button
+              type="button"
+              className="room-button compact pool-camera-button"
+              popoverTarget="pool-camera-menu"
+            >
+              Camera
+            </button>
+          )
+        }
         gameScoreboard={
           pool && (
             <PoolScoreboard
@@ -661,6 +729,14 @@ export function PoolRoom({
                   </button>
                 </div>
               </section>
+              <PoolCameraMenu
+                preferences={cameraPreferences}
+                shotInProgress={!!playback}
+                onChange={(preferences) => {
+                  setCameraPreferences(preferences);
+                  savePoolCameraPreferences(preferences);
+                }}
+              />
               <PoolTableText state={state} cue={cue} watching={!!playback} />
             </>
           )

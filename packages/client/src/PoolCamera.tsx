@@ -2,6 +2,8 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { type PoolVector, poolTable } from "@tabletop-arcade/shared";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { MathUtils, PerspectiveCamera, type Quaternion, Vector3 } from "three";
+import type { PoolCameraView } from "./poolCameraPreferences";
+import type { PoolFollowPose } from "./poolFollow";
 import { poolRailWidth } from "./poolTableGeometry";
 
 const { length, width, ballRadius } = poolTable;
@@ -46,23 +48,18 @@ function setTarget(
   const portrait = size.width < size.height;
   camera.clearViewOffset();
   if (cue) {
+    const heading = Math.atan2(direction.y, direction.x);
+    const x = Math.cos(heading);
+    const y = Math.sin(heading);
     camera.fov = portrait ? 54 : 42;
-    const behindCue = distanceToEdge(
-      cue,
-      { x: -direction.x, y: -direction.y },
-      0,
-    );
+    const behindCue = distanceToEdge(cue, { x: -x, y: -y }, 0);
     camera.position.set(
-      cue.x - direction.x * 0.42,
+      cue.x - x * 0.42,
       0.137 + Math.max(0, 0.24 - behindCue) * 0.9,
-      -cue.y + direction.y * 0.42,
+      -cue.y + y * 0.42,
     );
     camera.up.set(0, 1, 0);
-    focus.set(
-      cue.x + direction.x * 0.84,
-      ballRadius,
-      -cue.y - direction.y * 0.84,
-    );
+    focus.set(cue.x + x * 0.84, ballRadius, -cue.y - y * 0.84);
     camera.lookAt(focus);
     const offset = portrait
       ? size.height < 760
@@ -82,9 +79,9 @@ function setTarget(
     if (portrait && hudInsets) {
       camera.updateMatrixWorld();
       const grip = new Vector3(
-        cue.x - direction.x * 0.15,
+        cue.x - x * 0.15,
         ballRadius,
-        -cue.y + direction.y * 0.15,
+        -cue.y + y * 0.15,
       ).project(camera);
       const gripY = ((1 - grip.y) * size.height) / 2;
       const lift = Math.max(0, gripY - (size.height - hudInsets.bottom - 16));
@@ -157,15 +154,65 @@ function applyTarget(
   camera.updateMatrixWorld();
 }
 
+function setFollowTarget(
+  camera: PerspectiveCamera,
+  focus: Vector3,
+  { point, direction }: PoolFollowPose,
+) {
+  const inset = 0.075;
+  camera.position.set(
+    MathUtils.clamp(point.x - direction.x * 0.5, inset, length - inset),
+    0.34,
+    -MathUtils.clamp(point.y - direction.y * 0.5, inset, width - inset),
+  );
+  focus.set(
+    MathUtils.clamp(point.x + direction.x * 0.12, 0, length),
+    ballRadius,
+    -MathUtils.clamp(point.y + direction.y * 0.12, 0, width),
+  );
+  // Near a rail the camera may look almost straight down. Keep the screen
+  // oriented along the heading even when the ball is right below the lens.
+  camera.up.set(direction.x * 0.5, 1, -direction.y * 0.5);
+  camera.lookAt(focus);
+}
+
+function easeFollowPose(
+  from: PoolFollowPose,
+  to: PoolFollowPose,
+  step: number,
+) {
+  const a = from.direction;
+  const b = to.direction;
+  const angle = Math.atan2(a.x * b.y - a.y * b.x, a.x * b.x + a.y * b.y);
+  const turn = MathUtils.clamp(
+    angle * (1 - Math.exp(-6 * step)),
+    -2.5 * step,
+    2.5 * step,
+  );
+  const heading = Math.atan2(a.y, a.x) + turn;
+  const weight = 1 - Math.exp(-16 * step);
+  return {
+    point: {
+      x: MathUtils.lerp(from.point.x, to.point.x, weight),
+      y: MathUtils.lerp(from.point.y, to.point.y, weight),
+    },
+    direction: { x: Math.cos(heading), y: Math.sin(heading) },
+  };
+}
+
 export function PoolCamera({
+  view,
   cue,
   direction = defaultDirection,
+  follow,
   hudInsets,
   shotTiming,
   reducedMotion,
 }: {
+  view: PoolCameraView;
   cue?: PoolVector;
   direction?: PoolVector;
+  follow?: (elapsedMs: number) => PoolFollowPose | undefined;
   hudInsets?: PoolHudInsets;
   shotTiming?: PoolShotTiming;
   reducedMotion: boolean;
@@ -181,11 +228,13 @@ export function PoolCamera({
     [],
   );
   const previous = useRef<{
-    aiming: boolean;
+    view: PoolCameraView;
     shotTiming?: PoolShotTiming;
     size: Viewport;
+    reducedMotion: boolean;
   }>(undefined);
   const flight = useRef<CameraFlight>(undefined);
+  const followPose = useRef<PoolFollowPose>(undefined);
 
   useLayoutEffect(() => {
     if (!(camera instanceof PerspectiveCamera) || !size.width || !size.height)
@@ -193,43 +242,97 @@ export function PoolCamera({
 
     const now = performance.now();
     const last = previous.current;
-    const aiming = !!cue;
+    const sameShot = shotTiming && last?.shotTiming === shotTiming;
     // Keep the composition still through the hold and replay even if the HUD
     // changes height. A resized viewport still needs a new projection.
     if (
-      shotTiming &&
-      last?.shotTiming === shotTiming &&
-      now >= shotTiming.cameraSettlesAt &&
+      sameShot &&
       last.size === size &&
-      !reducedMotion
+      last.reducedMotion === reducedMotion &&
+      (view === "stay" || now >= shotTiming.cameraSettlesAt)
     )
       return;
 
-    setTarget(target, targetFocus, size, cue, direction, hudInsets);
+    const changed = last?.view !== view || last?.shotTiming !== shotTiming;
+    previous.current = { view, shotTiming, size, reducedMotion };
+    if (view === "stay" && last) {
+      // Keep the pose the viewer actually saw, including an interrupted flight.
+      if (changed) {
+        target.copy(camera, false);
+        flight.current = undefined;
+      }
+      if (last.size !== size) {
+        const offset =
+          ((target.view?.offsetY ?? 0) /
+            (target.view?.fullHeight ?? size.height)) *
+          size.height;
+        target.setViewOffset(
+          size.width,
+          size.height,
+          0,
+          offset,
+          size.width,
+          size.height,
+        );
+        applyTarget(camera, target, size);
+      }
+      invalidate();
+      return;
+    }
+
+    const tracked = follow?.(
+      !reducedMotion && shotTiming ? now - shotTiming.startsAt : 0,
+    );
+    if (tracked) {
+      followPose.current = (sameShot && followPose.current) || tracked;
+      const portrait = size.width < size.height;
+      target.fov = portrait ? 58 : 48;
+      target.setViewOffset(
+        size.width,
+        size.height,
+        0,
+        size.height * (portrait ? 0.09 : 0.025),
+        size.width,
+        size.height,
+      );
+      setFollowTarget(target, targetFocus, followPose.current);
+    } else {
+      followPose.current = undefined;
+      setTarget(target, targetFocus, size, cue, direction, hudInsets);
+    }
+
     if (reducedMotion || !last) {
       flight.current = undefined;
-    } else if (last.aiming !== aiming || last.shotTiming !== shotTiming) {
+    } else if (changed) {
+      const distance = camera.position.distanceTo(focus);
+      backward.set(0, 0, 1).applyQuaternion(camera.quaternion);
       flight.current = {
         beginsAt: now,
-        endsAt: shotTiming?.cameraSettlesAt ?? now + viewFlightMs,
-        focus: focus.clone(),
-        distance: camera.position.distanceTo(focus),
+        endsAt:
+          shotTiming && shotTiming.cameraSettlesAt > now
+            ? shotTiming.cameraSettlesAt
+            : now + viewFlightMs,
+        focus: camera.position.clone().addScaledVector(backward, -distance),
+        distance,
         rotation: camera.quaternion.clone(),
         fov: camera.fov,
         offset: camera.view?.offsetY ?? 0,
       };
     }
-    previous.current = { aiming, shotTiming, size };
-    if (!flight.current || now >= flight.current.endsAt) {
-      flight.current = undefined;
+    if (
+      !flight.current &&
+      (view !== "shooter" || !last || reducedMotion || last.size !== size)
+    ) {
       focus.copy(targetFocus);
       applyTarget(camera, target, size);
     }
     invalidate();
   }, [
+    backward,
     camera,
     cue,
     direction,
+    follow,
     focus,
     hudInsets,
     invalidate,
@@ -238,12 +341,53 @@ export function PoolCamera({
     size,
     target,
     targetFocus,
+    view,
   ]);
 
-  useFrame(() => {
-    const moving = flight.current;
-    if (!moving || !(camera instanceof PerspectiveCamera)) return;
+  useFrame((_, delta) => {
+    if (!(camera instanceof PerspectiveCamera)) return;
     const now = performance.now();
+    const moving = flight.current;
+    if (!moving) {
+      if (reducedMotion) return;
+      const step = Math.min(delta, 0.05);
+      const elapsed = shotTiming ? now - shotTiming.startsAt : -1;
+      const tracked = elapsed >= 0 ? follow?.(elapsed) : undefined;
+      if (tracked) {
+        followPose.current = easeFollowPose(
+          followPose.current ?? tracked,
+          tracked,
+          step,
+        );
+        setFollowTarget(target, targetFocus, followPose.current);
+      } else if (view !== "shooter") {
+        return;
+      }
+      if (
+        camera.position.distanceToSquared(target.position) < 1e-7 &&
+        camera.quaternion.angleTo(target.quaternion) < 0.001
+      )
+        return;
+      if (tracked) {
+        camera.position.copy(target.position);
+        camera.quaternion.copy(target.quaternion);
+        focus.copy(targetFocus);
+      } else {
+        const weight = 1 - Math.exp(-17 * step);
+        camera.position.lerp(target.position, weight);
+        focus.lerp(targetFocus, weight);
+        camera.quaternion.rotateTowards(
+          target.quaternion,
+          Math.min(
+            3.8 * step,
+            camera.quaternion.angleTo(target.quaternion) * weight,
+          ),
+        );
+      }
+      camera.updateMatrixWorld();
+      invalidate();
+      return;
+    }
     if (now >= moving.endsAt) {
       flight.current = undefined;
       focus.copy(targetFocus);

@@ -540,3 +540,16 @@ the commands run and their results, and what's next.
 - `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` passed `/healthz` after one retry, and `systemctl --user is-active tabletop-arcade.service` returned `active`.
 - `sha256sum --check --quiet` matched all 30 runtime files. The live `node --input-type=module` smoke check matched 29 served files and `/debug`. Two browsers showed their rolling indicators 1 ms apart. Captured frames showed the cloth throughout the flight, a still hold and moving balls after it.
 - Tabs opened before deployment need a refresh for the new replay protocol. Next is saved Classic, Immersive and Custom camera choices.
+
+## 2026-12-21 · Turn 53
+
+- Started from clean `main` at `d019cc5`. Live home, `/debug` and `/healthz` responded. Baseline `bun run check` and `bun run test --reporter=dot` passed (242 tests).
+- Added browser-saved Classic, Immersive and Custom pool cameras. Follow tracks the cue, the first ball hit and then another rolling ball. Stay holds the current view. Camera settings can be changed between replays, and Immersive flies to the next shooter's view after a clean shot.
+- The first static check caught unchecked replay array reads. Added guards and tested target selection through first contact, a pocket and rest. Final `bun run check`, `bun run test --reporter=dot` (254 tests) and `git diff --check` passed.
+- The first normal-speed camera capture passed and showed the followed ball drifting to the frame edge. Dampened the camera's heading around the tracked ball. `TABLETOP_FAST_MOTION=0 UPDATE_SCREENSHOTS=1 bun run e2e tests/e2e/pool.spec.ts --workers=1 --reporter=dot -g 'camera presets' --repeat-each=2` passed both runs.
+- An expanded normal-speed screenshot run passed three of four tests. The debug test's 5-second placement wait expired during the summary, so the test now allows 10 seconds for the full sequence.
+- `TABLETOP_FAST_MOTION=0 UPDATE_SCREENSHOTS=1 bun run e2e tests/e2e/{pool,debug}.spec.ts --workers=1 --reporter=dot -g 'two players aim and shoot|camera presets|same server frames|8-ball pool debug'` passed all four tests. Reviewed the desktop and narrow menu, Follow and Stay views, overhead hold, summary and landscape controls.
+- The attached full Playwright run received SIGTERM. Stopped its leftover test servers and reran `bun run e2e --workers=1 --reporter=dot` detached in the isolated checkout. Its `bun run build` passed with the existing Vite chunk-size warning, and all 57 tests passed.
+- `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` confirmed live `/healthz` after one startup retry, and `systemctl --user is-active tabletop-arcade.service` returned `active`.
+- `diff -qr` matched the live client and server build directories to the tested artifacts. A Node smoke check matched 29 served files and `/debug`, and both WebSocket endpoints answered heartbeat.
+- Next is slowing air hockey and measuring rally and peak puck speeds. No owner action is needed.

@@ -19,11 +19,16 @@ and vary their aim, power and spin.
   marks a foul on that contact. The amber and teal lines show the object
   ball's direction and the cue ball's response. Open Overhead view to
   plan and return to Aim view to shoot.
-- After you shoot, the camera flies to the overhead view and holds for half
-  a second. Everyone's replay starts on the same server schedule. If you
-  return during a shot, playback resumes from the current point. With
-  reduced motion enabled, the camera switches directly and the balls move
-  to their resting positions at the scheduled start.
+- Open **Camera** between shots to choose a preset. Classic watches shots
+  from overhead. Immersive follows shots from low over the cloth and shows
+  the shooter's live aim. Custom lets you set your own shots, other
+  players' aim and other players' shots separately. Choose Stay to hold
+  your current view through a shot. The browser remembers your settings.
+- After you shoot, the camera flies to the selected view and holds for
+  half a second. Everyone's replay starts on the same server schedule.
+  If you return during a shot, playback resumes from the current point.
+  With reduced motion enabled, the camera switches directly and the balls
+  move to their resting positions at the scheduled start.
 - When the balls settle, the shot card shows the first hit, pots, any
   fouls and who goes next. After about 2.5 seconds, play resumes and the
   card moves into the scoreboard's last three turns. Fast debug auto-play

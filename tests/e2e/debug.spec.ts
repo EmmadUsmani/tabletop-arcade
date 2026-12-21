@@ -745,7 +745,7 @@ test("8-ball pool debug presets and a copied invite share the same rack through 
     await controls.getByRole("button", { name: "Shoot", exact: true }).click();
     await expect(
       guest.getByRole("button", { name: "Confirm placement" }),
-    ).toBeEnabled();
+    ).toBeEnabled({ timeout: 10_000 });
     await guest.getByRole("button", { name: "Confirm placement" }).click();
     await expect(
       guest.getByRole("button", { name: "Shoot", exact: true }),
