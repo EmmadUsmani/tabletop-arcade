@@ -77,7 +77,7 @@ test("owner file edits are reverted with a new commit, not a rewrite", () => {
   assert.equal(fs.readFileSync(path.join(f.repo, "MISSION.md"), "utf8"), "mission\n");
   assert.equal(fs.existsSync(path.join(f.repo, "ops/loop/new.txt")), false);
   const subjects = sh(f.origin, "log", "--format=%s", "main").split("\n");
-  assert.deepEqual(subjects.slice(0, 2), ["Restore owner files changed by the build agent", "Edit mission"]);
+  assert.deepEqual(subjects.slice(0, 2), ["Restore owner files from origin/main", "Edit mission"]);
 });
 
 test("a refused model reruns the turn on the fallback model", () => {
@@ -161,4 +161,29 @@ test("SIGTERM during a turn stops the turn and the supervisor quickly", async ()
   assert.equal(hb.stop_reason, "SIGTERM");
   const lock = path.join(f.loop, "status/supervisor.lock");
   assert.equal(fs.existsSync(lock), false);
+});
+
+// The owner pushes a STEERING.md change from another clone while the turn runs.
+const OWNER_PUSH = (origin) => `owner=$(mktemp -d) && git clone -q "${origin}" "$owner/c" && cd "$owner/c" && git -c user.name=Owner -c user.email=owner@example.invalid commit -qm "Owner steering" --allow-empty && echo "new steering" > STEERING.md && git -c user.name=Owner -c user.email=owner@example.invalid commit -qam "Owner steering" && git push -q origin main && cd "$OLDPWD"`;
+
+test("owner commits the agent merges are kept, not reverted", () => {
+  const f = fixture("");
+  fs.writeFileSync(f.stub, `#!/bin/sh\ncat > /dev/null\nwhile [ "$1" != "-o" ]; do shift; done\nout=$2\nrepo=$PWD\n${OWNER_PUSH(f.origin)}\ncd "$repo" && git pull -q --no-rebase origin main && echo hi > game.txt && git add game.txt && git commit -qm "Add game" && echo merged > "$out"\n`);
+  const r = runOnce(f);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.equal(fs.readFileSync(path.join(f.repo, "STEERING.md"), "utf8"), "new steering\n");
+  const subjects = sh(f.origin, "log", "--format=%s", "main");
+  assert.doesNotMatch(subjects, /Restore owner files/);
+  assert.equal(sh(f.origin, "show", "main:STEERING.md"), "new steering");
+});
+
+test("owner commits that land mid-turn are merged before pushing", () => {
+  const f = fixture("");
+  fs.writeFileSync(f.stub, `#!/bin/sh\ncat > /dev/null\nwhile [ "$1" != "-o" ]; do shift; done\nout=$2\nrepo=$PWD\n${OWNER_PUSH(f.origin)}\ncd "$repo" && echo hi > game.txt && git add game.txt && git commit -qm "Add game" && echo done > "$out"\n`);
+  const r = runOnce(f);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.equal(sh(f.repo, "rev-parse", "HEAD"), sh(f.origin, "rev-parse", "main"));
+  assert.equal(sh(f.origin, "show", "main:STEERING.md"), "new steering");
+  assert.equal(sh(f.origin, "show", "main:game.txt"), "hi");
+  assert.doesNotMatch(sh(f.origin, "log", "--format=%s", "main"), /Restore owner files/);
 });
