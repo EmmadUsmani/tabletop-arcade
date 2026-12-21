@@ -67,7 +67,9 @@ export function useBlackjackLabelLayout(ref: RefObject<HTMLDivElement | null>) {
       const nextMeasured = new Set<Element>();
       const hud = layer
         .closest(".room-screen")
-        ?.querySelectorAll(".room-identity, .room-tools, .blackjack-controls");
+        ?.querySelectorAll(
+          ".room-identity, .room-tools, .blackjack-controls, .blackjack-scoreboard",
+        );
       const occupied: Box[] = Array.from(hud ?? [], (panel) => {
         nextMeasured.add(panel);
         const box = panel.getBoundingClientRect();
@@ -112,7 +114,7 @@ export function useBlackjackLabelLayout(ref: RefObject<HTMLDivElement | null>) {
 
       // Reserve the dealer and seat labels before placing nearby hand totals.
       for (const { label, box } of labels.sort(
-        (a, b) => a.priority - b.priority,
+        (a, b) => a.priority - b.priority || b.box.width - a.box.width,
       )) {
         // Keep split totals aligned with the cards they describe when possible.
         const horizontalWeight = label.matches(".table-split-hand-label")

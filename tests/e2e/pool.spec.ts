@@ -18,6 +18,10 @@ function controls(page: Page) {
   return page.getByRole("region", { name: "Pool controls" });
 }
 
+function scoreboard(page: Page) {
+  return page.getByRole("region", { name: "Pool scoreboard" });
+}
+
 async function createPool(
   page: Page,
   visibility: "public" | "private",
@@ -125,6 +129,14 @@ test("two players aim and shoot 8-ball, then place the cue after a foul", async 
     await expect(host.locator(".room-details")).toContainText("8-ball");
     await expect(controls(host).getByText("Your break")).toBeVisible();
     await expect(controls(guest).getByText("Rae to shoot")).toBeVisible();
+    for (const page of [host, guest]) {
+      const board = scoreboard(page);
+      await expect(board).toBeInViewport();
+      await expect(board.getByRole("listitem")).toHaveCount(2);
+      await expect(board.getByText("Open")).toHaveCount(2);
+      await expect(board.locator('[aria-current="true"]')).toContainText("Rae");
+      await expect(board.getByRole("img")).toHaveCount(0);
+    }
     await expect(
       controls(guest).getByRole("button", { name: "Shoot" }),
     ).toHaveCount(0);
@@ -223,6 +235,12 @@ test("two players aim and shoot 8-ball, then place the cue after a foul", async 
       controls(guest).getByText("Rae · No object ball hit"),
     ).toBeVisible();
     await expectPoolScene(guest, "place");
+    for (const page of [host, guest]) {
+      await expect(
+        scoreboard(page).locator('[aria-current="true"]'),
+      ).toContainText("Lee");
+      await expect(scoreboard(page).getByRole("img")).toHaveCount(0);
+    }
 
     const along = controls(guest).getByRole("slider", { name: "Along table" });
     const across = controls(guest).getByRole("slider", {
@@ -407,6 +425,18 @@ test("single-player pool starts a 9-ball rack and plays to a winner", async ({
   expect(final?.winnerId).toBeTruthy();
   expect(final?.winnerId).not.toBe(playerId);
   expect(final?.lastShot?.pocketed).toContain(9);
+  await expect(scoreboard(page).getByText("Target")).toHaveCount(0);
+  await expect(
+    scoreboard(page).getByRole("img", { name: "Ball 9" }),
+  ).toBeVisible();
+  const winnerName = (await winner.innerText()).replace(/ wins the rack$/, "");
+  await expect(
+    scoreboard(page)
+      .getByRole("listitem")
+      .filter({
+        has: page.getByText("Winner", { exact: true }),
+      }),
+  ).toContainText(winnerName);
   await page.getByRole("button", { name: "Exit game" }).click();
   await expect(
     page.getByRole("heading", { name: "Single player" }),
@@ -430,6 +460,9 @@ test("two browsers see the same CPU turn and playback in 9-ball", async ({
     await host.getByRole("button", { name: "Start game" }).click();
     for (const page of [host, guest]) {
       await expect(page.locator(".room-details")).toContainText("9-ball");
+      await expect(
+        scoreboard(page).getByRole("img", { name: "Ball 1" }),
+      ).toBeVisible();
     }
     await missPoolBreak(host);
     const messages = (revision: number, playing: boolean) =>

@@ -28,7 +28,7 @@ export function AirHockeyRoom({
   updates,
   moveMallet,
   ...viewProps
-}: Omit<RoomViewProps, "room" | "gameControls"> & {
+}: Omit<RoomViewProps, "room" | "gameControls" | "gameScoreboard"> & {
   room: AirHockeyRoomSnapshot;
   updates: AirHockeyUpdates | null;
   moveMallet: (target: Vector2, push?: true) => boolean;
@@ -256,10 +256,13 @@ export function AirHockeyRoom({
       <RoomView
         room={room}
         {...viewProps}
-        gameControls={
+        gameScoreboard={
           game && (
-            <section className="air-hockey-hud" aria-label="Air hockey score">
-              <dl className="air-hockey-board" aria-live="polite">
+            <section
+              className="scoreboard air-hockey-board"
+              aria-label="Air hockey score"
+            >
+              <dl aria-live="polite">
                 {([seat, opponent] as const).map((index) => (
                   <div
                     className="air-hockey-score"
@@ -273,6 +276,12 @@ export function AirHockeyRoom({
                   </div>
                 ))}
               </dl>
+            </section>
+          )
+        }
+        gameControls={
+          game && (
+            <>
               <p className="air-hockey-status" role="status">
                 {status}
               </p>
@@ -317,7 +326,7 @@ export function AirHockeyRoom({
                   )}
                 </div>
               )}
-            </section>
+            </>
           )
         }
       />

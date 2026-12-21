@@ -21,21 +21,13 @@ import {
   PerspectiveCamera,
   SRGBColorSpace,
 } from "three";
+import { poolBallColor } from "./poolBallColors";
 
 const { length, width, ballRadius, cushions, pockets } = poolTable;
 const railWidth = 0.1;
-const ballColors = [
-  "#f8f4de",
-  "#e7b42e",
-  "#27579a",
-  "#b63329",
-  "#60367a",
-  "#db7f28",
-  "#23794e",
-  "#7a302e",
-  "#252524",
-] as const;
 const tableCenter = { x: length / 2, y: width / 2 };
+
+export type PoolHudInsets = { top: number; bottom: number };
 
 function distanceToEdge(
   from: PoolVector,
@@ -53,9 +45,11 @@ function distanceToEdge(
 function PoolCamera({
   cue,
   direction,
+  hudInsets,
 }: {
   cue?: PoolVector;
   direction: PoolVector;
+  hudInsets?: PoolHudInsets;
 }) {
   const { camera, size, invalidate } = useThree();
 
@@ -106,10 +100,17 @@ function PoolCamera({
       const aspect = size.width / size.height;
       const onScreenWidth = portrait ? width : length;
       const onScreenHeight = portrait ? length : width;
-      // Allow space for the HUD above and below the table.
-      const tableHeight = portrait
+      // Short landscape layouts leave space beside the table for controls.
+      const insets = portrait || size.height > 480 ? hudInsets : undefined;
+      const defaultHeight = portrait
         ? Math.min(0.62, Math.max(0.42, 1 - 300 / size.height))
         : Math.min(0.73, Math.max(0.38, 1 - 215 / size.height));
+      const tableHeight = insets
+        ? Math.min(
+            portrait ? 0.62 : 0.73,
+            Math.max(0.2, 1 - (insets.top + insets.bottom + 24) / size.height),
+          )
+        : defaultHeight;
       const height =
         Math.max(
           (onScreenWidth + 2 * railWidth) / (aspect * 0.86),
@@ -119,18 +120,21 @@ function PoolCamera({
       camera.position.set(tableCenter.x, height, -tableCenter.y);
       camera.up.set(portrait ? 1 : 0, 0, portrait ? 0 : -1);
       camera.lookAt(tableCenter.x, 0, -tableCenter.y);
+      const offset = insets
+        ? (insets.bottom - insets.top) / 2
+        : size.height * (portrait ? (size.height < 760 ? 0.095 : 0.065) : 0.01);
       camera.setViewOffset(
         size.width,
         size.height,
         0,
-        size.height * (portrait ? (size.height < 760 ? 0.095 : 0.065) : 0.01),
+        offset,
         size.width,
         size.height,
       );
     }
     camera.updateProjectionMatrix();
     invalidate();
-  }, [camera, cue, direction, invalidate, size.width, size.height]);
+  }, [camera, cue, direction, hudInsets, invalidate, size.width, size.height]);
 
   return null;
 }
@@ -242,7 +246,7 @@ function ballTexture(number: number) {
   const context = canvas.getContext("2d");
   if (!context) return undefined;
   const stripe = number > 8;
-  const color = ballColors[stripe ? number - 8 : number] ?? ballColors[0];
+  const color = poolBallColor(number);
   context.fillStyle = stripe ? "#f8f4de" : color;
   context.fillRect(0, 0, canvas.width, canvas.height);
   if (stripe) {
@@ -294,7 +298,7 @@ function Ball({
         <sphereGeometry args={[ballRadius, 24, 16]} />
         <meshStandardMaterial
           map={texture}
-          color={texture ? "#fff" : ballColors[number % 8]}
+          color={texture ? "#fff" : poolBallColor(number)}
           roughness={0.26}
         />
       </mesh>
@@ -459,6 +463,7 @@ export default function PoolScene({
   playbackClock,
   cue,
   direction,
+  hudInsets,
   power,
   tipOffset,
   placement,
@@ -469,6 +474,7 @@ export default function PoolScene({
   playbackClock: RefObject<{ startedAt: number }>;
   cue?: PoolVector;
   direction: PoolVector;
+  hudInsets?: PoolHudInsets;
   power: number;
   tipOffset: PoolVector;
   placement?: { position: PoolVector; legal: boolean };
@@ -490,7 +496,7 @@ export default function PoolScene({
           intensity={2.15}
           position={[0.8, 3.5, 1.35]}
         />
-        <PoolCamera cue={cue} direction={direction} />
+        <PoolCamera cue={cue} direction={direction} hudInsets={hudInsets} />
         <Felt onDraw={ready ? undefined : () => setReady(true)} />
         <PoolBalls
           balls={balls}

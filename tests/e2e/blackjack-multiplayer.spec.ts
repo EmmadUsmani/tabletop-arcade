@@ -31,7 +31,11 @@ function dealer(page: Page) {
   return page.getByRole("region", { name: "Dealer" });
 }
 
-async function startGame(host: Page, guest: Page) {
+async function startGame(
+  host: Page,
+  guest: Page,
+  cpuNames = ["CPU 1", "CPU 2"],
+) {
   await host.setViewportSize({ width: 1440, height: 900 });
   await host.goto("/");
   await host.getByRole("button", { name: "Multiplayer" }).click();
@@ -40,7 +44,7 @@ async function startGame(host: Page, guest: Page) {
   await host.getByLabel("Visibility").selectOption("private");
   await host.getByLabel("Hands").selectOption("5");
   await button(host, "Create blackjack room").click();
-  for (const name of ["CPU 1", "CPU 2"]) {
+  for (const name of cpuNames) {
     await button(host, "Add CPU").click();
     await expect(host.getByText(name, { exact: true })).toBeVisible();
   }
@@ -50,6 +54,57 @@ async function startGame(host: Page, guest: Page) {
   await expect(host.getByText("Lee", { exact: true })).toBeVisible();
   await button(host, "Start game").click();
 }
+
+test("both blackjack scoreboards rank live chip counts and respect reduced motion", async ({
+  page: host,
+  guest,
+}) => {
+  await host.emulateMedia({ reducedMotion: "no-preference" });
+  await startGame(host, guest, []);
+  const boards = [host, guest].map((page) =>
+    page.getByRole("region", { name: "Blackjack scoreboard" }),
+  );
+  for (const board of boards) {
+    await expect(board.getByRole("columnheader")).toHaveText([
+      "Place",
+      "Player",
+      "Chips",
+      "Bet",
+    ]);
+    expect(
+      await board
+        .getByRole("columnheader")
+        .evaluateAll((headers) =>
+          headers.every((header) => header.scrollWidth <= header.clientWidth),
+        ),
+    ).toBe(true);
+    await expect(board.locator("tbody tr")).toHaveText([
+      /^1Rae( \(you\))?100—$/,
+      /^1Lee( \(you\))?100—$/,
+    ]);
+    await board.locator("tbody").evaluate((body) => {
+      const observer = new MutationObserver(() => {
+        if (!body.firstElementChild?.textContent?.includes("Lee")) return;
+        const animations = body.getAnimations({ subtree: true });
+        body.setAttribute("data-sliding-rows", String(animations.length));
+        observer.disconnect();
+      });
+      observer.observe(body, { childList: true });
+    });
+  }
+  await host.getByLabel("Bet (chips)").fill("12");
+  await button(host, "Place bet").click();
+  for (const [index, board] of boards.entries()) {
+    await expect(board.locator("tbody tr")).toHaveText([
+      /^1Lee( \(you\))?100—$/,
+      /^2Rae( \(you\))?8812$/,
+    ]);
+    await expect(board.locator("tbody")).toHaveAttribute(
+      "data-sliding-rows",
+      index === 0 ? "2" : "0",
+    );
+  }
+});
 
 async function betAndHit(host: Page, guest: Page, round: number, hostBet = 5) {
   for (const [page, bet] of [

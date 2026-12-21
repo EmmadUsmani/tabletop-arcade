@@ -642,6 +642,35 @@ test("8-ball pool debug presets and a copied invite share the same rack through 
     await debugTools(page).click();
     await loadScenario(page, "shot_on_8");
     await expect(controls.getByText("First contact · 8")).toBeVisible();
+    for (const spectator of [page, guest]) {
+      const board = spectator.getByRole("region", { name: "Pool scoreboard" });
+      await expect(board.locator('[aria-current="true"]')).toContainText(
+        "Solids · 8",
+      );
+      await expect(board.getByText("Stripes")).toBeVisible();
+      await expect(board.getByRole("img")).toHaveCount(13);
+      await expect(
+        board.getByRole("img", { name: "Ball 8", exact: true }),
+      ).toHaveCount(0);
+      await expect(
+        board.getByRole("img", { name: "Ball 11", exact: true }),
+      ).toHaveCount(0);
+    }
+    if (process.env.UPDATE_SCREENSHOTS === "1") {
+      await page.keyboard.press("Escape");
+      for (const [viewer, size] of [
+        [page, "desktop"],
+        [guest, "narrow"],
+      ] as const) {
+        await expect(
+          viewer.getByRole("figure", { name: "Pool table" }).locator("canvas"),
+        ).toBeVisible();
+        await viewer.screenshot({
+          path: `docs/screenshots/pool-scoreboard-${size}.png`,
+        });
+      }
+      await debugTools(page).click();
+    }
     const speed = page.getByRole("combobox", { name: "Auto-play speed" });
     await expect(speed).toHaveValue("normal");
     await speed.selectOption("fast");
@@ -803,8 +832,9 @@ test("air hockey debug presets, shared invites and CPU speed work in a live room
       .selectOption("fast");
     await autoPlay.click();
     await expect(
-      board.getByText("Player wins!", { exact: true }),
+      guest.getByRole("status").filter({ hasText: "Player wins!" }),
     ).toBeVisible();
+    await expect(board.getByText("7", { exact: true })).toBeVisible();
     await expect(page.getByText("You win!", { exact: true })).toBeVisible();
   } finally {
     await guestContext.close();

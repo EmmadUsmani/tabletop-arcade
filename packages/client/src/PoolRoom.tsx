@@ -14,6 +14,8 @@ import {
   useRef,
   useState,
 } from "react";
+import type { PoolHudInsets } from "./PoolScene";
+import { PoolScoreboard } from "./PoolScoreboard";
 import { RoomView, type RoomViewProps } from "./Rooms";
 import { ScenePreview } from "./ScenePreview";
 
@@ -152,13 +154,49 @@ function PoolTableText({
 export function PoolRoom({
   room,
   ...viewProps
-}: Omit<RoomViewProps, "room" | "gameControls"> & { room: PoolRoomSnapshot }) {
+}: Omit<RoomViewProps, "room" | "gameControls" | "gameScoreboard"> & {
+  room: PoolRoomSnapshot;
+}) {
   const { act, disabled, playerId } = viewProps;
   const pool = room.pool;
   const state = pool?.state;
+  const inGame = state !== undefined;
   const revision = pool?.revision ?? 0;
   const playback = pool?.playback;
+  const screen = useRef<HTMLElement>(null);
+  const [hudInsets, setHudInsets] = useState<PoolHudInsets>();
   const playbackClock = useRef({ revision: -1, startedAt: 0 });
+
+  useLayoutEffect(() => {
+    const root = screen.current;
+    if (!inGame || !root) return;
+    const header = root.querySelector(".room-top");
+    const upperHud = root.querySelector(".room-status-bar");
+    const controls = root.querySelector(".pool-controls");
+    if (!header || !upperHud || !controls) return;
+
+    const measure = () => {
+      const surface = root.getBoundingClientRect();
+      const top = Math.ceil(
+        upperHud.getBoundingClientRect().bottom - surface.top,
+      );
+      const bottom = Math.ceil(
+        surface.bottom - controls.getBoundingClientRect().top,
+      );
+      setHudInsets((current) =>
+        current?.top === top && current.bottom === bottom
+          ? current
+          : { top, bottom },
+      );
+    };
+
+    measure();
+    const observer = new ResizeObserver(measure);
+    for (const element of [root, header, upperHud, controls])
+      observer.observe(element);
+    return () => observer.disconnect();
+  }, [inGame]);
+
   useLayoutEffect(() => {
     if (!playback) return;
     const startedAt = performance.now() - playback.elapsedMs;
@@ -263,7 +301,7 @@ export function PoolRoom({
     : "";
 
   return (
-    <main className="room-screen pool-screen">
+    <main ref={screen} className="room-screen pool-screen">
       <figure className="room-scene" aria-label="Pool table" data-view={view}>
         <div
           className="pool-stage"
@@ -280,6 +318,7 @@ export function PoolRoom({
               playbackClock={playbackClock}
               cue={showCue ? cue : undefined}
               direction={direction}
+              hudInsets={inGame ? hudInsets : undefined}
               power={power / 100}
               tipOffset={{ x: tip.x / 100, y: tip.y / 100 }}
               placement={
@@ -297,6 +336,15 @@ export function PoolRoom({
       <RoomView
         room={room}
         {...viewProps}
+        gameScoreboard={
+          state && (
+            <PoolScoreboard
+              state={state}
+              players={room.players}
+              playerId={playerId}
+            />
+          )
+        }
         gameControls={
           state && (
             <>

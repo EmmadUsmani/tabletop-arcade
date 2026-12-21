@@ -4,6 +4,7 @@ import {
   BlackjackGame,
   BlackjackShoe,
   blackjackTotal,
+  rankBlackjackPlayers,
 } from "./blackjack";
 import { blackjackHandCounts, blackjackSeatCount } from "./rooms";
 
@@ -353,6 +354,22 @@ describe("blackjack doubles and splits", () => {
 });
 
 describe("blackjack games", () => {
+  it("ranks live balances with shared places and a stable order for ties", () => {
+    const players = [
+      { id: "a", chips: -8 },
+      { id: "b", chips: 100 },
+      { id: "c", chips: 100 },
+      { id: "d", chips: 0 },
+    ];
+    expect(rankBlackjackPlayers(players)).toEqual([
+      { player: players[1], place: 1 },
+      { player: players[2], place: 1 },
+      { player: players[3], place: 3 },
+      { player: players[0], place: 4 },
+    ]);
+    expect(players.map(({ id }) => id)).toEqual(["a", "b", "c", "d"]);
+  });
+
   it("runs a full table of 20 rounds with a six-deck shoe", () => {
     const ids = Array.from({ length: blackjackSeatCount }, (_, i) => String(i));
     const game = new BlackjackGame(ids, 20, new BlackjackShoe(() => 0.5));

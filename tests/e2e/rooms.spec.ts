@@ -196,6 +196,17 @@ test("the last seat at a full table can read every label on a narrow screen", as
     await guest.setViewportSize({ width: 568, height: 320 });
     await expectFullScreenRoom(guest);
     await expectReadableTableLabels(guest, { dealtSeats: 7 });
+    const scoreboard = guest.getByRole("region", {
+      name: "Blackjack scoreboard",
+    });
+    await expect(scoreboard.getByRole("row")).toHaveCount(8);
+    expect(
+      await scoreboard
+        .getByRole("columnheader")
+        .evaluateAll((headers) =>
+          headers.every((header) => header.scrollWidth <= header.clientWidth),
+        ),
+    ).toBe(true);
     const hostStand = page.getByRole("button", { name: "Stand", exact: true });
     await expect(
       hostStand.or(
@@ -205,7 +216,7 @@ test("the last seat at a full table can read every label on a narrow screen", as
     if (await hostStand.isVisible()) await hostStand.click();
     const stand = guest.getByRole("button", { name: "Stand", exact: true });
     const complete = guest.getByText("Hand complete", { exact: true });
-    await expect(stand.or(complete)).toBeInViewport();
+    await expect(stand.or(complete)).toBeInViewport({ ratio: 1 });
     await expectReadableTableLabels(guest, { dealtSeats: 7 });
     if (process.env.UPDATE_SCREENSHOTS === "1") {
       await guest.screenshot({

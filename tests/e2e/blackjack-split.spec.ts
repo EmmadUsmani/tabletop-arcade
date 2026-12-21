@@ -91,6 +91,15 @@ test("two regular-room players see splits, the four-hand limit and each payout",
       /5 bet · 16 total/,
     ]);
     await expect(guestViewOfHost).toContainText("75 chips");
+    const hostScores = [page, guest].map((viewer) =>
+      viewer
+        .getByRole("region", { name: "Blackjack scoreboard" })
+        .getByRole("row")
+        .filter({ has: viewer.getByRole("rowheader", { name: /^Rae/ }) }),
+    );
+    for (const row of hostScores) {
+      await expect(row.getByRole("cell")).toHaveText(["2", "75", "25"]);
+    }
 
     await button(page, "Stand").click();
     await expect(active).toHaveText("16");
@@ -122,6 +131,9 @@ test("two regular-room players see splits, the four-hand limit and each payout",
       "7 bet · 17 total · Push",
     );
     await expect(button(page, "Next hand")).toBeVisible();
+    for (const row of hostScores) {
+      await expect(row.getByRole("cell")).toHaveText(["1", "105", "—"]);
+    }
     await expectReadableTableLabels(page, 8);
     await expectReadableTableLabels(guest, 8);
   } finally {

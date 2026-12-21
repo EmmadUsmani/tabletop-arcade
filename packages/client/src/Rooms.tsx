@@ -25,6 +25,7 @@ import {
   useState,
 } from "react";
 import { BlackjackHud } from "./BlackjackHud";
+import { BlackjackScoreboard } from "./BlackjackScoreboard";
 import { DebugControls } from "./DebugControls";
 import { SoundSettings } from "./SoundSettings";
 import type { RoomIntent } from "./transport";
@@ -493,6 +494,7 @@ export interface RoomViewProps {
   act: (intent: RoomAction) => Promise<ServerMessage | undefined>;
   blackjackControls: BlackjackControls;
   gameControls?: ReactNode;
+  gameScoreboard?: ReactNode;
   disabled: boolean;
   notice: string;
   connectionStatus: ReactNode;
@@ -504,6 +506,7 @@ export function RoomView({
   act,
   blackjackControls,
   gameControls,
+  gameScoreboard,
   disabled,
   notice,
   connectionStatus,
@@ -535,6 +538,12 @@ export function RoomView({
       ? (room.pool?.state.mode ??
         (room.players.length > poolSeatCount.min ? "9-ball" : "8-ball"))
       : null;
+  const scoreboard =
+    room.game === "blackjack" && room.blackjack ? (
+      <BlackjackScoreboard game={room.blackjack} playerId={playerId} />
+    ) : (
+      gameScoreboard
+    );
 
   useEffect(() => heading.current?.focus({ preventScroll: true }), []);
 
@@ -601,10 +610,15 @@ export function RoomView({
           <ShareRoom key={room.code} code={room.code} />
         </section>
       )}
-      {notice && (
-        <p className="room-error room-notice" role="alert">
-          {notice}
-        </p>
+      {(notice || scoreboard) && (
+        <div className="room-status-bar">
+          {notice && (
+            <p className="room-error room-notice" role="alert">
+              {notice}
+            </p>
+          )}
+          {scoreboard}
+        </div>
       )}
       {room.game === "blackjack" && room.blackjack ? (
         <BlackjackHud

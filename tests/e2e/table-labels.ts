@@ -32,7 +32,7 @@ export async function expectReadableTableLabels(
         }));
         const hud = Array.from(
           document.querySelectorAll(
-            ".room-identity, .room-tools, .blackjack-controls",
+            ".room-identity, .room-tools, .blackjack-controls, .blackjack-scoreboard",
           ),
           (element) => ({
             name: element.textContent,

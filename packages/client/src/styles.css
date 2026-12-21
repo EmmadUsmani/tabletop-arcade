@@ -451,6 +451,7 @@ body {
 }
 
 .room-top {
+  grid-row: 1;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: start;
@@ -560,6 +561,110 @@ body {
   justify-self: start;
   margin: 0;
   padding: 0.55rem 0.75rem;
+}
+
+.room-status-bar {
+  grid-row: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.55rem;
+}
+
+.scoreboard {
+  grid-column: 2;
+  overflow: hidden;
+  border: 1px solid #7d6b50;
+  border-radius: 0.45rem;
+  background: var(--room-panel);
+  box-shadow: 0 0.25rem 1rem #0c0e0a66;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  color: #f6e7cb;
+}
+
+.blackjack-scoreboard table {
+  position: relative;
+  inline-size: min(17.5rem, calc(100vw - 2 * var(--room-inset)));
+  table-layout: fixed;
+  border-spacing: 0;
+  line-height: 1.2;
+}
+
+.blackjack-scoreboard :is(th, td) {
+  overflow: hidden;
+  padding: 0.24rem 0.3rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.blackjack-scoreboard thead th {
+  background: #171a14;
+  color: #d0c6ac;
+}
+
+.blackjack-scoreboard :is(td:first-child, th:first-child) {
+  inline-size: 3.2rem;
+  text-align: center;
+  color: #e8ba85;
+}
+
+.blackjack-scoreboard :is(td, th):nth-child(n + 3) {
+  inline-size: 3.2rem;
+  text-align: end;
+}
+
+.blackjack-scoreboard :is(td, th):last-child {
+  padding-inline-end: 0.55rem;
+}
+
+.blackjack-scoreboard :is(td, th):nth-child(2) {
+  text-align: start;
+}
+
+.blackjack-scoreboard tbody tr {
+  background: var(--room-panel);
+}
+
+.blackjack-scoreboard tbody th {
+  font-weight: 500;
+}
+
+.blackjack-scoreboard tbody tr[data-own="true"] {
+  background: #3a3527;
+}
+
+@media (max-width: 420px), (orientation: landscape) and (max-height: 480px) {
+  .blackjack-scoreboard {
+    font-size: 0.75rem;
+  }
+
+  .blackjack-scoreboard table {
+    inline-size: min(13.75rem, calc(100vw - 2 * var(--room-inset)));
+  }
+
+  .blackjack-scoreboard :is(th, td) {
+    padding-block: 0.14rem;
+    padding-inline: 0.25rem;
+  }
+
+  .blackjack-scoreboard :is(td:first-child, th:first-child) {
+    inline-size: 3.1rem;
+  }
+
+  .blackjack-scoreboard :is(td, th):nth-child(n + 3) {
+    inline-size: 2.9rem;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 480px) {
+  .blackjack-scoreboard table {
+    line-height: 1.15;
+  }
+
+  .blackjack-scoreboard :is(th, td) {
+    padding-block: 0.03rem;
+  }
 }
 
 .waiting-panel {
@@ -1195,6 +1300,102 @@ body {
   white-space: nowrap;
 }
 
+.pool-scoreboard {
+  inline-size: min(15.5rem, calc(100vw - 2 * var(--room-inset)));
+}
+
+.pool-scoreboard-players,
+.pool-scoreboard-balls {
+  margin: 0;
+  padding: 0;
+}
+
+.pool-scoreboard-players {
+  list-style: none;
+}
+
+.pool-scoreboard-players li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 3.1rem;
+  align-items: baseline;
+  gap: 0.4rem;
+  padding: 0.21rem 0.5rem;
+  border-inline-start: 2px solid transparent;
+}
+
+.pool-scoreboard-players li[aria-current="true"] {
+  border-inline-start-color: #e8ba85;
+  background: #3a3527;
+}
+
+.scoreboard-name {
+  grid-column: 1;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pool-scoreboard-turn {
+  grid-column: 3;
+  text-align: end;
+  color: #e8ba85;
+}
+
+.pool-scoreboard-balls {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.34rem 0.55rem;
+  border-block-start: 1px solid #7d6b5066;
+  color: #d0c6ac;
+}
+
+.pool-scoreboard-ball-row {
+  display: grid;
+  grid-template-columns: 3.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.pool-scoreboard-balls dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.17rem;
+  margin: 0;
+}
+
+.scoreboard-ball {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 1.14rem;
+  aspect-ratio: 1;
+  border: 1px solid #f8f4de7a;
+  border-radius: 50%;
+  background: var(--ball-color);
+  color: #262320;
+  font-size: 0.58rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.scoreboard-ball[data-stripe="true"] {
+  background: linear-gradient(
+    #f8f4de 25%,
+    var(--ball-color) 25% 75%,
+    #f8f4de 75%
+  );
+}
+
+.scoreboard-ball-number {
+  display: grid;
+  place-items: center;
+  min-inline-size: 0.72rem;
+  block-size: 0.72rem;
+  border-radius: 50%;
+  background: #f8f4de;
+}
+
 .pool-stage {
   position: absolute;
   inset: 0;
@@ -1375,17 +1576,21 @@ body {
   grid-area: 1 / 1;
 }
 
-.air-hockey-hud {
-  display: contents;
+.air-hockey-board {
+  grid-column: 1 / -1;
+  justify-self: center;
+  inline-size: min(20rem, 74vw);
+  border-color: #526d87;
+  color: #e3edf5;
 }
 
-.air-hockey-board {
-  position: absolute;
-  inset-block-start: clamp(5.5rem, 11dvh, 5.85rem);
-  inset-inline: 0;
-  display: flex;
-  justify-content: center;
-  gap: 0.5rem;
+.room-status-bar:has(.room-notice) .air-hockey-board {
+  grid-column: 2;
+}
+
+.air-hockey-board dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   margin: 0;
 }
 
@@ -1397,26 +1602,21 @@ body {
   .air-hockey-screen .room-view:has(#debug-tools) {
     --room-popover-offset: 10.8rem;
   }
-
-  .air-hockey-screen .room-view:has(#debug-tools) .air-hockey-board {
-    position: static;
-    grid-row: 2;
-  }
 }
 
 .air-hockey-score {
   --seat-color: #ff9966;
-  inline-size: clamp(7.25rem, 30vw, 10.5rem);
   display: flex;
   justify-content: space-between;
   gap: 0.45rem;
   align-items: center;
-  padding: 0.3rem 0.65rem;
-  border: 1px solid #526d87;
+  min-inline-size: 0;
+  padding: 0.22rem 0.65rem;
   border-block-end: 3px solid var(--seat-color);
-  border-radius: 0.4rem;
-  background: #111f30;
-  color: #e3edf5;
+}
+
+.air-hockey-score + .air-hockey-score {
+  border-inline-start: 1px solid #526d87;
 }
 
 .air-hockey-score[data-seat="1"] {
@@ -1433,8 +1633,8 @@ body {
   margin: 0;
   font-weight: 700;
   color: var(--seat-color);
-  font-size: 1.6rem;
-  font-variant-numeric: tabular-nums;
+  font-size: 1.45rem;
+  line-height: 1.15;
 }
 
 .air-hockey-status {

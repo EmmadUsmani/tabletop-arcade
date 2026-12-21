@@ -54,6 +54,17 @@ interface BlackjackStanding {
   place: number;
 }
 
+export function rankBlackjackPlayers<T extends { chips: number }>(
+  players: readonly T[],
+) {
+  const ordered = [...players].sort((a, b) => b.chips - a.chips);
+  let place = 1;
+  return ordered.map((player, index) => {
+    if (ordered[index - 1]?.chips !== player.chips) place = index + 1;
+    return { player, place };
+  });
+}
+
 export interface BlackjackState {
   phase: "betting" | "playing" | "round_over" | "finished";
   round: number;
@@ -332,14 +343,13 @@ export class BlackjackGame {
     this.state.phase = "round_over";
     if (this.state.round === this.state.handCount) {
       this.state.phase = "finished";
-      const ordered = [...players].sort((a, b) => b.chips - a.chips);
-      let place = 1;
-      this.state.standings = ordered.map((player, index) => {
-        if (ordered[index - 1]?.chips !== player.chips) {
-          place = index + 1;
-        }
-        return { playerId: player.id, chips: player.chips, place };
-      });
+      this.state.standings = rankBlackjackPlayers(players).map(
+        ({ player, place }) => ({
+          playerId: player.id,
+          chips: player.chips,
+          place,
+        }),
+      );
     }
   }
 }

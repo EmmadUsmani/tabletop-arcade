@@ -104,6 +104,9 @@ test("the locked mouse can move and push the mallet, and both Air hockey seats s
     await start.click();
 
     for (const page of [host, guest]) {
+      await expect(
+        page.getByRole("region", { name: "Air hockey score" }),
+      ).toBeInViewport();
       await expect(rink(page).locator("canvas")).toBeVisible();
       await expect(rink(page)).toHaveAttribute("data-active", "true");
       await expect(score(page, "You")).toHaveText("0");
@@ -382,9 +385,7 @@ test("both Air hockey seats resume at the same score after a corner stall", asyn
       });
     const message = "Puck stuck. Face-off at center.";
     const announcements = [host, guest].map((page) =>
-      page
-        .getByRole("region", { name: "Air hockey score" })
-        .getByRole("status", { includeHidden: true }),
+      page.locator(".air-hockey-status"),
     );
     // Fast motion can clear the banner between Playwright locator checks.
     await Promise.all(
