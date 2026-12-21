@@ -15,7 +15,7 @@ or pacing.
 | `tabletop-arcade.service` | User service that builds and runs the live app on port 8000 |
 | `setup.sh` | Idempotent guest setup: Bun, Playwright's Chromium, Git identity, services, lingering |
 | `watch.mjs` | Read-only live view of the current turn (see below) |
-| `run.test.mjs`, `watch.test.mjs` | Offline tests: `node --test ops/loop/` |
+| `run.test.mjs`, `watch.test.mjs` | Offline tests: `node --test ops/loop/run.test.mjs ops/loop/watch.test.mjs` |
 
 ## Each turn
 
