@@ -218,14 +218,19 @@ test("the last seat at a full table can read every label on a narrow screen", as
     const complete = guest.getByText("Hand complete", { exact: true });
     await expect(stand.or(complete)).toBeInViewport({ ratio: 1 });
     await expectReadableTableLabels(guest, { dealtSeats: 7 });
+    if (await stand.isVisible()) await stand.click();
+    await expect(complete).toBeInViewport({ ratio: 1 });
+    await expect(
+      guest.getByText("Waiting for the host to start the next hand…"),
+    ).toBeInViewport({ ratio: 1 });
+    await expect(guest.locator(".blackjack-controls")).toBeInViewport({
+      ratio: 1,
+    });
+    await expectReadableTableLabels(guest, { dealtSeats: 7 });
     if (process.env.UPDATE_SCREENSHOTS === "1") {
       await guest.screenshot({
         path: "docs/screenshots/blackjack-full-table-guest-landscape.png",
       });
-    }
-    if (await stand.isVisible()) {
-      await stand.click();
-      await expect(complete).toBeVisible();
     }
   } finally {
     await guestContext.close();

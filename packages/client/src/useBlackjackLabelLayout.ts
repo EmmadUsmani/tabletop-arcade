@@ -2,13 +2,11 @@ import { type RefObject, useLayoutEffect } from "react";
 
 type Box = { x: number; y: number; width: number; height: number };
 
-const gap = 4;
-
-function clamp(value: number, max: number) {
+function clamp(value: number, max: number, gap: number) {
   return Math.max(gap, Math.min(value, max));
 }
 
-function overlaps(a: Box, b: Box) {
+function overlaps(a: Box, b: Box, gap: number) {
   return (
     a.x < b.x + b.width + gap &&
     a.x + a.width + gap > b.x &&
@@ -19,25 +17,29 @@ function overlaps(a: Box, b: Box) {
 
 function placeLabel(
   box: Box,
-  width: number,
-  height: number,
+  { width, height }: Pick<Box, "width" | "height">,
   occupied: Box[],
   horizontalWeight: number,
-): Box {
+  gap: number,
+): Box | undefined {
   const maxX = width - box.width - gap;
   const maxY = height - box.height - gap;
-  const nearest = { ...box, x: clamp(box.x, maxX), y: clamp(box.y, maxY) };
-  if (!occupied.some((other) => overlaps(nearest, other))) return nearest;
+  const nearest = {
+    ...box,
+    x: clamp(box.x, maxX, gap),
+    y: clamp(box.y, maxY, gap),
+  };
+  if (!occupied.some((other) => overlaps(nearest, other, gap))) return nearest;
 
   // The closest free position is at the anchor or on the edge of an obstacle.
-  const xs = [nearest.x];
-  const ys = [nearest.y];
+  const xs = [nearest.x, gap, maxX];
+  const ys = [nearest.y, gap, maxY];
   for (const other of occupied) {
     xs.push(other.x - box.width - gap, other.x + other.width + gap);
     ys.push(other.y - box.height - gap, other.y + other.height + gap);
   }
 
-  let best = nearest;
+  let best: Box | undefined;
   let bestDistance = Number.POSITIVE_INFINITY;
   for (const x of xs) {
     if (x < gap || x > maxX) continue;
@@ -46,7 +48,7 @@ function placeLabel(
       const distance = horizontalWeight * (x - box.x) ** 2 + (y - box.y) ** 2;
       if (distance >= bestDistance) continue;
       const candidate = { ...box, x, y };
-      if (occupied.some((other) => overlaps(candidate, other))) continue;
+      if (occupied.some((other) => overlaps(candidate, other, gap))) continue;
       best = candidate;
       bestDistance = distance;
     }
@@ -64,6 +66,8 @@ export function useBlackjackLabelLayout(ref: RefObject<HTMLDivElement | null>) {
     const layout = () => {
       frame = 0;
       const surface = layer.getBoundingClientRect();
+      const gap =
+        surface.height <= 480 && surface.width > surface.height ? 2 : 4;
       const nextMeasured = new Set<Element>();
       const hud = layer
         .closest(".room-screen")
@@ -120,13 +124,19 @@ export function useBlackjackLabelLayout(ref: RefObject<HTMLDivElement | null>) {
         const horizontalWeight = label.matches(".table-split-hand-label")
           ? 4
           : 1;
+        // Use tighter spacing when the HUD leaves only narrow openings.
         const placed = placeLabel(
           box,
-          surface.width,
-          surface.height,
+          surface,
           occupied,
           horizontalWeight,
-        );
+          gap,
+        ) ??
+          placeLabel(box, surface, occupied, horizontalWeight, 1) ?? {
+            ...box,
+            x: clamp(box.x, surface.width - box.width - 1, 1),
+            y: clamp(box.y, surface.height - box.height - 1, 1),
+          };
         occupied.push(placed);
         label.style.translate = `${placed.x - box.x}px ${placed.y - box.y}px`;
       }

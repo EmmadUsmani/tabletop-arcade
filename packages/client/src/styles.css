@@ -1268,6 +1268,17 @@ body {
 }
 
 @media (orientation: landscape) and (max-height: 480px) {
+  .room-view:has(.blackjack-hud) .room-tools {
+    display: flex;
+  }
+
+  .room-screen:where(:not(:has(.preview-unavailable)))
+    .blackjack-hud:has(
+      .blackjack-details[data-visible="false"]:not(:focus-within)
+    ) {
+    row-gap: 0;
+  }
+
   .blackjack-controls {
     display: flex;
     flex-wrap: wrap;
@@ -1288,6 +1299,22 @@ body {
 
   .blackjack-control-hint {
     display: none;
+  }
+
+  .blackjack-controls .blackjack-message {
+    flex: 1 1 10rem;
+    margin-block-start: 0;
+    font-size: 0.8rem;
+  }
+
+  :is(
+    .table-dealer-label,
+    .table-seat-label,
+    .table-hand-label:not(.table-split-hand-label)
+  ) {
+    padding-block: 0.14rem;
+    padding-inline: 0.33rem;
+    font-size: 0.75rem;
   }
 }
 

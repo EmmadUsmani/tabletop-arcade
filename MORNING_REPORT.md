@@ -1,21 +1,22 @@
 # Status report
 
-Updated 2026-12-21 for turn 49.
+Updated 2026-12-21 for turn 50.
 
-- Pool players can pull and release the cue, move the spin dot and drag
-  the cue ball into place. Legal drops commit on release. The HUD
-  controls remain available from the keyboard.
-  [Placement](docs/screenshots/pool-placement-narrow.png)
-- Shooters and watchers see the same first-contact guide while humans
-  and CPUs aim. The ring turns red for an illegal first ball. The short
-  amber and teal paths show the object and cue ball responses.
-  [Desktop](docs/screenshots/pool-guide-desktop.png) ·
-  [Narrow](docs/screenshots/pool-guide-narrow.png)
+- Pool balls turn with the simulated roll, draw and side spin. The cue
+  ball has red spots so players can see its rotation. Shooters and
+  spectators receive the same poses, and balls retain their markings'
+  final orientation when they settle.
+- The key light and contact shadows stay fixed to the table as the view
+  changes. Desktop and narrow pool screenshots show the updated scene.
+  [Desktop](docs/screenshots/pool-shot-desktop.png) ·
+  [Narrow](docs/screenshots/pool-shot-narrow.png)
+- On short landscape screens, the blackjack table now gives payout
+  labels more space and keeps the guest's round controls in view.
+  [Seven-seat payout](docs/screenshots/blackjack-full-table-guest-landscape.png)
 
-Static checks, 229 unit tests and 55 Playwright tests passed. The browser
-tests covered shared guide rendering, cue and spin gestures, and touch
-placement. The live app matches the tested build and passes `/healthz`.
-Vite still reports its existing chunk-size warning.
+Static checks, 232 unit tests and all 56 Playwright tests passed. The live
+app matches the tested build and passes `/healthz`. Vite still reports its
+existing chunk-size warning.
 
-Next is rotating pool balls from recorded physics spin and checking that
-lighting and shadows stay fixed.
+Next is building a shared shot summary with the first contact, pocketed
+balls, fouls and the next turn, then retaining it on the scoreboard.

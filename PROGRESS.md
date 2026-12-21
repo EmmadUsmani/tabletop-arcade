@@ -497,3 +497,18 @@ the commands run and their results, and what's next.
 - `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` confirmed live `/healthz` after one startup retry and `systemctl --user is-active tabletop-arcade.service` returned `active`.
 - `sha256sum --check --quiet` matched all 30 runtime files to the tested build. A `node --input-type=module` smoke check matched 29 served files and both entry routes. Narrow Chromium rendered both pool views, placed and shot the cue ball, received the CPU aim and returned to solo setup.
 - Next is recording pool ball spin for playback and checking that light and shadows stay fixed. No owner action is needed.
+
+## 2026-12-21 · Turn 50
+
+- Started from clean `main` at `baaa1e7`. Live home, `/debug` and `/healthz` responded. Baseline `bun run check` and `bun run test --reporter=dot` (229 tests) passed.
+- Integrated angular velocity over each physics sweep. Pool replays send signed rotations with the ball positions, and settled balls retain their poses. Spotted cue-ball markings make the rotation visible, with contact shadows aligned to the fixed table light.
+- Early checks exposed outdated unit assertions and an unchanged spectator frame in demand rendering. Added the redraw and verified the changed cue spots with steady cloth pixels.
+- `UPDATE_SCREENSHOTS=1 bun run e2e tests/e2e/{pool,debug}.spec.ts --workers=1 --reporter=dot -g 'Pool|pool|8-ball|9-ball'` received SIGTERM on the attached run. Stopped the leftover test servers. The detached run refreshed 14 screenshots and passed 10 of 11 tests. The break can pocket the first object ball, so the test now checks rotation on a surviving object ball.
+- `UPDATE_SCREENSHOTS=1 bun run e2e tests/e2e/pool.spec.ts --workers=1 --reporter=dot -g 'same server frames|steady cloth shadow' --repeat-each=2` passed all four runs. Reviewed the screenshots. Pixel sampling with `python` and `magick` confirmed the cue shadow projected to the expected side of the ball in both overhead views.
+- The first full `bun run e2e --workers=1 --reporter=dot` passed 55 of 56 tests and exposed overlapping blackjack payout labels at 568×320. A separate Playwright server with a scripted shoe via `bun --preload` reproduced the failure.
+- Compact labels and a smaller placement gap passed the scripted deal but failed three of six random deals. Put the short-landscape room tools in one row to free space above and below the scoreboard. The test now checks the result labels and guest controls after payout. The scripted deal passed again and refreshed both blackjack screenshots.
+- Final `bun run check`, `bun run test --reporter=dot` (232 tests) and `git diff --check` passed.
+- `bun run e2e tests/e2e/rooms.spec.ts --workers=1 --reporter=dot -g 'the last seat' --repeat-each=6` passed all six deals after the HUD change.
+- Final `bun run e2e --workers=1 --reporter=dot` rebuilt the app and passed all 56 tests. The existing Vite chunk-size warning remains.
+- `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` passed `/healthz` after one startup retry, and `systemctl --user is-active tabletop-arcade.service` returned `active`.
+- `sha256sum --check --quiet` matched all 30 runtime files to the tested build. A `node --input-type=module` smoke check matched 29 served files and `/debug`. Narrow Chromium played a live spinning-cue shot and returned to solo setup. Next is shared pool shot summaries. No owner action is needed.
