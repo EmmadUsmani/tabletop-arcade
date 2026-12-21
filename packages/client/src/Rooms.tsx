@@ -5,7 +5,6 @@ import {
   blackjackSeatCount,
   blackjackTurnMs,
   cpuPersonalityLabels,
-  debugPath,
   nicknameSchema,
   poolSeatCount,
   type RoomGame,
@@ -189,7 +188,7 @@ export function RoomEntry({
   );
 
   return (
-    <div className="hero-copy">
+    <div className="menu-panel">
       {invite ? (
         <>
           <a className="back-link" href={roomLink().href}>
@@ -281,17 +280,12 @@ export function RoomEntry({
         </button>
       </form>
       {!invite && (
-        <>
-          <PublicRooms
-            rooms={rooms}
-            error={browserError}
-            disabled={disabled}
-            join={join}
-          />
-          <a className="back-link debug-link" href={debugPath}>
-            Debug games
-          </a>
-        </>
+        <PublicRooms
+          rooms={rooms}
+          error={browserError}
+          disabled={disabled}
+          join={join}
+        />
       )}
     </div>
   );

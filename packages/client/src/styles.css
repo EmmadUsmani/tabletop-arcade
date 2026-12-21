@@ -15,19 +15,15 @@ body {
   margin: 0;
 }
 
-.arcade {
-  max-width: 1560px;
-  min-height: 100svh;
-  margin: 0 auto;
-  padding: 0 clamp(1.25rem, 5vw, 5rem);
-}
-
 .masthead {
+  position: absolute;
+  z-index: 2;
+  inset: var(--menu-inset) var(--menu-inset) auto;
   display: flex;
   align-items: center;
   gap: 0.65rem;
-  min-height: 5rem;
-  border-bottom: 1px solid #464739;
+  min-height: var(--menu-header);
+  padding: 0 0.85rem;
   font-size: 0.82rem;
   font-weight: 700;
   letter-spacing: 0.17em;
@@ -63,51 +59,42 @@ body {
   color: #aad8a7;
 }
 
-.home-screen {
-  --home-inset: clamp(0.65rem, 2vw, 1.5rem);
-  --home-header: 2.65rem;
-  --entry-title-size: clamp(2rem, 4vw, 3.25rem);
+.menu-screen {
+  --menu-inset: clamp(0.65rem, 2vw, 1.5rem);
+  --menu-header: 2.65rem;
 }
 
-.home-screen .masthead {
-  position: absolute;
-  z-index: 2;
-  inset: var(--home-inset) var(--home-inset) auto;
-  min-height: var(--home-header);
-  padding: 0 0.85rem;
-}
-
-.home-main {
+.menu-main {
   position: absolute;
   inset: 0;
   display: grid;
   grid-template-rows: minmax(0, 1fr);
   align-items: start;
-  padding: calc(var(--home-header) + 2 * var(--home-inset)) var(--home-inset)
-    var(--home-inset);
+  padding: calc(var(--menu-header) + 2 * var(--menu-inset)) var(--menu-inset)
+    var(--menu-inset);
 }
 
-.home-scene {
+.menu-scene {
   position: absolute;
   inset: 0;
   margin: 0;
 }
 
-.home-scene canvas {
+.menu-scene[data-interactive] canvas {
   cursor: move;
 }
 
-.home-screen .masthead,
-.home-main > :is(.hero-copy, .seat-restoring) {
+.masthead,
+.menu-main > :is(.menu-panel, .seat-restoring) {
   border: 1px solid #7d6b50;
   border-radius: 0.45rem;
   background: rgba(27, 31, 23, 0.95);
   box-shadow: 0 0.25rem 1rem #0c0e0a66;
 }
 
-.home-main > :is(.hero-copy, .seat-restoring) {
+.menu-main > :is(.menu-panel, .seat-restoring) {
   z-index: 1;
-  inline-size: min(22rem, 100%);
+  inline-size: min(var(--menu-panel-width, 22rem), 100%);
   max-block-size: 100%;
   overflow: auto;
   overscroll-behavior: contain;
@@ -115,45 +102,25 @@ body {
   scrollbar-width: thin;
 }
 
-.hero {
-  display: grid;
-  grid-template-columns: minmax(19rem, 0.8fr) minmax(0, 1.2fr);
-  align-items: start;
-  gap: clamp(1.25rem, 3vw, 3.5rem);
-  padding: clamp(2rem, 4.2vw, 4.25rem) 0 3rem;
+.debug-menu {
+  --menu-panel-width: 25rem;
 }
 
-.hero-copy h1 {
+.menu-panel h1 {
   margin: 0 0 1rem;
   font-family: Georgia, serif;
-  font-size: var(--entry-title-size, clamp(3.5rem, 6.6vw, 6.75rem));
+  font-size: clamp(2rem, 4vw, 3.25rem);
   font-weight: 400;
   line-height: 0.95;
   letter-spacing: -0.075em;
 }
 
-.hero-copy > p {
+.menu-panel > p {
   max-width: 34ch;
   margin: 0;
   color: #d0c6ac;
   font-size: clamp(1rem, 1.4vw, 1.22rem);
   line-height: 1.65;
-}
-
-.preview {
-  position: relative;
-  height: clamp(25rem, 67svh, 43rem);
-  overflow: hidden;
-  isolation: isolate;
-  margin: 0;
-  border: 1px solid #55513c;
-  border-radius: 0.45rem;
-  background: radial-gradient(
-    ellipse at 50% 44%,
-    #5e573b 0%,
-    #313425 52%,
-    #24261c 86%
-  );
 }
 
 .preview-scene {
@@ -167,9 +134,12 @@ body {
   grid-area: 1 / 1;
 }
 
-.preview figcaption,
 .preview-controls {
   position: absolute;
+  top: calc(var(--menu-header) + 2 * var(--menu-inset));
+  right: var(--menu-inset);
+  max-width: calc(100% - 2 * var(--menu-inset));
+  margin: 0;
   padding: 0.48rem 0.65rem;
   border: 1px solid #948665;
   border-radius: 0.2rem;
@@ -178,20 +148,8 @@ body {
   font-size: 0.63rem;
   font-weight: 700;
   letter-spacing: 0.13em;
-  text-transform: uppercase;
-}
-
-.preview figcaption {
-  right: 1.3rem;
-  bottom: 1.1rem;
-}
-
-.preview-controls {
-  top: calc(var(--home-header) + 2 * var(--home-inset));
-  right: var(--home-inset);
-  max-width: calc(100% - 2 * var(--home-inset));
-  margin: 0;
   line-height: 1.5;
+  text-transform: uppercase;
   pointer-events: none;
 }
 
@@ -235,18 +193,11 @@ body {
 
 .back-link + h1 {
   margin-top: 0.7rem;
-  font-size: var(--entry-title-size, clamp(3rem, 5.45vw, 5.5rem));
 }
 
 .back-link {
   color: #e5ad75;
   text-underline-offset: 0.2em;
-}
-
-.debug-link {
-  display: inline-block;
-  margin-top: 1rem;
-  font-size: 0.88rem;
 }
 
 .back-link ~ .room-form {
@@ -418,6 +369,10 @@ body {
   margin-top: 0.35rem;
 }
 
+.debug-create > button {
+  margin-inline-start: auto;
+}
+
 .listing-details,
 .share-code,
 .seat-you {
@@ -425,7 +380,7 @@ body {
   font-size: 0.8rem;
 }
 
-.home-screen,
+.menu-screen,
 .room-screen {
   position: fixed;
   inset: 0;
@@ -727,6 +682,10 @@ body {
   margin: 0 0 0.15rem;
   color: #ffbca3;
   font-size: 0.86rem;
+}
+
+.debug-menu .room-error {
+  margin-block-start: 0.65rem;
 }
 
 .start-blackjack p,
@@ -1121,27 +1080,27 @@ body {
 }
 
 @media (max-width: 760px) {
-  .home-main > :is(.hero-copy, .seat-restoring) {
+  .menu-main > :is(.menu-panel, .seat-restoring) {
     align-self: end;
     inline-size: 100%;
     max-block-size: min(54dvh, 100%);
     padding: 0.75rem;
   }
 
-  .home-main :where(.hero-copy) h1 {
+  .menu-panel h1 {
     margin-block-end: 0.5rem;
   }
 
-  .home-main :where(.room-form) {
+  .menu-main :where(.room-form) {
     gap: 0.65rem;
   }
 
-  .home-main :where(.public-rooms) {
+  .menu-main :where(.public-rooms) {
     margin-block-start: 0.9rem;
     padding-block-start: 0.8rem;
   }
 
-  .home-scene .preview-status {
+  .menu-scene .preview-status {
     transform: translateY(-15dvh);
   }
 
@@ -1153,29 +1112,6 @@ body {
 
   .blackjack-details {
     max-block-size: clamp(6rem, 24dvh, 12rem);
-  }
-
-  .masthead {
-    min-height: 4rem;
-  }
-
-  .hero {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 1.75rem;
-    padding: 2.5rem 0 1.25rem;
-  }
-
-  .hero-copy h1 {
-    font-size: var(--entry-title-size, clamp(3.25rem, 12.5vw, 5rem));
-  }
-
-  .preview {
-    height: clamp(15rem, 72vw, 26rem);
-  }
-
-  .preview figcaption {
-    right: 0.65rem;
-    bottom: 0.65rem;
   }
 }
 

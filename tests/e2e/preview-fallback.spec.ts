@@ -12,6 +12,18 @@ test("the landing page remains readable without WebGL", async ({ page }) => {
   ).toHaveCount(0);
 });
 
+test("the debug menu starts a game without WebGL", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/debug");
+
+  await expect(page.getByText("3D preview unavailable.")).toBeInViewport();
+  await page.getByRole("button", { name: "Play blackjack" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Blackjack debug room" }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Place bet" })).toBeEnabled();
+});
+
 test("the room and blackjack controls work without WebGL", async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(window, "AudioContext", { value: undefined });

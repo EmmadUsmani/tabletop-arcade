@@ -20,13 +20,52 @@ async function captureDebugRoom(page: Page, name: string, game = "blackjack") {
   });
 }
 
+for (const { width, height, suffix } of [
+  { width: 1440, height: 900, suffix: "" },
+  { width: 390, height: 844, suffix: "-narrow" },
+]) {
+  test(`the debug game menu fills a ${width}×${height} viewport`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/debug");
+
+    await expect(
+      page.getByRole("heading", { name: "Debug games" }),
+    ).toBeInViewport();
+    await expect(page.getByRole("status")).toHaveText("Connected");
+    const backdrop = page.getByRole("figure", { name: "Table backdrop" });
+    const canvas = backdrop.locator("canvas");
+    await expect(canvas).toBeVisible();
+    await expect
+      .poll(() => canvas.boundingBox())
+      .toEqual({ x: 0, y: 0, width, height });
+    await expect(page.getByText("Loading 3D preview…")).toBeHidden();
+    for (const game of ["blackjack", "pool", "air hockey"]) {
+      const play = page.getByRole("button", { name: `Play ${game}` });
+      await expect(play).toBeInViewport();
+      await expect(play).toBeEnabled();
+    }
+    expect(
+      await page.evaluate(() => [
+        document.documentElement.scrollWidth,
+        document.documentElement.scrollHeight,
+      ]),
+    ).toEqual([width, height]);
+
+    if (process.env.UPDATE_SCREENSHOTS === "1") {
+      await page.screenshot({
+        path: `docs/screenshots/debug-games${suffix}.png`,
+      });
+    }
+  });
+}
+
 test("the public debug game list opens a playable blackjack room in one click", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
-  await page.getByRole("link", { name: "Debug games" }).click();
-  await expect(page).toHaveURL(/\/debug$/);
+  await page.goto("/debug");
   await expect(
     page.getByRole("heading", { name: "Debug games" }),
   ).toBeVisible();
@@ -35,12 +74,6 @@ test("the public debug game list opens a playable blackjack room in one click", 
   await expect(
     page.getByRole("checkbox", { name: "Auto-stand after 30 seconds" }),
   ).not.toBeChecked();
-  await expect(page.locator("canvas")).toBeVisible();
-  if (process.env.UPDATE_SCREENSHOTS === "1") {
-    await expect(page.getByText("Loading 3D preview…")).toBeHidden();
-    await page.screenshot({ path: "docs/screenshots/debug-games.png" });
-  }
-
   await page.getByRole("button", { name: "Play blackjack" }).click();
   await expect(page).toHaveURL(/\/debug\?room=[A-Z2-9]{5}$/);
   await expect(
@@ -256,7 +289,15 @@ test("a copied debug link seats a second human in the same game", async ({
     await guest.goto(copied);
     await expect(
       guest.getByRole("heading", { name: "Join debug room" }),
-    ).toBeVisible();
+    ).toBeInViewport();
+    await expect
+      .poll(() =>
+        guest
+          .getByRole("figure", { name: "Table backdrop" })
+          .locator("canvas")
+          .boundingBox(),
+      )
+      .toEqual({ x: 0, y: 0, width: 390, height: 844 });
     await guest.getByLabel("Your nickname").fill("Lee");
     await guest.getByRole("button", { name: "Join room" }).click();
     const hostList = page.getByRole("list", { name: "Player hands" });

@@ -16,12 +16,12 @@ export function DebugGameList({
     new URLSearchParams(window.location.search).get("table-motion") === "fast";
 
   return (
-    <div className="hero-copy">
+    <div className="menu-panel debug-menu">
       <a className="back-link" href="/">
         ‹ Arcade home
       </a>
       <h1>Debug games</h1>
-      <section className="public-rooms" aria-label="Available games">
+      <section aria-label="Available games">
         <ul className="public-list">
           <li>
             <form

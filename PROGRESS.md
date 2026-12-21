@@ -413,3 +413,15 @@ the commands run and their results, and what's next.
 - `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` confirmed `/healthz` after one startup retry, and `systemctl --user is-active tabletop-arcade.service` returned `active`.
 - `sha256sum --check --quiet` matched all 29 runtime files. A `node --input-type=module` comparison matched all 28 served client files and the debug route. A live Chromium smoke retry corrected a case-sensitive test locator and verified both debug rooms and their WebSocket.
 - Next is the full-screen `/debug` menu and removal of the home link. No owner action is needed.
+
+## 2026-12-21 · Turn 43
+
+- Started from clean `main` at `8405597`. `git fetch origin main` confirmed both refs matched. The live home, `/debug` and `/healthz` returned HTTP 200.
+- Baseline `bun run check`, `bun run test --reporter=dot` (197 tests) and `bun run e2e --workers=1 --reporter=dot` (45 tests) passed.
+- Moved the `/debug` picker and invite screen into the home menu's full-screen 3D layout and removed the home link. The shared camera frames the table above the narrow menu.
+- While moving the camera, a missing import caused `bun run check` and two focused browser cases to fail. Restored the import. Final `bun run check` and `bun run test --reporter=dot` passed with 197 tests.
+- `UPDATE_SCREENSHOTS=1 bun run e2e tests/e2e/debug.spec.ts tests/e2e/landing.spec.ts tests/e2e/preview-fallback.spec.ts --workers=1 --reporter=dot -g 'debug game menu fills|room menus overlay|short viewport|keeps dragged cards|debug menu starts'` passed seven tests. Reviewed desktop and narrow menu screenshots. The regenerated narrow home screenshot matched the existing file.
+- `bun run e2e --workers=1 --reporter=dot` rebuilt the app and passed all 48 Playwright tests. The existing Vite chunk-size warning remains.
+- `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` confirmed live `/healthz` after one startup retry, and `systemctl --user is-active tabletop-arcade.service` returned `active`.
+- `sha256sum --check --quiet` matched all 29 runtime files. A `node --input-type=module` smoke check matched all 28 served client files and both entry routes, then verified the live home menu and a narrow pool debug room launch and return over `/debug/ws` in Chromium.
+- Next is the first-class Single player and Multiplayer home choice. No owner action is needed.

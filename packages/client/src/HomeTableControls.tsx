@@ -1,10 +1,9 @@
 import { useFrame, useThree } from "@react-three/fiber";
-import { type RefObject, useEffect, useLayoutEffect, useRef } from "react";
+import { type RefObject, useEffect, useRef } from "react";
 import {
   type Group,
   MathUtils,
   type Object3D,
-  PerspectiveCamera,
   Plane,
   Raycaster,
   Spherical,
@@ -55,23 +54,7 @@ const releaseWindow = 100;
 
 export function HomeTableControls({ root }: { root: RefObject<Group | null> }) {
   const { camera, gl, invalidate } = useThree();
-  const { width, height } = useThree(({ size }) => size);
   const pieces = useRef<Piece[]>([]);
-
-  useLayoutEffect(() => {
-    if (!(camera instanceof PerspectiveCamera) || !width || !height) return;
-    if (width <= 760) {
-      const halfWidth = MathUtils.degToRad(28);
-      const fit = 2 * Math.atan(Math.tan(halfWidth) / (width / height));
-      camera.fov = Math.max(50, MathUtils.radToDeg(fit));
-      camera.setViewOffset(width, height, 0, height * 0.15, width, height);
-    } else {
-      camera.fov = 50;
-      camera.clearViewOffset();
-    }
-    camera.updateProjectionMatrix();
-    invalidate();
-  }, [camera, height, invalidate, width]);
 
   useEffect(() => {
     const tablePieces = root.current;

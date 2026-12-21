@@ -93,11 +93,10 @@ export function App() {
     );
   }
 
-  const home = !debug;
-  const interactive = home && !restoring;
+  const interactive = !debug && !restoring;
 
   return (
-    <div className={home ? "home-screen" : "arcade"}>
+    <div className="menu-screen">
       <header className="masthead">
         <span aria-hidden="true" className="arcade-mark">
           ◆
@@ -106,7 +105,7 @@ export function App() {
         {connectionStatus}
       </header>
 
-      <main className={home ? "home-main" : "hero"}>
+      <main className="menu-main">
         {restoring ? (
           <p className="seat-restoring">Rejoining your seat…</p>
         ) : debug && !invite ? (
@@ -123,18 +122,15 @@ export function App() {
           />
         )}
         <figure
-          className={home ? "home-scene" : "preview"}
-          aria-label={home ? "Interactive table" : undefined}
-          aria-labelledby={home ? undefined : "table-caption"}
+          className="menu-scene"
+          aria-label={debug ? "Table backdrop" : "Interactive table"}
+          data-interactive={interactive || undefined}
         >
           <div className="preview-scene">
             <ScenePreview>
               <TablePreview interactive={interactive} />
             </ScenePreview>
           </div>
-          {!home && (
-            <figcaption id="table-caption">3D table preview</figcaption>
-          )}
         </figure>
       </main>
     </div>

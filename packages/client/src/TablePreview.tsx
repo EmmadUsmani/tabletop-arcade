@@ -1,12 +1,37 @@
-import { Canvas } from "@react-three/fiber";
+import { Canvas, useThree } from "@react-three/fiber";
 import type { RoomPlayer } from "@tabletop-arcade/shared";
-import { useRef, useState } from "react";
-import type { Group } from "three";
+import { useLayoutEffect, useRef, useState } from "react";
+import { type Group, MathUtils, PerspectiveCamera } from "three";
 import { BlackjackTable, SeatCamera } from "./BlackjackTable";
 import type { BlackjackUpdates } from "./blackjackUpdates";
 import { HomeTableControls } from "./HomeTableControls";
 import { feltRadius, tableScale } from "./homeTableMotion";
 import { Card, ChipStack } from "./TablePieces";
+
+function MenuTableCamera() {
+  const {
+    camera,
+    invalidate,
+    size: { width, height },
+  } = useThree();
+
+  useLayoutEffect(() => {
+    if (!(camera instanceof PerspectiveCamera) || !width || !height) return;
+    if (width <= 760) {
+      const halfWidth = MathUtils.degToRad(28);
+      const fit = 2 * Math.atan(Math.tan(halfWidth) / (width / height));
+      camera.fov = Math.max(50, MathUtils.radToDeg(fit));
+      camera.setViewOffset(width, height, 0, height * 0.15, width, height);
+    } else {
+      camera.fov = 50;
+      camera.clearViewOffset();
+    }
+    camera.updateProjectionMatrix();
+    invalidate();
+  }, [camera, height, invalidate, width]);
+
+  return null;
+}
 
 function TableSurface({ onDraw }: { onDraw?: () => void }) {
   return (
@@ -127,12 +152,13 @@ export default function TablePreview({
     <>
       <Canvas
         aria-hidden="true"
-        camera={{ position: [0, 5.5, 5.8], fov: interactive ? 50 : 40 }}
+        camera={{ position: [0, 5.5, 5.8], fov: inRoom ? 40 : 50 }}
         shadows="percentage"
         frameloop="demand"
         dpr={[1, 1.5]}
         style={inRoom ? { pointerEvents: "inherit" } : undefined}
       >
+        {!inRoom && <MenuTableCamera />}
         {inRoom && !blackjack && <SeatCamera angle={0} />}
         <TableSurface onDraw={blackjack ? onDraw : undefined} />
         {blackjack ? (

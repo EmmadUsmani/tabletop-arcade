@@ -11,7 +11,7 @@ it's bigger than one turn, and keep this list current.
   CPU auto-play with speed control, and copyable invites. Add pool presets
   for the break, ball in hand, one ball left and a shot on the 8. Add air
   hockey presets for 6–6, a face-off and the puck in your half.
-- [ ] Give `/debug` the full-screen 3D menu style and remove home links to it.
+- [x] Give `/debug` the full-screen 3D menu style and remove home links to it.
 - [ ] Make Single player and Multiplayer the first home choice. Let solo
   players pick the game, CPU count and settings and start in a private server
   room. Verify all three solo games and all-CPU pool through a winner.

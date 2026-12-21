@@ -45,6 +45,7 @@ for (const { name, width, height } of layouts) {
       page.getByRole("heading", { name: "Public rooms" }),
     ).toBeInViewport();
     await expect(page.getByLabel("Your nickname")).toBeInViewport();
+    await expect(page.locator('a[href*="/debug"]')).toHaveCount(0);
     await expect(page.getByText("Loading 3D preview…")).not.toBeVisible();
     await expect(page.getByText("3D preview unavailable.")).not.toBeVisible();
     expect(
@@ -134,27 +135,28 @@ test("the home table flips cards and limits the camera orbit", async ({
 test("a short viewport keeps the table interactive while room menus scroll", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 390, height: 700 });
+  await page.setViewportSize({ width: 390, height: 640 });
   await page.goto("/");
   const canvas = page.locator("canvas");
   await expect(page.getByText("cards to flip", { exact: false })).toBeVisible();
-  await page.mouse.move(195, 254);
+  await page.mouse.move(195, 232);
   await expect(canvas).toHaveCSS("cursor", "grab");
   const before = await canvas.screenshot();
-  await page.mouse.click(195, 254);
+  await page.mouse.click(195, 232);
   await expect
     .poll(async () => before.equals(await canvas.screenshot()))
     .toBe(false);
 
-  const debugLink = page.getByRole("link", { name: "Debug games" });
-  await expect(debugLink).not.toBeInViewport();
-  await debugLink.focus();
-  await expect(debugLink).toBeInViewport();
+  const publicRooms = page.getByRole("heading", { name: "Public rooms" });
+  await expect(publicRooms).not.toBeInViewport();
+  await publicRooms.scrollIntoViewIfNeeded();
+  await expect(publicRooms).toBeInViewport();
   await expect
     .poll(() => canvas.boundingBox())
-    .toEqual({ x: 0, y: 0, width: 390, height: 700 });
+    .toEqual({ x: 0, y: 0, width: 390, height: 640 });
 
   await page.getByRole("button", { name: "Join by code" }).click();
+  await expect(page.locator('a[href*="/debug"]')).toHaveCount(0);
   await expect(page.getByLabel("Your nickname")).toBeInViewport();
   await expect(
     page.getByRole("textbox", { name: "Room code" }),
