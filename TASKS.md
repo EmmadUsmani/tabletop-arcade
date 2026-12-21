@@ -27,7 +27,7 @@ it's bigger than one turn, and keep this list current.
 
 ## Interactive home table
 
-- [ ] Limited camera orbit, clickable card flips, and draggable cards and
+- [x] Limited camera orbit, clickable card flips, and draggable cards and
   chips with momentum and table bounds. Keep the interactions client-side.
 
 ## Foundation

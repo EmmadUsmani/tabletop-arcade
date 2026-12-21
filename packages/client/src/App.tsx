@@ -48,6 +48,7 @@ export function App() {
   } = useRooms(debug);
   const disabled = connection !== "connected" || busy;
   const game = membership?.room.blackjack;
+  const homeTable = !debug && !invite && !membership && !restoring;
 
   return (
     <div className="arcade">
@@ -89,19 +90,30 @@ export function App() {
             browserError={browserError}
           />
         )}
-        <figure className="preview" aria-labelledby="table-caption">
+        <figure
+          className={homeTable ? "preview preview-interactive" : "preview"}
+          aria-label={homeTable ? "Interactive table" : undefined}
+          aria-labelledby={homeTable ? undefined : "table-caption"}
+        >
           <div className="preview-scene">
             <PreviewBoundary>
               <Suspense
                 fallback={<p className="preview-status">Loading 3D preview…</p>}
               >
-                <TablePreview game={game} playerId={membership?.playerId} />
+                <TablePreview
+                  key={homeTable ? "home" : "room"}
+                  game={game}
+                  interactive={homeTable}
+                  playerId={membership?.playerId}
+                />
               </Suspense>
             </PreviewBoundary>
           </div>
-          <figcaption id="table-caption">
-            {game ? "Dealer and your cards" : "3D table preview"}
-          </figcaption>
+          {!homeTable && (
+            <figcaption id="table-caption">
+              {game ? "Dealer and your cards" : "3D table preview"}
+            </figcaption>
+          )}
         </figure>
       </main>
     </div>

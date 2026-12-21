@@ -7,4 +7,7 @@ test("the landing page remains readable without WebGL", async ({ page }) => {
 
   await expect(page.getByRole("heading", { name: "Blackjack" })).toBeVisible();
   await expect(page.getByText("3D preview unavailable.")).toBeVisible();
+  await expect(
+    page.getByText("Drag felt to orbit", { exact: false }),
+  ).toHaveCount(0);
 });

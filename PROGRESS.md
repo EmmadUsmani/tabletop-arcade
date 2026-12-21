@@ -102,3 +102,14 @@ the commands run and their results, and what's next.
 - `UPDATE_SCREENSHOTS=1 bun run e2e tests/e2e/debug.spec.ts --workers=1` passed all five debug tests and refreshed the debug room screenshots. Reviewed them, including the new shared-room screenshot. `bun run e2e --workers=1` rebuilt successfully and passed all 18 Chromium tests. The existing Vite bundle-size warning remains.
 - Restarted the live service with `systemctl --user restart tabletop-arcade.service`. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` confirmed `/healthz`. A `node --input-type=module` smoke test checked the live invite page and bundle, seating, wagering and isolation from regular rooms.
 - Next is the interactive home table.
+
+## 2026-12-21 · Turn 15
+
+- Started from clean `main` and healthy live `/healthz`, `/` and `/debug` routes. Baseline `bun run check`, `bun run test --reporter=dot` (70 tests) and `bun run e2e --workers=1` (18 Chromium tests and a build) passed.
+- The home table supports bounded camera orbit, animated card flips, and dragging cards, chips and chip stacks. Quick releases slide across the felt. The home table resets on return from a room.
+- `bun run check`, `bun run test --reporter=dot` (73 tests) and `git diff --check` passed. Unit tests cover felt bounds, release speed, friction and stopping at the rail.
+- `UPDATE_SCREENSHOTS=1 bun run e2e tests/e2e/landing.spec.ts tests/e2e/preview-fallback.spec.ts --workers=1` rebuilt and passed six Chromium tests. One earlier run failed on exact screenshot equality across fresh WebGL contexts. The updated test checks the camera reset and card hit after returning home.
+- Reviewed updated desktop and narrow screenshots and the new screenshot of a flipped card and moved chip.
+- `bun run e2e --workers=1` rebuilt successfully and passed all 20 Chromium tests. The existing Vite bundle-size warning remains.
+- `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` confirmed `/healthz` after startup. A Chromium smoke test via `node --input-type=module` verified the live connection, card flip, and debug entry page.
+- Next is split and turn-timer auto-stand in regular blackjack.

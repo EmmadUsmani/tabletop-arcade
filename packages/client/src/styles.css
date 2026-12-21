@@ -115,7 +115,8 @@ body {
   grid-area: 1 / 1;
 }
 
-.preview figcaption {
+.preview figcaption,
+.preview-controls {
   position: absolute;
   right: 1.3rem;
   bottom: 1.1rem;
@@ -128,6 +129,25 @@ body {
   font-weight: 700;
   letter-spacing: 0.13em;
   text-transform: uppercase;
+}
+
+.preview-controls {
+  top: 1.1rem;
+  bottom: auto;
+  max-width: calc(100% - 2.6rem);
+  margin: 0;
+  line-height: 1.5;
+  pointer-events: none;
+}
+
+.preview-interactive {
+  height: auto;
+  max-height: clamp(25rem, 67svh, 43rem);
+  aspect-ratio: 5 / 4;
+}
+
+.preview-interactive canvas {
+  cursor: move;
 }
 
 .preview-status {
@@ -596,12 +616,19 @@ body {
     font-size: clamp(3.25rem, 12.5vw, 5rem);
   }
 
-  .preview {
+  .preview:not(.preview-interactive) {
     height: clamp(15rem, 72vw, 26rem);
   }
 
-  .preview figcaption {
+  .preview figcaption,
+  .preview-controls {
     right: 0.65rem;
     bottom: 0.65rem;
+  }
+
+  .preview-controls {
+    top: 0.65rem;
+    bottom: auto;
+    max-width: calc(100% - 1.3rem);
   }
 }

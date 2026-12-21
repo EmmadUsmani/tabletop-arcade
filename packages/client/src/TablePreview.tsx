@@ -1,9 +1,17 @@
 import { RoundedBox } from "@react-three/drei";
 import { Canvas } from "@react-three/fiber";
 import type { BlackjackCard, BlackjackView } from "@tabletop-arcade/shared";
-import { useEffect, useState } from "react";
-import { CanvasTexture, SRGBColorSpace } from "three";
+import { useEffect, useRef, useState } from "react";
+import { CanvasTexture, type Group, SRGBColorSpace } from "three";
 import { cardSymbols } from "./cardSymbols";
+import { HomeTableControls } from "./HomeTableControls";
+import {
+  cardLength,
+  cardWidth,
+  chipRadius,
+  feltRadius,
+  tableScale,
+} from "./homeTableMotion";
 
 function createCardFace(rank: string, suit: string, color: string) {
   const canvas = document.createElement("canvas");
@@ -53,6 +61,7 @@ function Card({
   position,
   angle = 0,
   scale = 1,
+  flippable = false,
   onDraw,
 }: {
   rank: string;
@@ -61,27 +70,40 @@ function Card({
   position: [number, number, number];
   angle?: number;
   scale?: number;
+  flippable?: boolean;
   onDraw?: () => void;
 }) {
-  const [face, setFace] = useState<CanvasTexture | null>(null);
+  const [textures, setTextures] = useState<{
+    face: CanvasTexture;
+    back?: CanvasTexture;
+  } | null>(null);
 
   useEffect(() => {
-    const texture = createCardFace(rank, suit, color);
-    setFace(texture);
-    return () => texture.dispose();
-  }, [rank, suit, color]);
+    const face = createCardFace(rank, suit, color);
+    const back = flippable ? createCardFace("", "◆", "#dfcfab") : undefined;
+    setTextures({ face, back });
+    return () => {
+      face.dispose();
+      back?.dispose();
+    };
+  }, [rank, suit, color, flippable]);
 
   return (
-    <group position={position} rotation={[0, angle, 0]} scale={scale}>
+    <group
+      position={position}
+      rotation={[0, angle, 0]}
+      scale={scale}
+      userData={{ flippable }}
+    >
       <RoundedBox
-        args={[1.12, 0.045, 1.68]}
+        args={[cardWidth, 0.045, cardLength]}
         radius={0.021}
         castShadow
         receiveShadow
       >
         <meshStandardMaterial color="#fff5dc" roughness={0.8} />
       </RoundedBox>
-      {face && (
+      {textures?.face && (
         <mesh
           position={[0, 0.024, 0]}
           rotation={[-Math.PI / 2, 0, 0]}
@@ -89,7 +111,17 @@ function Card({
           receiveShadow
         >
           <planeGeometry args={[1.09, 1.65]} />
-          <meshStandardMaterial map={face} roughness={0.8} />
+          <meshStandardMaterial map={textures.face} roughness={0.8} />
+        </mesh>
+      )}
+      {textures?.back && (
+        <mesh
+          position={[0, -0.024, 0]}
+          rotation={[Math.PI / 2, 0, 0]}
+          receiveShadow
+        >
+          <planeGeometry args={[1.09, 1.65]} />
+          <meshStandardMaterial map={textures.back} roughness={0.8} />
         </mesh>
       )}
     </group>
@@ -117,7 +149,7 @@ function ChipStack({
             rotation={[0, index * 0.31, 0]}
           >
             <mesh castShadow receiveShadow>
-              <cylinderGeometry args={[0.29, 0.29, 0.075, 40]} />
+              <cylinderGeometry args={[chipRadius, chipRadius, 0.075, 40]} />
               <meshStandardMaterial color={color} roughness={0.62} />
             </mesh>
             <mesh position={[0, 0.038, 0]} rotation={[-Math.PI / 2, 0, 0]}>
@@ -154,13 +186,13 @@ function TableSurface({ onDraw }: { onDraw?: () => void }) {
         shadow-mapSize={[1024, 1024]}
         shadow-normalBias={0.015}
       />
-      <group scale={[1.24, 1, 0.82]}>
+      <group scale={[tableScale.x, 1, tableScale.z]}>
         <mesh position={[0, -0.26, 0]} receiveShadow>
           <cylinderGeometry args={[3.58, 3.46, 0.37, 96]} />
           <meshStandardMaterial color="#502c1e" roughness={0.67} />
         </mesh>
         <mesh position={[0, -0.05, 0]} onAfterRender={onDraw} receiveShadow>
-          <cylinderGeometry args={[3.47, 3.47, 0.1, 96]} />
+          <cylinderGeometry args={[feltRadius, feltRadius, 0.1, 96]} />
           <meshStandardMaterial color="#245746" roughness={1} />
         </mesh>
         <mesh rotation={[-Math.PI / 2, 0, 0]}>
@@ -207,51 +239,74 @@ function CardRow({
   ));
 }
 
-function PreviewPieces({ onDraw }: { onDraw?: () => void }) {
+function PreviewPieces({
+  interactive,
+  onDraw,
+}: {
+  interactive: boolean;
+  onDraw?: () => void;
+}) {
+  const pieces = useRef<Group>(null);
+
   return (
     <>
-      <Card
-        rank="A"
-        suit="♠"
-        color="#20231e"
-        position={[-0.89, 0.042, 0.14]}
-        angle={0.22}
-      />
-      <Card
-        rank="K"
-        suit="♥"
-        color="#af3b39"
-        position={[-0.02, 0.077, 0.28]}
-        angle={-0.15}
-        onDraw={onDraw}
-      />
-      <ChipStack
-        position={[1.1, 0, -0.02]}
-        count={4}
-        color="#c35442"
-        accent="#f2d0a0"
-      />
-      <ChipStack
-        position={[1.75, 0, -0.22]}
-        count={7}
-        color="#c35442"
-        accent="#f2d0a0"
-      />
-      <ChipStack
-        position={[1.56, 0, 0.55]}
-        count={2}
-        color="#dab075"
-        accent="#4d493c"
-      />
+      <group ref={pieces}>
+        <Card
+          rank="A"
+          suit="♠"
+          color="#20231e"
+          position={[-0.89, 0.042, 0.14]}
+          angle={0.22}
+          flippable={interactive}
+        />
+        <Card
+          rank="K"
+          suit="♥"
+          color="#af3b39"
+          position={[-0.02, 0.077, 0.28]}
+          angle={-0.15}
+          flippable={interactive}
+          onDraw={onDraw}
+        />
+        <ChipStack
+          position={[1.1, 0, -0.02]}
+          count={4}
+          color="#c35442"
+          accent="#f2d0a0"
+        />
+        <ChipStack
+          position={[1.75, 0, -0.22]}
+          count={7}
+          color="#c35442"
+          accent="#f2d0a0"
+        />
+        <ChipStack
+          position={[1.56, 0, 0.55]}
+          count={interactive ? 1 : 2}
+          color="#dab075"
+          accent="#4d493c"
+        />
+        {interactive && (
+          <ChipStack
+            position={[2.13, 0, 0.6]}
+            count={1}
+            color="#dab075"
+            accent="#4d493c"
+          />
+        )}
+      </group>
+      {interactive && <HomeTableControls root={pieces} />}
     </>
   );
 }
 
 export default function TablePreview({
   game,
+  interactive = false,
   playerId,
 }: {
   game?: BlackjackView | null;
+  interactive?: boolean;
   playerId?: string;
 }) {
   const [ready, setReady] = useState(false);
@@ -266,7 +321,7 @@ export default function TablePreview({
     <>
       <Canvas
         aria-hidden="true"
-        camera={{ position: [0, 5.5, 5.8], fov: 40 }}
+        camera={{ position: [0, 5.5, 5.8], fov: interactive ? 50 : 40 }}
         shadows="percentage"
         frameloop="demand"
         dpr={[1, 1.5]}
@@ -278,10 +333,15 @@ export default function TablePreview({
             <CardRow cards={ownCards} depth={1.15} />
           </>
         ) : (
-          <PreviewPieces onDraw={onDraw} />
+          <PreviewPieces interactive={interactive} onDraw={onDraw} />
         )}
       </Canvas>
       {!ready && <p className="preview-status">Loading 3D preview…</p>}
+      {ready && interactive && (
+        <p className="preview-controls">
+          Drag felt to orbit · Click cards to flip · Drag cards or chips
+        </p>
+      )}
     </>
   );
 }
