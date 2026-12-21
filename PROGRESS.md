@@ -51,4 +51,6 @@ the commands run and their results, and what's next.
 - `bun run check` initially caught unchecked array accesses and later a test-formatting issue. The final check, `bun run test` (56 tests) and `git diff --check` passed, including a 20-round match with seven seats.
 - `bun run e2e --workers=1` ran `bun run build` successfully and passed 9 Chromium tests. The existing 3D chunk-size warning remains. Existing screenshots still depict the current UI.
 - `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS` confirmed `/healthz` and `/` after startup. A `node --input-type=module` smoke test confirmed the live client bundle and WebSocket heartbeat.
-- Next is server-authoritative gameplay in blackjack rooms, including betting, the turn timer and standings.
+- The first `git push origin main` was rejected because the owner had advanced `main`. Ran `git fetch origin main` and `git merge --no-edit origin/main`. The merge introduced only the owner's `STEERING.md` update to the local build history. The push retry was refused with `Git objects could not be verified`.
+- `git fsck --full --strict --no-dangling` passed. `git -c pack.window=0 push --no-thin origin main` returned the same refusal. The app files matched the tested commit after the merge, and `/healthz` still passed.
+- Reordered `TASKS.md` for the owner's demo-first priorities. Next is server gameplay for the playable blackjack slice.

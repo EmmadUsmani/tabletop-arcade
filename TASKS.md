@@ -3,6 +3,30 @@
 Fix failures first. Then take the first unchecked task. Split a task when
 it's bigger than one turn, and keep this list current.
 
+## Playable blackjack demo
+
+- [x] Shared rules engine with a six-deck shoe, totals, dealer play, doubles,
+  splits, payouts, negative chips, match length and final standings.
+- [ ] Server game flow: host starts a match, players bet, hit, stand and
+  double, and the server publishes payouts and final standings.
+- [ ] Basic 3D table and controls for playing through a complete match.
+  Verify the playable flow with Playwright and update the screenshots.
+- [ ] Solo play in the same room flow. The host can start alone with zero
+  or more CPU seats, and CPUs can bet and take turns.
+
+## Debug rooms
+
+- [ ] Public `/debug` game list with one-click private, started rooms and
+  seated CPUs. Keep debug rooms out of the public browser and isolate debug
+  tools from regular rooms.
+- [ ] Debug-only scenario presets, all-CPU auto-play and copyable player
+  invite links.
+
+## Interactive home table
+
+- [ ] Limited camera orbit, clickable card flips, and draggable cards and
+  chips with momentum and table bounds. Keep the interactions client-side.
+
 ## Foundation
 
 - [x] Scaffold the Bun workspace (`shared`, `server`, `client`), TypeScript
@@ -18,15 +42,11 @@ it's bigger than one turn, and keep this list current.
 - [x] Host room controls: edit blackjack room settings and add or remove
   CPU seats. Verify permissions and updates across browser contexts.
 
-## Blackjack
+## Blackjack follow-up
 
-- [x] Rules engine in `shared`: shoe, totals, dealer play, doubles, splits,
-  payouts, negative chips, hand count and final standings. Thorough unit
-  tests.
-- [ ] Server game flow: host starts the game, betting, turns, turn timer,
-  results, standings.
-- [ ] 3D table: seats, dealer, animated dealing, chips, camera at your seat,
-  clear readable UI.
+- [ ] Add split to the playing interface and auto-stand on the turn timer.
+- [ ] Refine the 3D table with seats, animated dealing, chip stacks, a camera
+  at your seat and clear readable labels.
 - [ ] CPU players with personalities and human-like mistakes.
 - [ ] Playwright: a full game with two humans and CPUs; refresh and rejoin
   mid-game; host leaving.

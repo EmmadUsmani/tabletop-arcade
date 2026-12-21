@@ -27,7 +27,11 @@ Rules coverage includes a seven-seat, 20-round match. The production build
 passed with the existing 3D bundle-size warning. The restarted app passed
 `/healthz` and live page, client bundle and WebSocket checks.
 
+The app runs from local `main`. The owner's demo-first steering is merged
+locally. GitHub still refuses publication with `Git objects could not be verified`.
+
 ## Next
 
-Connect the engine to room gameplay so the host can start a match and players
-can bet, take turns and see results and standings.
+Connect the engine to room gameplay and a basic 3D table for a complete
+playable match. Then support solo play in rooms, isolated `/debug` rooms
+and interactive cards and chips on the home table.
