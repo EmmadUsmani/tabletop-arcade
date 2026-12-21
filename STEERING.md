@@ -6,6 +6,36 @@ turn and must not edit it. Newer entries win over older ones and over
 
 ## Current
 
+### 2026-12-21: pool turn summaries
+
+Why: after a shot it's hard to tell what happened: what went in, whether
+it was a foul, and whose turn is next.
+
+Priority: part of the pool work in "the games play better". It replaces
+the "show the result" step there.
+
+1. When the balls stop, everyone sees a short summary card for the
+   shot, CPU shots included:
+   - the shooter;
+   - the first ball hit, marked legal or not;
+   - balls pocketed, shown as ball icons;
+   - any foul, with its reason in plain words (scratch, wrong ball
+     first, no rail after contact, ball off the table);
+   - any change of state: groups assigned ("Sam is solids"), a win
+     or loss on the 8 or 9;
+   - what happens next: "Sam shoots again", "Alex's turn", or "Ball in
+     hand for Alex".
+2. The server builds the summary from the shot and the rules engine and
+   sends it with the shot replay, so every client shows the same thing.
+3. It stays up about 2.5 seconds, then shrinks into a one-line entry in
+   the pool scoreboard's recent-turns list (the last few turns), and the
+   next turn begins. It never blocks input for longer than that.
+
+Done when: unit tests build summaries for a clean pot, a scratch, a
+wrong-ball foul, a group assignment and a winning 8, a Playwright test
+shows the card for a shot in two browsers, and the screenshots include
+it.
+
 ### 2026-12-21: single player doesn't need a nickname
 
 Why: a solo player shouldn't have to type a name to start.
