@@ -140,6 +140,7 @@ export const clientMessageSchema = z.discriminatedUnion("type", [
     requestId: requestIdSchema,
     rally: z.int().nonnegative(),
     target: airHockeyVectorSchema,
+    push: z.literal(true).optional(),
   }),
   z.strictObject({ type: z.literal("start_pool"), requestId: requestIdSchema }),
   z.strictObject({

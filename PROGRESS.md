@@ -321,3 +321,15 @@ the commands run and their results, and what's next.
 - `bun run e2e --workers=1` passed all 38 browser tests. `TABLETOP_FAST_MOTION=0 node ./node_modules/@playwright/test/cli.js test tests/e2e/air-hockey.spec.ts --workers=1` also passed.
 - `bun run build` passed with the existing Vite chunk-size warning. After `systemctl --user restart tabletop-arcade.service`, `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` confirmed live `/healthz`. The service was active, `cmp` matched the home page and `sha256sum --check` matched all 29 runtime files to the Playwright build.
 - Next is the first-person camera, pointer-locked mallet and push shot.
+
+## 2026-12-21 · Turn 35
+
+- Started from clean `main`. Live `/healthz`, `bun run check`, `bun run test --reporter=dot` (172 tests) and `bun run e2e --workers=1` (38 tests) passed before changes.
+- Air hockey now starts behind each player's own goal. Click the rink or Lock mouse for relative mouse control, then click to push and press Escape to release. Arrow keys, Space, touch drag and the Push shot button are also supported.
+- The server applies a six-tick forward lunge with a per-seat cooldown. Pushes transfer velocity through the existing puck contacts and reset with the rally.
+- Focused tests caught timing assumptions about puck velocity and recovery. Playwright caught Escape being handled only while the rink had focus, and repeated runs exposed duplicate room names in the test. Corrected all three.
+- `bun run check`, `bun run test --reporter=dot` (175 tests) and `bun run e2e tests/e2e/air-hockey.spec.ts --workers=1 --repeat-each=3` passed.
+- `TABLETOP_FAST_MOTION=0 UPDATE_SCREENSHOTS=1 node ./node_modules/@playwright/test/cli.js test tests/e2e/air-hockey.spec.ts --workers=1` passed. Reviewed both screenshots and confirmed both seats saw the same push and goal. Verified secondary controls, refresh and forfeit in the same test.
+- `bun run e2e --workers=1` passed all 38 tests after a SIGTERM interrupted the first run and the leftover test servers were stopped.
+- `bun run build` passed with the existing Vite chunk-size warning. `systemctl --user restart tabletop-arcade.service` succeeded and `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` confirmed live `/healthz`. The service was active, `cmp` matched the served HTML and Air hockey assets, and `sha256sum` matched all 29 runtime files to the tested build.
+- `git diff --cached --check` passed. Next is an Air hockey CPU opponent with solo Playwright coverage.

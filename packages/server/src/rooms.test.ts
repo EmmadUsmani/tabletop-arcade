@@ -1994,6 +1994,37 @@ describe("Air hockey rooms", () => {
     expect(frames(host)).toHaveLength(finished);
   });
 
+  it("ends both push shots after a short burst and enforces a cooldown per seat", () => {
+    const { host, guest } = setup();
+    const hostPush = {
+      type: "air_hockey_move",
+      rally: 0,
+      target: { x: 0, y: 0.7 },
+      push: true,
+    };
+    const guestPush = { ...hostPush, target: { x: 0, y: -0.7 } };
+    expect(host.request(hostPush)).toMatchObject({
+      type: "air_hockey_move_ack",
+    });
+    vi.advanceTimersByTime(100);
+    expect(frames(host).at(-1)?.frame.mallets[0].y).toBeCloseTo(0.51, 2);
+
+    host.request(hostPush);
+    guest.request(guestPush);
+    vi.advanceTimersByTime(110);
+    const recovered = frames(host).at(-1)?.frame;
+    expect(recovered?.mallets[0].y).toBeCloseTo(0.7, 4);
+    expect(frames(host).some(({ frame }) => frame.mallets[1].y >= -0.481)).toBe(
+      true,
+    );
+    expect(frames(guest)).toEqual(frames(host));
+
+    vi.advanceTimersByTime(150);
+    host.request(hostPush);
+    vi.advanceTimersByTime(100);
+    expect(frames(host).at(-1)?.frame.mallets[0].y).toBeLessThan(0.6);
+  });
+
   it("freezes during reconnect and ends on seat expiry without sending further frames", () => {
     const { connect, host, guest, code, token } = setup();
     vi.advanceTimersByTime(190);

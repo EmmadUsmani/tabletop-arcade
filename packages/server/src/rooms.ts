@@ -314,7 +314,12 @@ export class RoomDirectory {
         room?.game !== "air_hockey" ||
         room.status !== "playing" ||
         !this.airHockeyTimers.has(room.code) ||
-        !room.airHockey?.move(seat.playerId, request.rally, request.target)
+        !room.airHockey?.move(
+          seat.playerId,
+          request.rally,
+          request.target,
+          request.push,
+        )
       ) {
         return fail("air_hockey_action_unavailable");
       }

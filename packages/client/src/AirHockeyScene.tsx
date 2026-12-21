@@ -1,13 +1,16 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
   type AirHockeySeat,
+  airHockeyPushSteps,
+  airHockeyPushTarget,
+  airHockeyStepMs,
   airHockeyTable,
   createAirHockey,
   moveAirHockeyMallet,
   type Vector2,
 } from "@tabletop-arcade/shared";
 import { type RefObject, useLayoutEffect, useRef } from "react";
-import { type Group, type Mesh, OrthographicCamera } from "three";
+import { type Group, MathUtils, type Mesh, PerspectiveCamera } from "three";
 import type { AirHockeyUpdates } from "./airHockeyUpdates";
 
 const { width, length, goalWidth, malletRadius, puckRadius } = airHockeyTable;
@@ -17,24 +20,33 @@ const railWidth = 0.028;
 const seatColors = ["#ff9966", "#65e4eb"] as const;
 const initial = createAirHockey();
 
-function Camera({ seat, padding }: { seat: AirHockeySeat; padding: number }) {
+function Camera({ seat }: { seat: AirHockeySeat }) {
   const { camera, size, invalidate } = useThree();
   useLayoutEffect(() => {
     if (
-      !(camera instanceof OrthographicCamera) ||
+      !(camera instanceof PerspectiveCamera) ||
       size.width === 0 ||
       size.height === 0
     )
       return;
-    camera.left = -halfWidth - padding;
-    camera.right = halfWidth + padding;
-    camera.top = halfLength + padding;
-    camera.bottom = -halfLength - padding;
-    camera.up.set(0, 0, seat === 0 ? -1 : 1);
-    camera.lookAt(0, 0, 0);
+    const side = seat === 0 ? 1 : -1;
+    const aspect = size.width / size.height;
+    const portrait = aspect < 1;
+    camera.position.set(
+      0,
+      portrait ? 1.28 : 0.92,
+      side * (halfLength + (portrait ? 0.68 : 0.92)),
+    );
+    camera.lookAt(0, 0, side * 0.35);
+    // Keep the near corners inside the viewport when horizontal space is limited.
+    const halfFov = Math.max(
+      portrait ? 0.46 : 0.35,
+      (portrait ? 0.52 : 0.57) / aspect,
+    );
+    camera.fov = MathUtils.radToDeg(2 * Math.atan(halfFov));
     camera.updateProjectionMatrix();
     invalidate();
-  }, [camera, invalidate, padding, seat, size.width, size.height]);
+  }, [camera, invalidate, seat, size.width, size.height]);
   return null;
 }
 
@@ -42,11 +54,15 @@ function Rink() {
   const endRail = (width - goalWidth) / 2 + railWidth;
   return (
     <>
-      <mesh position={[0, -0.015, 0]}>
+      <mesh position={[0, -0.055, 0]}>
         <boxGeometry
-          args={[width + 2 * railWidth, 0.029, length + 2 * railWidth]}
+          args={[width + 2 * railWidth, 0.109, length + 2 * railWidth]}
         />
         <meshStandardMaterial color="#132b46" />
+      </mesh>
+      <mesh position={[0, -0.113, 0]}>
+        <boxGeometry args={[width + railWidth, 0.012, length + railWidth]} />
+        <meshStandardMaterial color="#081524" />
       </mesh>
       <mesh position={[0, 0.001, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[width, length]} />
@@ -106,11 +122,13 @@ function Pieces({
   seat,
   updates,
   target,
+  pushedAt,
   active,
 }: {
   seat: AirHockeySeat;
   updates: AirHockeyUpdates | null;
   target: RefObject<Vector2 | undefined>;
+  pushedAt: RefObject<number>;
   active: boolean;
 }) {
   const puck = useRef<Mesh>(null);
@@ -119,16 +137,17 @@ function Pieces({
   const local = useRef(initial.mallets[seat]);
 
   useFrame((_, delta) => {
-    const frame = updates?.sample(performance.now()) ?? initial;
+    const now = performance.now();
+    const frame = updates?.sample(now) ?? initial;
     puck.current?.position.set(frame.puck.x, 0.01, frame.puck.y);
-    local.current =
-      active && target.current
-        ? moveAirHockeyMallet(
-            local.current,
-            target.current,
-            Math.min(delta, 0.05),
-          )
-        : frame.mallets[seat];
+    const aim = active ? target.current : undefined;
+    const moving =
+      aim && now - pushedAt.current < airHockeyPushSteps * airHockeyStepMs
+        ? airHockeyPushTarget(seat, aim)
+        : aim;
+    local.current = moving
+      ? moveAirHockeyMallet(local.current, moving, Math.min(delta, 0.05))
+      : frame.mallets[seat];
     for (const index of [0, 1] as const) {
       const position = index === seat ? local.current : frame.mallets[index];
       const mallet = index === 0 ? first : second;
@@ -168,17 +187,10 @@ function Pieces({
   );
 }
 
-export default function AirHockeyScene({
-  padding,
-  ...props
-}: Parameters<typeof Pieces>[0] & { padding: number }) {
+export default function AirHockeyScene(props: Parameters<typeof Pieces>[0]) {
   return (
-    <Canvas
-      orthographic
-      camera={{ position: [0, 5, 0], near: 0.1, far: 12 }}
-      dpr={[1, 1.5]}
-    >
-      <Camera seat={props.seat} padding={padding} />
+    <Canvas camera={{ near: 0.1, far: 12 }} dpr={[1, 1.5]}>
+      <Camera seat={props.seat} />
       <ambientLight intensity={1.5} />
       <directionalLight position={[-2, 4, 3]} intensity={2} />
       <Rink />

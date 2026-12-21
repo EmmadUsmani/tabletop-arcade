@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   type AirHockeyState,
+  airHockeyPushSteps,
+  airHockeyPushTarget,
   airHockeyStepsPerSecond,
   airHockeyTable,
   clampAirHockeyMallet,
   createAirHockey,
   stepAirHockey,
+  type Vector2,
 } from "./air-hockey";
 
 const { width, length, malletRadius, puckRadius, goalWidth } = airHockeyTable;
@@ -59,6 +62,29 @@ describe("Air hockey physics", () => {
     expect(gliding.velocity.y).toBeGreaterThan(step.velocity.y);
     expect(gliding.velocity.y).toBeLessThan(-5);
   });
+
+  it.each([0, 1] as const)(
+    "pushes seat %i forward into the puck without crossing center",
+    (seat) => {
+      const direction = seat === 0 ? 1 : -1;
+      const mallets: [Vector2, Vector2] = [
+        { x: 0.4, y: 0.7 },
+        { x: 0.4, y: -0.7 },
+      ];
+      mallets[seat] = { x: 0, y: direction * 0.26 };
+      const initial = { ...createAirHockey(), mallets };
+      expect(advance(initial, airHockeyPushSteps).puck).toEqual(initial.puck);
+      const pushed: [Vector2, Vector2] = [...mallets];
+      pushed[seat] = airHockeyPushTarget(seat, mallets[seat]);
+      const result = advance(initial, airHockeyPushSteps, pushed);
+      expect(result.mallets[seat]).toEqual({
+        x: 0,
+        y: direction * malletRadius,
+      });
+      expect(result.puck.y * direction).toBeLessThan(-0.2);
+      expect(result.velocity.y * direction).toBeLessThan(-5);
+    },
+  );
 
   it("bounces along side and end rails, including the curved goal posts", () => {
     const state = createAirHockey();

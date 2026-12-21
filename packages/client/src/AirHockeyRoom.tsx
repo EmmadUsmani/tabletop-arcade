@@ -1,19 +1,20 @@
 import {
   type AirHockeyRoomSnapshot,
+  airHockeyPushCooldownSteps,
   airHockeyStepMs,
   airHockeyTable,
   clampAirHockeyMallet,
   otherAirHockeySeat,
   type Vector2,
 } from "@tabletop-arcade/shared";
-import { lazy, type PointerEvent, useEffect, useRef } from "react";
+import { lazy, type PointerEvent, useEffect, useRef, useState } from "react";
 import type { AirHockeyUpdates } from "./airHockeyUpdates";
 import { RoomView, type RoomViewProps } from "./Rooms";
 import { ScenePreview } from "./ScenePreview";
 
 const AirHockeyScene = lazy(() => import("./AirHockeyScene"));
-const { width, length } = airHockeyTable;
-const rinkPadding = 0.05;
+const pushCooldownMs = airHockeyPushCooldownSteps * airHockeyStepMs;
+const mouseSensitivity = 0.0025;
 
 const keyMotion: Record<string, Vector2> = {
   ArrowLeft: { x: -0.045, y: 0 },
@@ -30,7 +31,7 @@ export function AirHockeyRoom({
 }: Omit<RoomViewProps, "room" | "gameControls"> & {
   room: AirHockeyRoomSnapshot;
   updates: AirHockeyUpdates | null;
-  moveMallet: (target: Vector2) => boolean;
+  moveMallet: (target: Vector2, push?: true) => boolean;
 }) {
   const game = room.airHockey;
   const frame = game?.frame;
@@ -38,42 +39,121 @@ export function AirHockeyRoom({
   const opponent = otherAirHockeySeat(seat);
   const paused = room.players.some(({ connected }) => !connected);
   const serving = (frame?.serveTicks ?? 0) > 0;
-  const active =
-    game &&
-    room.status === "playing" &&
-    !viewProps.disabled &&
-    !paused &&
-    !serving;
+  const canPlay =
+    !!game && room.status === "playing" && !viewProps.disabled && !paused;
+  const active = canPlay && !serving;
+  const rink = useRef<HTMLElement>(null);
   const target = useRef<Vector2>(undefined);
+  const dragFrom = useRef<Vector2>(undefined);
+  const pushQueuedAt = useRef(-Infinity);
+  const pushedAt = useRef(-Infinity);
+  const [locked, setLocked] = useState(false);
+  const [dragWithMouse, setDragWithMouse] = useState(false);
+  const direction = seat === 0 ? 1 : -1;
+
+  useEffect(() => {
+    const element = rink.current;
+    if (!element) return;
+    function lockChanged() {
+      const hasLock = document.pointerLockElement === element;
+      setLocked(hasLock);
+      if (hasLock) setDragWithMouse(false);
+    }
+    function lockFailed() {
+      setDragWithMouse(true);
+    }
+    function releaseOnEscape(event: KeyboardEvent) {
+      if (event.key === "Escape" && document.pointerLockElement === element)
+        document.exitPointerLock();
+    }
+    document.addEventListener("pointerlockchange", lockChanged);
+    document.addEventListener("pointerlockerror", lockFailed);
+    document.addEventListener("keydown", releaseOnEscape, true);
+    return () => {
+      document.removeEventListener("pointerlockchange", lockChanged);
+      document.removeEventListener("pointerlockerror", lockFailed);
+      document.removeEventListener("keydown", releaseOnEscape, true);
+      if (document.pointerLockElement === element) document.exitPointerLock();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (locked && !canPlay && document.pointerLockElement === rink.current)
+      document.exitPointerLock();
+  }, [canPlay, locked]);
 
   useEffect(() => {
     target.current = undefined;
+    dragFrom.current = undefined;
+    pushQueuedAt.current = -Infinity;
+    pushedAt.current = -Infinity;
     if (!active || !updates) return;
 
     let sent: Vector2 | undefined;
     const timer = setInterval(() => {
       const next = target.current;
-      if (next && next !== sent && moveMallet(next)) sent = next;
+      const now = performance.now();
+      const push = now - pushQueuedAt.current < pushCooldownMs;
+      if (!next || (next === sent && !push)) return;
+      if (moveMallet(next, push ? true : undefined)) {
+        sent = next;
+        if (push) {
+          pushQueuedAt.current = -Infinity;
+          pushedAt.current = now;
+        }
+      }
     }, airHockeyStepMs * 2);
     return () => clearInterval(timer);
   }, [active, moveMallet, updates]);
 
-  function aim(x: number, y: number) {
-    const direction = seat === 0 ? 1 : -1;
+  function nudge(x: number, y: number) {
+    if (!active || !updates) return;
+    const from = target.current ?? updates.latest.mallets[seat];
     target.current = clampAirHockeyMallet(seat, {
-      x: x * direction,
-      y: y * direction,
+      x: from.x + x * direction,
+      y: from.y + y * direction,
     });
   }
 
-  function atPointer(event: PointerEvent<HTMLElement>) {
-    const bounds = event.currentTarget.getBoundingClientRect();
-    aim(
-      ((event.clientX - bounds.left) / bounds.width - 0.5) *
-        (width + 2 * rinkPadding),
-      ((event.clientY - bounds.top) / bounds.height - 0.5) *
-        (length + 2 * rinkPadding),
+  function pushShot() {
+    if (!active || !updates) return;
+    const now = performance.now();
+    if (now - Math.max(pushQueuedAt.current, pushedAt.current) < pushCooldownMs)
+      return;
+    target.current ??= updates.latest.mallets[seat];
+    pushQueuedAt.current = now;
+  }
+
+  function lockMouse() {
+    const element = rink.current;
+    if (!active || !element) return;
+    element.focus({ preventScroll: true });
+    if (!element.requestPointerLock) {
+      setDragWithMouse(true);
+      return;
+    }
+    // Older browsers report failure through pointerlockerror instead of a promise.
+    void element.requestPointerLock()?.catch(() => setDragWithMouse(true));
+  }
+
+  function dragMallet(event: PointerEvent<HTMLElement>) {
+    const from = dragFrom.current;
+    if (
+      !active ||
+      !from ||
+      !event.currentTarget.hasPointerCapture(event.pointerId)
+    )
+      return;
+    const scale = Math.min(
+      event.currentTarget.clientWidth,
+      event.currentTarget.clientHeight,
     );
+    if (scale === 0) return;
+    nudge(
+      ((event.clientX - from.x) / scale) * airHockeyTable.width,
+      ((event.clientY - from.y) / scale) * airHockeyTable.length,
+    );
+    dragFrom.current = { x: event.clientX, y: event.clientY };
   }
 
   let status = "";
@@ -97,40 +177,61 @@ export function AirHockeyRoom({
       <figure className="room-scene" aria-label="Air hockey table">
         <div className="air-hockey-stage">
           <section
+            ref={rink}
             className="air-hockey-rink"
-            data-active={!!active}
+            data-active={active}
+            data-locked={locked}
             aria-label="Mallet controls"
-            aria-describedby={game ? "air-hockey-instructions" : undefined}
+            aria-describedby={
+              room.status === "playing" ? "air-hockey-instructions" : undefined
+            }
             tabIndex={active ? 0 : undefined}
             onPointerDown={(event) => {
-              if (!active || event.button !== 0) return;
+              if (!active || event.button !== 0 || !event.isPrimary) return;
+              if (document.pointerLockElement === event.currentTarget) {
+                pushShot();
+                return;
+              }
+              if (event.pointerType === "mouse" && !dragWithMouse) {
+                event.preventDefault();
+                lockMouse();
+                return;
+              }
               event.currentTarget.focus({ preventScroll: true });
               event.currentTarget.setPointerCapture(event.pointerId);
-              atPointer(event);
+              dragFrom.current = { x: event.clientX, y: event.clientY };
             }}
-            onPointerMove={(event) => {
-              if (
-                active &&
-                event.currentTarget.hasPointerCapture(event.pointerId)
-              )
-                atPointer(event);
+            onPointerMove={dragMallet}
+            onLostPointerCapture={() => {
+              dragFrom.current = undefined;
+            }}
+            onMouseMove={(event) => {
+              if (document.pointerLockElement === event.currentTarget)
+                nudge(
+                  event.movementX * mouseSensitivity,
+                  event.movementY * mouseSensitivity,
+                );
             }}
             onKeyDown={(event) => {
+              if (!active) return;
+              if (event.code === "Space") {
+                event.preventDefault();
+                if (!event.repeat) pushShot();
+                return;
+              }
               const offset = keyMotion[event.key];
-              if (!active || !updates || !offset) return;
+              if (!offset) return;
               event.preventDefault();
-              const direction = seat === 0 ? 1 : -1;
-              const from = target.current ?? updates.latest.mallets[seat];
-              aim(from.x * direction + offset.x, from.y * direction + offset.y);
+              nudge(offset.x, offset.y);
             }}
           >
             <ScenePreview>
               <AirHockeyScene
                 seat={seat}
-                padding={rinkPadding}
                 updates={updates}
                 target={target}
-                active={!!active}
+                pushedAt={pushedAt}
+                active={active}
               />
             </ScenePreview>
           </section>
@@ -159,13 +260,47 @@ export function AirHockeyRoom({
               <p className="air-hockey-status" role="status">
                 {status}
               </p>
-              <p
-                className="air-hockey-instructions"
-                id="air-hockey-instructions"
-              >
-                {room.status === "playing" &&
-                  "Drag on your half or focus the rink and use the arrow keys."}
-              </p>
+              {room.status === "playing" && (
+                <div className="air-hockey-controls">
+                  <p id="air-hockey-instructions">
+                    {locked ? (
+                      "Move mouse · Click to push · Esc to release"
+                    ) : (
+                      <>
+                        <span className="air-hockey-key-hint">
+                          {dragWithMouse
+                            ? "Drag or use arrow keys"
+                            : "Arrow keys to move"}{" "}
+                          · Space to push
+                        </span>
+                        <span className="air-hockey-touch-hint">
+                          Drag to move
+                        </span>
+                      </>
+                    )}
+                  </p>
+                  {!locked && (
+                    <div className="air-hockey-actions">
+                      <button
+                        className="room-button compact air-hockey-lock"
+                        type="button"
+                        onClick={lockMouse}
+                        disabled={!active || !document.body.requestPointerLock}
+                      >
+                        Lock mouse
+                      </button>
+                      <button
+                        className="room-button compact"
+                        type="button"
+                        onClick={pushShot}
+                        disabled={!active}
+                      >
+                        Push shot
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
             </section>
           )
         }

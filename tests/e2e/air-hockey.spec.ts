@@ -1,5 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
-import { airHockeyTable } from "../../packages/shared/src/air-hockey";
+import { type CDPSession, expect, type Page, test } from "@playwright/test";
 import {
   decodeWebSocketJson,
   serverMessageSchema,
@@ -34,26 +33,34 @@ function score(page: Page, name: string) {
     .locator("dd");
 }
 
-async function dragMallet(page: Page, x: number, y: number) {
+async function dragMallet(page: Page, touch: CDPSession) {
   const bounds = await rink(page).boundingBox();
   if (!bounds) throw new Error("Air hockey rink is missing");
-  const { width, length } = airHockeyTable;
-  const startX = bounds.x + bounds.width * 0.5;
-  const startY = bounds.y + bounds.height * (0.5 + 0.697 / (length + 0.1));
-  await page.mouse.move(startX, startY);
-  await page.mouse.down();
-  await page.mouse.move(
-    bounds.x + bounds.width * (0.5 + x / (width + 0.1)),
-    bounds.y + bounds.height * (0.5 + y / (length + 0.1)),
-    { steps: 4 },
-  );
-  await page.mouse.up();
+  const x = bounds.x + bounds.width / 2;
+  const y = bounds.y + bounds.height * 0.8;
+  await touch.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [{ x, y }],
+  });
+  await touch.send("Input.dispatchTouchEvent", {
+    type: "touchMove",
+    touchPoints: [{ x: x - 155, y }],
+  });
+  await touch.send("Input.dispatchTouchEvent", {
+    type: "touchEnd",
+    touchPoints: [],
+  });
 }
 
-test("both Air hockey seats see the same puck and score and can resume after refresh", async ({
+test("the locked mouse can move and push the mallet, and both Air hockey seats see the goal", async ({
   page: host,
   browser,
-}) => {
+}, testInfo) => {
+  const { repeatEachIndex, retry } = testInfo;
+  const roomName =
+    repeatEachIndex || retry
+      ? `Center Ice ${repeatEachIndex}-${retry}`
+      : "Center Ice";
   await host.setViewportSize({ width: 1440, height: 900 });
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
@@ -68,7 +75,7 @@ test("both Air hockey seats see the same puck and score and can resume after ref
     await host.goto("/");
     await host.getByLabel("Game").selectOption("air_hockey");
     await host.getByLabel("Your nickname").fill("Rae");
-    await host.getByLabel("Room name").fill("Center Ice");
+    await host.getByLabel("Room name").fill(roomName);
     await host.getByRole("button", { name: "Create air hockey room" }).click();
     const start = host.getByRole("button", { name: "Start game" });
     await expect(start).toBeDisabled();
@@ -79,7 +86,9 @@ test("both Air hockey seats see the same puck and score and can resume after ref
 
     await guest.goto("/");
     await expect(
-      guest.getByRole("listitem").filter({ hasText: "Center Ice" }),
+      guest.getByRole("listitem").filter({
+        has: guest.getByText(roomName, { exact: true }),
+      }),
     ).toContainText("Air hockey · waiting · 1/2 seats");
 
     await guest.goto(invite);
@@ -107,12 +116,28 @@ test("both Air hockey seats see the same puck and score and can resume after ref
         original.equals(await rink(host).locator("canvas").screenshot()),
       )
       .toBe(false);
-    await dragMallet(guest, -0.47, 0.697);
+    await dragMallet(guest, await context.newCDPSession(guest));
     await expect
       .poll(() => hostFrames.at(-1)?.frame.mallets[1].x ?? 0)
       .toBeGreaterThan(0.4);
 
-    await dragMallet(host, 0, 0.087);
+    const center = { x: 720, y: 450 };
+    await host.mouse.click(center.x, center.y);
+    await expect(rink(host)).toHaveAttribute("data-locked", "true");
+    await expect(
+      host.getByText("Move mouse · Click to push · Esc to release"),
+    ).toBeVisible();
+    await host.mouse.move(center.x + 40, center.y - 180);
+    await expect
+      .poll(() => hostFrames.at(-1)?.frame.mallets[0].x ?? 0)
+      .toBeCloseTo(0.1, 2);
+    await host.mouse.move(center.x, center.y - 180);
+    await expect
+      .poll(() => hostFrames.at(-1)?.frame.mallets[0])
+      .toMatchObject({ x: expect.closeTo(0, 2), y: expect.closeTo(0.247, 2) });
+    await expect(score(host, "You")).toHaveText("0");
+    await host.mouse.down();
+    await host.mouse.up();
     await expect(score(host, "You")).toHaveText("1");
     await expect(score(guest, "Rae")).toHaveText("1");
     await expect
@@ -130,6 +155,7 @@ test("both Air hockey seats see the same puck and score and can resume after ref
       ).toEqual(observed);
     }
     await expect(rink(host)).toHaveAttribute("data-active", "true");
+    await expect(rink(host)).toHaveAttribute("data-locked", "true");
 
     if (process.env.UPDATE_SCREENSHOTS === "1") {
       await host.screenshot({
@@ -139,6 +165,10 @@ test("both Air hockey seats see the same puck and score and can resume after ref
         path: "docs/screenshots/air-hockey-narrow.png",
       });
     }
+    await host.keyboard.press("Escape");
+    await expect(rink(host)).toHaveAttribute("data-locked", "false");
+    const lock = host.getByRole("button", { name: "Lock mouse" });
+    await expect(lock).toBeEnabled();
     const beforeRefresh = guestFrames.at(-1)?.frame.tick ?? 0;
     await guest.reload();
     await expect(score(guest, "Rae")).toHaveText("1");
@@ -146,9 +176,34 @@ test("both Air hockey seats see the same puck and score and can resume after ref
     await expect
       .poll(() => guestFrames.at(-1)?.frame.tick ?? 0)
       .toBeGreaterThan(beforeRefresh);
+    await rink(guest).focus();
+    const beforePush = guestFrames.at(-1)?.frame.tick ?? 0;
+    await guest.keyboard.press("Space");
+    await expect
+      .poll(() =>
+        hostFrames.some(
+          ({ frame }) => frame.tick > beforePush && frame.mallets[1].y > -0.54,
+        ),
+      )
+      .toBe(true);
+    await expect
+      .poll(() => guestFrames.at(-1)?.frame.tick ?? 0)
+      .toBeGreaterThan(beforePush + 25);
+    const beforeTap = guestFrames.at(-1)?.frame.tick ?? 0;
+    await guest.getByRole("button", { name: "Push shot" }).tap();
+    await expect
+      .poll(() =>
+        hostFrames.some(
+          ({ frame }) => frame.tick > beforeTap && frame.mallets[1].y > -0.54,
+        ),
+      )
+      .toBe(true);
+    await lock.click();
+    await expect(rink(host)).toHaveAttribute("data-locked", "true");
     await guest.getByRole("button", { name: "Leave room" }).click();
     await expect(host.getByText("You win!", { exact: false })).toBeVisible();
     await expect(rink(host)).toHaveAttribute("data-active", "false");
+    await expect(rink(host)).toHaveAttribute("data-locked", "false");
   } finally {
     await context.close();
   }

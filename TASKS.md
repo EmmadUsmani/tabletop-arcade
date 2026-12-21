@@ -96,5 +96,5 @@ it's bigger than one turn, and keep this list current.
 ## Air hockey
 
 - [x] Real-time server simulation at about 60 Hz, client smoothing.
-- [ ] First-person view, pointer-locked mallet, push shot.
+- [x] First-person view, pointer-locked mallet, push shot.
 - [ ] CPU opponent. Playwright tests.

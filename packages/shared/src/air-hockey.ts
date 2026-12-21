@@ -14,6 +14,8 @@ export const airHockeyStepsPerSecond = 60;
 export const airHockeyStepMs = 1_000 / airHockeyStepsPerSecond;
 export const airHockeyFrameSteps = 3;
 export const airHockeyWinningScore = 7;
+export const airHockeyPushSteps = 6;
+export const airHockeyPushCooldownSteps = 20;
 
 export const airHockeyTable = {
   width: 1.2,
@@ -91,6 +93,13 @@ export function clampAirHockeyMallet(
         Math.min(halfLength - malletRadius, sign * target.y),
       ),
   };
+}
+
+export function airHockeyPushTarget(seat: AirHockeySeat, target: Vector2) {
+  return clampAirHockeyMallet(seat, {
+    x: target.x,
+    y: target.y + (seat === 0 ? -0.22 : 0.22),
+  });
 }
 
 export function moveAirHockeyMallet(

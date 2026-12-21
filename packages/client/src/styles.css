@@ -1387,29 +1387,25 @@ body {
 }
 
 .air-hockey-stage {
-  container-type: size;
   position: absolute;
-  inset: clamp(9.4rem, 19dvh, 10.25rem) 0 4rem;
-  display: grid;
-  place-items: center;
+  inset: clamp(8rem, 17dvh, 10rem) 0 5rem;
 }
 
 .air-hockey-rink {
   display: grid;
   place-items: center;
-  inline-size: min(94cqw, 60.46cqh);
-  aspect-ratio: 1.3 / 2.15;
-  border-radius: 0.45rem;
+  width: 100%;
+  height: 100%;
   touch-action: none;
 }
 
 .air-hockey-rink[data-active="true"] {
-  cursor: crosshair;
+  cursor: grab;
 }
 
 .air-hockey-rink:focus-visible {
   outline: 2px solid #a2eefa;
-  outline-offset: 0.25rem;
+  outline-offset: -0.25rem;
 }
 
 .air-hockey-rink > * {
@@ -1477,20 +1473,46 @@ body {
   text-align: center;
 }
 
-.air-hockey-instructions {
+.air-hockey-controls {
   position: absolute;
   inset: auto 0 0;
-  margin: 0;
+  display: grid;
+  justify-items: center;
+  gap: 0.45rem;
   text-align: center;
   font-size: 0.875rem;
   color: #d9e7f5;
+}
+
+.air-hockey-controls p {
+  margin: 0;
+}
+
+.air-hockey-actions {
+  display: flex;
+  gap: 0.5rem;
+  pointer-events: auto;
+}
+
+.air-hockey-touch-hint {
+  display: none;
+}
+
+@media (pointer: coarse) and (any-pointer: coarse) {
+  .air-hockey-key-hint,
+  .air-hockey-lock {
+    display: none;
+  }
+
+  .air-hockey-touch-hint {
+    display: inline;
+  }
 }
 
 .air-hockey-screen:has(.waiting-panel) .air-hockey-stage {
   inset: 3rem 0;
 }
 
-.air-hockey-status:empty,
-.air-hockey-instructions:empty {
+.air-hockey-status:empty {
   display: none;
 }

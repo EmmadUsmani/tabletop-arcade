@@ -1,16 +1,17 @@
 # Status report
 
-Updated 2026-12-21 after turn 34.
+Updated 2026-12-21 after turn 35.
 
 ## Air hockey
 
-Two humans can play to seven in a public or private room. In the overhead
-view, drag on your half or focus the rink and use the arrow keys. The
-server runs the puck, mallets and goals at 60 Hz. Both seats see the same
-score, with the puck and opponent's mallet smoothed between updates.
+Two humans can play to seven in public or private rooms. Each player
+looks down the rink from behind their own goal. Click the rink or use
+**Lock mouse** to move the mallet with the mouse. Click again to push
+and press Escape to release. Use arrow keys and Space on the focused
+rink or drag and tap **Push shot** on a touch screen.
 
-The match pauses during reconnect and resumes from the same positions.
-A player who stays wins if the other player leaves or their seat expires.
+The server simulates the match at 60 Hz and pauses during reconnect.
+A player who stays wins if the other leaves or their seat expires.
 
 [Desktop rink](docs/screenshots/air-hockey-desktop.png) ·
 [Narrow rink](docs/screenshots/air-hockey-narrow.png)
@@ -36,4 +37,4 @@ audio settings. A five-hand browser test covers two humans and two CPUs.
 
 ## Next
 
-Add the first-person Air hockey camera, pointer-locked mallet and push shot.
+Add an Air hockey CPU opponent and cover solo matches in Playwright.

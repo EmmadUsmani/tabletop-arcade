@@ -129,7 +129,7 @@ export function useRooms(debug: boolean) {
     setMembership(updated);
   }, []);
 
-  const moveMallet = useCallback((target: Vector2) => {
+  const moveMallet = useCallback((target: Vector2, push?: true) => {
     const client = transport.current;
     const room = latestMembership.current?.room;
     if (
@@ -148,6 +148,7 @@ export function useRooms(debug: boolean) {
       type: "air_hockey_move",
       rally: first + second,
       target,
+      push,
     });
     malletRequest.current = sending;
     void sending

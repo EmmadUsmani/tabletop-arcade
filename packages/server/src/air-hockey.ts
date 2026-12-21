@@ -2,6 +2,9 @@ import {
   type AirHockeySeat,
   type AirHockeyView,
   airHockeyFrameSteps,
+  airHockeyPushCooldownSteps,
+  airHockeyPushSteps,
+  airHockeyPushTarget,
   airHockeyStepMs,
   airHockeyStepsPerSecond,
   clampAirHockeyMallet,
@@ -14,6 +17,7 @@ import {
 export class RoomAirHockey {
   private state = createAirHockey();
   private targets: [Vector2, Vector2] = [...this.state.mallets];
+  private lastPush: [number, number] = [-Infinity, -Infinity];
   private previousTime = 0;
   private backlog = 0;
   private readonly serveDelayTicks: number;
@@ -42,9 +46,10 @@ export class RoomAirHockey {
 
   stop() {
     this.targets = [...this.state.mallets];
+    this.lastPush = [-Infinity, -Infinity];
   }
 
-  move(playerId: string, rally: number, target: Vector2) {
+  move(playerId: string, rally: number, target: Vector2, push?: true) {
     const seat = this.seatOf(playerId);
     const [first, second] = this.state.score;
     if (
@@ -55,6 +60,9 @@ export class RoomAirHockey {
     )
       return false;
     this.targets[seat] = clampAirHockeyMallet(seat, target);
+    const { tick } = this.state;
+    if (push && tick - this.lastPush[seat] >= airHockeyPushCooldownSteps)
+      this.lastPush[seat] = tick;
     return true;
   }
 
@@ -77,13 +85,15 @@ export class RoomAirHockey {
     const before = this.state;
     while (this.backlog >= airHockeyStepMs && this.state.winner === null) {
       this.backlog -= airHockeyStepMs;
-      const next = stepAirHockey(
-        this.state,
-        this.targets,
-        this.serveDelayTicks,
-      );
-      if (next.score !== this.state.score) this.targets = [...next.mallets];
+      const targets: [Vector2, Vector2] = [...this.targets];
+      for (const seat of [0, 1] as const) {
+        if (this.state.tick - this.lastPush[seat] < airHockeyPushSteps)
+          targets[seat] = airHockeyPushTarget(seat, targets[seat]);
+      }
+      const next = stepAirHockey(this.state, targets, this.serveDelayTicks);
+      const scored = next.score !== this.state.score;
       this.state = next;
+      if (scored) this.stop();
     }
     if (
       this.state.score !== before.score ||
