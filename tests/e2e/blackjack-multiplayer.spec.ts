@@ -1,4 +1,5 @@
 import { test as base, expect, type Page } from "@playwright/test";
+import { expectReadableTableLabels } from "./table-labels";
 
 const test = base.extend<{ guest: Page }>({
   guest: async ({ browser, baseURL }, use) => {
@@ -193,7 +194,7 @@ test("two humans and two CPUs complete five hands through a refresh and a reconn
       ]);
       await expect(standings.first()).toHaveAttribute("value", "1");
       await expect(button(page, "Next hand")).toHaveCount(0);
-      await expect(page.locator(".table-standings")).toBeInViewport();
+      await expectReadableTableLabels(page, 6);
       if (process.env.UPDATE_SCREENSHOTS === "1") {
         await page.screenshot({
           path: `docs/screenshots/blackjack-standings${suffix}.png`,

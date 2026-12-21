@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { expectReadableTableLabels } from "./table-labels";
 
 async function createRoom(
   page: Page,
@@ -122,25 +123,7 @@ test("a narrow room keeps the scene fixed while a full waiting panel scrolls", a
   await tableText.click();
   await expect(textView).not.toBeInViewport();
   await page.getByRole("button", { name: "Place bet" }).click();
-  await expect(page.locator(".table-hand-label")).toHaveCount(7);
-  await expect
-    .poll(() =>
-      sceneSeats.evaluateAll((labels) => {
-        const bounds = labels.map((label) => label.getBoundingClientRect());
-        return bounds.some((a, index) =>
-          bounds
-            .slice(index + 1)
-            .some(
-              (b) =>
-                a.left < b.right &&
-                b.left < a.right &&
-                a.top < b.bottom &&
-                b.top < a.bottom,
-            ),
-        );
-      }),
-    )
-    .toBe(false);
+  await expectReadableTableLabels(page, 15);
   if (process.env.UPDATE_SCREENSHOTS === "1") {
     await page.screenshot({
       path: "docs/screenshots/blackjack-full-table-narrow.png",
@@ -159,6 +142,77 @@ test("a narrow room keeps the scene fixed while a full waiting panel scrolls", a
   }
   await page.getByRole("button", { name: "Leave room" }).click();
   await expect(page.getByRole("banner")).toBeVisible();
+});
+
+test("the last seat at a full table can read every label on a narrow screen", async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  const guestContext = await browser.newContext({
+    baseURL,
+    reducedMotion: "reduce",
+    viewport: { width: 390, height: 700 },
+  });
+  try {
+    await createRoom(page, "Blackjack Night", "private", "5");
+    for (let count = 2; count <= 6; count += 1) {
+      await page.getByRole("button", { name: "Add CPU" }).click();
+      await expect(
+        page.getByRole("heading", { name: `Players ${count}/7` }),
+      ).toBeVisible();
+    }
+    const guest = await guestContext.newPage();
+    await guest.goto(await page.getByLabel("Invite link").inputValue());
+    await guest.getByLabel("Your nickname").fill("Lee at the Blackjack Bar");
+    await guest.getByRole("button", { name: "Join room" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Players 7/7" }),
+    ).toBeVisible();
+
+    await page.getByRole("button", { name: "Start game" }).click();
+    const guestSeat = guest.locator(".table-seat-label").filter({
+      hasText: "Lee at the Blackjack Bar (you)",
+    });
+    await expect(guestSeat).toContainText("100 chips");
+    await expect(
+      guestSeat.getByText("(you)", { exact: true }),
+    ).toBeInViewport();
+    await expectReadableTableLabels(guest, 8);
+    await page.getByRole("button", { name: "Place bet" }).click();
+    await guest.getByRole("button", { name: "Place bet" }).click();
+    await expect(guestSeat).toContainText("10 bet");
+    await expectReadableTableLabels(guest, 15);
+
+    if (process.env.UPDATE_SCREENSHOTS === "1") {
+      await guest.screenshot({
+        path: "docs/screenshots/blackjack-full-table-guest-narrow.png",
+      });
+    }
+    await guest.setViewportSize({ width: 320, height: 568 });
+    await expectFullScreenRoom(guest);
+    await expectReadableTableLabels(guest, 15);
+    await guest.setViewportSize({ width: 568, height: 320 });
+    await expectFullScreenRoom(guest);
+    await expectReadableTableLabels(guest, 15);
+    const hostStand = page.getByRole("button", { name: "Stand", exact: true });
+    if (await hostStand.isVisible()) await hostStand.click();
+    const stand = guest.getByRole("button", { name: "Stand", exact: true });
+    const complete = guest.getByText("Hand complete", { exact: true });
+    await expect(stand.or(complete)).toBeInViewport();
+    await expectReadableTableLabels(guest, 15);
+    if (process.env.UPDATE_SCREENSHOTS === "1") {
+      await guest.screenshot({
+        path: "docs/screenshots/blackjack-full-table-guest-landscape.png",
+      });
+    }
+    if (await stand.isVisible()) {
+      await stand.click();
+      await expect(complete).toBeVisible();
+    }
+  } finally {
+    await guestContext.close();
+  }
 });
 
 test("friends share a private room by code and by link, then hand over the host role", async ({

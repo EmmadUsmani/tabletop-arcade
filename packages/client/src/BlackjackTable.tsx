@@ -35,6 +35,7 @@ import {
 import type { BlackjackUpdates } from "./blackjackUpdates";
 import { cardSymbols } from "./cardSymbols";
 import { Card, ChipStack, chipStackSpacing } from "./TablePieces";
+import { useBlackjackLabelLayout } from "./useBlackjackLabelLayout";
 import { useBlackjackPlayback } from "./useBlackjackPlayback";
 
 const outcomeLabels: Record<BlackjackOutcome, string> = {
@@ -494,8 +495,8 @@ export function BlackjackTable({
   onBet?: () => void;
   onHit?: () => void;
 }) {
-  const narrow = useThree(({ size }) => size.width <= 600);
   const { view, step, elapsed } = useBlackjackPlayback(updates);
+  useBlackjackLabelLayout(labelLayer);
   const shown = step?.before ?? view;
   const { dealer, players, standings, turn } = shown;
   const ownIndex = players.findIndex(({ id }) => id === playerId);
@@ -556,7 +557,6 @@ export function BlackjackTable({
         const seat = roomPlayers.find((player) => player.id === id);
         const angle = seatAngles[index] ?? 0;
         const active = turn?.playerId === id;
-        const narrowSplit = narrow && hands.length > 1;
         const bet = hands.reduce((sum, hand) => sum + hand.bet, 0);
         const stack = step?.transfers.some(
           (move) => move.from === "stack" && move.hand.playerId === id,
@@ -576,15 +576,13 @@ export function BlackjackTable({
             )}
             <TableLabel
               portal={labelLayer}
-              position={[0, 0.1, narrow ? 0.64 : 0.53]}
+              position={[0, 0.1, 0.59]}
               active={active || shown.bettingPlayerId === id}
               className="table-seat-label"
             >
               <div className="table-seat-name">
-                <strong title={nickname}>
-                  {nickname}
-                  {id === playerId && " (you)"}
-                </strong>
+                <strong title={nickname}>{nickname}</strong>
+                {id === playerId && <span>{" (you)"}</span>}
                 {seat?.kind === "cpu" && (
                   <span>{cpuPersonalityLabels[seat.personality]}</span>
                 )}
@@ -618,17 +616,10 @@ export function BlackjackTable({
                   // biome-ignore lint/suspicious/noArrayIndexKey: Labels follow each hand's slot on the felt.
                   key={handIndex}
                   portal={labelLayer}
-                  position={[
-                    handOffset(handIndex, hands.length),
-                    // Stagger totals when three or four hands share a narrow seat.
-                    narrow && hands.length > 2 && handIndex % 2 === 1
-                      ? 1.03
-                      : 0.055,
-                    narrow ? -1.03 : -0.66,
-                  ]}
+                  position={[handOffset(handIndex, hands.length), 0.055, -0.66]}
                   active={currentHand}
                   className={
-                    narrowSplit
+                    hands.length > 1
                       ? "table-hand-label table-split-hand-label"
                       : "table-hand-label"
                   }

@@ -252,3 +252,13 @@ the commands run and their results, and what's next.
 - Final `bun run check`, `bun run test --reporter=dot` (116 tests) and `git diff --check` passed. `bun run e2e --workers=1` rebuilt with the existing Vite bundle-size warning and passed all 33 Chromium tests.
 - After `systemctl --user restart tabletop-arcade.service`, `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` confirmed live `/healthz`. The service was active and the home page responded.
 - Next is the Blackjack polish pass. Some labels still crowd together in narrow guest views.
+
+## 2026-12-21 · Turn 29
+
+- Started on `main` with a healthy live app and an unfinished table change. The first `bun run e2e --workers=1` passed 31 tests and failed the guest chip tap and split label spacing checks. Kept the new label anchors and restored the established camera framing.
+- Labels now move around one another and the persistent HUD while keeping their table anchors. Short landscape views use compact controls, and ellipsized nicknames leave the (you) marker visible.
+- Added Playwright coverage for a full seven-seat table at 390 and 320 px and rotated to 568 × 320. The first rotated check found a label still covered by the HUD. After compacting the controls, `UPDATE_SCREENSHOTS=1 bun run e2e --workers=1 --repeat-each=3 -g 'last seat at a full table'` passed all three runs.
+- Final `bun run check`, `bun run test --reporter=dot` (116 tests) and `git diff --check` passed. `UPDATE_SCREENSHOTS=1 bun run e2e --workers=1` rebuilt and passed all 34 Chromium tests.
+- Standalone `bun run build` passed with the existing Vite bundle-size warning. `TABLETOP_FAST_MOTION=0 UPDATE_SCREENSHOTS=1 node ./node_modules/@playwright/test/cli.js test tests/e2e/blackjack-motion.spec.ts tests/e2e/blackjack-split.spec.ts --workers=1 -g 'results hold|four-hand limit'` passed both tests. Reviewed the refreshed table and split screenshots.
+- After `systemctl --user restart tabletop-arcade.service`, `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` confirmed live `/healthz`. The service reported active and the served home page matched the built HTML via `cmp`.
+- Next is Pool physics.

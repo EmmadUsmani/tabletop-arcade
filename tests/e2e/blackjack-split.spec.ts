@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { expectReadableTableLabels } from "./table-labels";
 
 function button(page: Page, name: string) {
   return page.getByRole("button", { name, exact: true });
@@ -23,34 +24,6 @@ async function screenshot(page: Page, file: string) {
     await waitForTable(page);
     await page.screenshot({ path: `docs/screenshots/${file}.png` });
   }
-}
-
-async function expectSeparatedTotals(page: Page) {
-  const totals = page.locator(".table-hand-label");
-  await expect(totals).toHaveCount(5);
-  await waitForTable(page);
-  await expect
-    .poll(() =>
-      totals.evaluateAll((labels) => {
-        const overlaps: string[] = [];
-        for (const [index, label] of labels.entries()) {
-          const box = label.getBoundingClientRect();
-          for (const other of labels.slice(index + 1)) {
-            const rect = other.getBoundingClientRect();
-            if (
-              box.left < rect.right &&
-              box.right > rect.left &&
-              box.top < rect.bottom &&
-              box.bottom > rect.top
-            ) {
-              overlaps.push(`${label.textContent} and ${other.textContent}`);
-            }
-          }
-        }
-        return overlaps;
-      }),
-    )
-    .toEqual([]);
 }
 
 test("two regular-room players see splits, the four-hand limit and each payout", async ({
@@ -122,9 +95,14 @@ test("two regular-room players see splits, the four-hand limit and each payout",
     await expect(active).toHaveText("16");
     await expect(button(page, "Double")).toBeInViewport();
     await expect(split).toHaveCount(0);
-    await screenshot(page, "blackjack-split-narrow");
-    await expectSeparatedTotals(page);
-    await expectSeparatedTotals(guest);
+    for (const [viewer, file] of [
+      [page, "blackjack-split-narrow"],
+      [guest, "blackjack-split-guest-narrow"],
+    ] as const) {
+      await waitForTable(viewer);
+      await expectReadableTableLabels(viewer, 8);
+      await screenshot(viewer, file);
+    }
     await button(page, "Stand").click();
     await expect(button(guest, "Stand")).toBeInViewport();
     await expect(button(guest, "Split")).toHaveCount(0);
@@ -143,6 +121,8 @@ test("two regular-room players see splits, the four-hand limit and each payout",
       "7 bet · 17 total · Push",
     );
     await expect(button(page, "Next hand")).toBeVisible();
+    await expectReadableTableLabels(page, 8);
+    await expectReadableTableLabels(guest, 8);
   } finally {
     await guestContext.close();
   }

@@ -82,7 +82,8 @@ it's bigger than one turn, and keep this list current.
 - [x] CPU players with personalities and human-like mistakes.
 - [x] Playwright: a full game with two humans and CPUs; refresh and rejoin
   mid-game; host leaving.
-- [ ] Polish pass and screenshots.
+- [x] Polish the table labels for narrow guest views and split hands.
+  Refresh desktop and narrow screenshots.
 
 ## Pool
 

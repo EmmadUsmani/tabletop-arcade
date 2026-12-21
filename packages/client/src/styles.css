@@ -1005,7 +1005,7 @@ body {
   border-radius: 0.28rem;
   background: #23261d;
   color: #f7eed9;
-  font-size: clamp(0.56rem, 1.8vw, 0.84rem);
+  font-size: clamp(0.65rem, 2vw, 0.84rem);
   font-variant-numeric: tabular-nums;
   line-height: 1.15;
   text-align: center;
@@ -1028,7 +1028,7 @@ body {
 }
 
 .table-seat-name > strong {
-  max-inline-size: clamp(3.7rem, 16vw, 9rem);
+  max-inline-size: clamp(4.25rem, 22vw, 9rem);
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -1048,7 +1048,7 @@ body {
 .table-split-hand-label {
   flex-direction: column;
   gap: 0;
-  padding-inline: 0.25rem;
+  padding-inline: 0.2rem;
 }
 
 .table-label[data-cue="true"] {
@@ -1196,5 +1196,29 @@ body {
 
   .room-tools > .room-button:not(.sound-toggle) {
     grid-column: 1 / -1;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 480px) {
+  .blackjack-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem 0.75rem;
+    padding: 0.5rem 0.75rem;
+  }
+
+  .blackjack-controls
+    :is(
+      .blackjack-actions,
+      .blackjack-bet,
+      .blackjack-control-footer,
+      .blackjack-next
+    ) {
+    margin-block-start: 0;
+  }
+
+  .blackjack-control-hint {
+    display: none;
   }
 }
