@@ -82,10 +82,8 @@ and answers `GET /healthz` with HTTP 200 when it is ready.
   browser dependencies). Note new system dependencies in `README.md`.
 - Keep runtime files, test output and scratch work out of the repository or
   in `.gitignore`.
-- GitHub traffic goes through a proxy that refuses `releases/latest/download`
-  links. Look up the tag with
-  `gh api repos/OWNER/REPO/releases/latest --jq .tag_name` and use the tagged
-  `releases/download/TAG/FILE` link instead.
+- GitHub traffic goes through a host proxy. Releases, archives, Git and
+  `gh` work as usual.
 
 ## Token efficiency
 
