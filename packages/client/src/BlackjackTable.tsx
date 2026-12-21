@@ -18,7 +18,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { MathUtils, type Object3D, PerspectiveCamera } from "three";
+import { type Object3D, PerspectiveCamera } from "three";
 import { BlackjackCardPile } from "./BlackjackCardPile";
 import { Chips, trayChips, Wagers } from "./BlackjackChips";
 import { MovingPiece } from "./BlackjackPiece";
@@ -31,6 +31,7 @@ import {
   handOffset,
   type Point,
   pileCardPose,
+  positionBlackjackCamera,
   roomCardThickness,
   seatAngles,
   seatPosition,
@@ -57,14 +58,7 @@ export function SeatCamera({ angle }: { angle: number }) {
   const { width, height } = useThree(({ size }) => size);
   useLayoutEffect(() => {
     if (!(camera instanceof PerspectiveCamera) || !width || !height) return;
-    const aspect = width / height;
-    const halfWidth = MathUtils.degToRad(aspect < 1 ? 30 : 25);
-    const fitHeight = 2 * Math.atan(Math.tan(halfWidth) / aspect);
-    camera.position.set(Math.sin(angle) * 8.35, 5.7, Math.cos(angle) * 7.6);
-    camera.lookAt(0, 0, 0);
-    camera.fov = Math.max(35, MathUtils.radToDeg(fitHeight));
-    camera.setViewOffset(width, height, 0, height * 0.075, width, height);
-    camera.updateProjectionMatrix();
+    positionBlackjackCamera(camera, angle, width, height);
   }, [angle, camera, height, width]);
   return null;
 }

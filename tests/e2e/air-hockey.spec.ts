@@ -57,6 +57,45 @@ async function dragMallet(page: Page, touch: CDPSession) {
   });
 }
 
+async function goalColors(page: Page) {
+  const frame = await rink(page).locator("canvas").screenshot({ scale: "css" });
+  return page.evaluate(async (base64) => {
+    const bytes = Uint8Array.from(atob(base64), (byte) => byte.charCodeAt(0));
+    const image = await createImageBitmap(new Blob([bytes]));
+    const { width, height } = image;
+    const context = new OffscreenCanvas(width, height).getContext("2d");
+    if (!context) throw new Error("Could not read the rink frame");
+    context.drawImage(image, 0, 0);
+    image.close();
+    const bandWidth = Math.floor(width * 0.07);
+    const bandHeight = Math.floor(height * 0.17);
+    const left = Math.floor((width - bandWidth) / 2);
+    return [0.05, 0.78].map((top) => {
+      const { data } = context.getImageData(
+        left,
+        Math.floor(height * top),
+        bandWidth,
+        bandHeight,
+      );
+      for (let row = 0; row < bandHeight; row++) {
+        let orange = 0;
+        let cyan = 0;
+        for (let column = 0; column < bandWidth; column++) {
+          const index = (row * bandWidth + column) * 4;
+          const red = data[index] ?? 0;
+          const green = data[index + 1] ?? 0;
+          const blue = data[index + 2] ?? 0;
+          if (red > 160 && red - green > 40 && green - blue > 25) orange++;
+          if (blue > 150 && green - red > 45 && blue - red > 45) cyan++;
+        }
+        if (orange > bandWidth * 0.9) return "orange";
+        if (cyan > bandWidth * 0.9) return "cyan";
+      }
+      return "missing";
+    });
+  }, frame.toString("base64"));
+}
+
 test("the locked mouse can move and push the mallet, and both Air hockey seats see the goal", async ({
   page: host,
   browser,
@@ -173,6 +212,8 @@ test("the locked mouse can move and push the mallet, and both Air hockey seats s
       })
       .toBe(true);
     await expect(rink(host)).toHaveAttribute("data-locked", "true");
+    await expect.poll(() => goalColors(host)).toEqual(["cyan", "orange"]);
+    await expect.poll(() => goalColors(guest)).toEqual(["orange", "cyan"]);
     if (process.env.UPDATE_SCREENSHOTS === "1") {
       await Promise.all([
         host.screenshot({
@@ -424,7 +465,8 @@ for (const [layout, viewport] of [
       let clearTick: number | undefined;
       await page.routeWebSocket(`**${webSocketPath}`, (socket) => {
         const server = socket.connectToServer();
-        const target = { x: 0.015, y: 0.26 };
+        // This bank reaches the corner across several broadcast and input delays.
+        const target = { x: -0.015, y: 0.252 };
         let positioned = false;
         let shot = false;
         server.onMessage((message) => {

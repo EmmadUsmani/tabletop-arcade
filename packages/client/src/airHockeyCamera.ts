@@ -4,6 +4,7 @@ import { MathUtils, type PerspectiveCamera } from "three";
 const halfWidth = airHockeyTable.width / 2;
 const halfLength = airHockeyTable.length / 2;
 export const airHockeyRailWidth = 0.028;
+export const airHockeyGoalDepth = 0.08;
 
 export function positionAirHockeyCamera(
   camera: PerspectiveCamera,
@@ -23,7 +24,7 @@ export function positionAirHockeyCamera(
   const overheadFov = 0.38;
   const overheadDistance =
     Math.max(
-      halfLength + airHockeyRailWidth,
+      halfLength + airHockeyGoalDepth,
       (halfWidth + airHockeyRailWidth) / aspect,
     ) /
       (overheadFov * 0.85) +

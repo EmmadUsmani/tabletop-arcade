@@ -618,3 +618,18 @@ the commands run and their results, and what's next.
 - `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` passed live `/healthz` after one startup retry, and `systemctl --user is-active` returned `active`.
 - `diff -qr` matched the live server and client builds to the tested artifacts. `curl -fsS` and `cmp` matched the served home page, `/debug` and pool scene bundle.
 - Next is the table models and blackjack seating. No owner action is needed.
+
+## 2026-12-21 · Turn 59
+
+- Started from clean `main` at `a1d8aef`. Live home, `/debug` and `/healthz` responded. Baseline `bun run check` and `bun run test --reporter=dot` passed (276 tests).
+- Enlarged the blackjack table, spread out all seven seats and added printed wagers, suit artwork and rail trim. Adjusted the cameras for the larger table and verified labels and scene controls on desktop and narrow screens.
+- Added cast pool pocket caps and a layered cabinet. Added recessed, color-coded air hockey goals, air-hole markings and rounded rails. Tests check pool pocket clearance and the air hockey goal colors from both seats.
+- An initial isolated `UPDATE_SCREENSHOTS=1 bun run e2e` run across the rooms, controls, landing, debug and air hockey specs passed eight selected cases. Screenshot review caught desktop blackjack rim clipping. Widened the view and recalibrated scene clicks.
+- Final `bun run check`, `bun run test --reporter=dot` (287 tests) and `git diff --check` passed.
+- Isolated `UPDATE_SCREENSHOTS=1 bun run e2e --workers=1 --reporter=dot` built and passed all 60 cases. Then reused the pool pocket extrusions across live aim updates.
+- Isolated `TABLETOP_FAST_MOTION=0 UPDATE_SCREENSHOTS=1 bun run e2e tests/e2e/{pool,air-hockey,blackjack-multiplayer,blackjack-motion}.spec.ts --workers=1 --reporter=dot` with six selected multiplayer cases built and passed. Reviewed updated desktop and narrow screenshots for all three games.
+- The next full run passed 59 of 60 and exposed an intermittent air hockey corner-recovery fixture failure. Scratch `bun bank-broadcast.ts` found a bank that cleared in all 357 simulated broadcast and input timing combinations.
+- Isolated `TABLETOP_FAST_MOTION=0 UPDATE_SCREENSHOTS=1 bun run e2e tests/e2e/air-hockey.spec.ts --workers=1 --reporter=dot -g 'gets back and clears' --repeat-each=3` passed all six runs and refreshed both recovery screenshots. The final isolated `bun run e2e --workers=1 --reporter=dot` rebuilt and passed all 60 cases. Vite emitted its existing chunk-size warning.
+- `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` passed live `/healthz` after one startup retry. `systemctl --user is-active` returned `active`.
+- `diff -qr` matched both live build directories to the tested artifacts. `curl -fsS` and `cmp` matched live home, `/debug` and all three scene bundles.
+- Next is the home game picker and camera flights. No owner action is needed.

@@ -250,7 +250,7 @@ test("the home table keeps dragged cards on the felt and lets chips slide", asyn
   await page.mouse.up();
   await page.mouse.move(centerX, cardY);
   await expect(canvas).toHaveCSS("cursor", "move");
-  const cardAtRail = centerX - bounds.height * 0.345;
+  const cardAtRail = centerX - bounds.height * 0.454;
   await page.mouse.move(cardAtRail, cardY);
   await expect(canvas).toHaveCSS("cursor", "grab");
 

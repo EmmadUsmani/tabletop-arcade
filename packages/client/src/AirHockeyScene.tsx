@@ -11,16 +11,11 @@ import {
 } from "@tabletop-arcade/shared";
 import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 import { type Group, MathUtils, type Mesh, PerspectiveCamera } from "three";
-import {
-  positionAirHockeyCamera,
-  airHockeyRailWidth as railWidth,
-} from "./airHockeyCamera";
+import { AirHockeyRink, seatColors } from "./AirHockeyRink";
+import { positionAirHockeyCamera } from "./airHockeyCamera";
 import type { AirHockeyUpdates } from "./airHockeyUpdates";
 
-const { width, length, goalWidth, malletRadius, puckRadius } = airHockeyTable;
-const halfWidth = width / 2;
-const halfLength = length / 2;
-const seatColors = ["#ff9966", "#65e4eb"] as const;
+const { malletRadius, puckRadius } = airHockeyTable;
 const initial = createAirHockey();
 const cameraFlightSeconds = 0.6;
 
@@ -80,74 +75,6 @@ function Camera({
     positionAirHockeyCamera(camera, seat, aspect, current.position);
   });
   return null;
-}
-
-function Rink() {
-  const endRail = (width - goalWidth) / 2 + railWidth;
-  return (
-    <>
-      <mesh position={[0, -0.055, 0]}>
-        <boxGeometry
-          args={[width + 2 * railWidth, 0.109, length + 2 * railWidth]}
-        />
-        <meshStandardMaterial color="#132b46" />
-      </mesh>
-      <mesh position={[0, -0.113, 0]}>
-        <boxGeometry args={[width + railWidth, 0.012, length + railWidth]} />
-        <meshStandardMaterial color="#081524" />
-      </mesh>
-      <mesh position={[0, 0.001, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[width, length]} />
-        <meshStandardMaterial color="#e3eff5" roughness={0.76} />
-      </mesh>
-      <mesh position={[0, 0.002, 0]}>
-        <boxGeometry args={[width, 0.001, 0.007]} />
-        <meshBasicMaterial color="#518cac" />
-      </mesh>
-      <mesh position={[0, 0.004, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[0.16, 0.166, 64]} />
-        <meshBasicMaterial color="#518cac" />
-      </mesh>
-      {[-1, 1].map((side) => (
-        <group key={side}>
-          <mesh position={[side * (halfWidth + railWidth / 2), 0.013, 0]}>
-            <boxGeometry args={[railWidth, 0.04, length + 2 * railWidth]} />
-            <meshStandardMaterial color="#2a4d6d" metalness={0.28} />
-          </mesh>
-          {[-1, 1].map((edge) => (
-            <mesh
-              key={edge}
-              position={[
-                (edge * (goalWidth + endRail)) / 2,
-                0.013,
-                side * (halfLength + railWidth / 2),
-              ]}
-            >
-              <boxGeometry args={[endRail, 0.04, railWidth]} />
-              <meshStandardMaterial color="#2a4d6d" metalness={0.28} />
-            </mesh>
-          ))}
-          <mesh position={[0, 0.003, side * (halfLength + railWidth / 2)]}>
-            <boxGeometry args={[goalWidth, 0.005, railWidth]} />
-            <meshBasicMaterial color="#071625" />
-          </mesh>
-          <mesh position={[0, 0.006, side * (halfLength + railWidth)]}>
-            <boxGeometry args={[goalWidth, 0.004, 0.008]} />
-            <meshBasicMaterial color={seatColors[side === 1 ? 0 : 1]} />
-          </mesh>
-          <mesh
-            position={[0, 0.003, side * halfLength]}
-            rotation={[-Math.PI / 2, 0, 0]}
-          >
-            <circleGeometry
-              args={[goalWidth * 0.61, 48, side === 1 ? 0 : Math.PI, Math.PI]}
-            />
-            <meshBasicMaterial color={side === 1 ? "#f3d5c5" : "#b7e4ed"} />
-          </mesh>
-        </group>
-      ))}
-    </>
-  );
 }
 
 function Pieces({
@@ -228,7 +155,7 @@ export default function AirHockeyScene({
       <Camera seat={props.seat} overhead={overhead} />
       <ambientLight intensity={1.5} />
       <directionalLight position={[-2, 4, 3]} intensity={2} />
-      <Rink />
+      <AirHockeyRink />
       <Pieces {...props} />
     </Canvas>
   );

@@ -4,17 +4,34 @@ import type {
   HandLocation,
   TableStep,
 } from "@tabletop-arcade/shared";
-import { MathUtils } from "three";
+import { MathUtils, type PerspectiveCamera } from "three";
 
 export type Point = [number, number, number];
-export const shoePosition: Point = [1.14, 0.035, -2.12];
-export const trayPosition: Point = [-1.1, 0.08, -2.14];
-export const discardPosition: Point = [1.85, 0.071, -1.74];
-export const dealerPosition: Point = [0, 0, -1.68];
-export const stackPosition: Point = [0.84, 0, 0.19];
+export const shoePosition: Point = [1.29, 0.035, -2.54];
+export const trayPosition: Point = [-1.24, 0.08, -2.56];
+export const discardPosition: Point = [2.1, 0.071, -2.11];
+export const dealerPosition: Point = [0, 0, -2.05];
+export const stackPosition: Point = [0.91, 0, 0.23];
 export const seatAngles = [0, 38, -38, 76, -76, 112, -112].map(
   MathUtils.degToRad,
 );
+
+export function positionBlackjackCamera(
+  camera: PerspectiveCamera,
+  angle: number,
+  width: number,
+  height: number,
+) {
+  const aspect = width / height;
+  const halfWidth = MathUtils.degToRad(aspect < 1 ? 30 : 26.5);
+  const fitHeight = 2 * Math.atan(Math.tan(halfWidth) / aspect);
+  const side = Math.sin(angle);
+  camera.position.set(side * 9.4, 6.65, Math.cos(angle) * 8.45);
+  camera.lookAt(0, 0, 0);
+  // The long axis extends toward the camera at the end seats.
+  camera.fov = Math.max(37 + 9 * side ** 2, MathUtils.radToDeg(fitHeight));
+  camera.setViewOffset(width, height, 0, height * 0.052, width, height);
+}
 
 export const pileCardScale = 0.35;
 export const roomCardThickness = 0.085;
@@ -46,10 +63,10 @@ export function discardCardDelay(
 }
 
 export function seatPosition(angle: number): Point {
-  return [3.07 * Math.sin(angle), 0, 1.91 * Math.cos(angle)];
+  return [3.82 * Math.sin(angle), 0, 2.43 * Math.cos(angle)];
 }
 
-function atSeat([x, y, z]: Point, angle: number): Point {
+export function atSeat([x, y, z]: Point, angle: number): Point {
   const [seatX, , seatZ] = seatPosition(angle);
   return [
     seatX + x * Math.cos(angle) + z * Math.sin(angle),
@@ -63,7 +80,7 @@ export function handOffset(index: number, handCount: number) {
   return (index - (handCount - 1) / 2) * gap;
 }
 
-function wagerPosition(index: number, handCount: number): Point {
+export function wagerPosition(index: number, handCount: number): Point {
   return handCount === 1
     ? [0.46, 0, -0.62]
     : [handOffset(index, handCount), 0, -0.6];

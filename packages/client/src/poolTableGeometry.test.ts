@@ -1,7 +1,11 @@
 import { type PoolVector, poolTable } from "@tabletop-arcade/shared";
 import { Mesh, Raycaster, ShapeGeometry, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
-import { poolRailWidth, poolTableShapes } from "./poolTableGeometry";
+import {
+  poolPocketCaps,
+  poolRailWidth,
+  poolTableShapes,
+} from "./poolTableGeometry";
 
 const { length, width, pockets } = poolTable;
 const rail = new Mesh(new ShapeGeometry(poolTableShapes.rail, 16));
@@ -37,4 +41,30 @@ describe("pool table pocket openings", () => {
     expect(covers(cabinet, housingBack)).toBe(true);
     expect(covers(cloth, housingBack)).toBe(false);
   });
+
+  it.each(poolPocketCaps)(
+    "$id casting rests on the rail outside the lip",
+    ({ id, cap: shape }) => {
+      const pocket = pockets.find((pocket) => pocket.id === id);
+      if (!pocket) throw new Error(`Missing pocket ${id}`);
+      const { center, captureRadius } = pocket;
+      const x = Math.sign(center.x - length / 2);
+      const y = Math.sign(center.y - width / 2);
+      const scale = Math.hypot(x, y);
+      const radius = captureRadius + poolTable.ballRadius + 0.018;
+      const outside = {
+        x: center.x + (x * radius) / scale,
+        y: center.y + (y * radius) / scale,
+      };
+      const opposite = {
+        x: center.x - (x * radius) / scale,
+        y: center.y - (y * radius) / scale,
+      };
+      const cap = new Mesh(new ShapeGeometry(shape, 20));
+      expect(covers(cap, center)).toBe(false);
+      expect(covers(cap, opposite)).toBe(false);
+      expect(covers(cap, outside)).toBe(true);
+      expect(covers(rail, outside)).toBe(true);
+    },
+  );
 });

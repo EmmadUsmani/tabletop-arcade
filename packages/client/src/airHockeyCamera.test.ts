@@ -1,11 +1,15 @@
 import { airHockeyTable } from "@tabletop-arcade/shared";
 import { PerspectiveCamera, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
-import { airHockeyRailWidth, positionAirHockeyCamera } from "./airHockeyCamera";
+import {
+  airHockeyGoalDepth,
+  airHockeyRailWidth,
+  positionAirHockeyCamera,
+} from "./airHockeyCamera";
 
 describe("air hockey camera", () => {
   const width = airHockeyTable.width / 2 + airHockeyRailWidth;
-  const length = airHockeyTable.length / 2 + airHockeyRailWidth;
+  const length = airHockeyTable.length / 2 + airHockeyGoalDepth;
 
   it.each([0.45, 0.63, 1.6, 4.5])(
     "fits the overhead rink at aspect %s and keeps each player's end closest",
@@ -16,7 +20,7 @@ describe("air hockey camera", () => {
         camera.updateMatrixWorld();
         for (const x of [-width, width]) {
           for (const z of [-length, length]) {
-            const corner = new Vector3(x, 0.035, z).project(camera);
+            const corner = new Vector3(x, 0.053, z).project(camera);
             expect(Math.abs(corner.x)).toBeLessThan(0.86);
             expect(Math.abs(corner.y)).toBeLessThan(0.86);
             expect(corner.z).toBeLessThan(1);

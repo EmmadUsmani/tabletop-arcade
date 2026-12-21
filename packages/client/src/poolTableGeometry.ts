@@ -81,6 +81,20 @@ for (const { center, captureRadius } of pockets) {
 const cloth = new Shape();
 traceMouths(cloth, false);
 
+// The solid castings follow the outside of each pocket lip on top of the rail.
+export const poolPocketCaps = pocketMouths.map(
+  ({ id, center, start, end, captureRadius }) => {
+    const cap = new Shape();
+    const inner = captureRadius + ballRadius + 0.009;
+    const outer = inner + 0.018;
+    const inset = Math.asin(railSetback / inner) + 0.065;
+    cap.absarc(center.x, center.y, outer, start + inset, end - inset);
+    cap.absarc(center.x, center.y, inner, end - inset, start + inset, true);
+    cap.closePath();
+    return { id, cap };
+  },
+);
+
 const cushionFaces = cushions.map(({ start, end, inward }) => {
   const alongX = start.y === end.y;
   const dx = alongX ? 0.012 : 0;

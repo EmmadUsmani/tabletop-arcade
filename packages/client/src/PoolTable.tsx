@@ -1,6 +1,11 @@
+import { RoundedBox } from "@react-three/drei";
 import { poolTable } from "@tabletop-arcade/shared";
 import { BackSide, Vector2 } from "three";
-import { poolTableShapes } from "./poolTableGeometry";
+import {
+  poolPocketCaps,
+  poolRailWidth,
+  poolTableShapes,
+} from "./poolTableGeometry";
 
 const { length, width, cushions, pockets } = poolTable;
 const { cabinet, cloth, rail, trim, cushionFaces } = poolTableShapes;
@@ -24,6 +29,14 @@ const cushionDepth = {
   bevelThickness: 0.004,
   bevelSegments: 1,
 };
+const pocketCapDepth = {
+  depth: 0.003,
+  bevelEnabled: true,
+  bevelSize: 0.0018,
+  bevelThickness: 0.0018,
+  bevelSegments: 2,
+  curveSegments: 20,
+};
 
 const pocketLiners = pockets.map(({ captureRadius }) => [
   new Vector2(0, -0.106),
@@ -33,6 +46,46 @@ const pocketLiners = pockets.map(({ captureRadius }) => [
   new Vector2(captureRadius, 0.001),
 ]);
 
+function CabinetBase() {
+  return (
+    <>
+      {[-1, 1].map((side) => (
+        <group key={side} position={[length / 2 + side * 0.78, 0, -width / 2]}>
+          <RoundedBox
+            position={[0, -0.408, 0]}
+            args={[0.27, 0.57, 0.76]}
+            radius={0.036}
+          >
+            <meshStandardMaterial color="#45291f" roughness={0.59} />
+          </RoundedBox>
+          <RoundedBox
+            position={[0, -0.697, 0]}
+            args={[0.39, 0.068, 0.95]}
+            radius={0.021}
+          >
+            <meshStandardMaterial color="#261d19" roughness={0.54} />
+          </RoundedBox>
+        </group>
+      ))}
+      {[0.021 - poolRailWidth, width + poolRailWidth - 0.021].map((z) => (
+        <group key={z} position={[length / 2, -0.104, -z]}>
+          <RoundedBox args={[length - 0.18, 0.14, 0.045]} radius={0.018}>
+            <meshStandardMaterial color="#503124" roughness={0.58} />
+          </RoundedBox>
+          <mesh position={[0, -0.041, 0]}>
+            <boxGeometry args={[length - 0.26, 0.007, 0.048]} />
+            <meshStandardMaterial
+              color="#a7753f"
+              metalness={0.36}
+              roughness={0.46}
+            />
+          </mesh>
+        </group>
+      ))}
+    </>
+  );
+}
+
 export default function PoolTable({ onDraw }: { onDraw?: () => void }) {
   return (
     <>
@@ -40,15 +93,7 @@ export default function PoolTable({ onDraw }: { onDraw?: () => void }) {
         <boxGeometry args={[24, 0.06, 24]} />
         <meshStandardMaterial color="#312b23" roughness={0.94} />
       </mesh>
-      {[-1, 1].map((side) => (
-        <mesh
-          key={side}
-          position={[length / 2 + side * 0.87, -0.41, -width / 2]}
-        >
-          <boxGeometry args={[0.25, 0.67, 0.82]} />
-          <meshStandardMaterial color="#34251f" roughness={0.64} />
-        </mesh>
-      ))}
+      <CabinetBase />
       <group rotation={[-Math.PI / 2, 0, 0]}>
         <mesh position={[0, 0, -0.134]}>
           <extrudeGeometry args={[cabinet, cabinetDepth]} />
@@ -71,7 +116,7 @@ export default function PoolTable({ onDraw }: { onDraw?: () => void }) {
           <extrudeGeometry args={[rail, railDepth]} />
           <meshStandardMaterial
             attach="material-0"
-            color="#704632"
+            color="#774530"
             roughness={0.48}
           />
           <meshStandardMaterial
@@ -92,6 +137,16 @@ export default function PoolTable({ onDraw }: { onDraw?: () => void }) {
           <extrudeGeometry args={[cushionFaces, cushionDepth]} />
           <meshStandardMaterial color="#245c47" roughness={0.86} />
         </mesh>
+        {poolPocketCaps.map(({ id, cap }) => (
+          <mesh key={id} position={[0, 0, 0.051]}>
+            <extrudeGeometry args={[cap, pocketCapDepth]} />
+            <meshStandardMaterial
+              color="#ad7d52"
+              metalness={0.45}
+              roughness={0.34}
+            />
+          </mesh>
+        ))}
         {cushions.flatMap(({ start, end, inward }) =>
           [0.25, 0.5, 0.75].map((mark) => (
             <mesh

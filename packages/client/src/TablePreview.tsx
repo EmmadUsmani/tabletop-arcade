@@ -2,10 +2,10 @@ import { Canvas, useThree } from "@react-three/fiber";
 import type { RoomPlayer } from "@tabletop-arcade/shared";
 import { useLayoutEffect, useRef, useState } from "react";
 import { type Group, MathUtils, PerspectiveCamera } from "three";
+import { BlackjackSurface } from "./BlackjackSurface";
 import { BlackjackTable, SeatCamera } from "./BlackjackTable";
 import type { BlackjackUpdates } from "./blackjackUpdates";
 import { HomeTableControls } from "./HomeTableControls";
-import { feltRadius, tableScale } from "./homeTableMotion";
 import { Card, ChipStack } from "./TablePieces";
 
 function MenuTableCamera() {
@@ -31,40 +31,6 @@ function MenuTableCamera() {
   }, [camera, height, invalidate, width]);
 
   return null;
-}
-
-function TableSurface({ onDraw }: { onDraw?: () => void }) {
-  return (
-    <>
-      <ambientLight intensity={0.65} />
-      <directionalLight
-        castShadow
-        position={[-3, 6, 3]}
-        intensity={2.3}
-        color="#fff0cd"
-        shadow-mapSize={[1024, 1024]}
-        shadow-normalBias={0.015}
-      />
-      <group scale={[tableScale.x, 1, tableScale.z]}>
-        <mesh position={[0, -0.26, 0]} receiveShadow>
-          <cylinderGeometry args={[3.58, 3.46, 0.37, 96]} />
-          <meshStandardMaterial color="#502c1e" roughness={0.67} />
-        </mesh>
-        <mesh position={[0, -0.05, 0]} onAfterRender={onDraw} receiveShadow>
-          <cylinderGeometry args={[feltRadius, feltRadius, 0.1, 96]} />
-          <meshStandardMaterial color="#245746" roughness={1} />
-        </mesh>
-        <mesh rotation={[-Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[3.48, 0.12, 12, 96]} />
-          <meshStandardMaterial color="#926044" roughness={0.52} />
-        </mesh>
-        <mesh position={[0, 0.002, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <ringGeometry args={[3.19, 3.206, 96]} />
-          <meshStandardMaterial color="#84a88b" roughness={1} />
-        </mesh>
-      </group>
-    </>
-  );
 }
 
 function PreviewPieces({
@@ -160,7 +126,7 @@ export default function TablePreview({
       >
         {!inRoom && <MenuTableCamera />}
         {inRoom && !blackjack && <SeatCamera angle={0} />}
-        <TableSurface onDraw={blackjack ? onDraw : undefined} />
+        <BlackjackSurface onDraw={blackjack ? onDraw : undefined} />
         {blackjack ? (
           <BlackjackTable
             updates={blackjack}

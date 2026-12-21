@@ -1,5 +1,5 @@
 export const feltRadius = 3.47;
-export const tableScale = { x: 1.24, z: 0.82 };
+export const tableScale = { x: 1.48, z: 0.99 };
 
 export const cardWidth = 1.12;
 export const cardLength = 1.68;
