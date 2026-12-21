@@ -2012,6 +2012,52 @@ describe("Air hockey rooms", () => {
     });
   });
 
+  it("publishes a neutral face-off to both seats and rejects moves from the stalled rally", () => {
+    const { host, guest } = setup();
+    const move = { type: "air_hockey_move", rally: 0 };
+    const aim = { ...move, target: { x: -0.07, y: 0.2845 } };
+    guest.request({ ...move, target: { x: 0.405, y: -0.922 } });
+    host.request(aim);
+    vi.advanceTimersByTime(400);
+    host.request({ ...aim, push: true });
+    vi.advanceTimersByTime(4_700);
+
+    function faceOffUpdates(client: typeof host) {
+      return client.inbox.filter(
+        (message) =>
+          message.type === "room_updated" &&
+          message.room.game === "air_hockey" &&
+          message.room.airHockey?.frame.rally === 1,
+      );
+    }
+
+    const updates = faceOffUpdates(host);
+    expect(updates).toHaveLength(2);
+    expect(faceOffUpdates(guest)).toEqual(updates);
+    expect(updates[0]).toMatchObject({
+      room: {
+        status: "playing",
+        airHockey: {
+          frame: {
+            score: [0, 0],
+            puck: { x: 0, y: 0 },
+            lastGoal: null,
+            serveTicks: 15,
+          },
+        },
+      },
+    });
+    expect(updates[1]).toMatchObject({
+      room: { airHockey: { frame: { serveTicks: 0 } } },
+    });
+    expect(host.request({ ...aim, push: true })).toMatchObject({
+      code: "air_hockey_action_unavailable",
+    });
+    expect(host.request({ ...aim, rally: 1 })).toMatchObject({
+      type: "air_hockey_move_ack",
+    });
+  });
+
   it("publishes the seventh goal and stops the match clock", () => {
     const { connect, host, guest, code } = setup();
     const browser = player(connect);

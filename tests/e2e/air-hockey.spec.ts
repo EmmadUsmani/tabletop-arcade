@@ -278,3 +278,137 @@ test("a solo Air hockey host can add a CPU, rejoin, and play to seven", async ({
   await expect(cpuScore).toHaveText("7");
   await expect(rink(page)).toHaveAttribute("data-active", "false");
 });
+
+test("both Air hockey seats resume at the same score after a corner stall", async ({
+  page: host,
+  browser,
+}) => {
+  await host.setViewportSize({ width: 1440, height: 900 });
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+    reducedMotion: "reduce",
+  });
+  const guest = await context.newPage();
+  const hostFrames = observe(host);
+  const guestFrames = observe(guest);
+  try {
+    await host.goto("/");
+    await host.getByLabel("Game").selectOption("air_hockey");
+    await host.getByLabel("Your nickname").fill("Rae");
+    await host.getByLabel("Room name").fill("Corner rally");
+    await host.getByLabel("Visibility").selectOption("private");
+    await host.getByRole("button", { name: "Create air hockey room" }).click();
+    await guest.goto(
+      await host.getByRole("textbox", { name: "Invite link" }).inputValue(),
+    );
+    await guest.getByLabel("Your nickname").fill("Lee");
+    await guest.getByRole("button", { name: "Join room", exact: true }).click();
+    await host.getByRole("button", { name: "Start game" }).click();
+
+    // Hold the guest mallet near the back corner to catch the bank shot.
+    await expect(rink(guest)).toHaveAttribute("data-active", "true");
+    await rink(guest).focus();
+    for (let i = 0; i < 9; i += 1) await guest.keyboard.press("ArrowLeft");
+    for (let i = 0; i < 5; i += 1) await guest.keyboard.press("ArrowDown");
+    await expect
+      .poll(() => hostFrames.at(-1)?.frame.mallets[1])
+      .toMatchObject({
+        x: expect.closeTo(0.405, 4),
+        y: expect.closeTo(-0.922, 4),
+      });
+
+    await host.mouse.click(720, 450);
+    await expect(rink(host)).toHaveAttribute("data-locked", "true");
+    await host.mouse.move(692, 285);
+    await expect
+      .poll(() => hostFrames.at(-1)?.frame.mallets[0])
+      .toMatchObject({
+        x: expect.closeTo(-0.07, 4),
+        y: expect.closeTo(0.2845, 4),
+      });
+    const message = "Puck stuck. Face-off at center.";
+    const announcements = [host, guest].map((page) =>
+      page
+        .getByRole("region", { name: "Air hockey score" })
+        .getByRole("status", { includeHidden: true }),
+    );
+    // Fast motion can clear the banner between Playwright locator checks.
+    await Promise.all(
+      announcements.map((status) =>
+        status.evaluate((element, text) => {
+          const observer = new MutationObserver(() => {
+            if (element.textContent !== text) return;
+            element.setAttribute("data-announced", text);
+            observer.disconnect();
+          });
+          observer.observe(element, {
+            childList: true,
+            characterData: true,
+            subtree: true,
+          });
+        }, message),
+      ),
+    );
+    await host.mouse.down();
+    await host.mouse.up();
+    await expect
+      .poll(() =>
+        hostFrames.some(
+          ({ frame }) => frame.puck.x > 0.52 && frame.puck.y < -0.94,
+        ),
+      )
+      .toBe(true);
+    await Promise.all(
+      announcements.map((status) =>
+        expect(status).toHaveAttribute("data-announced", message),
+      ),
+    );
+    if (process.env.UPDATE_SCREENSHOTS === "1") {
+      await Promise.all([
+        host.screenshot({
+          path: "docs/screenshots/air-hockey-face-off-desktop.png",
+        }),
+        guest.screenshot({
+          path: "docs/screenshots/air-hockey-face-off-narrow.png",
+        }),
+      ]);
+    }
+
+    for (const [page, opponent] of [
+      [host, "Lee"],
+      [guest, "Rae"],
+    ] as const) {
+      await expect(score(page, "You")).toHaveText("0");
+      await expect(score(page, opponent)).toHaveText("0");
+      await expect(rink(page)).toHaveAttribute("data-active", "true");
+    }
+    await expect(rink(host)).toHaveAttribute("data-locked", "true");
+    const isResumed = ({ frame }: (typeof hostFrames)[number]) =>
+      frame.rally === 1 && frame.serveTicks === 0;
+    await expect.poll(() => hostFrames.some(isResumed)).toBe(true);
+    const resumed = hostFrames.find(isResumed);
+    expect(resumed?.frame).toMatchObject({
+      puck: { x: 0, y: 0 },
+      serveTicks: 0,
+    });
+    await expect
+      .poll(() =>
+        guestFrames.find(({ frame }) => frame.tick === resumed?.frame.tick),
+      )
+      .toEqual(resumed);
+
+    await rink(guest).focus();
+    for (let i = 0; i < 9; i += 1) await guest.keyboard.press("ArrowLeft");
+    await expect
+      .poll(() => hostFrames.at(-1)?.frame.mallets[1].x ?? 0)
+      .toBeGreaterThan(0.4);
+    await rink(host).focus();
+    for (let i = 0; i < 14; i += 1) await host.keyboard.press("ArrowUp");
+    await expect(score(host, "You")).toHaveText("1");
+    await expect(score(guest, "Rae")).toHaveText("1");
+  } finally {
+    await context.close();
+  }
+});

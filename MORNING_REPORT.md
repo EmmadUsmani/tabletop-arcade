@@ -1,21 +1,22 @@
 # Status report
 
-Updated 2026-12-21 after turn 36.
+Updated 2026-12-21 after turn 37.
 
 ## Air hockey
 
-Invite a friend or choose **Add CPU** in the waiting room to play to seven.
-The medium CPU reacts with a delay, moves at a lower top speed and aims
-slightly off center. Both players look down the rink from behind their
-own goal in a two-human room.
+Invite a friend or choose **Add CPU** to play to seven from behind your
+own goal. The medium CPU reacts with a delay and aims slightly off center.
 
-Click the rink or use **Lock mouse** to aim. Click again to push and press
-Escape to release. Use arrow keys and Space on the focused rink or drag
-and tap **Push shot** on a touch screen. The game pauses during reconnect.
+When the puck barely moves in a back corner for 1.5 seconds, the rink
+resets for a center face-off. Both players keep their score.
+
+Click the rink to lock the mouse and click again to push. Use arrow keys
+and Space or drag and tap **Push shot** on a touch screen.
 
 [CPU setup](docs/screenshots/air-hockey-cpu-room.png) ·
 [Solo on a narrow screen](docs/screenshots/air-hockey-cpu-narrow.png) ·
-[Two-human rink](docs/screenshots/air-hockey-desktop.png)
+[Desktop face-off](docs/screenshots/air-hockey-face-off-desktop.png) ·
+[Narrow face-off](docs/screenshots/air-hockey-face-off-narrow.png)
 
 ## Pool
 
@@ -36,4 +37,4 @@ audio settings. A five-hand browser test covers two humans and two CPUs.
 [Desktop table](docs/screenshots/blackjack-full-table.png) ·
 [Narrow guest view](docs/screenshots/blackjack-full-table-guest-narrow.png)
 
-Next, resolve rallies that stall when the puck gets pinned at a back corner.
+The current task list is complete.

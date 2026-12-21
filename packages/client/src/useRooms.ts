@@ -143,10 +143,9 @@ export function useRooms(debug: boolean) {
     )
       return false;
 
-    const [first, second] = room.airHockey.frame.score;
     const sending = client.request({
       type: "air_hockey_move",
-      rally: first + second,
+      rally: room.airHockey.frame.rally,
       target,
       push,
     });

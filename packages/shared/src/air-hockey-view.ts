@@ -9,6 +9,7 @@ const seatIndex = z.literal([0, 1]);
 const score = z.int().min(0).max(airHockeyWinningScore);
 export const airHockeyFrameSchema: z.ZodType<AirHockeyFrame> = z.strictObject({
   tick: z.int().nonnegative(),
+  rally: z.int().nonnegative(),
   puck: airHockeyVectorSchema,
   mallets: z.tuple([airHockeyVectorSchema, airHockeyVectorSchema]).readonly(),
   score: z.tuple([score, score]).readonly(),

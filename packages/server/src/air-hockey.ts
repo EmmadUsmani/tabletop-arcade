@@ -34,9 +34,9 @@ export class RoomAirHockey {
   }
 
   get frame(): AirHockeyView["frame"] {
-    const { tick, puck, mallets, score, serveTicks, lastGoal, winner } =
+    const { tick, rally, puck, mallets, score, serveTicks, lastGoal, winner } =
       this.state;
-    return { tick, puck, mallets, score, serveTicks, lastGoal, winner };
+    return { tick, rally, puck, mallets, score, serveTicks, lastGoal, winner };
   }
 
   get view(): AirHockeyView {
@@ -55,13 +55,12 @@ export class RoomAirHockey {
 
   move(playerId: string, rally: number, target: Vector2, push?: true) {
     const seat = this.seatOf(playerId);
-    const [first, second] = this.state.score;
     if (
       seat === undefined ||
       seat === this.cpu?.seat ||
       this.state.winner !== null ||
       this.state.serveTicks > 0 ||
-      rally !== first + second
+      rally !== this.state.rally
     )
       return false;
     this.targets[seat] = clampAirHockeyMallet(seat, target);
@@ -98,15 +97,15 @@ export class RoomAirHockey {
       if (this.cpu && this.state.serveTicks === 0)
         targets[this.cpu.seat] = this.cpu.move(this.state);
       const next = stepAirHockey(this.state, targets, this.serveDelayTicks);
-      const scored = next.score !== this.state.score;
+      const rallyEnded = next.rally !== this.state.rally;
       this.state = next;
-      if (scored) {
+      if (rallyEnded) {
         this.stop();
         this.cpu?.reset();
       }
     }
     if (
-      this.state.score !== before.score ||
+      this.state.rally !== before.rally ||
       (before.serveTicks > 0 && this.state.serveTicks === 0)
     ) {
       return "room";

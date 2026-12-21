@@ -348,3 +348,15 @@ the commands run and their results, and what's next.
 - `TABLETOP_FAST_MOTION=0 node ./node_modules/@playwright/test/cli.js test tests/e2e/air-hockey.spec.ts --workers=1` passed both Air hockey tests against the final build.
 - A `bun -e` sweep displaced the puck in 66 of 68 stationary starting positions. At the two extreme back corners, the rails and mallet could pin the puck. Added a follow-up task.
 - `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` confirmed live `/healthz` after a startup retry. The service was active, `cmp` matched the served HTML and rink bundle, and `sha256sum --check` matched all 29 runtime files to the tested build.
+
+## 2026-12-21 · Turn 37
+
+- Started from clean `main`. Live home and `/healthz` returned HTTP 200. Baseline `bun run check`, `bun run test --reporter=dot` (180 tests) and `bun run e2e --workers=1` (39 tests) passed.
+- A puck that barely moves in any back corner for 1.5 seconds now triggers a center face-off. Both seats keep their score, get the same restart message, and resume with centered pieces. The server rejects input from the previous rally.
+- `bun run check` and `bun run test --reporter=dot` passed with 186 tests. A `bun -e` CPU sweep cleared all 324 stationary starts across the four corners by face-off.
+- The first fast Playwright run missed the brief banner and the first normal run selected a countdown frame. The test now records the banner as it appears and checks the first streaming frame after the countdown.
+- `node ./node_modules/@playwright/test/cli.js test tests/e2e/air-hockey.spec.ts --workers=1 --repeat-each=3 -g 'corner stall'` passed three times. Both contexts saw the shot stall, matched the resumed state and saw the next goal.
+- `TABLETOP_FAST_MOTION=0 UPDATE_SCREENSHOTS=1 node ./node_modules/@playwright/test/cli.js test tests/e2e/air-hockey.spec.ts --workers=1 -g 'corner stall'` passed. Reviewed the desktop and narrow face-off screenshots.
+- Final `bun run e2e --workers=1` passed all 40 tests. `bun run build` succeeded with the existing Vite chunk-size warning.
+- `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` confirmed live `/healthz` after one startup retry. The service was active, `cmp` matched the served HTML and rink bundle, and `sha256sum --check` matched all 29 runtime files to the tested build.
+- `git diff --cached --check` passed. The current task list is complete.

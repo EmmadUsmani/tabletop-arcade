@@ -33,6 +33,8 @@ const stepSeconds = 1 / airHockeyStepsPerSecond;
 const malletSpeed = 3.8;
 const puckSpeed = 8.5;
 const restitution = 0.87;
+const cornerStallSteps = airHockeyStepsPerSecond * 1.5;
+const cornerStallDistance = 0.075 * stepSeconds;
 const zero = { x: 0, y: 0 };
 const rails = [
   { normal: { x: -1, y: 0 }, limit: halfWidth },
@@ -46,6 +48,7 @@ const posts = [-halfLength, halfLength].flatMap((y) =>
 
 export interface AirHockeyFrame {
   readonly tick: number;
+  readonly rally: number;
   readonly puck: Vector2;
   readonly mallets: readonly [Vector2, Vector2];
   readonly score: readonly [number, number];
@@ -56,6 +59,7 @@ export interface AirHockeyFrame {
 
 export interface AirHockeyState extends AirHockeyFrame {
   readonly velocity: Vector2;
+  readonly cornerStallTicks: number;
 }
 
 export function otherAirHockeySeat(seat: AirHockeySeat): AirHockeySeat {
@@ -65,8 +69,10 @@ export function otherAirHockeySeat(seat: AirHockeySeat): AirHockeySeat {
 export function createAirHockey(): AirHockeyState {
   return {
     tick: 0,
+    rally: 0,
     puck: zero,
     velocity: zero,
+    cornerStallTicks: 0,
     mallets: [
       { x: 0, y: halfLength * 0.68 },
       { x: 0, y: -halfLength * 0.68 },
@@ -194,18 +200,20 @@ function firstContact(
   return contact;
 }
 
-function scoreGoal(
+function finishRally(
   state: AirHockeyState,
-  goal: AirHockeySeat,
+  goal: AirHockeySeat | null,
   serveDelayTicks: number,
 ): AirHockeyState {
   const score: [number, number] = [...state.score];
-  score[goal] += 1;
-  const winner = score[goal] >= airHockeyWinningScore ? goal : null;
+  if (goal !== null) score[goal] += 1;
+  const winner =
+    goal !== null && score[goal] >= airHockeyWinningScore ? goal : null;
   return {
     ...createAirHockey(),
     ...(winner !== null && { puck: state.puck, mallets: state.mallets }),
     tick: state.tick,
+    rally: state.rally + 1,
     score,
     serveTicks: winner === null ? serveDelayTicks : 0,
     lastGoal: goal,
@@ -268,7 +276,7 @@ export function stepAirHockey(
       break;
     }
     if ("goal" in contact) {
-      return scoreGoal(
+      return finishRally(
         { ...state, tick, puck, mallets: nextMallets },
         contact.goal,
         serveDelayTicks,
@@ -288,5 +296,21 @@ export function stepAirHockey(
   }
   // A trapped puck can resume as soon as one of the contact surfaces moves away.
   if (remaining > 0) velocity = zero;
-  return { ...state, tick, puck, velocity, mallets: nextMallets };
+  const displacement = difference(puck, state.puck);
+  const stalledInCorner =
+    Math.abs(puck.x) >= halfWidth - 2 * puckRadius &&
+    Math.abs(puck.y) >= halfLength - 2 * puckRadius &&
+    dot(displacement, displacement) <= cornerStallDistance ** 2;
+  const cornerStallTicks = stalledInCorner ? state.cornerStallTicks + 1 : 0;
+  const next = {
+    ...state,
+    tick,
+    puck,
+    velocity,
+    mallets: nextMallets,
+    cornerStallTicks,
+  };
+  return cornerStallTicks >= cornerStallSteps
+    ? finishRally(next, null, serveDelayTicks)
+    : next;
 }

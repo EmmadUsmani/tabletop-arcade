@@ -167,11 +167,13 @@ export function AirHockeyRoom({
     if (frame.lastGoal === null) status += " Your opponent left the match.";
   } else if (paused) {
     status = "Match paused while a player reconnects.";
-  } else if (serving && frame?.lastGoal != null) {
+  } else if (serving && frame) {
     status =
-      frame.lastGoal === seat
-        ? "You scored!"
-        : `${game?.seats[opponent].nickname} scored!`;
+      frame.lastGoal === null
+        ? "Puck stuck. Face-off at center."
+        : frame.lastGoal === seat
+          ? "You scored!"
+          : `${game?.seats[opponent].nickname} scored!`;
   }
 
   return (

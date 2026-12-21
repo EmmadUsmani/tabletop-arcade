@@ -98,4 +98,4 @@ it's bigger than one turn, and keep this list current.
 - [x] Real-time server simulation at about 60 Hz, client smoothing.
 - [x] First-person view, pointer-locked mallet, push shot.
 - [x] CPU opponent. Playwright tests.
-- [ ] Resolve rallies that stall when the puck gets pinned at a back corner.
+- [x] Resume stalled back-corner rallies with a neutral face-off.

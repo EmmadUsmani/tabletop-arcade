@@ -135,6 +135,76 @@ describe("Air hockey physics", () => {
     expect(pinned.velocity).toEqual({ x: 0, y: 0 });
   });
 
+  it.each([
+    { seat: 0, side: -1 },
+    { seat: 0, side: 1 },
+    { seat: 1, side: -1 },
+    { seat: 1, side: 1 },
+  ] as const)(
+    "restarts a pinned puck in seat $seat's corner on side $side without scoring",
+    ({ seat, side }) => {
+      const initial = createAirHockey();
+      const end = seat === 0 ? 1 : -1;
+      const puck = {
+        x: side * (width / 2 - puckRadius),
+        y: end * (length / 2 - puckRadius),
+      };
+      const targets: [Vector2, Vector2] = [...initial.mallets];
+      targets[seat] = clampAirHockeyMallet(seat, puck);
+      const state = {
+        ...initial,
+        puck,
+        score: [2, 4],
+        lastGoal: 1,
+        rally: 6,
+      } satisfies AirHockeyState;
+      const stallSteps = airHockeyStepsPerSecond * 1.5;
+      const pinned = advance(state, stallSteps - 1, targets);
+      expect(pinned.puck.x).toBeCloseTo(puck.x, 6);
+      expect(pinned.puck.y).toBeCloseTo(puck.y, 6);
+      expect(pinned.rally).toBe(6);
+
+      const faceOff = stepAirHockey(pinned, targets);
+      expect(faceOff).toMatchObject({
+        tick: stallSteps,
+        rally: 7,
+        puck: initial.puck,
+        mallets: initial.mallets,
+        velocity: initial.velocity,
+        score: [2, 4],
+        lastGoal: null,
+        serveTicks: airHockeyStepsPerSecond,
+        winner: null,
+      });
+      expect(advance(faceOff, airHockeyStepsPerSecond, targets)).toEqual({
+        ...faceOff,
+        tick: faceOff.tick + airHockeyStepsPerSecond,
+        serveTicks: 0,
+      });
+    },
+  );
+
+  it("requires a continuous stall and leaves stationary pucks along a single rail in play", () => {
+    const initial = createAirHockey();
+    const state = {
+      ...initial,
+      puck: { x: width / 2 - puckRadius, y: length / 2 - puckRadius },
+    };
+    const nearlyStalled = advance(state, airHockeyStepsPerSecond * 1.5 - 1);
+    const moving = stepAirHockey(
+      { ...nearlyStalled, velocity: { x: 0, y: -0.4 } },
+      initial.mallets,
+    );
+    expect(moving.rally).toBe(state.rally);
+    expect(moving.cornerStallTicks).toBe(0);
+    expect(moving.puck.y).toBeLessThan(state.puck.y);
+    const alongRail = { ...state, puck: { ...state.puck, y: 0.5 } };
+    expect(advance(alongRail, airHockeyStepsPerSecond * 3)).toEqual({
+      ...alongRail,
+      tick: airHockeyStepsPerSecond * 3,
+    });
+  });
+
   it("awards the opposite end's goal, holds the serve, and finishes at seven", () => {
     const initial = createAirHockey();
     const towardGoal = {
