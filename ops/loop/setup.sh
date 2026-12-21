@@ -14,6 +14,9 @@ command -v rg >/dev/null || sudo apt-get install -y -qq ripgrep >/dev/null
 
 git -C "$REPO" config user.name "$GIT_NAME"
 git -C "$REPO" config user.email "$GIT_EMAIL"
+# Send each push as one request. Older homebox GitHub proxies refuse the
+# flush-only probe Git sends before a chunked push larger than this buffer.
+git -C "$REPO" config http.postBuffer 67108864
 
 # Playwright's Chromium and its system libraries, for end-to-end tests.
 (cd "$(mktemp -d)" && npx --yes playwright@latest install --with-deps chromium >/dev/null)
