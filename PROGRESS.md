@@ -112,4 +112,5 @@ the commands run and their results, and what's next.
 - Reviewed updated desktop and narrow screenshots and the new screenshot of a flipped card and moved chip.
 - `bun run e2e --workers=1` rebuilt successfully and passed all 20 Chromium tests. The existing Vite bundle-size warning remains.
 - `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` confirmed `/healthz` after startup. A Chromium smoke test via `node --input-type=module` verified the live connection, card flip, and debug entry page.
-- Next is split and turn-timer auto-stand in regular blackjack.
+- The first `git push origin main` was rejected because the owner had advanced remote `main` with full-screen 3D steering. `git fetch origin main` and `git merge --no-edit origin/main` integrated the owner update without conflicts.
+- Reordered `TASKS.md` to put full-screen room overlays and the gameplay HUD first. The interactive home backdrop follows.

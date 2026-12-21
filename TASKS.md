@@ -25,10 +25,21 @@ it's bigger than one turn, and keep this list current.
 - [x] Copyable debug player invite links that let a second human join the
   started room.
 
-## Interactive home table
+## Full-screen 3D games
 
-- [x] Limited camera orbit, clickable card flips, and draggable cards and
-  chips with momentum and table bounds. Keep the interactions client-side.
+- [ ] Make the room scene fill the viewport. Move the waiting room, host
+  settings and debug tools into overlays, and remove page scrolling,
+  the masthead and the side-by-side layout in rooms.
+- [ ] Move blackjack betting, totals, turn indicator, timer, action buttons
+  and standings into an accessible HUD over the scene.
+- [x] Build the client-side home table interactions. Limit camera orbit,
+  flip cards on click and let cards and chips slide within the rail.
+- [ ] Use the interactive table as the full-screen home backdrop, with
+  nickname, create, join and public room menus in overlay panels.
+- [ ] Render every seat, name, hand and chip stack plus the dealer in 3D,
+  seen from a camera at your seat. Animate card dealing and flips.
+- [ ] Let players click scene objects for actions such as bet and hit.
+  Keep an accessible HUD button and keyboard shortcut for each action.
 
 ## Foundation
 
@@ -48,8 +59,6 @@ it's bigger than one turn, and keep this list current.
 ## Blackjack follow-up
 
 - [ ] Add split to regular blackjack and auto-stand on the turn timer.
-- [ ] Refine the 3D table with seats, animated dealing, chip stacks, a camera
-  at your seat and clear readable labels.
 - [ ] CPU players with personalities and human-like mistakes.
 - [ ] Playwright: a full game with two humans and CPUs; refresh and rejoin
   mid-game; host leaving.

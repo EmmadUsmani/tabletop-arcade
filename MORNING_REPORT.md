@@ -33,4 +33,6 @@ bundle-size warning remains.
 
 ## Next
 
-Add splitting and turn-timer auto-stand to regular blackjack.
+Make the room scene fill the window and move the waiting room, host
+settings and debug tools into overlays. Move the active blackjack
+controls into a HUD, then use the interactive table as the home backdrop.
