@@ -22,3 +22,11 @@ call, record it here and keep working. The owner answers in `STEERING.md`.
 
 - Confirmed the previously blocked rules engine is present on remote `main`.
   No owner decision is needed for the blackjack demo.
+
+## 2026-12-21 · Turn 10
+
+- GitHub again refused a fast-forward to `main` with `Git objects could
+  not be verified`. Strict local object checks and a fast-forward into a
+  temporary bare clone with object verification enabled both passed. The
+  CPU update is committed locally and live. Publication is pending on the
+  GitHub push path.

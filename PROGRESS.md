@@ -72,4 +72,5 @@ the commands run and their results, and what's next.
 - `UPDATE_SCREENSHOTS=1 bun run e2e --workers=1` rebuilt successfully and passed 13 Chromium tests. Solo hosts finished five hands with zero and three CPUs. Two human contexts saw the same CPU payout. Reviewed the updated room and gameplay screenshots. The existing Vite 3D chunk-size warning remains.
 - `node ./node_modules/@playwright/test/cli.js test --workers=1 --repeat-each=2 --grep 'a solo host|two humans see'` passed all six runs.
 - `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS` confirmed `/healthz` and `/` after startup. A `node --input-type=module` smoke test verified the rebuilt client bundle, WebSocket heartbeat and all five hands with six CPUs.
-- Next is the public `/debug` game list and one-click private rooms with CPUs seated. No owner decision is pending.
+- `git push origin main` and the non-thin retries were refused with `Git objects could not be verified`. `git fsck --full --strict --no-dangling` passed, and a fast-forward into a temporary bare clone with `receive.fsckObjects` enabled passed. The live app runs the verified local build.
+- Next is the public `/debug` game list and one-click private rooms with CPUs seated.

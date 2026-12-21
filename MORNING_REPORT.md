@@ -24,6 +24,9 @@ build passed with the existing 3D bundle-size warning. The restarted live
 app passed `/healthz`, served the rebuilt client and completed all five
 hands with six CPUs in a WebSocket smoke test.
 
+GitHub refused the CPU update during object verification. The verified
+build is live from local `main`, with publication pending.
+
 ## Next
 
 Add the public `/debug` game list and one-click private rooms that start
