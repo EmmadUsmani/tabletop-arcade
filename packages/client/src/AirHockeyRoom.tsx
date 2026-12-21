@@ -42,12 +42,8 @@ export function AirHockeyRoom({
     (player) => player.kind === "human" && !player.connected,
   );
   const serving = (frame?.serveTicks ?? 0) > 0;
-  const canPlay =
-    !!game &&
-    room.status === "playing" &&
-    !room.debugAutoplay &&
-    !viewProps.disabled &&
-    !paused;
+  const playerControls = room.status === "playing" && !room.debugAutoplay;
+  const canPlay = !!game && playerControls && !viewProps.disabled && !paused;
   const active = canPlay && !serving;
   const rink = useRef<HTMLElement>(null);
   const target = useRef<Vector2>(undefined);
@@ -56,6 +52,7 @@ export function AirHockeyRoom({
   const pushedAt = useRef(-Infinity);
   const [locked, setLocked] = useState(false);
   const [dragWithMouse, setDragWithMouse] = useState(false);
+  const [overhead, setOverhead] = useState(false);
   const direction = seat === 0 ? 1 : -1;
 
   useEffect(() => {
@@ -69,17 +66,28 @@ export function AirHockeyRoom({
     function lockFailed() {
       setDragWithMouse(true);
     }
-    function releaseOnEscape(event: KeyboardEvent) {
-      if (event.key === "Escape" && document.pointerLockElement === element)
+    function handleKeyDown(event: KeyboardEvent) {
+      const hasLock = document.pointerLockElement === element;
+      if (event.key === "Escape" && hasLock) {
         document.exitPointerLock();
+      } else if (
+        (hasLock || document.activeElement === element) &&
+        event.key.toLowerCase() === "v" &&
+        !event.altKey &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.repeat
+      ) {
+        setOverhead((current) => !current);
+      }
     }
     document.addEventListener("pointerlockchange", lockChanged);
     document.addEventListener("pointerlockerror", lockFailed);
-    document.addEventListener("keydown", releaseOnEscape, true);
+    document.addEventListener("keydown", handleKeyDown, true);
     return () => {
       document.removeEventListener("pointerlockchange", lockChanged);
       document.removeEventListener("pointerlockerror", lockFailed);
-      document.removeEventListener("keydown", releaseOnEscape, true);
+      document.removeEventListener("keydown", handleKeyDown, true);
       if (document.pointerLockElement === element) document.exitPointerLock();
     };
   }, []);
@@ -197,11 +205,9 @@ export function AirHockeyRoom({
             data-locked={locked}
             aria-label="Mallet controls"
             aria-describedby={
-              room.status === "playing" && !room.debugAutoplay
-                ? "air-hockey-instructions"
-                : undefined
+              playerControls ? "air-hockey-instructions" : undefined
             }
-            tabIndex={active ? 0 : undefined}
+            tabIndex={canPlay ? 0 : undefined}
             onPointerDown={(event) => {
               if (!active || event.button !== 0 || !event.isPrimary) return;
               if (document.pointerLockElement === event.currentTarget) {
@@ -248,6 +254,7 @@ export function AirHockeyRoom({
                 target={target}
                 pushedAt={pushedAt}
                 active={active}
+                overhead={overhead}
               />
             </ScenePreview>
           </section>
@@ -285,8 +292,8 @@ export function AirHockeyRoom({
               <p className="air-hockey-status" role="status">
                 {status}
               </p>
-              {room.status === "playing" && !room.debugAutoplay && (
-                <div className="air-hockey-controls">
+              <div className="air-hockey-controls">
+                {playerControls && (
                   <p id="air-hockey-instructions">
                     {locked ? (
                       "Move mouse · Click to push · Esc to release"
@@ -303,9 +310,15 @@ export function AirHockeyRoom({
                         </span>
                       </>
                     )}
+                    <span className="air-hockey-key-hint">
+                      {" "}
+                      · V to switch view
+                    </span>
                   </p>
-                  {!locked && (
-                    <div className="air-hockey-actions">
+                )}
+                <div className="air-hockey-actions">
+                  {playerControls && !locked && (
+                    <>
                       <button
                         className="room-button compact air-hockey-lock"
                         type="button"
@@ -322,10 +335,19 @@ export function AirHockeyRoom({
                       >
                         Push shot
                       </button>
-                    </div>
+                    </>
                   )}
+                  <button
+                    className="room-button compact air-hockey-camera"
+                    type="button"
+                    aria-pressed={overhead}
+                    aria-keyshortcuts="V"
+                    onClick={() => setOverhead((current) => !current)}
+                  >
+                    Overhead view
+                  </button>
                 </div>
-              )}
+              </div>
             </>
           )
         }

@@ -581,3 +581,15 @@ the commands run and their results, and what's next.
 - The first normal-speed spin test passed the relay assertion and timed out at the existing 5-second wait for placement. After allowing the full replay and summary, `TABLETOP_FAST_MOTION=0 UPDATE_SCREENSHOTS=1 bun run e2e tests/e2e/pool.spec.ts --workers=1 --reporter=dot -g 'cue and spin drags' --repeat-each=3` passed all three cases. Captured desktop and narrow pool spin screenshots.
 - The isolated `bun run e2e --workers=1 --reporter=dot` rerun rebuilt the fixed app and passed all 59 cases. It used the original, shorter placement wait, while the three normal-speed runs used the longer wait. Vite emitted its existing chunk-size warning.
 - After the pool fix, the service restart and health check passed again, and `diff -qr` matched both live build directories to the final tested artifacts. Next is the air hockey overhead camera. No owner action is needed.
+
+## 2026-12-21 · Turn 56
+
+- Started from clean `main` at `5952a0d`. Live home, `/debug` and `/healthz` responded. Baseline `bun run check` and `bun run test --reporter=dot` passed (263 tests).
+- Added an independent overhead view for each air hockey player, with first-person as the default. The HUD toggle and V shortcut raise the camera in 0.6 seconds. Reduced-motion browsers switch immediately. Both seats see their own goal at the bottom of the rink.
+- The first browser trials caught two test assumptions: the mallet stops at the rail, and the rink's focus outline changes when using the keyboard. After correcting those assertions, the test exposed lost keyboard focus at a face-off. The rink now keeps focus through the serve, and V works whenever the mouse is locked.
+- `bun run check`, `bun run test --reporter=dot` (268 tests) and `git diff --check` passed. The new unit tests verify framing and seat orientation across portrait and landscape viewports.
+- `TABLETOP_FAST_MOTION=0 UPDATE_SCREENSHOTS=1 bun run e2e tests/e2e/{air-hockey,debug}.spec.ts --workers=1 --reporter=dot -g '[Aa]ir hockey'` rebuilt the app and passed all seven cases. The two-browser match switched cameras independently, scored using the locked mouse and verified touch and keyboard movement. Captured and reviewed first-person and overhead screenshots in both layouts.
+- A detached full-suite launch exited before the runner started. The isolated foreground `bun run e2e --workers=1 --reporter=dot` rebuilt the app and passed all 59 cases. Vite emitted its existing chunk-size warning.
+- `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` passed live `/healthz` after one startup retry, and `systemctl --user is-active` returned `active`.
+- `diff -qr` matched the live server and client build directories to the tested artifacts. `curl -fsS` and `cmp` matched the served home page, `/debug` and the air hockey scene bundle to the build.
+- Next is modeling individual blackjack cards and chips and animating their moves. No owner action is needed.

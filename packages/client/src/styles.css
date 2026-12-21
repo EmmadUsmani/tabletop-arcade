@@ -1856,6 +1856,12 @@ body {
   pointer-events: auto;
 }
 
+.air-hockey-actions .air-hockey-camera[aria-pressed="true"] {
+  border-color: #a2eefa;
+  background: #a2eefa;
+  color: #132b46;
+}
+
 .air-hockey-touch-hint {
   display: none;
 }

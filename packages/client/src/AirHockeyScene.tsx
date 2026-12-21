@@ -9,44 +9,76 @@ import {
   moveAirHockeyMallet,
   type Vector2,
 } from "@tabletop-arcade/shared";
-import { type RefObject, useLayoutEffect, useRef } from "react";
+import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 import { type Group, MathUtils, type Mesh, PerspectiveCamera } from "three";
+import {
+  positionAirHockeyCamera,
+  airHockeyRailWidth as railWidth,
+} from "./airHockeyCamera";
 import type { AirHockeyUpdates } from "./airHockeyUpdates";
 
 const { width, length, goalWidth, malletRadius, puckRadius } = airHockeyTable;
 const halfWidth = width / 2;
 const halfLength = length / 2;
-const railWidth = 0.028;
 const seatColors = ["#ff9966", "#65e4eb"] as const;
 const initial = createAirHockey();
+const cameraFlightSeconds = 0.6;
 
-function Camera({ seat }: { seat: AirHockeySeat }) {
-  const { camera, size, invalidate } = useThree();
+function Camera({
+  seat,
+  overhead,
+}: {
+  seat: AirHockeySeat;
+  overhead: boolean;
+}) {
+  const { camera, size } = useThree();
+  const [motionPreference] = useState(() =>
+    window.matchMedia("(prefers-reduced-motion: reduce)"),
+  );
+  const destination = overhead ? 1 : 0;
+  const flight = useRef({
+    position: destination,
+    from: destination,
+    to: destination,
+    elapsed: 0,
+  });
+  const aspect = size.width / size.height;
+
   useLayoutEffect(() => {
     if (
+      camera instanceof PerspectiveCamera &&
+      Number.isFinite(aspect) &&
+      aspect > 0
+    )
+      positionAirHockeyCamera(camera, seat, aspect, flight.current.position);
+  }, [camera, aspect, seat]);
+
+  useFrame((_, delta) => {
+    if (
       !(camera instanceof PerspectiveCamera) ||
-      size.width === 0 ||
-      size.height === 0
+      !Number.isFinite(aspect) ||
+      aspect <= 0
     )
       return;
-    const side = seat === 0 ? 1 : -1;
-    const aspect = size.width / size.height;
-    const portrait = aspect < 1;
-    camera.position.set(
+    const current = flight.current;
+    if (current.to !== destination) {
+      current.from = current.position;
+      current.to = destination;
+      current.elapsed = 0;
+    } else if (current.position !== destination) {
+      current.elapsed += delta;
+    }
+    if (current.position === destination) return;
+    const progress = MathUtils.smootherstep(
+      current.elapsed,
       0,
-      portrait ? 1.28 : 0.92,
-      side * (halfLength + (portrait ? 0.68 : 0.92)),
+      cameraFlightSeconds,
     );
-    camera.lookAt(0, 0, side * 0.35);
-    // Keep the near corners inside the viewport when horizontal space is limited.
-    const halfFov = Math.max(
-      portrait ? 0.46 : 0.35,
-      (portrait ? 0.52 : 0.57) / aspect,
-    );
-    camera.fov = MathUtils.radToDeg(2 * Math.atan(halfFov));
-    camera.updateProjectionMatrix();
-    invalidate();
-  }, [camera, invalidate, seat, size.width, size.height]);
+    current.position = motionPreference.matches
+      ? destination
+      : MathUtils.lerp(current.from, current.to, progress);
+    positionAirHockeyCamera(camera, seat, aspect, current.position);
+  });
   return null;
 }
 
@@ -187,10 +219,13 @@ function Pieces({
   );
 }
 
-export default function AirHockeyScene(props: Parameters<typeof Pieces>[0]) {
+export default function AirHockeyScene({
+  overhead,
+  ...props
+}: Parameters<typeof Pieces>[0] & { overhead: boolean }) {
   return (
     <Canvas camera={{ near: 0.1, far: 12 }} dpr={[1, 1.5]}>
-      <Camera seat={props.seat} />
+      <Camera seat={props.seat} overhead={overhead} />
       <ambientLight intensity={1.5} />
       <directionalLight position={[-2, 4, 3]} intensity={2} />
       <Rink />

@@ -1,5 +1,8 @@
 import { type CDPSession, expect, type Page, test } from "@playwright/test";
-import { airHockeyStepsPerSecond } from "../../packages/shared/src/air-hockey";
+import {
+  airHockeyStepsPerSecond,
+  airHockeyTable,
+} from "../../packages/shared/src/air-hockey";
 import {
   decodeWebSocketJson,
   serverMessageSchema,
@@ -64,6 +67,7 @@ test("the locked mouse can move and push the mallet, and both Air hockey seats s
       ? `Center Ice ${repeatEachIndex}-${retry}`
       : "Center Ice";
   await host.setViewportSize({ width: 1440, height: 900 });
+  await host.emulateMedia({ reducedMotion: "no-preference" });
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
     hasTouch: true,
@@ -114,28 +118,78 @@ test("the locked mouse can move and push the mallet, and both Air hockey seats s
       await expect(score(page, "You")).toHaveText("0");
     }
 
-    const original = await rink(host).locator("canvas").screenshot();
+    const hostCanvas = rink(host).locator("canvas");
+    const guestCanvas = rink(guest).locator("canvas");
+    const hostView = host.getByRole("button", { name: "Overhead view" });
+    const guestView = guest.getByRole("button", { name: "Overhead view" });
+    await expect(hostView).toHaveAttribute("aria-pressed", "false");
+    await expect(guestView).toHaveAttribute("aria-pressed", "false");
+    const guestFirstPerson = await guestCanvas.screenshot();
+    await guestView.tap();
+    await expect(guestView).toHaveAttribute("aria-pressed", "true");
+    await expect(hostView).toHaveAttribute("aria-pressed", "false");
+    await expect
+      .poll(async () => guestFirstPerson.equals(await guestCanvas.screenshot()))
+      .toBe(false);
+    const original = await hostCanvas.screenshot();
     await rink(guest).focus();
     await guest.keyboard.press("ArrowLeft");
     await expect
       .poll(() => guestFrames.at(-1)?.frame.mallets[1].x ?? 0)
       .toBeGreaterThan(0.04);
     await expect
-      .poll(async () =>
-        original.equals(await rink(host).locator("canvas").screenshot()),
-      )
+      .poll(async () => original.equals(await hostCanvas.screenshot()))
       .toBe(false);
     await dragMallet(guest, await context.newCDPSession(guest));
+    const railLimit = airHockeyTable.width / 2 - airHockeyTable.malletRadius;
     await expect
       .poll(() => hostFrames.at(-1)?.frame.mallets[1].x ?? 0)
-      .toBeGreaterThan(0.4);
+      .toBe(railLimit);
 
     const center = { x: 720, y: 450 };
     await host.mouse.click(center.x, center.y);
     await expect(rink(host)).toHaveAttribute("data-locked", "true");
     await expect(
-      host.getByText("Move mouse · Click to push · Esc to release"),
+      host.getByText(
+        "Move mouse · Click to push · Esc to release · V to switch view",
+      ),
     ).toBeVisible();
+    // Keyboard input can add a focus outline over the canvas.
+    const captureHostCamera = () =>
+      hostCanvas.screenshot({
+        style: ".air-hockey-rink:focus-visible { outline: none; }",
+      });
+    const firstPerson = await captureHostCamera();
+    await host.keyboard.press("v");
+    await expect(hostView).toHaveAttribute("aria-pressed", "true");
+    let previousFrame = firstPerson;
+    await expect
+      .poll(async () => {
+        const frame = await captureHostCamera();
+        const settled =
+          frame.equals(previousFrame) && !frame.equals(firstPerson);
+        previousFrame = frame;
+        return settled;
+      })
+      .toBe(true);
+    await expect(rink(host)).toHaveAttribute("data-locked", "true");
+    if (process.env.UPDATE_SCREENSHOTS === "1") {
+      await Promise.all([
+        host.screenshot({
+          path: "docs/screenshots/air-hockey-overhead-desktop.png",
+        }),
+        guest.screenshot({
+          path: "docs/screenshots/air-hockey-overhead-narrow.png",
+        }),
+      ]);
+    }
+    await host.keyboard.press("v");
+    await expect(hostView).toHaveAttribute("aria-pressed", "false");
+    await expect(guestView).toHaveAttribute("aria-pressed", "true");
+    await expect
+      .poll(async () => firstPerson.equals(await captureHostCamera()))
+      .toBe(true);
+    await host.keyboard.press("v");
     await host.mouse.move(center.x + 40, center.y - 180);
     await expect
       .poll(() => hostFrames.at(-1)?.frame.mallets[0].x ?? 0)
@@ -174,15 +228,8 @@ test("the locked mouse can move and push the mallet, and both Air hockey seats s
     expect(peakSpeed).toBeLessThanOrEqual(4.25 + 1e-6);
     await expect(rink(host)).toHaveAttribute("data-active", "true");
     await expect(rink(host)).toHaveAttribute("data-locked", "true");
-
-    if (process.env.UPDATE_SCREENSHOTS === "1") {
-      await host.screenshot({
-        path: "docs/screenshots/air-hockey-desktop.png",
-      });
-      await guest.screenshot({
-        path: "docs/screenshots/air-hockey-narrow.png",
-      });
-    }
+    await host.keyboard.press("v");
+    await expect(hostView).toHaveAttribute("aria-pressed", "false");
     await host.keyboard.press("Escape");
     await expect(rink(host)).toHaveAttribute("data-locked", "false");
     const lock = host.getByRole("button", { name: "Lock mouse" });
@@ -190,10 +237,20 @@ test("the locked mouse can move and push the mallet, and both Air hockey seats s
     const beforeRefresh = guestFrames.at(-1)?.frame.tick ?? 0;
     await guest.reload();
     await expect(score(guest, "Rae")).toHaveText("1");
+    await expect(guestView).toHaveAttribute("aria-pressed", "false");
     await expect(rink(guest)).toHaveAttribute("data-active", "true");
     await expect
       .poll(() => guestFrames.at(-1)?.frame.tick ?? 0)
       .toBeGreaterThan(beforeRefresh);
+    if (process.env.UPDATE_SCREENSHOTS === "1") {
+      await expect(guestCanvas).toBeVisible();
+      await host.screenshot({
+        path: "docs/screenshots/air-hockey-desktop.png",
+      });
+      await guest.screenshot({
+        path: "docs/screenshots/air-hockey-narrow.png",
+      });
+    }
     await rink(guest).focus();
     const beforePush = guestFrames.at(-1)?.frame.tick ?? 0;
     await guest.keyboard.press("Space");

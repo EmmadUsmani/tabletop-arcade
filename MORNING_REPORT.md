@@ -1,23 +1,18 @@
 # Status report
 
-Updated 2026-12-21 for turn 55.
+Updated 2026-12-21 for turn 56.
 
-- The air hockey CPU moves back toward its goal when a puck gets behind
-  its mallet. It clears from behind when it has room and uses a glancing
-  bank near the corners. Pucks pinned against both rails still get a
-  face-off.
-  [Desktop recovery](docs/screenshots/air-hockey-recovery-desktop.png) ·
-  [Narrow recovery](docs/screenshots/air-hockey-recovery-narrow.png)
-- The CPU guards a little deeper and reads short side-rail bounces. It
-  keeps its reaction delay, mallet speed and imperfect aim. It saved
-  2,480 of 3,280 scripted shots, up from 2,467, and a normal-speed all-CPU
-  match finished 7–6 in 69 seconds.
-- Pool spectators receive the shooter's final aim and spin when several
-  updates arrive together. The server relays the latest update when its
-  throttle interval ends and discards it if the shot has already started.
-  [Shooter's view](docs/screenshots/pool-spin-aim-desktop.png) ·
-  [Spectator's view](docs/screenshots/pool-spin-aim-narrow.png)
-- The build, static checks, 263 unit tests and 59 Playwright tests passed.
-  The live app matches the tested build and passes `/healthz`.
+- Air hockey starts in first-person. Each player can choose **Overhead view**
+  in the HUD or press **V** with the rink focused or the mouse locked. The
+  camera moves over the rink in about 0.6 seconds. Browsers with reduced
+  motion enabled switch immediately.
+- Each seat sees its own goal at the bottom. Both views support the same
+  mouse, touch and keyboard controls, including switching while the mouse
+  stays locked after a goal.
+  [Desktop overhead](docs/screenshots/air-hockey-overhead-desktop.png) ·
+  [Narrow overhead](docs/screenshots/air-hockey-overhead-narrow.png)
+- Static checks, 268 unit tests, seven normal-speed hockey tests and the
+  full 59-test Playwright suite passed. The live app matches the tested
+  build and passes `/healthz`.
 
-Next is an air hockey overhead view with a smooth flight from first-person.
+Next is modeling individual blackjack cards and chips and animating their moves.

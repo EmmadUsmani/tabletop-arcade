@@ -40,7 +40,7 @@ it's bigger than one turn, and keep this list current.
   current cap, and gentler hits and pushes. Measure rally and peak speeds.
 - [x] Improve air hockey CPU recovery behind its mallet and along the rails.
   Keep the reaction delay and aim noise.
-- [ ] Add an air hockey overhead view with a smooth transition from
+- [x] Add an air hockey overhead view with a smooth transition from
   first-person.
 
 ## Look and playgrounds
