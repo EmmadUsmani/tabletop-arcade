@@ -1,4 +1,6 @@
 import {
+  type BlackjackCard,
+  BlackjackShoe,
   blackjackTurnMs,
   type ServerMessage,
   serverMessageSchema,
@@ -571,6 +573,61 @@ describe("blackjack rooms", () => {
   afterEach(() => {
     vi.restoreAllMocks();
     vi.useRealTimers();
+  });
+
+  it("lets a regular-room CPU split a pair on its turn", () => {
+    const ranks: BlackjackCard["rank"][] = [
+      "K",
+      "8",
+      "10",
+      "9",
+      "8",
+      "7",
+      "3",
+      "2",
+    ];
+    vi.spyOn(BlackjackShoe.prototype, "draw").mockImplementation(() => {
+      const rank = ranks.shift();
+      if (!rank) throw new Error("No test card remaining");
+      return { rank, suit: "clubs" };
+    });
+    const host = player(connect);
+    enteredRoom(host.request(createBlackjack));
+    host.request({ type: "add_cpu" });
+    host.request({ type: "start_blackjack" });
+    host.request({ type: "blackjack_bet", round: 1, bet: 5 });
+    vi.advanceTimersToNextTimer(); // CPU wager and deal
+    vi.advanceTimersToNextTimer(); // Human turn opens
+    const dealt = updatedRoom(host.inbox)?.blackjack;
+    const cpu = dealt?.players[1];
+    const bet = cpu?.hands[0]?.bet ?? 0;
+    expect(cpu?.hands[0]?.cards.map(({ rank }) => rank)).toEqual(["8", "8"]);
+    expect(bet).toBeGreaterThan(0);
+
+    const handoff = blackjack(
+      host.request({
+        type: "blackjack_act",
+        turnId: dealt?.turn?.id,
+        action: "stand",
+      }),
+    );
+    expect(handoff.turn?.playerId).toBe(cpu?.id);
+    expect(handoff.players[1]?.hands).toHaveLength(1);
+    vi.advanceTimersToNextTimer();
+    const split = updatedRoom(host.inbox)?.blackjack;
+    expect(split?.change).toEqual({
+      type: "action",
+      playerId: cpu?.id,
+      action: "split",
+      handIndex: 0,
+    });
+    expect(split?.players[1]).toMatchObject({
+      chips: 100 - 2 * bet,
+      hands: [
+        { bet, cards: [{ rank: "8" }, { rank: "3" }] },
+        { bet, cards: [{ rank: "8" }, { rank: "2" }] },
+      ],
+    });
   });
 
   it("shows whole chip balances to both seats before and after an odd blackjack payout", () => {

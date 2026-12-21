@@ -98,6 +98,14 @@ test("two blackjack seats see the same ordered split, double, CPU turns and sett
     if (process.env.UPDATE_SCREENSHOTS === "1") {
       await page.screenshot({ path: "docs/screenshots/blackjack-double.png" });
       await page.setViewportSize({ width: 390, height: 844 });
+      await expect
+        .poll(async () => {
+          const dealer = await page
+            .locator(".table-dealer-label")
+            .boundingBox();
+          return dealer ? Math.round(dealer.x + dealer.width / 2) : 0;
+        })
+        .toBe(195);
       await page.screenshot({
         path: "docs/screenshots/blackjack-double-narrow.png",
       });

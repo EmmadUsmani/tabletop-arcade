@@ -284,7 +284,6 @@ export class RoomDirectory {
       }
       room.blackjack = new RoomBlackjack(room.players, room.hands, {
         fastMotion: this.fastMotion || fastMotion,
-        debug: true,
         autoStand: room.autoStand,
       });
       room.status = "playing";

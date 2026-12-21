@@ -77,7 +77,8 @@ it's bigger than one turn, and keep this list current.
 
 ## Blackjack follow-up
 
-- [ ] Add split to regular blackjack.
+- [x] Add split to regular blackjack, including CPU splits and up to four
+  hands per player.
 - [ ] CPU players with personalities and human-like mistakes.
 - [ ] Playwright: a full game with two humans and CPUs; refresh and rejoin
   mid-game; host leaving.

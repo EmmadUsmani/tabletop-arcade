@@ -82,10 +82,9 @@ function cpuAction(
   cards: BlackjackCard[],
   upcard: BlackjackCard,
   actions: BlackjackAction[],
-  allowSplit: boolean,
 ): BlackjackAction {
   const rank = cards[0]?.rank;
-  if (allowSplit && actions.includes("split") && (rank === "A" || rank === "8"))
+  if (actions.includes("split") && (rank === "A" || rank === "8"))
     return "split";
   const { total, soft } = blackjackTotal(cards);
   const dealer = blackjackTotal([upcard]).total;
@@ -135,7 +134,6 @@ export class RoomBlackjack {
     hands: RoomSettings["hands"],
     private readonly options: {
       fastMotion?: boolean;
-      debug?: boolean;
       autoStand?: boolean;
     } = {},
   ) {
@@ -350,12 +348,7 @@ export class RoomBlackjack {
         this.apply(active.id, {
           type: "blackjack_act",
           turnId,
-          action: cpuAction(
-            hand.cards,
-            upcard,
-            this.game.availableActions,
-            this.options.debug === true,
-          ),
+          action: cpuAction(hand.cards, upcard, this.game.availableActions),
         }),
       );
     }

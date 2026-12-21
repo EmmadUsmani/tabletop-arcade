@@ -218,3 +218,16 @@ the commands run and their results, and what's next.
 - Standalone `bun run build` passed with the existing Vite bundle-size warning. After `systemctl --user restart tabletop-arcade.service`, `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` confirmed live `/healthz`.
 - A live Chromium smoke test via `node --input-type=module` placed a one-chip wager through the narrow HUD and finished the hand.
 - Next is split in regular blackjack rooms.
+
+## 2026-12-21 · Turn 25
+
+- Started from clean `main`. Live `/healthz` and the home page responded. Baseline `bun run check`, `bun run test --reporter=dot` (87 tests) and `bun run e2e --workers=1` (30 Chromium tests) passed.
+- Regular tables now offer Split on eligible hands and CPUs split aces and eights. Split wagers, the four-hand cap and settlement use the shared rules.
+- Added a regular-room CPU unit test and a two-browser Playwright test on a separate server with a fixed opening shoe. The browsers see the same wagers, hand limit, wins and losses.
+- The first `UPDATE_SCREENSHOTS=1 bun run e2e tests/e2e/blackjack-split.spec.ts --workers=1` run passed. The narrow screenshot and follow-up geometry checks exposed overlapping totals. Staggered totals for three and four split hands and verified separation from both seats.
+- After the layout correction, `UPDATE_SCREENSHOTS=1 bun run e2e tests/e2e/blackjack-split.spec.ts --workers=1` passed. Reviewed the desktop and narrow regular-room screenshots.
+- Final `bun run check`, `git diff --check`, `bun run test --reporter=dot` (88 tests) and `bun run e2e --workers=1` (31 Chromium tests) passed.
+- `TABLETOP_FAST_MOTION=0 UPDATE_SCREENSHOTS=1 node ./node_modules/@playwright/test/cli.js test` on the split, controls and motion specs, filtered to the three split tests with `--workers=1`, passed. The regular-room test ran at normal speed. Reviewed the refreshed narrow screenshots after waiting for the resized camera.
+- Standalone `bun run build` passed with Vite's existing bundle-size warning. After `systemctl --user restart tabletop-arcade.service`, `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` confirmed live `/healthz`. The service was active and the home page responded.
+- A live Chromium smoke test via `node --input-type=module` passed after correcting its hand-count selector. It split an eligible hand in a regular room on the narrow HUD, verified the two matching wagers and left the room.
+- Next is CPU personalities and human-like mistakes.

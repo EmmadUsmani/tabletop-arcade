@@ -551,6 +551,7 @@ export function BlackjackTable({
       {players.map(({ id, nickname, chips, hands }, index) => {
         const angle = seatAngles[index] ?? 0;
         const active = turn?.playerId === id;
+        const narrowSplit = narrow && hands.length > 1;
         const bet = hands.reduce((sum, hand) => sum + hand.bet, 0);
         const stack = step?.transfers.some(
           (move) => move.from === "stack" && move.hand.playerId === id,
@@ -609,11 +610,18 @@ export function BlackjackTable({
                   portal={labelLayer}
                   position={[
                     handOffset(handIndex, hands.length),
-                    0.055,
+                    // Stagger totals when three or four hands share a narrow seat.
+                    narrow && hands.length > 2 && handIndex % 2 === 1
+                      ? 1.03
+                      : 0.055,
                     narrow ? -1.03 : -0.66,
                   ]}
                   active={currentHand}
-                  className="table-hand-label"
+                  className={
+                    narrowSplit
+                      ? "table-hand-label table-split-hand-label"
+                      : "table-hand-label"
+                  }
                   cue={cue}
                 >
                   <strong>{total}</strong>

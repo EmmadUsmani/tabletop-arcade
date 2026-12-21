@@ -20,11 +20,7 @@ export function useBlackjackControls(
     game?.phase === "betting" &&
     game.players.find(({ id }) => id === playerId)?.hands.length === 0;
   const actions =
-    !autoplay && turn && turn.playerId === playerId
-      ? turn.actions.filter(
-          (action) => room?.debugAutoplay !== undefined || action !== "split",
-        )
-      : [];
+    !autoplay && turn && turn.playerId === playerId ? turn.actions : [];
 
   function submitBet(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

@@ -1036,6 +1036,12 @@ body {
   background: #1b3b2d;
 }
 
+.table-split-hand-label {
+  flex-direction: column;
+  gap: 0;
+  padding-inline: 0.25rem;
+}
+
 .table-label[data-cue="true"] {
   border-color: #f7d397;
   box-shadow: 0 0 0.6rem #f7d39770;

@@ -2,6 +2,12 @@ import { defineConfig, devices } from "@playwright/test";
 
 const port = "8010";
 const baseURL = `http://localhost:${port}`;
+const splitPort = "8011";
+const splitURL = `http://localhost:${splitPort}`;
+const serverEnv = {
+  HOST: "localhost",
+  TABLETOP_FAST_MOTION: process.env.TABLETOP_FAST_MOTION ?? "1",
+};
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -13,14 +19,25 @@ export default defineConfig({
     reducedMotion: "reduce",
     launchOptions: { args: ["--enable-unsafe-swiftshader", "--mute-audio"] },
   },
-  webServer: {
-    command: "bun run start",
-    env: {
-      HOST: "localhost",
-      PORT: port,
-      TABLETOP_FAST_MOTION: process.env.TABLETOP_FAST_MOTION ?? "1",
+  projects: [
+    { name: "chromium", testIgnore: "**/blackjack-split.spec.ts" },
+    {
+      name: "blackjack-split",
+      testMatch: "**/blackjack-split.spec.ts",
+      use: { baseURL: splitURL },
     },
-    url: `${baseURL}/healthz`,
-    reuseExistingServer: false,
-  },
+  ],
+  webServer: [
+    {
+      command: "bun run start",
+      env: { ...serverEnv, PORT: port },
+      url: `${baseURL}/healthz`,
+    },
+    {
+      command:
+        "bun --preload ./tests/fixtures/blackjack-split-shoe.ts ./packages/server/src/index.ts",
+      env: { ...serverEnv, PORT: splitPort },
+      url: `${splitURL}/healthz`,
+    },
+  ],
 });
