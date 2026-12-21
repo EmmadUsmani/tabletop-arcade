@@ -4,6 +4,8 @@ const port = "8010";
 const baseURL = `http://localhost:${port}`;
 const splitPort = "8011";
 const splitURL = `http://localhost:${splitPort}`;
+const multiplayerPort = "8012";
+const multiplayerURL = `http://localhost:${multiplayerPort}`;
 const serverEnv = {
   HOST: "localhost",
   TABLETOP_FAST_MOTION: process.env.TABLETOP_FAST_MOTION ?? "1",
@@ -20,11 +22,22 @@ export default defineConfig({
     launchOptions: { args: ["--enable-unsafe-swiftshader", "--mute-audio"] },
   },
   projects: [
-    { name: "chromium", testIgnore: "**/blackjack-split.spec.ts" },
+    {
+      name: "chromium",
+      testIgnore: [
+        "**/blackjack-split.spec.ts",
+        "**/blackjack-multiplayer.spec.ts",
+      ],
+    },
     {
       name: "blackjack-split",
       testMatch: "**/blackjack-split.spec.ts",
       use: { baseURL: splitURL },
+    },
+    {
+      name: "blackjack-multiplayer",
+      testMatch: "**/blackjack-multiplayer.spec.ts",
+      use: { baseURL: multiplayerURL },
     },
   ],
   webServer: [
@@ -38,6 +51,12 @@ export default defineConfig({
         "bun --preload ./tests/fixtures/blackjack-split-shoe.ts ./packages/server/src/index.ts",
       env: { ...serverEnv, PORT: splitPort },
       url: `${splitURL}/healthz`,
+    },
+    {
+      command:
+        "bun --preload ./tests/fixtures/blackjack-multiplayer-shoe.ts ./packages/server/src/index.ts",
+      env: { ...serverEnv, PORT: multiplayerPort },
+      url: `${multiplayerURL}/healthz`,
     },
   ],
 });

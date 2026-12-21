@@ -1,39 +1,37 @@
 # Status report
 
-Updated 2026-12-21 after turn 26.
+Updated 2026-12-21 after turn 27.
+
+## Blackjack with friends
+
+Two separate Chromium sessions completed a five-hand game with two CPU
+opponents and saw the same dealer cards, payouts and final standings.
+Refreshing during an active turn preserved the chosen wager and drawn card.
+A dropped connection left the guest's seat and turn available to reclaim.
+In a separate game, the host left during their turn. The CPUs and guest
+finished the hand, and the guest became host and started the next hand.
+
+[Desktop standings](docs/screenshots/blackjack-standings.png) ·
+[Narrow standings](docs/screenshots/blackjack-standings-narrow.png)
 
 ## Available now
 
-Blackjack has **Cautious**, **Balanced** and **Bold** CPU opponents. Their
-personalities appear next to their names in the waiting room, on the table
-and in **Table text**. Cautious CPUs bet 4–8 chips and sometimes pass up
-doubles. Balanced CPUs bet 6–14 and occasionally stand on a hard 16 against
-a strong dealer card. Bold CPUs bet 11–19 and sometimes take a risky hit
-or double. All three styles usually follow basic strategy.
+Rooms support whole-chip wagers from 1 to 100 and up to four split hands.
+A blackjack on a 5-chip bet wins 8 chips plus the original stake. Add CPU
+seats in the waiting room for Cautious, Balanced and Bold opponents. Their
+styles appear at the table and in **Table text**.
 
-[Desktop table](docs/screenshots/blackjack-full-table.png) ·
-[Narrow table](docs/screenshots/blackjack-full-table-narrow.png) ·
-[Room setup](docs/screenshots/blackjack-room.png)
-
-**Split** appears on eligible pairs in regular rooms. Each split puts up a
-matching wager, up to four hands. Wagers can be any whole number from 1 to
-100 chips. A blackjack on a 5-chip bet wins 8 chips plus the original stake.
-
-[Four split hands](docs/screenshots/blackjack-split-narrow.png)
+[Full table](docs/screenshots/blackjack-full-table.png) ·
+[Split hands](docs/screenshots/blackjack-split-narrow.png)
 
 Rooms wait for players by default. Hosts can enable **Auto-stand after
-30 seconds**. Rejoining preserves the deadline, and play advances when an
-absent seat expires.
+30 seconds**. The **Sound** menu remembers mute and volume. Click your chip
+stack to bet or your cards to hit.
 
-[Room settings](docs/screenshots/blackjack-room-settings-narrow.png)
-
-**Sound** controls mute and volume. CPU turns pause briefly and results
-hold for about two seconds. Click your chip stack to bet or your cards to hit.
-
-[Sound controls](docs/screenshots/blackjack-sound.png) · [Recording credits](docs/sound-credits.md)
+[Room settings](docs/screenshots/blackjack-room-settings-narrow.png) ·
+[Sound controls](docs/screenshots/blackjack-sound.png)
 
 ## Next
 
-Verify a full game with two humans and CPUs through mid-game refresh,
-rejoin and host handover. Then polish the table and screenshots.
-Some labels still crowd together in the narrow guest view.
+Polish Blackjack and refresh the key screenshots. Some labels still crowd
+together in narrow guest views. Then start the pool physics engine.

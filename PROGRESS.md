@@ -243,3 +243,12 @@ the commands run and their results, and what's next.
 - Standalone `bun run build` passed with the existing Vite bundle-size warning. After `systemctl --user restart tabletop-arcade.service`, `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` confirmed live `/healthz`. The service was active and the home page responded.
 - Live Chromium via `node --input-type=module` confirmed all three labels and wager ranges and finished a regular hand on a narrow screen.
 - Next is a full game with two humans and CPUs through refresh, rejoin and host handover.
+
+## 2026-12-21 · Turn 27
+
+- Started from clean `main`. Live `/healthz` and the home page responded. Baseline `bun run check`, `bun run test --reporter=dot` (116 tests) and `bun run e2e --workers=1` (31 tests) passed.
+- Added two-context Playwright coverage on a separate fixed-shoe server. Two humans and two CPUs complete five hands through an active-turn refresh and reconnect and see the same payouts and standings. A second test confirms the guest can start the next hand after the host leaves during their turn.
+- The first static check found a callback return type error. The first targeted run found a dealer text comparison mismatch. Corrected both, then `UPDATE_SCREENSHOTS=1 bun run e2e tests/e2e/blackjack-multiplayer.spec.ts --workers=1` passed both tests. Reviewed updated desktop and narrow standings screenshots.
+- Final `bun run check`, `bun run test --reporter=dot` (116 tests) and `git diff --check` passed. `bun run e2e --workers=1` rebuilt with the existing Vite bundle-size warning and passed all 33 Chromium tests.
+- After `systemctl --user restart tabletop-arcade.service`, `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` confirmed live `/healthz`. The service was active and the home page responded.
+- Next is the Blackjack polish pass. Some labels still crowd together in narrow guest views.

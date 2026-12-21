@@ -412,14 +412,6 @@ test("two players complete five hands and see the same final standings", async (
         timeout: 15_000,
       });
     }
-    if (process.env.UPDATE_SCREENSHOTS === "1") {
-      await page.screenshot({
-        path: "docs/screenshots/blackjack-standings.png",
-      });
-      await guest.screenshot({
-        path: "docs/screenshots/blackjack-standings-narrow.png",
-      });
-    }
   } finally {
     await Promise.all([guestContext.close(), observerContext.close()]);
   }
