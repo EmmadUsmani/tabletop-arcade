@@ -15,8 +15,6 @@ import {
 import { type BlackjackRequest, RoomBlackjack } from "./blackjack";
 
 const roomGraceMs = 60_000;
-const blackjackCpuDelayMs = 500;
-const blackjackAutoplayRoundDelayMs = 1_500;
 
 type HumanSeat = Extract<RoomPlayer, { kind: "human" }> & { token: string };
 type Seat = HumanSeat | Extract<RoomPlayer, { kind: "cpu" }>;
@@ -121,7 +119,7 @@ export class RoomDirectory {
   private seated = new Map<string, RoomConnection>();
   private seatTimers = new Map<string, ReturnType<typeof setTimeout>>();
   private emptyTimers = new Map<string, ReturnType<typeof setTimeout>>();
-  private cpuTimers = new Map<string, ReturnType<typeof setTimeout>>();
+  private blackjackTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
   constructor(
     private scope: "regular" | "debug" = "regular",
@@ -280,7 +278,7 @@ export class RoomDirectory {
     }
     this.attach(connection, room, host, requestId);
     if (room.visibility === "public") this.publishListings();
-    this.scheduleCpuMove(room);
+    this.scheduleBlackjackMove(room);
   }
 
   private controlRoom(
@@ -336,7 +334,7 @@ export class RoomDirectory {
     this.store.save(room);
     this.publishRoom(room, { connection, requestId: request.requestId });
     if (wasPublic || room.visibility === "public") this.publishListings();
-    this.scheduleCpuMove(room);
+    this.scheduleBlackjackMove(room);
     return undefined;
   }
 
@@ -360,7 +358,10 @@ export class RoomDirectory {
     ) {
       return "host_only";
     }
-    if (!room.blackjack.apply(seat.playerId, request)) {
+    if (
+      (request.type === "blackjack_act" && room.blackjack.turnExpired) ||
+      !room.blackjack.apply(seat.playerId, request)
+    ) {
       return "blackjack_action_unavailable";
     }
     this.publishBlackjack(room, { connection, requestId: request.requestId });
@@ -370,39 +371,35 @@ export class RoomDirectory {
   private publishBlackjack(room: Room, reply?: RoomReply) {
     const finished = room.blackjack?.view.phase === "finished";
     if (finished) room.status = "finished";
+    this.scheduleBlackjackMove(room);
     this.store.save(room);
     this.publishRoom(room, reply);
     if (finished && room.visibility === "public") this.publishListings();
-    this.scheduleCpuMove(room);
   }
 
-  private clearCpuMove(code: string) {
-    clearTimeout(this.cpuTimers.get(code));
-    this.cpuTimers.delete(code);
+  private clearBlackjackMove(code: string) {
+    clearTimeout(this.blackjackTimers.get(code));
+    this.blackjackTimers.delete(code);
   }
 
-  private scheduleCpuMove(room: Room) {
+  private scheduleBlackjackMove(room: Room) {
     const { code, blackjack } = room;
-    this.clearCpuMove(code);
-    const move = blackjack?.nextCpuMove(room.debugAutoplay === true);
+    this.clearBlackjackMove(code);
+    const move = blackjack?.nextTimedMove(room.debugAutoplay === true);
     if (!blackjack || !move) return;
 
-    const delay =
-      move.command.type === "blackjack_next_round"
-        ? blackjackAutoplayRoundDelayMs
-        : blackjackCpuDelayMs;
-    this.cpuTimers.set(
+    this.blackjackTimers.set(
       code,
       setTimeout(() => {
-        this.cpuTimers.delete(code);
+        this.blackjackTimers.delete(code);
         const current = this.store.get(code);
-        if (
-          current?.blackjack === blackjack &&
-          blackjack.apply(move.playerId, move.command)
-        ) {
+        if (current?.blackjack !== blackjack) return;
+        if (move.kind === "timeout" && !blackjack.turnExpired) {
+          this.scheduleBlackjackMove(current);
+        } else if (blackjack.apply(move.playerId, move.command)) {
           this.publishBlackjack(current);
         }
-      }, delay),
+      }, move.delay),
     );
   }
 
@@ -486,11 +483,11 @@ export class RoomDirectory {
     if (findHost(room)) {
       room.blackjack?.withdraw(playerId);
       if (room.blackjack?.view.phase === "finished") room.status = "finished";
+      this.scheduleBlackjackMove(room);
       this.store.save(room);
       this.publishRoom(room);
-      this.scheduleCpuMove(room);
     } else {
-      this.clearCpuMove(room.code);
+      this.clearBlackjackMove(room.code);
       if (keepEmpty) {
         room.players = [];
         this.store.save(room);

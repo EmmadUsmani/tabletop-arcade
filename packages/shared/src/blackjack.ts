@@ -12,6 +12,7 @@ import {
   blackjackMinBet,
   blackjackSeatCount,
   blackjackStartingChips,
+  blackjackTurnMs,
 } from "./blackjack-rules";
 import type {
   BlackjackAction,
@@ -29,6 +30,7 @@ export {
   blackjackMinBet,
   blackjackStartingChips,
   blackjackTotal,
+  blackjackTurnMs,
 };
 
 interface BlackjackHand {

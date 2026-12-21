@@ -9,7 +9,7 @@ import {
   blackjackTotal,
   type RoomSnapshot,
 } from "@tabletop-arcade/shared";
-import type { FormEvent } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { cardSymbols } from "./cardSymbols";
 import type { RoomAction } from "./useRooms";
 
@@ -51,7 +51,41 @@ function Cards({ cards }: { cards: (BlackjackCard | null)[] }) {
   );
 }
 
-export function BlackjackBoard({
+function TurnClock({
+  remainingMs,
+  ownTurn,
+}: {
+  remainingMs: number;
+  ownTurn: boolean;
+}) {
+  const [seconds, setSeconds] = useState(Math.ceil(remainingMs / 1_000));
+
+  useEffect(() => {
+    const endsAt = performance.now() + remainingMs;
+    function tick() {
+      setSeconds(Math.max(0, Math.ceil((endsAt - performance.now()) / 1_000)));
+    }
+    tick();
+    const interval = window.setInterval(tick, 100);
+    return () => window.clearInterval(interval);
+  }, [remainingMs]);
+
+  return (
+    <>
+      <div className="blackjack-clock" data-urgent={seconds <= 5}>
+        <span>Auto-stand in</span>
+        <span role="timer" aria-label="Time to act">
+          {seconds} s
+        </span>
+      </div>
+      <span className="blackjack-clock-alert" aria-live="polite">
+        {ownTurn && seconds <= 5 ? "Five seconds or less to act." : ""}
+      </span>
+    </>
+  );
+}
+
+export function BlackjackHud({
   room,
   playerId,
   act,
@@ -62,6 +96,7 @@ export function BlackjackBoard({
   act: (intent: RoomAction) => void;
   disabled: boolean;
 }) {
+  const [showTableText, setShowTableText] = useState(false);
   const game = room.blackjack;
   if (!game) return null;
 
@@ -72,12 +107,14 @@ export function BlackjackBoard({
     (seat) => !players.some(({ id }) => id === seat.id),
   );
   const activePlayer = players.find(({ id }) => id === turn?.playerId);
+  const ownPlayer = players.find(({ id }) => id === playerId);
   const ownTurn = turn?.playerId === playerId;
   const canBet =
-    !autoplay &&
-    phase === "betting" &&
-    players.some(({ id, hands }) => id === playerId && hands.length === 0);
-  const showDealerTotal = dealer.length > 0 && !dealer.includes(null);
+    !autoplay && phase === "betting" && ownPlayer?.hands.length === 0;
+  const dealerShowing = dealer.includes(null);
+  const dealerTotal = blackjackTotal(
+    dealer.filter((card) => card !== null),
+  ).total;
 
   function placeBet(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -87,26 +124,38 @@ export function BlackjackBoard({
   }
 
   return (
-    <section
-      className="blackjack-board"
-      aria-labelledby="blackjack-hand-heading"
-    >
+    <section className="blackjack-hud" aria-labelledby="blackjack-hand-heading">
       <div className="blackjack-controls">
-        <h2 id="blackjack-hand-heading">
-          Hand {round} of {room.hands}
-        </h2>
-        <p className="blackjack-message" aria-live="polite">
-          {phase === "betting" &&
-            (canBet ? "Place your bet." : "Waiting for bets…")}
-          {phase === "playing" &&
-            (ownTurn
-              ? autoplay
-                ? "CPU playing your seat"
-                : "Your turn"
-              : `${activePlayer?.nickname}’s turn`)}
-          {phase === "round_over" && "Hand complete"}
-          {phase === "finished" && "Game complete"}
-        </p>
+        <div className="blackjack-status">
+          <div>
+            <h2 id="blackjack-hand-heading">
+              Hand {round} of {room.hands}
+            </h2>
+            <p
+              className="blackjack-message blackjack-phase"
+              data-playing={phase === "playing"}
+              aria-live="polite"
+            >
+              {phase === "betting" &&
+                (canBet ? "Place your bet." : "Waiting for bets…")}
+              {phase === "playing" &&
+                (ownTurn
+                  ? autoplay
+                    ? "CPU playing your seat"
+                    : "Your turn"
+                  : `${activePlayer?.nickname}’s turn`)}
+              {phase === "round_over" && "Hand complete"}
+              {phase === "finished" && "Game complete"}
+            </p>
+          </div>
+          {turn && turn.remainingMs !== null && (
+            <TurnClock
+              key={turn.id}
+              remainingMs={turn.remainingMs}
+              ownTurn={ownTurn}
+            />
+          )}
+        </div>
         {canBet && (
           <form className="room-form blackjack-bet" onSubmit={placeBet}>
             <label>
@@ -138,7 +187,9 @@ export function BlackjackBoard({
               .map((action) => (
                 <button
                   key={action}
-                  className="room-button"
+                  className={
+                    action === "hit" ? "room-button primary" : "room-button"
+                  }
                   type="button"
                   disabled={disabled}
                   onClick={() =>
@@ -166,21 +217,39 @@ export function BlackjackBoard({
               Waiting for the host to start the next hand…
             </p>
           ))}
+        <button
+          className="blackjack-table-toggle room-button compact"
+          type="button"
+          aria-controls="blackjack-table-text"
+          aria-pressed={showTableText}
+          onClick={() => setShowTableText(!showTableText)}
+        >
+          Table text
+        </button>
       </div>
       <section
         className="blackjack-details"
-        // biome-ignore lint/a11y/noNoninteractiveTabindex: Keyboard players need to scroll through the cards and standings.
+        id="blackjack-table-text"
+        data-visible={showTableText}
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: Keyboard players need to scroll through the cards.
         tabIndex={0}
         aria-label="Table details"
       >
         {standings.length > 0 && (
-          <section aria-labelledby="standings-heading">
+          <section
+            className="blackjack-results"
+            aria-labelledby="standings-heading"
+          >
             <h3 id="standings-heading">Final standings</h3>
             <ol className="blackjack-standings">
               {standings.map(({ playerId: id, place, chips }) => (
-                <li key={id} value={place}>
-                  {players.find((player) => player.id === id)?.nickname} ·{" "}
-                  {chips} chips
+                <li key={id} value={place} data-winner={place === 1}>
+                  <div>
+                    <span>
+                      {players.find((player) => player.id === id)?.nickname}
+                    </span>
+                    <strong>{chips} chips</strong>
+                  </div>
                 </li>
               ))}
             </ol>
@@ -189,9 +258,8 @@ export function BlackjackBoard({
         {dealer.length > 0 && (
           <section className="blackjack-dealer" aria-label="Dealer">
             <h3>
-              Dealer
-              {showDealerTotal &&
-                ` · ${blackjackTotal(dealer.filter((card) => card !== null)).total}`}
+              Dealer · {dealerTotal}
+              {dealerShowing && " showing"}
             </h3>
             <Cards cards={dealer} />
           </section>
@@ -216,8 +284,9 @@ export function BlackjackBoard({
                 {hands.map(({ cards, bet, outcome }, index) => (
                   <div
                     className="blackjack-hand"
-                    data-active={
-                      turn?.playerId === id && turn.handIndex === index
+                    aria-current={
+                      (turn?.playerId === id && turn.handIndex === index) ||
+                      undefined
                     }
                     // biome-ignore lint/suspicious/noArrayIndexKey: Hands are displayed in seat order.
                     key={index}

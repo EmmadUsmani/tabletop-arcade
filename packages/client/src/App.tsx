@@ -25,7 +25,11 @@ class PreviewBoundary extends Component<
 
   render() {
     if (this.state.failed) {
-      return <p className="preview-status">3D preview unavailable.</p>;
+      return (
+        <p className="preview-status preview-unavailable">
+          3D preview unavailable.
+        </p>
+      );
     }
 
     return this.props.children;

@@ -4,9 +4,11 @@ import {
   type BlackjackDebugScenario,
   BlackjackGame,
   BlackjackShoe,
+  type BlackjackState,
   type BlackjackView,
   blackjackBetStep,
   blackjackTotal,
+  blackjackTurnMs,
   type ClientMessage,
   type RoomPlayer,
   type RoomSettings,
@@ -23,6 +25,14 @@ type BlackjackCommand = {
     "requestId"
   >;
 }[BlackjackRequest["type"]];
+
+type BlackjackMove = { playerId: string; command: BlackjackCommand };
+type TimedBlackjackMove = BlackjackMove & {
+  kind: "cpu" | "timeout";
+  delay: number;
+};
+const blackjackCpuDelayMs = 500;
+const blackjackAutoplayRoundDelayMs = 1_500;
 
 function debugOpeningCards(
   scenario: Exclude<BlackjackDebugScenario, "final_hand">,
@@ -83,6 +93,7 @@ export class RoomBlackjack {
   private readonly cpuIds: Set<string>;
   private readonly pendingPlayers = new Set<string>();
   private turnId = 1;
+  private turnClock: { turnId: number; endsAt: number } | null = null;
 
   constructor(players: RoomPlayer[], hands: RoomSettings["hands"]) {
     this.game = new BlackjackGame(
@@ -149,17 +160,62 @@ export class RoomBlackjack {
               handIndex: turn.handIndex,
               actions: this.game.availableActions,
               id: this.turnId,
+              remainingMs: this.remainingMs,
             }
           : null,
       standings,
     };
   }
 
-  nextCpuMove(
+  private get remainingMs() {
+    if (this.turnClock?.turnId !== this.turnId) return null;
+    return Math.max(0, Math.ceil(this.turnClock.endsAt - performance.now()));
+  }
+
+  get turnExpired() {
+    return this.remainingMs === 0;
+  }
+
+  nextTimedMove(autoplay: boolean): TimedBlackjackMove | undefined {
+    const state = this.game.snapshot;
+    const cpu = this.nextCpuMove(state, autoplay);
+    if (cpu) {
+      this.turnClock = null;
+      return {
+        ...cpu,
+        kind: "cpu",
+        delay:
+          cpu.command.type === "blackjack_next_round"
+            ? blackjackAutoplayRoundDelayMs
+            : blackjackCpuDelayMs,
+      };
+    }
+
+    const { players, turn } = state;
+    const active = turn && players[turn.seatIndex];
+    if (!active || autoplay || this.cpuIds.has(active.id)) {
+      this.turnClock = null;
+      return;
+    }
+    if (this.turnClock?.turnId !== this.turnId) {
+      this.turnClock = {
+        turnId: this.turnId,
+        endsAt: performance.now() + blackjackTurnMs,
+      };
+    }
+    return {
+      kind: "timeout",
+      playerId: active.id,
+      command: { type: "blackjack_act", turnId: this.turnId, action: "stand" },
+      delay: this.remainingMs ?? blackjackTurnMs,
+    };
+  }
+
+  private nextCpuMove(
+    { phase, round, players, dealer, turn }: BlackjackState,
     autoplay: boolean,
-  ): { playerId: string; command: BlackjackCommand } | undefined {
+  ): BlackjackMove | undefined {
     if (!autoplay && this.cpuIds.size === 0) return;
-    const { phase, round, players, dealer, turn } = this.game.snapshot;
     if (autoplay && phase === "round_over" && players[0]) {
       return {
         playerId: players[0].id,
@@ -232,9 +288,11 @@ export class RoomBlackjack {
   withdraw(playerId: string) {
     if (this.pendingPlayers.delete(playerId)) {
       this.nicknames.delete(playerId);
-    } else if (this.game.withdraw(playerId)) {
-      this.nicknames.delete(playerId);
-      this.turnId += 1;
+      return;
     }
+    const { players, turn } = this.game.snapshot;
+    if (!this.game.withdraw(playerId)) return;
+    this.nicknames.delete(playerId);
+    if (turn && players[turn.seatIndex]?.id === playerId) this.turnId += 1;
   }
 }

@@ -206,7 +206,7 @@ test("a debug host can watch all seats auto-play or take back control", async ({
   const standings = page.getByRole("region", { name: "Final standings" });
   await expect(standings).toBeVisible({ timeout: 60_000 });
   await expect(standings.getByRole("listitem")).toHaveCount(4);
-  await expect(standings.getByText(/^Player ·/)).toBeVisible();
+  await expect(standings.getByText("Player", { exact: true })).toBeVisible();
 });
 
 test("a copied debug link seats a second human in the same game", async ({
@@ -305,6 +305,10 @@ test("debug scenarios deal a pair, reveal dealer blackjack and jump to the final
         tab.getByRole("button", { name: "Play blackjack" }).click(),
       ),
     );
+    await page.bringToFront();
+    await expect(page.locator(".table-dealer-label")).toBeVisible({
+      timeout: 15_000,
+    });
 
     const tools = page.getByRole("button", { name: "Debug tools" });
     const scenario = page.getByRole("combobox", { name: "Scenario" });
@@ -321,6 +325,16 @@ test("debug scenarios deal a pair, reveal dealer blackjack and jump to the final
     await expect(ownSeat.getByLabel("8 of hearts")).toBeVisible();
     await expect(ownSeat.getByLabel("8 of diamonds")).toBeVisible();
     await expect(dealer.getByLabel("Face-down card")).toBeVisible();
+    await expect(dealer.getByRole("heading")).toHaveText("Dealer · 6 showing");
+    await expect(page.locator(".table-dealer-label")).toContainText(
+      "6 showing",
+    );
+    await expect(
+      page.locator(".table-seat-label[data-active=true]"),
+    ).toContainText("90 chips · 10 bet");
+    await expect(
+      page.locator(".table-hand-label[data-active=true]"),
+    ).toHaveText("16");
     await page.getByRole("button", { name: "Split", exact: true }).click();
     await expect(ownSeat.getByRole("list", { name: "Cards" })).toHaveCount(2);
     await expect(ownSeat.getByText("80 chips")).toBeVisible();
@@ -365,5 +379,79 @@ test("debug scenarios deal a pair, reveal dealer blackjack and jump to the final
     ).toBeVisible();
   } finally {
     await otherContext.close();
+  }
+});
+
+test("the turn clock survives refresh and passes play to the next human", async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(65_000);
+  const guestContext = await browser.newContext({ baseURL });
+  try {
+    await page.setViewportSize({ width: 390, height: 640 });
+    const guest = await guestContext.newPage();
+    await page.goto("/debug");
+    await page.getByRole("button", { name: "Play blackjack" }).click();
+    await expect(page).toHaveURL(/\/debug\?room=[A-Z2-9]{5}$/);
+    await guest.goto(page.url());
+    await guest.getByLabel("Your nickname").fill("Lee");
+    await guest.getByRole("button", { name: "Join room" }).click();
+    await expect(
+      page
+        .getByRole("list", { name: "Player hands" })
+        .getByText("Lee", { exact: true }),
+    ).toBeVisible();
+
+    await page.getByRole("button", { name: "Debug tools" }).click();
+    await page
+      .getByRole("combobox", { name: "Scenario" })
+      .selectOption("split_hand");
+    await page.getByRole("button", { name: "Load scenario" }).click();
+    await page.keyboard.press("Escape");
+
+    const hostClock = page.getByRole("timer", { name: "Time to act" });
+    const guestClock = guest.getByRole("timer", { name: "Time to act" });
+    const hostStand = page.getByRole("button", { name: "Stand", exact: true });
+    await expect(hostClock).toBeInViewport();
+    await expect(hostStand).toBeInViewport();
+    await expect(
+      page.locator(".table-seat-label[data-active=true]"),
+    ).toContainText("Player (you)");
+    await expect(
+      guest.getByText("Player’s turn", { exact: true }),
+    ).toBeVisible();
+    await expect(guestClock).toBeInViewport();
+    const seconds = async (clock: typeof hostClock) =>
+      Number.parseInt(await clock.innerText(), 10);
+    expect(
+      Math.abs((await seconds(hostClock)) - (await seconds(guestClock))),
+    ).toBeLessThanOrEqual(2);
+
+    await expect.poll(() => seconds(hostClock)).toBeLessThanOrEqual(26);
+    await page.reload();
+    await expect(hostStand).toBeInViewport();
+    expect(await seconds(hostClock)).toBeLessThanOrEqual(26);
+    await expect(page.getByText("Five seconds or less to act.")).toBeAttached({
+      timeout: 34_000,
+    });
+    await expect(page.getByText("Lee’s turn", { exact: true })).toBeVisible({
+      timeout: 12_000,
+    });
+    await expect(hostStand).toHaveCount(0);
+    await expect(guest.getByText("Your turn", { exact: true })).toBeVisible();
+    await expect(
+      guest.locator(".table-seat-label[data-active=true]"),
+    ).toContainText("Lee (you)");
+    expect(await seconds(guestClock)).toBeGreaterThan(25);
+    await guest.getByRole("button", { name: "Stand", exact: true }).click();
+    await expect(
+      page.getByRole("button", { name: "Next hand" }),
+    ).toBeInViewport();
+    await expect(hostClock).toHaveCount(0);
+    await expect(guestClock).toHaveCount(0);
+  } finally {
+    await guestContext.close();
   }
 });

@@ -5,3 +5,4 @@ export const blackjackMinBet = 2;
 export const blackjackMaxBet = 100;
 export const blackjackBetStep = 2;
 export const blackjackMaxHandsPerPlayer = 4;
+export const blackjackTurnMs = 30_000;

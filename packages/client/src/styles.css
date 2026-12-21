@@ -359,6 +359,7 @@ body {
 
 .room-scene {
   position: absolute;
+  z-index: 0;
   inset: 0;
   display: grid;
   place-items: center;
@@ -371,6 +372,7 @@ body {
 
 .room-view {
   position: absolute;
+  z-index: 1;
   inset: var(--room-inset);
   display: grid;
   grid-template-rows: auto auto minmax(0, 1fr);
@@ -390,7 +392,8 @@ body {
 .room-popover,
 .room-notice,
 .waiting-panel,
-.blackjack-board {
+.blackjack-controls,
+.blackjack-details {
   pointer-events: auto;
   border: 1px solid #7d6b50;
   border-radius: 0.45rem;
@@ -447,17 +450,13 @@ body {
   padding: 0.55rem 0.75rem;
 }
 
-.waiting-panel,
-.blackjack-board {
+.waiting-panel {
   grid-row: 3;
   align-self: end;
   display: grid;
   inline-size: min(100%, 24rem);
   min-block-size: 0;
   overflow: auto;
-}
-
-.waiting-panel {
   grid-template-rows: minmax(0, 1fr) auto;
   max-block-size: min(100%, 60dvh);
 }
@@ -606,14 +605,100 @@ body {
   font-size: 0.88rem;
 }
 
-.blackjack-board {
-  grid-template-rows: auto minmax(0, 1fr);
-  max-block-size: min(100%, max(13rem, 45dvh));
+.blackjack-hud {
+  grid-row: 3;
+  align-self: end;
+  display: grid;
+  grid-template-columns: minmax(0, 23rem) minmax(0, 20rem);
+  grid-template-rows: minmax(0, auto);
+  justify-content: space-between;
+  align-items: end;
+  gap: 0.65rem;
+  max-block-size: 100%;
+  min-block-size: 0;
 }
 
 .blackjack-controls {
-  padding: 0.85rem;
-  border-bottom: 1px solid #464739;
+  min-block-size: 0;
+  overflow: auto;
+  padding: 0.85rem 1rem;
+}
+
+.blackjack-details {
+  max-block-size: 16rem;
+}
+
+.blackjack-status {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.55rem;
+  overflow-wrap: anywhere;
+}
+
+.blackjack-status h2 {
+  color: #d0c6ac;
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.blackjack-phase {
+  margin-top: 0.16rem;
+  color: #f7eed9;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.blackjack-clock {
+  display: grid;
+  flex: none;
+  grid-template-columns: auto auto;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid #7d6b50;
+  border-radius: 0.3rem;
+  color: #eec897;
+  font-size: 0.75rem;
+}
+
+.blackjack-clock [role="timer"] {
+  min-inline-size: 3ch;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.blackjack-clock[data-urgent="true"] {
+  border-color: #eea285;
+  color: #ffbca3;
+}
+
+.blackjack-clock-alert,
+.room-screen:where(:not(:has(.preview-unavailable)))
+  .blackjack-phase[data-playing="true"] {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.room-screen:where(:not(:has(.preview-unavailable)))
+  .blackjack-details[data-visible="false"]:not(:focus-within) {
+  position: absolute;
+  inset: auto 0 0 auto;
+  inline-size: min(20rem, 100%);
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+
+.blackjack-table-toggle {
+  margin-top: 0.6rem;
+}
+
+.room-screen:has(.preview-unavailable) .blackjack-table-toggle {
+  display: none;
 }
 
 .blackjack-controls .blackjack-next {
@@ -638,12 +723,21 @@ body {
   width: 7rem;
 }
 
+.blackjack-controls .blackjack-actions > button {
+  flex: 1 1 auto;
+}
+
 .blackjack-dealer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
   margin-bottom: 0.75rem;
 }
 
-.blackjack-board h3 {
-  margin: 0 0 0.4rem;
+.blackjack-hud h3 {
+  margin: 0;
   font-size: 0.9rem;
 }
 
@@ -676,11 +770,11 @@ body {
   gap: 0.35rem;
 }
 
-.blackjack-cards > li:is([data-suit="hearts"], [data-suit="diamonds"]) {
+.blackjack-cards > li:where([data-suit="hearts"], [data-suit="diamonds"]) {
   color: #9a301f;
 }
 
-.blackjack-cards > li:not([data-suit]) {
+.blackjack-cards > li:where(:not([data-suit])) {
   background: #624335;
   color: #f4ead4;
 }
@@ -706,13 +800,119 @@ body {
   font-size: 0.85rem;
 }
 
-.blackjack-hand[data-active="true"] {
+.blackjack-hand[aria-current="true"] {
   border-color: #d1a780;
 }
 
+.blackjack-results {
+  margin-bottom: 0.85rem;
+}
+
 .blackjack-standings {
-  margin: 0 0 0.75rem;
-  padding-inline-start: 1.5rem;
+  margin: 0.5rem 0 0;
+  padding-inline-start: 1.7rem;
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.blackjack-standings li {
+  padding: 0.35rem 0 0.35rem 0.35rem;
+  border-top: 1px solid #464739;
+}
+
+.blackjack-standings li[data-winner="true"] {
+  color: #eec897;
+}
+
+.blackjack-standings li > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.blackjack-standings strong {
+  flex: none;
+}
+
+.table-label-layer {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.table-label {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.22rem 0.44rem;
+  border: 1px solid #a28c67;
+  border-radius: 0.28rem;
+  background: #23261d;
+  color: #f7eed9;
+  font-size: clamp(0.56rem, 1.8vw, 0.84rem);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.table-label[data-active="true"] {
+  border-color: #f7d397;
+  background: #e9ba86;
+  color: #262016;
+  box-shadow: 0 0 0.6rem #f7d39770;
+}
+
+.table-seat-label > strong {
+  max-inline-size: clamp(3.7rem, 16vw, 9rem);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.table-seat-label > span {
+  font-size: 0.86em;
+}
+
+.table-hand-label {
+  display: flex;
+  gap: 0.24rem;
+  border-color: #71856e;
+  background: #1b3b2d;
+}
+
+.table-standings {
+  min-inline-size: min(17rem, 65vw);
+  padding: 0.65rem 0.85rem;
+  border-color: #cca778;
+  font-size: clamp(0.72rem, 2.1vw, 0.95rem);
+  text-align: start;
+}
+
+.table-standings > strong {
+  color: #f2c894;
+}
+
+.table-standings ol {
+  display: grid;
+  gap: 0.27rem;
+  margin: 0.35rem 0 0;
+  padding-inline-start: 1.2rem;
+}
+
+.table-standings li > span:first-child {
+  display: inline-block;
+  max-inline-size: 46vw;
+  overflow: hidden;
+  margin-inline-end: 0.6rem;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+}
+
+.table-standings li > span:last-child {
+  float: inline-end;
 }
 
 .seat-restoring {
@@ -721,6 +921,16 @@ body {
 }
 
 @media (max-width: 760px) {
+  .blackjack-hud {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, auto) minmax(0, auto);
+    align-items: stretch;
+  }
+
+  .blackjack-details {
+    max-block-size: clamp(6rem, 24dvh, 12rem);
+  }
+
   .masthead {
     min-height: 4rem;
   }

@@ -30,14 +30,19 @@ it's bigger than one turn, and keep this list current.
 - [x] Make the room scene fill the viewport. Move the waiting room, host
   settings and debug tools into overlays, and remove page scrolling,
   the masthead and the side-by-side layout in rooms.
-- [ ] Move blackjack betting, totals, turn indicator, timer, action buttons
-  and standings into an accessible HUD over the scene.
+- [x] Place the dealer and every occupied blackjack seat around the table.
+  Use a seat-relative camera, raised card fans, separate split hands, chip
+  stacks, a dealing shoe and trays.
+- [x] Show chip counts, bets, totals, results, the active seat and final
+  standings on the table. Keep betting, actions, the turn timer and access
+  to table text in the compact HUD.
+- [ ] Queue the remaining blackjack animations. Opening deals start at the
+  shoe and the hole card flips. Add every action and payout cue, chip and
+  card movements, and verify their order through fast CPU turns.
 - [x] Build the client-side home table interactions. Limit camera orbit,
   flip cards on click and let cards and chips slide within the rail.
 - [ ] Use the interactive table as the full-screen home backdrop, with
   nickname, create, join and public room menus in overlay panels.
-- [ ] Render every seat, name, hand and chip stack plus the dealer in 3D,
-  seen from a camera at your seat. Animate card dealing and flips.
 - [ ] Let players click scene objects for actions such as bet and hit.
   Keep an accessible HUD button and keyboard shortcut for each action.
 
@@ -58,7 +63,7 @@ it's bigger than one turn, and keep this list current.
 
 ## Blackjack follow-up
 
-- [ ] Add split to regular blackjack and auto-stand on the turn timer.
+- [ ] Add split to regular blackjack.
 - [ ] CPU players with personalities and human-like mistakes.
 - [ ] Playwright: a full game with two humans and CPUs; refresh and rejoin
   mid-game; host leaving.

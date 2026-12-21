@@ -1,39 +1,36 @@
 # Status report
 
-Updated 2026-12-21 after turn 16.
+Updated 2026-12-21 after turn 17.
 
 ## Available now
 
-Blackjack rooms open on a full-window 3D table. The waiting panel holds
-invites, room settings and seats. Start game stays in view while a full
-roster scrolls. During play, the bet and action controls stay above the
-scrolling hand details. The controls also work without WebGL.
+Blackjack games show the dealer and up to seven seats from the player's
+side of the table. Cards are fanned into hands, including separate split
+hands. Each seat shows chips, bets, totals and results. The active seat
+lights up and final standings appear on the felt.
 
-[Desktop waiting room](docs/screenshots/blackjack-room.png) ·
-[Narrow waiting room](docs/screenshots/blackjack-room-narrow.png) ·
-[Desktop play](docs/screenshots/blackjack-playing.png) ·
-[Narrow play](docs/screenshots/blackjack-playing-narrow.png)
+[Seven seats on desktop](docs/screenshots/blackjack-full-table.png) ·
+[Seven seats on a narrow screen](docs/screenshots/blackjack-full-table-narrow.png) ·
+[Final standings](docs/screenshots/blackjack-standings.png)
 
-Open **Debug games** to start a private five-hand game with three CPUs.
-Inside, **Debug tools** opens the presets, all-CPU auto-play, and the
-invite link. A guest can use **Share room** to copy the invite.
+Betting and hand actions stay in the HUD. Players get 30 seconds for
+each decision. The server stands on expiry and keeps the same deadline
+through a refresh. **Table text** reveals the accessible table view,
+which is shown automatically if WebGL is unavailable.
 
-[Debug tools on a narrow screen](docs/screenshots/blackjack-debug-narrow.png)
-
-On the home page, drag the felt to orbit, click a card to flip it, or
-drag cards and chips across the felt. The table resets when you return
-from a room.
-
-[Home table](docs/screenshots/landing-table-interaction.png)
+The shoe deals cards in opening order and the dealer's hole card flips
+on reveal. The table supports the reduced-motion preference. Open
+**Debug games** for private rooms, presets and all-CPU auto-play.
 
 ## Verification
 
-Type checking, lint, formatting, the build, 73 Vitest tests and 22
-Chromium tests passed. The live service passed `/healthz` and regular and
-debug room smoke checks. Vite emitted its existing bundle-size warning.
+Type checking, lint, formatting, the production build, 74 unit tests
+and all 23 Chromium tests passed. The restarted service passed
+`/healthz` and regular and debug room smoke checks. Vite emitted its
+existing bundle-size warning.
 
 ## Next
 
-Build the dedicated blackjack HUD for chips, totals, the active turn,
-its timer and final standings. Then make the home table the full-screen
-backdrop for room menus.
+Finish the ordered table animations for action cues, splits and
+doubles, moving bets and payouts, and clearing cards to the discard tray.
+Then make the interactive home table the full-screen menu backdrop.

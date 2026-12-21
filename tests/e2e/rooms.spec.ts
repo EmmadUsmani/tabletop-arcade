@@ -96,6 +96,37 @@ test("a narrow room keeps the scene fixed while a full waiting panel scrolls", a
     page.getByRole("button", { name: "Place bet" }),
   ).toBeInViewport();
   await expectFullScreenRoom(page);
+  const sceneSeats = page.locator(".table-seat-label");
+  await expect(sceneSeats).toHaveCount(7);
+  for (const sceneSeat of await sceneSeats.all()) {
+    await expect(sceneSeat).toBeInViewport({ ratio: 0.98 });
+  }
+  const textView = page.getByRole("region", { name: "Table details" });
+  await expect(textView).not.toBeInViewport();
+  const tableText = page.getByRole("button", { name: "Table text" });
+  await tableText.click();
+  await expect(tableText).toHaveAttribute("aria-pressed", "true");
+  await expect(textView).toBeInViewport();
+  await tableText.click();
+  await expect(textView).not.toBeInViewport();
+  await page.getByRole("button", { name: "Place bet" }).click();
+  await expect(page.locator(".table-hand-label")).toHaveCount(7);
+  if (process.env.UPDATE_SCREENSHOTS === "1") {
+    await page.screenshot({
+      path: "docs/screenshots/blackjack-full-table-narrow.png",
+    });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expectFullScreenRoom(page);
+    await expect
+      .poll(async () => {
+        const dealer = await page.locator(".table-dealer-label").boundingBox();
+        return dealer ? Math.round(dealer.x + dealer.width / 2) : 0;
+      })
+      .toBe(720);
+    await page.screenshot({
+      path: "docs/screenshots/blackjack-full-table.png",
+    });
+  }
   await page.getByRole("button", { name: "Leave room" }).click();
   await expect(page.getByRole("banner")).toBeVisible();
 });
@@ -223,6 +254,7 @@ test("two players complete five hands and see the same final standings", async (
     const table = page
       .getByRole("figure", { name: "Blackjack table" })
       .locator("canvas");
+    await page.emulateMedia({ reducedMotion: "no-preference" });
     const captureTable = () =>
       table.screenshot({ style: ".room-view { visibility: hidden; }" });
 
@@ -230,6 +262,11 @@ test("two players complete five hands and see the same final standings", async (
       const heading = `Hand ${round} of 5`;
       await expect(page.getByRole("heading", { name: heading })).toBeVisible();
       await expect(guest.getByRole("heading", { name: heading })).toBeVisible();
+      if (round === 1) {
+        await expect(
+          page.locator(".table-seat-label").filter({ hasText: "Rae (you)" }),
+        ).toContainText("100 chips");
+      }
       await page.getByLabel("Bet (chips)").fill("12");
       await page.getByRole("button", { name: "Place bet" }).click();
       await expect(page.getByText("Waiting for bets…")).toBeVisible();
@@ -237,7 +274,9 @@ test("two players complete five hands and see the same final standings", async (
       if (round === 1) {
         await page.reload();
         await expect(page.getByText("Waiting for bets…")).toBeVisible();
-        await expect(page.getByText("88 chips", { exact: true })).toBeVisible();
+        await expect(
+          page.locator(".table-seat-label").filter({ hasText: "Rae (you)" }),
+        ).toContainText("88 chips · 12 bet");
         await expect(table).toBeVisible();
         await expect(page.getByText("Loading 3D preview…")).not.toBeVisible();
         emptyTable = await captureTable();
@@ -313,6 +352,7 @@ test("two players complete five hands and see the same final standings", async (
       .getByRole("region", { name: "Final standings" })
       .getByRole("listitem");
     await expect(standings).toHaveCount(2);
+    await expect(standings.first()).toHaveAttribute("value", "1");
     await expect(
       guest
         .getByRole("region", { name: "Final standings" })
@@ -325,6 +365,15 @@ test("two players complete five hands and see the same final standings", async (
     expect(
       await guest.evaluate(() => document.documentElement.scrollWidth),
     ).toBe(390);
+    if (process.env.UPDATE_SCREENSHOTS === "1") {
+      await expect(guest.locator(".table-standings")).toBeInViewport();
+      await page.screenshot({
+        path: "docs/screenshots/blackjack-standings.png",
+      });
+      await guest.screenshot({
+        path: "docs/screenshots/blackjack-standings-narrow.png",
+      });
+    }
   } finally {
     await Promise.all([guestContext.close(), observerContext.close()]);
   }
@@ -484,9 +533,11 @@ for (const cpuCount of [0, 3]) {
 
     const standings = page.getByRole("region", { name: "Final standings" });
     await expect(standings.getByRole("listitem")).toHaveCount(cpuCount + 1);
-    await expect(standings).toContainText("Rae ·");
+    await expect(standings.getByText("Rae", { exact: true })).toBeVisible();
     for (let seatNumber = 1; seatNumber <= cpuCount; seatNumber += 1) {
-      await expect(standings).toContainText(`CPU ${seatNumber} ·`);
+      await expect(
+        standings.getByText(`CPU ${seatNumber}`, { exact: true }),
+      ).toBeVisible();
     }
     if (cpuCount && process.env.UPDATE_SCREENSHOTS === "1") {
       await expect(page.locator("canvas")).toBeVisible();

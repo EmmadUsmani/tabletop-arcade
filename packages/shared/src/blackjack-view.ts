@@ -6,6 +6,7 @@ import {
   blackjackMaxHandsPerPlayer,
   blackjackMinBet,
   blackjackSeatCount,
+  blackjackTurnMs,
 } from "./blackjack-rules";
 
 const cardSchema = z.strictObject({
@@ -65,6 +66,7 @@ export const blackjackViewSchema = z.strictObject({
         .max(blackjackMaxHandsPerPlayer - 1),
       actions: z.array(blackjackActionSchema),
       id: z.int().positive(),
+      remainingMs: z.int().min(0).max(blackjackTurnMs).nullable(),
     })
     .nullable(),
   standings: z.array(

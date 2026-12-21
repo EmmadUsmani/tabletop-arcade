@@ -17,7 +17,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { BlackjackBoard, BlackjackDebugControls } from "./BlackjackBoard";
+import { BlackjackDebugControls, BlackjackHud } from "./BlackjackHud";
 import type { RoomIntent } from "./transport";
 import { type RoomAction, roomLink } from "./useRooms";
 
@@ -466,7 +466,7 @@ export function RoomView({
         </p>
       )}
       {room.blackjack ? (
-        <BlackjackBoard
+        <BlackjackHud
           room={room}
           playerId={playerId}
           act={act}

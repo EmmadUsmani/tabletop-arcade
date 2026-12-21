@@ -124,3 +124,16 @@ the commands run and their results, and what's next.
 - `bun run check`, `git diff --check` and `bun run test --reporter=dot` (73 tests) passed. The repeated `bun run e2e --workers=1` rebuilt and passed all 22 Chromium tests. Vite emitted its existing bundle-size warning.
 - Restarted with `systemctl --user restart tabletop-arcade.service`. `curl -fsS` with startup retries confirmed `/healthz`. A Chromium smoke check via `node --input-type=module` verified the live waiting overlay, betting and debug split preset.
 - Next is the dedicated blackjack HUD for chips, totals, the active turn, timer and standings.
+
+## 2026-12-21 · Turn 17
+
+- Started from clean `main` and healthy live routes. Baseline `bun run check`, `bun run test --reporter=dot` (73 tests) and `bun run e2e --workers=1` (22 Chromium tests and build) passed.
+- `git fetch --quiet origin main` and `git merge --ff-only origin/main` brought in two new owner updates that put the whole 3D table ahead of the remaining HUD and backdrop work.
+- Placed the dealer and every occupied seat around the table, with seat-relative cameras, chip stacks, card fans, split hands, the shoe and trays. The table shows totals, results, whose turn it is and final standings.
+- Opening cards travel from the shoe, and the dealer's hole card flips on reveal. The HUD keeps controls, the shared 30-second auto-stand clock and a toggle for accessible table text. Rejoining retains the server's deadline.
+- The first HUD browser run passed 15 of 16 tests. Fixed a clipped timer and verified the timeout with `bun run e2e tests/e2e/debug.spec.ts --workers=1 --grep 'turn clock'`. The first whole-table run passed 19 of 23 tests. Fixed the clipped text view and missing label layer, then verified the two-room preset test.
+- The next full `UPDATE_SCREENSHOTS=1 bun run e2e --workers=1` was terminated before reporting a result. Stopped its isolated server and split Chromium verification into three runs.
+- Final `bun run check`, `bun run test --reporter=dot` (74 tests) and `git diff --check` passed.
+- `UPDATE_SCREENSHOTS=1 bun run e2e tests/e2e/debug.spec.ts --workers=1` (6 tests) and `UPDATE_SCREENSHOTS=1 bun run e2e tests/e2e/connection.spec.ts tests/e2e/landing.spec.ts tests/e2e/preview-fallback.spec.ts tests/e2e/rooms.spec.ts --workers=1` (17 tests) rebuilt and passed after spacing the narrow labels. Reviewed the refreshed table and standings screenshots. The existing Vite bundle-size warning remains.
+- `systemctl --user restart tabletop-arcade.service` and `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` confirmed live `/healthz`. A Chromium smoke test via `node --input-type=module` verified the live regular table, accessible text and debug split timer.
+- Next is the animation queue for action cues, chip movements, payouts and discards.
