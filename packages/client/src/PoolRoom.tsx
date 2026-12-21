@@ -7,7 +7,13 @@ import {
   poolShotTargets,
   poolTable,
 } from "@tabletop-arcade/shared";
-import { lazy, type PointerEvent, useRef, useState } from "react";
+import {
+  lazy,
+  type PointerEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { RoomView, type RoomViewProps } from "./Rooms";
 import { ScenePreview } from "./ScenePreview";
 
@@ -50,7 +56,15 @@ function poolTurnText(
   room: PoolRoomSnapshot,
   playerId: string,
   state: PoolState,
+  watching: boolean,
 ) {
+  const shooter = room.players.find(({ id }) => id === state.turnId);
+  if (watching) {
+    if (state.turnId === playerId) return "Your shot is rolling";
+    return shooter
+      ? `${shooter.nickname}’s shot is rolling`
+      : "Shot in progress";
+  }
   const winner = room.players.find(({ id }) => id === state.winnerId);
   if (state.winnerId) {
     return state.winnerId === playerId
@@ -63,7 +77,6 @@ function poolTurnText(
     if (state.isBreak) return "Your break";
     return state.ballInHand ? "Your shot · Ball in hand" : "Your shot";
   }
-  const shooter = room.players.find(({ id }) => id === state.turnId);
   return shooter?.connected
     ? `${shooter.nickname} to shoot`
     : `Waiting for ${shooter?.nickname ?? "the shooter"}`;
@@ -78,7 +91,15 @@ function firstContactText(state: PoolState) {
   return targets.includes(8) ? targets.join(", ") : "Any solid or stripe";
 }
 
-function PoolTableText({ state, cue }: { state: PoolState; cue?: PoolVector }) {
+function PoolTableText({
+  state,
+  cue,
+  watching,
+}: {
+  state: PoolState;
+  cue?: PoolVector;
+  watching: boolean;
+}) {
   return (
     <section
       id="pool-table-text"
@@ -87,6 +108,7 @@ function PoolTableText({ state, cue }: { state: PoolState; cue?: PoolVector }) {
       aria-labelledby="pool-table-heading"
     >
       <h2 id="pool-table-heading">Ball positions</h2>
+      {watching && <p className="pool-hint">Positions before the shot.</p>}
       <p className="pool-hint">
         Centimeters from the head cushion and the right cushion, facing the
         rack.
@@ -132,8 +154,22 @@ export function PoolRoom({
   const pool = room.pool;
   const state = pool?.state;
   const revision = pool?.revision ?? 0;
+  const playback = pool?.playback;
+  const playbackClock = useRef({ revision: -1, startedAt: 0 });
+  useLayoutEffect(() => {
+    if (!playback) return;
+    const startedAt = performance.now() - playback.elapsedMs;
+    // Room updates can advance an existing shot without seeking backward.
+    playbackClock.current = {
+      revision,
+      startedAt:
+        playbackClock.current.revision === revision
+          ? Math.min(startedAt, playbackClock.current.startedAt)
+          : startedAt,
+    };
+  }, [playback, revision]);
   const cue = state?.balls.find(({ number }) => number === 0)?.position;
-  const ownTurn = state?.turnId === playerId;
+  const ownTurn = !playback && state?.turnId === playerId;
   const canPlace = !!state && ownTurn && (state.isBreak || state.ballInHand);
   const [requestedView, setRequestedView] = useState<RevisionValue<View>>();
   const [selectedAim, setSelectedAim] = useState<RevisionValue<number>>();
@@ -148,13 +184,15 @@ export function PoolRoom({
       : state && cue
         ? startingAngle(state, cue)
         : 0;
-  const view = !ownTurn
-    ? "overhead"
-    : canPlace && !cue
-      ? "place"
-      : requestedView?.revision === revision
-        ? requestedView.value
-        : "aim";
+  const view = playback
+    ? "watch"
+    : !ownTurn
+      ? "overhead"
+      : canPlace && !cue
+        ? "place"
+        : requestedView?.revision === revision
+          ? requestedView.value
+          : "aim";
   const angle = aim * degreesToRadians;
   const direction = { x: Math.cos(angle), y: Math.sin(angle) };
   const maxX = state?.isBreak ? headSpot.x : length - ballRadius;
@@ -234,6 +272,8 @@ export function PoolRoom({
           <ScenePreview>
             <PoolScene
               balls={state?.balls}
+              playback={playback}
+              playbackClock={playbackClock}
               cue={showCue ? cue : undefined}
               direction={direction}
               power={power / 100}
@@ -259,7 +299,7 @@ export function PoolRoom({
               <section className="pool-controls" aria-label="Pool controls">
                 <div className="pool-control-top">
                   <p className="pool-turn" aria-live="polite">
-                    {poolTurnText(room, playerId, state)}
+                    {poolTurnText(room, playerId, state, !!playback)}
                   </p>
                   {ownTurn && cue && view !== "place" && (
                     <button
@@ -274,7 +314,7 @@ export function PoolRoom({
                     </button>
                   )}
                 </div>
-                {shotText && (
+                {!playback && shotText && (
                   <p className="pool-outcome" aria-live="polite">
                     {shooter ? `${shooter.nickname} · ` : ""}
                     {shotText}
@@ -508,7 +548,7 @@ export function PoolRoom({
                   </button>
                 </div>
               </section>
-              <PoolTableText state={state} cue={cue} />
+              <PoolTableText state={state} cue={cue} watching={!!playback} />
             </>
           )
         }

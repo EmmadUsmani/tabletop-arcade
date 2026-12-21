@@ -1,8 +1,10 @@
 import { expect, type Page, test } from "@playwright/test";
+import type { PoolView } from "../../packages/shared/src/pool-view";
 import {
   type ClientMessage,
   clientMessageSchema,
   decodeWebSocketJson,
+  serverMessageSchema,
 } from "../../packages/shared/src/protocol";
 
 const roomName = "Corner Pocket";
@@ -35,7 +37,10 @@ async function joinPool(page: Page, invite: string, nickname: string) {
   await expect(page.getByRole("heading", { name: roomName })).toBeVisible();
 }
 
-async function expectPoolScene(page: Page, view: "aim" | "overhead" | "place") {
+async function expectPoolScene(
+  page: Page,
+  view: "aim" | "overhead" | "place" | "watch",
+) {
   const scene = table(page);
   await expect(scene).toHaveAttribute("data-view", view);
   await expect(scene.getByText("3D preview unavailable.")).toHaveCount(0);
@@ -47,6 +52,27 @@ async function expectPoolScene(page: Page, view: "aim" | "overhead" | "place") {
       y: 0,
       ...page.viewportSize(),
     });
+}
+
+function observePool(page: Page) {
+  const views: { type: "room_entered" | "room_updated"; pool: PoolView }[] = [];
+  page.on("websocket", (socket) => {
+    socket.on("framereceived", ({ payload }) => {
+      const parsed = serverMessageSchema.safeParse(
+        decodeWebSocketJson(payload),
+      );
+      if (!parsed.success) return;
+      const { data } = parsed;
+      if (
+        (data.type === "room_entered" || data.type === "room_updated") &&
+        data.room.game === "pool" &&
+        data.room.pool
+      ) {
+        views.push({ type: data.type, pool: data.room.pool });
+      }
+    });
+  });
+  return views;
 }
 
 test("two players aim and shoot 8-ball, then place the cue after a foul", async ({
@@ -280,6 +306,113 @@ test("three invited players rotate turns in 9-ball", async ({
     await host.getByRole("button", { name: "Leave room" }).click();
     await guest.getByRole("button", { name: "Leave room" }).click();
     await expect(controls(third).getByText("You win the rack")).toBeVisible();
+  } finally {
+    await Promise.all([guestContext.close(), thirdContext.close()]);
+  }
+});
+
+test("a Pool shot plays from the same server frames in three browsers", async ({
+  page: host,
+  browser,
+}) => {
+  await host.setViewportSize({ width: 1440, height: 900 });
+  await host.emulateMedia({ reducedMotion: "no-preference" });
+  const guestContext = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    reducedMotion: "no-preference",
+  });
+  const thirdContext = await browser.newContext({
+    viewport: { width: 390, height: 700 },
+    reducedMotion: "reduce",
+  });
+  try {
+    const [guest, third] = await Promise.all([
+      guestContext.newPage(),
+      thirdContext.newPage(),
+    ]);
+    const views = [host, guest, third].map(observePool);
+    const invite = await createPool(host, "private");
+    await joinPool(guest, invite, "Lee");
+    await joinPool(third, invite, "Iris");
+    await expect(
+      host.getByRole("heading", { name: "Players 3/6" }),
+    ).toBeVisible();
+    await host.getByRole("button", { name: "Start game" }).click();
+    await Promise.all([
+      expectPoolScene(host, "aim"),
+      expectPoolScene(guest, "overhead"),
+      expectPoolScene(third, "overhead"),
+    ]);
+    const guestCanvas = table(guest).locator("canvas");
+    const before = await guestCanvas.screenshot();
+    await controls(host)
+      .getByRole("slider", { name: "Power", exact: true })
+      .fill("100");
+    await controls(host)
+      .getByRole("button", { name: "Shoot", exact: true })
+      .click();
+
+    const returning = (async () => {
+      await expect(
+        controls(third).getByText("Rae’s shot is rolling"),
+      ).toBeVisible();
+      await third.reload();
+      await expect
+        .poll(
+          () =>
+            views[2]?.find(({ type }) => type === "room_entered")?.pool.playback
+              ?.elapsedMs,
+        )
+        .toBeGreaterThan(0);
+    })();
+    const watching = (async () => {
+      await Promise.all([
+        expectPoolScene(host, "watch"),
+        expectPoolScene(guest, "watch"),
+      ]);
+      await expect(
+        controls(host).getByText("Your shot is rolling"),
+      ).toBeVisible();
+      await expect(
+        controls(guest).getByText("Rae’s shot is rolling"),
+      ).toBeVisible();
+      for (const page of [host, guest]) {
+        await expect(
+          controls(page).getByRole("button", {
+            name: /^(Shoot|Place cue ball|Confirm placement)$/,
+          }),
+        ).toHaveCount(0);
+      }
+      await expect
+        .poll(async () => before.equals(await guestCanvas.screenshot()))
+        .toBe(false);
+      await expect(table(guest)).toHaveAttribute("data-view", "watch");
+      if (process.env.UPDATE_SCREENSHOTS === "1") {
+        await Promise.all([
+          host.screenshot({ path: "docs/screenshots/pool-shot-desktop.png" }),
+          guest.screenshot({ path: "docs/screenshots/pool-shot-narrow.png" }),
+        ]);
+      }
+    })();
+    await Promise.all([returning, watching]);
+
+    const shots = views.map(
+      (log) => log.find(({ pool }) => pool.playback)?.pool,
+    );
+    expect(shots[0]?.playback?.frames.length).toBeGreaterThan(60);
+    for (const shot of shots.slice(1)) expect(shot).toEqual(shots[0]);
+    const settled = (log: ReturnType<typeof observePool>) =>
+      log.find(({ pool }) => pool.revision === 1 && !pool.playback)?.pool;
+    await expect
+      .poll(() =>
+        views.map((log) => settled(log)?.state.lastShot?.firstContact),
+      )
+      .toEqual([1, 1, 1]);
+    expect(settled(views[1] ?? [])).toEqual(settled(views[0] ?? []));
+    expect(settled(views[2] ?? [])).toEqual(settled(views[0] ?? []));
+    await expect(table(host)).not.toHaveAttribute("data-view", "watch");
+    await expect(table(guest)).not.toHaveAttribute("data-view", "watch");
+    await expect(table(third)).not.toHaveAttribute("data-view", "watch");
   } finally {
     await Promise.all([guestContext.close(), thirdContext.close()]);
   }

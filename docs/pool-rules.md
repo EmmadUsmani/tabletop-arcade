@@ -10,6 +10,10 @@ Two players play one rack of 8-ball. Three to six play one rack of
   initial path. Open Overhead view to plan and return to Aim view to shoot.
 - Set Power and use Side spin and Top / back spin to move the contact point
   on the cue ball. The cue ball icon shows where the tip will strike.
+- After you shoot, everyone watches the same overhead playback. Fouls,
+  ball-in-hand and the next turn appear after the balls settle. If you
+  return during the shot, playback resumes from the current point. With
+  reduced motion enabled, the balls go straight to their resting positions.
 - Use Place cue ball to move it before a break or when you have ball-in-hand.
   Click the cloth or adjust Along table and Across table, then confirm.
   Open Table text for ball positions and the angle from the cue ball to

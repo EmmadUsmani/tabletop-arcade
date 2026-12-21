@@ -1,11 +1,26 @@
-import { Canvas, useThree } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
   type PoolBall,
+  type PoolPlayback,
   type PoolVector,
   poolTable,
+  samplePoolPlayback,
 } from "@tabletop-arcade/shared";
-import { useEffect, useLayoutEffect, useMemo, useState } from "react";
-import { CanvasTexture, PerspectiveCamera, SRGBColorSpace } from "three";
+import {
+  type Ref,
+  type RefObject,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import {
+  CanvasTexture,
+  type Group,
+  PerspectiveCamera,
+  SRGBColorSpace,
+} from "three";
 
 const { length, width, ballRadius, cushions, pockets } = poolTable;
 const railWidth = 0.1;
@@ -91,9 +106,10 @@ function PoolCamera({
       const aspect = size.width / size.height;
       const onScreenWidth = portrait ? width : length;
       const onScreenHeight = portrait ? length : width;
+      // Allow space for the HUD above and below the table.
       const tableHeight = portrait
         ? Math.min(0.62, Math.max(0.42, 1 - 300 / size.height))
-        : 0.73;
+        : Math.min(0.73, Math.max(0.38, 1 - 215 / size.height));
       const height =
         Math.max(
           (onScreenWidth + 2 * railWidth) / (aspect * 0.86),
@@ -107,7 +123,7 @@ function PoolCamera({
         size.width,
         size.height,
         0,
-        size.height * (portrait && size.height < 760 ? 0.095 : 0.065),
+        size.height * (portrait ? (size.height < 760 ? 0.095 : 0.065) : 0.01),
         size.width,
         size.height,
       );
@@ -251,12 +267,16 @@ function ballTexture(number: number) {
   return texture;
 }
 
-function Ball({ number, position }: Pick<PoolBall, "number" | "position">) {
+function Ball({
+  number,
+  position,
+  groupRef,
+}: Pick<PoolBall, "number" | "position"> & { groupRef: Ref<Group> }) {
   const texture = useMemo(() => ballTexture(number), [number]);
   useEffect(() => () => texture?.dispose(), [texture]);
 
   return (
-    <group position={[position.x, 0, -position.y]}>
+    <group ref={groupRef} position={[position.x, 0, -position.y]}>
       <mesh
         rotation={[-Math.PI / 2, 0, 0]}
         position={[0.006, 0.0014, 0.008]}
@@ -280,6 +300,65 @@ function Ball({ number, position }: Pick<PoolBall, "number" | "position">) {
       </mesh>
     </group>
   );
+}
+
+function PoolBalls({
+  balls,
+  playback,
+  playbackClock,
+  placing,
+}: {
+  balls: readonly PoolBall[];
+  playback?: PoolPlayback;
+  playbackClock: RefObject<{ startedAt: number }>;
+  placing: boolean;
+}) {
+  const groups = useRef<(Group | null)[]>([]);
+  const reducedMotion = useRef(false);
+  const invalidate = useThree(({ invalidate }) => invalidate);
+
+  useLayoutEffect(() => {
+    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    function update() {
+      reducedMotion.current = preference.matches;
+      invalidate();
+    }
+    update();
+    preference.addEventListener("change", update);
+    return () => preference.removeEventListener("change", update);
+  }, [invalidate]);
+
+  useFrame(() => {
+    const elapsed = performance.now() - playbackClock.current.startedAt;
+    const positionAt =
+      playback &&
+      samplePoolPlayback(
+        playback,
+        reducedMotion.current ? playback.durationMs : elapsed,
+      );
+    for (const ball of balls) {
+      const group = groups.current[ball.number];
+      if (!group) continue;
+      const position = positionAt ? positionAt(ball.number) : ball.position;
+      group.visible = position !== null;
+      if (position) group.position.set(position.x, 0, -position.y);
+    }
+    if (playback && !reducedMotion.current && elapsed < playback.durationMs) {
+      invalidate();
+    }
+  });
+
+  return balls
+    .filter(({ number }) => !placing || number !== 0)
+    .map((ball) => (
+      <Ball
+        key={ball.number}
+        {...ball}
+        groupRef={(group) => {
+          groups.current[ball.number] = group;
+        }}
+      />
+    ));
 }
 
 function guideDistance(
@@ -376,6 +455,8 @@ function Cue({
 
 export default function PoolScene({
   balls = [],
+  playback,
+  playbackClock,
   cue,
   direction,
   power,
@@ -384,6 +465,8 @@ export default function PoolScene({
   onPlace,
 }: {
   balls?: readonly PoolBall[];
+  playback?: PoolPlayback;
+  playbackClock: RefObject<{ startedAt: number }>;
   cue?: PoolVector;
   direction: PoolVector;
   power: number;
@@ -409,11 +492,12 @@ export default function PoolScene({
         />
         <PoolCamera cue={cue} direction={direction} />
         <Felt onDraw={ready ? undefined : () => setReady(true)} />
-        {balls
-          .filter(({ number }) => !placement || number !== 0)
-          .map((ball) => (
-            <Ball key={ball.number} {...ball} />
-          ))}
+        <PoolBalls
+          balls={balls}
+          playback={playback}
+          playbackClock={playbackClock}
+          placing={!!placement}
+        />
         {cue && (
           <Cue
             position={cue}

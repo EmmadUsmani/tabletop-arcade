@@ -1,0 +1,68 @@
+import { describe, expect, it } from "vitest";
+import { createPoolBall } from "./pool-physics";
+import {
+  poolPlaybackSchema,
+  recordPoolShot,
+  samplePoolPlayback,
+} from "./pool-playback";
+import { createPoolGame, playPoolShot } from "./pool-rules";
+
+const shot = {
+  direction: { x: -1, y: 0 },
+  power: 0.1,
+  tipOffset: { x: 0, y: 0 },
+};
+
+describe("Pool playback", () => {
+  it("interpolates server positions and holds the physical layout until the rules take effect", () => {
+    const state = createPoolGame(["Rae", "Lee"], () => 0.5);
+    const recorded = recordPoolShot(state, "Rae", shot, false);
+    if (!recorded) throw new Error("Expected a recorded shot");
+    const playback = poolPlaybackSchema.parse({
+      frames: recorded.frames,
+      durationMs: recorded.durationMs,
+      elapsedMs: 0,
+    });
+    const first = samplePoolPlayback(playback, 0)(0);
+    expect(first).toEqual(state.balls[0]?.position);
+    const frameMs = playback.durationMs / (playback.frames.length - 1);
+    const second = samplePoolPlayback(playback, frameMs)(0);
+    const between = samplePoolPlayback(playback, frameMs / 2)(0);
+    expect(second?.x).toBeLessThan(first?.x ?? 0);
+    expect(between?.x).toBeCloseTo(
+      ((first?.x ?? 0) + (second?.x ?? 0)) / 2,
+      10,
+    );
+    const last = samplePoolPlayback(playback, playback.durationMs);
+    expect(last(0)).not.toBeNull();
+    expect(recorded.state.balls.some(({ number }) => number === 0)).toBe(false);
+    expect(recorded.state).toEqual(playPoolShot(state, "Rae", shot));
+
+    const fast = recordPoolShot(state, "Rae", shot, true);
+    expect(fast?.durationMs).toBe(Math.ceil(playback.durationMs / 2));
+    expect(fast?.frames).toEqual(playback.frames);
+    expect(fast?.state).toEqual(recorded.state);
+  });
+
+  it("removes a scratched cue ball from the remainder of the recorded shot", () => {
+    const state = createPoolGame(["Rae", "Lee"], () => 0.5);
+    const recorded = recordPoolShot(
+      {
+        ...state,
+        balls: [
+          createPoolBall(0, { x: 0.21, y: 0.21 }),
+          ...state.balls.slice(1),
+        ],
+      },
+      "Rae",
+      { ...shot, direction: { x: -1, y: -1 }, power: 0.3 },
+      false,
+    );
+    if (!recorded) throw new Error("Expected a recorded shot");
+    const playback = { ...recorded, elapsedMs: 0 };
+    expect(recorded.state.lastShot?.pocketed).toEqual([0]);
+    expect(recorded.frames[0]?.[0]).not.toBeNull();
+    expect(samplePoolPlayback(playback, playback.durationMs)(0)).toBeNull();
+    expect(samplePoolPlayback(playback, playback.durationMs)(1)).not.toBeNull();
+  });
+});

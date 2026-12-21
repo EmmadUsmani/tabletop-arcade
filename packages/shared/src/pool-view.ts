@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { poolPlaybackSchema } from "./pool-playback";
 import { poolSeatCount } from "./pool-rules";
 
 export const poolRevisionSchema = z.int().nonnegative();
@@ -25,6 +26,7 @@ const poolFoul = z.enum([
 
 export const poolViewSchema = z.strictObject({
   revision: poolRevisionSchema,
+  playback: poolPlaybackSchema.optional(),
   state: z.strictObject({
     mode: z.enum(["8-ball", "9-ball"]),
     playerIds: z.array(playerId).min(1).max(poolSeatCount.max).readonly(),

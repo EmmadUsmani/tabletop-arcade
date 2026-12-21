@@ -1558,7 +1558,7 @@ describe("Pool rooms", () => {
   let connect: ReturnType<typeof createArcadeTransport>;
 
   beforeEach(() => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
     connect = createArcadeTransport();
   });
 
@@ -1656,8 +1656,40 @@ describe("Pool rooms", () => {
       code: "pool_action_unavailable",
     });
     host.request({ ...shoot, revision: 1 });
+    const watching = currentPool(host).pool;
+    expect(watching).toEqual(currentPool(guest).pool);
+    expect(watching).toMatchObject({
+      revision: 2,
+      state: { turnId: created.playerId, lastShot: null },
+      playback: { elapsedMs: 0 },
+    });
+    const playback = watching?.playback;
+    if (!playback) throw new Error("Expected a recorded shot");
+    const half = Math.floor(playback.durationMs / 2);
+    vi.advanceTimersByTime(half);
+    for (const client of [host, guest]) {
+      expect(client.request({ ...shoot, revision: 2 })).toMatchObject({
+        code: "pool_action_unavailable",
+      });
+      expect(client.request({ ...place, revision: 2 })).toMatchObject({
+        code: "pool_action_unavailable",
+      });
+    }
+    guest.close();
+    const resumedGuest = player(connect);
+    const resumed = enteredPool(
+      resumedGuest.request({ type: "rejoin_room", code, token: joined.token }),
+    );
+    expect(resumed.room.pool).toEqual({
+      ...watching,
+      playback: { ...playback, elapsedMs: half },
+    });
+    vi.advanceTimersByTime(playback.durationMs - half - 1);
+    expect(currentPool(host).pool).toHaveProperty("playback");
+    vi.advanceTimersByTime(1);
     const fouled = currentPool(host);
-    expect(fouled).toEqual(currentPool(guest));
+    expect(fouled).toEqual(currentPool(resumedGuest));
+    expect(fouled.pool).not.toHaveProperty("playback");
     expect(fouled.pool).toMatchObject({
       revision: 2,
       state: {
@@ -1669,14 +1701,14 @@ describe("Pool rooms", () => {
     expect(fouled.pool?.state.balls.some(({ number }) => number === 0)).toBe(
       false,
     );
-    expect(guest.request({ ...shoot, revision: 2 })).toMatchObject({
+    expect(resumedGuest.request({ ...shoot, revision: 2 })).toMatchObject({
       code: "pool_action_unavailable",
     });
-    expect(guest.request({ ...place, revision: 2 })).toMatchObject({
+    expect(resumedGuest.request({ ...place, revision: 2 })).toMatchObject({
       room: { pool: { revision: 3 } },
     });
 
-    guest.close();
+    resumedGuest.close();
     const returning = player(connect);
     const restored = enteredPool(
       returning.request({ type: "rejoin_room", code, token: joined.token }),
@@ -1686,6 +1718,56 @@ describe("Pool rooms", () => {
       number: 0,
       position: place.position,
     });
+  });
+
+  it("keeps the shot running when seats leave and resolves the remaining rack once", () => {
+    const host = player(connect);
+    const guest = player(connect);
+    const third = player(connect);
+    const browser = player(connect);
+    browser.request({ type: "list_rooms" });
+    const {
+      room: { code },
+    } = enteredPool(host.request(createPool));
+    guest.request({ type: "join_room", code, nickname: "Lee" });
+    const { playerId } = enteredPool(
+      third.request({ type: "join_room", code, nickname: "Iris" }),
+    );
+    host.request(start);
+    host.request({
+      type: "pool_shoot",
+      revision: 0,
+      shot: {
+        direction: { x: -1, y: 0 },
+        power: 0.05,
+        tipOffset: { x: 0, y: 0 },
+      },
+    });
+    const watching = currentPool(third).pool;
+    const playback = watching?.playback;
+    if (!playback) throw new Error("Expected a recorded shot");
+    host.request({ type: "leave_room" });
+    guest.request({ type: "leave_room" });
+    expect(currentPool(third)).toMatchObject({
+      status: "playing",
+      hostId: playerId,
+      pool: watching,
+    });
+    expect(listedRooms(browser.inbox)).toMatchObject([
+      { status: "playing", seatsTaken: 1 },
+    ]);
+    vi.advanceTimersByTime(playback.durationMs);
+    expect(currentPool(third)).toMatchObject({
+      status: "finished",
+      pool: {
+        revision: 1,
+        state: { winnerId: playerId, turnId: null, playerIds: [playerId] },
+      },
+    });
+    expect(currentPool(third).pool).not.toHaveProperty("playback");
+    expect(listedRooms(browser.inbox)).toMatchObject([
+      { status: "finished", seatsTaken: 1 },
+    ]);
   });
 
   it("fills six 9-ball seats, holds a disconnected turn and advances the rotation on expiry", () => {

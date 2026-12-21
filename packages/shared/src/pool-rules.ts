@@ -39,6 +39,7 @@ export interface PoolState {
 }
 
 export const poolSeatCount = { min: 2, max: 6 } as const;
+export const poolMaxShotSteps = 60 / poolStepSeconds;
 
 const { length, width, ballRadius, pockets } = poolTable;
 const headSpot = length / 4;
@@ -338,6 +339,7 @@ export function playPoolShot(
   state: PoolState,
   playerId: string,
   shot: PoolShot,
+  onStep?: (step: number, balls: readonly PoolBall[], settled: boolean) => void,
 ): PoolState | null {
   const cue = state.balls.find(({ number }) => number === 0);
   if (state.turnId !== playerId || !cue || !state.balls.every(isResting)) {
@@ -355,15 +357,15 @@ export function playPoolShot(
     ball.number === 0 ? struck : ball,
   );
   const events: PoolPhysicsEvent[] = [];
-  const maxSteps = 60 / poolStepSeconds;
-  for (let step = 0; step < maxSteps; step++) {
+  for (let step = 0; step < poolMaxShotSteps; step++) {
     const result = stepPoolPhysics(balls);
     balls = result.balls;
     for (const event of result.events) {
       events.push({ ...event, time: step * poolStepSeconds + event.time });
     }
-    if (balls.every(isResting))
-      return resolvePoolShot(state, { balls, events });
+    const settled = balls.every(isResting);
+    onStep?.(step + 1, balls, settled);
+    if (settled) return resolvePoolShot(state, { balls, events });
   }
   throw new Error("Pool shot did not settle within 60 seconds");
 }

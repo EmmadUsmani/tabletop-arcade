@@ -6,17 +6,19 @@ import {
   type ClientMessage,
   type CpuPersonality,
   createPoolGame,
+  type PoolPlayback,
   type PoolRoomSettings,
   type PoolRoomSnapshot,
+  type PoolState,
   type PoolView,
   placePoolCueBall,
-  playPoolShot,
   poolSeatCount,
   type RoomError,
   type RoomListing,
   type RoomPlayer,
   type RoomSettings,
   type RoomSnapshot,
+  recordPoolShot,
   roomCodeAlphabet,
   roomCodeLength,
   type ServerMessage,
@@ -32,6 +34,10 @@ const cpuPersonalities: readonly CpuPersonality[] = [
 
 type HumanSeat = Extract<RoomPlayer, { kind: "human" }> & { token: string };
 type Seat = HumanSeat | Extract<RoomPlayer, { kind: "cpu" }>;
+type PendingPoolShot = Omit<PoolPlayback, "elapsedMs"> & {
+  startedAt: number;
+  state: PoolState;
+};
 type Room =
   | (Omit<BlackjackRoomSnapshot, "hostId" | "players" | "blackjack"> & {
       players: Seat[];
@@ -39,7 +45,7 @@ type Room =
     })
   | (Omit<PoolRoomSnapshot, "hostId" | "players" | "pool"> & {
       players: HumanSeat[];
-      pool?: PoolView;
+      pool?: Omit<PoolView, "playback"> & { pending?: PendingPoolShot };
     });
 type RoomSetup =
   | ({ game: "blackjack" } & RoomSettings)
@@ -131,6 +137,36 @@ function publicHuman({ id, nickname, kind, connected }: HumanSeat) {
   return { id, nickname, kind, connected };
 }
 
+function poolSnapshot(pool: Extract<Room, { game: "pool" }>["pool"]) {
+  if (!pool) return null;
+  const { revision, state, pending } = pool;
+  const view: PoolView = { revision, state };
+  if (pending) {
+    view.playback = {
+      frames: pending.frames,
+      durationMs: pending.durationMs,
+      elapsedMs: Math.min(
+        pending.durationMs,
+        Math.floor(performance.now() - pending.startedAt),
+      ),
+    };
+  }
+  return view;
+}
+
+function withdrawPoolPlayer(state: PoolState, playerId: string): PoolState {
+  if (state.winnerId !== null) return state;
+  const index = state.playerIds.indexOf(playerId);
+  const playerIds = state.playerIds.filter((id) => id !== playerId);
+  const winnerId = playerIds.length === 1 ? (playerIds[0] ?? null) : null;
+  const turnId = winnerId
+    ? null
+    : state.turnId === playerId
+      ? (playerIds[index % playerIds.length] ?? null)
+      : state.turnId;
+  return { ...state, playerIds, turnId, winnerId };
+}
+
 function snapshot(room: Room, host: HumanSeat): RoomSnapshot {
   const common = {
     code: room.code,
@@ -143,7 +179,7 @@ function snapshot(room: Room, host: HumanSeat): RoomSnapshot {
     return {
       ...common,
       game: room.game,
-      pool: room.pool ?? null,
+      pool: poolSnapshot(room.pool),
       players: room.players.map(publicHuman),
     };
   }
@@ -169,6 +205,7 @@ export class RoomDirectory {
   private seatTimers = new Map<string, ReturnType<typeof setTimeout>>();
   private emptyTimers = new Map<string, ReturnType<typeof setTimeout>>();
   private blackjackTimers = new Map<string, ReturnType<typeof setTimeout>>();
+  private poolTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
   constructor(
     private scope: "regular" | "debug" = "regular",
@@ -454,23 +491,52 @@ export class RoomDirectory {
       room?.game !== "pool" ||
       room.status !== "playing" ||
       room.pool?.revision !== request.revision ||
+      room.pool.pending ||
       this.seated.get(seat.playerId) !== connection
     )
       return "pool_action_unavailable";
 
-    const state =
-      request.type === "pool_shoot"
-        ? playPoolShot(room.pool.state, seat.playerId, request.shot)
-        : placePoolCueBall(room.pool.state, seat.playerId, request.position);
-    if (!state) return "pool_action_unavailable";
+    const { state, revision } = room.pool;
+    if (request.type === "pool_shoot") {
+      const shot = recordPoolShot(
+        state,
+        seat.playerId,
+        request.shot,
+        this.fastMotion,
+      );
+      if (!shot) return "pool_action_unavailable";
+      const pending = { ...shot, startedAt: performance.now() };
+      room.pool = { state, revision: revision + 1, pending };
+      this.poolTimers.set(
+        room.code,
+        setTimeout(
+          () => this.finishPoolShot(room.code, pending),
+          pending.durationMs,
+        ),
+      );
+    } else {
+      const placed = placePoolCueBall(state, seat.playerId, request.position);
+      if (!placed) return "pool_action_unavailable";
+      room.pool = { state: placed, revision: revision + 1 };
+    }
 
-    room.pool = { revision: room.pool.revision + 1, state };
-    if (state.winnerId !== null) room.status = "finished";
     this.store.save(room);
     this.publishRoom(room, { connection, requestId: request.requestId });
-    if (state.winnerId !== null && room.visibility === "public")
-      this.publishListings();
     return undefined;
+  }
+
+  private finishPoolShot(code: string, pending: PendingPoolShot) {
+    this.poolTimers.delete(code);
+    const room = this.store.get(code);
+    if (room?.game !== "pool" || room.pool?.pending !== pending) return;
+
+    const { state } = pending;
+    room.pool = { revision: room.pool.revision, state };
+    if (state.winnerId !== null) room.status = "finished";
+    this.store.save(room);
+    this.publishRoom(room);
+    if (room.status === "finished" && room.visibility === "public")
+      this.publishListings();
   }
 
   private playBlackjack(
@@ -626,24 +692,22 @@ export class RoomDirectory {
         if (room.blackjack?.view.phase === "finished") room.status = "finished";
         this.scheduleBlackjackMove(room);
       } else if (room.status === "playing" && room.pool) {
-        const { state, revision } = room.pool;
-        const playerIds = state.playerIds.filter((id) => id !== playerId);
-        const winnerId = playerIds.length === 1 ? (playerIds[0] ?? null) : null;
-        const turnId = winnerId
-          ? null
-          : state.turnId === playerId
-            ? (playerIds[index % playerIds.length] ?? null)
-            : state.turnId;
-        room.pool = {
-          revision: revision + 1,
-          state: { ...state, playerIds, turnId, winnerId },
-        };
-        if (winnerId) room.status = "finished";
+        const { state, revision, pending } = room.pool;
+        if (pending) {
+          pending.state = withdrawPoolPlayer(pending.state, playerId);
+        } else {
+          const next = withdrawPoolPlayer(state, playerId);
+          room.pool = { revision: revision + 1, state: next };
+          if (next.winnerId !== null) room.status = "finished";
+        }
       }
       this.store.save(room);
       this.publishRoom(room);
     } else {
       this.clearBlackjackMove(room.code);
+      clearTimeout(this.poolTimers.get(room.code));
+      this.poolTimers.delete(room.code);
+      if (room.game === "pool") delete room.pool?.pending;
       if (keepEmpty) {
         room.players = [];
         this.store.save(room);

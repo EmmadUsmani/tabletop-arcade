@@ -297,3 +297,14 @@ the commands run and their results, and what's next.
 - Final `bun run e2e --workers=1` passed all 36 Chromium tests. Standalone `bun run build` passed with the existing Vite chunk-size warning. SHA-256 checks matched all 28 client and server runtime files across both builds and the service rebuild.
 - `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` confirmed live `/healthz` after a startup retry. The service was active and `cmp` matched the served home page to the tested build.
 - Next is shared playback of each Pool shot for the shooter and the rest of the room.
+
+## 2026-12-21 · Turn 33
+
+- Started from clean `main`. Live `/healthz`, `bun run check`, `bun run test --reporter=dot` (159 tests) and `bun run e2e --workers=1` (36 tests) passed before changes.
+- Pool now records the server's shot at 60 Hz and plays it from overhead for every seat. Shooting and cue placement are locked until the result arrives. Refreshing resumes the shot from its current point, and reduced motion shows resting positions immediately.
+- The first `bun run e2e tests/e2e/pool.spec.ts --workers=1` passed the previous two tests and timed out finding the new test's Power slider. After fixing the locator, `bun run e2e tests/e2e/pool.spec.ts --workers=1 --repeat-each=3 -g 'same server frames'` passed all three runs, including a refresh mid-shot.
+- A seeded `bun -e` check matched the settled state of all 128 recorded shots to the rules result. A local Bun WebSocket check delivered all 70,169 bytes of the largest tested playback payload.
+- `bun run build` passed with the existing Vite chunk-size warning. `TABLETOP_FAST_MOTION=0 UPDATE_SCREENSHOTS=1 node ./node_modules/@playwright/test/cli.js test tests/e2e/pool.spec.ts --workers=1 -g 'same server frames'` passed at normal speed. Reviewed refreshed desktop and narrow playback screenshots after adjusting the overhead camera to clear the room HUD.
+- Final `bun run check`, `bun run test --reporter=dot` (162 tests) and `bun run e2e --workers=1` (37 tests) passed. `git diff --cached --check` passed.
+- `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` confirmed live `/healthz` after a startup retry. The service was active, `cmp` matched the served home page to the built HTML, and `sha256sum` matched all 28 runtime files to the Playwright build.
+- Next is Air hockey server simulation and client smoothing.
