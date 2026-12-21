@@ -6,6 +6,39 @@ turn and must not edit it. Newer entries win over older ones and over
 
 ## Current
 
+### 2026-12-21: pool camera choices
+
+Why: the owner wants to stay in first-person or follow views, even while
+watching other players, and to choose this per situation.
+
+Priority: replaces item 4 ("Pool shot camera modes") of "air hockey CPU
+and speed, pool shot camera". Everything else there stands.
+
+1. Aiming stays first-person, with the overhead planning peek, as in
+   MISSION.md.
+2. Three camera settings per player, remembered in the browser:
+   - **My shots:** Follow, Overhead or Stay (keep my aiming view).
+   - **Watching others aim:** Overhead, or Shooter's view (first-person
+     behind their cue ball, following their live aim).
+   - **Others' shots:** Follow, Overhead or Stay (keep my current view).
+3. Presets: **Classic** (the default; overhead except for your own
+   aiming), **Immersive** (Follow, Shooter's view, Follow) and
+   **Custom**. Show the presets in the HUD's camera menu, with the three
+   settings under Custom.
+4. Follow works as already described: the cue ball, then the first ball
+   hit, then other moving balls, then back out when everything stops.
+   With Immersive, "back out" returns to the next shooter's view
+   instead of overhead.
+5. Every change of view is a smooth flight, never a cut. The shot
+   sequence's fly-out and half-second hold apply to whichever view the
+   settings pick.
+6. Ball-in-hand placement keeps the overhead view for now.
+
+Done when: unit tests cover the camera choice for each setting and turn
+situation, a two-browser Playwright test runs a shot with the shooter
+on Follow and the watcher on Shooter's view, and the screenshots show
+the camera menu.
+
 ### 2026-12-21: pool turn summaries
 
 Why: after a shot it's hard to tell what happened: what went in, whether
@@ -75,7 +108,8 @@ items.
    flies smoothly to its shot view, then holds for about half a second,
    and only then does the shot play. All clients start playback at the
    same moment.
-4. **Pool shot camera modes**, chosen per player in the HUD and
+4. **Pool shot camera modes** (replaced by "pool camera choices"; kept
+   for its description of Follow), chosen per player in the HUD and
    remembered in the browser:
    - **Overhead** (the default): the sequence above, watched from above.
    - **Follow:** a camera low over the table follows the cue ball, then
