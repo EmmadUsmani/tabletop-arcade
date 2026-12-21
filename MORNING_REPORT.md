@@ -16,4 +16,6 @@ Updated 2026-12-21 for turn 57.
   full 60-test Playwright suite passed. The live app matches the tested
   build and passes `/healthz`.
 
-Next is improving all three table models and giving blackjack seats more room.
+The latest owner steering puts the pool cue ball and camera default next.
+Give the cue ball one subtle emblem and default new players to Immersive.
+Then resume the table models and blackjack seating work.

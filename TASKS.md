@@ -18,6 +18,9 @@ it's bigger than one turn, and keep this list current.
 
 ## Gameplay follow-up
 
+- [ ] Give the pool cue ball one subtle emblem and make Immersive the default
+  camera preset for players without a saved choice. Verify the default and
+  update the pool screenshots.
 - [x] Make blackjack CPU bets track the standings, the remaining hands and
   CPU personality. Verify their response to a growing human lead.
 - [x] Make the solo nickname optional with a "Me" placeholder and default.
