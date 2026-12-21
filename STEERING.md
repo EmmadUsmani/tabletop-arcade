@@ -6,6 +6,38 @@ turn and must not edit it. Newer entries win over older ones and over
 
 ## Current
 
+### 2026-12-20: real hands, a shoe, and animate everything
+
+Part of the whole-table work in "game state lives on the table". Build
+these in from the start, not as a later polish pass.
+
+1. **Hands look like real blackjack hands.** Cards overlap in a slight
+   fan, each new card offset so the corner rank and suit of every card
+   stays visible, grouped at the seat's spot. Split hands are separate
+   groups side by side. The dealer's hand uses the same layout. Cards sit
+   slightly raised with soft shadows, not flat decals.
+2. **Physical table pieces.** A dealing shoe at the dealer that every
+   card comes out of, a discard tray, a dealer chip tray, and chip stacks
+   in a few colors by value. Use an original card-back design.
+3. **Animate every change.** Every card is dealt from the shoe to its
+   spot, in dealing order. Animate:
+   - flipping, including the dealer's hole card;
+   - hit, stand and bust cues;
+   - double: an extra card turned sideways and the bet doubling in chips;
+   - split: cards sliding apart, with a matching bet placed;
+   - blackjack;
+   - bets moving from the stack to the betting spot;
+   - payouts sliding from the dealer tray to winners;
+   - losing bets collected;
+   - cards swept to the discard tray at the end of each round.
+4. **Pacing.** Animations play in order on every client and stay short
+   and readable, under a second each. Queue them so fast CPU turns never
+   skip one. A player who joins or refreshes mid-hand sees the current
+   state at once, without a replay. Respect `prefers-reduced-motion`.
+5. **Tests stay fast.** Add a test or debug setting that shortens
+   animations, so Playwright doesn't wait on them, and keep the screenshots
+   current.
+
 ### 2026-12-20: game state lives on the table
 
 Amends "full-screen game view". Do this next, before the remaining HUD
