@@ -222,6 +222,11 @@ body {
   font-size: 0.86rem;
 }
 
+.solo-nickname::placeholder {
+  color: #a5a59b;
+  opacity: 1;
+}
+
 .back-link ~ .room-form {
   margin-top: 1.25rem;
 }

@@ -74,7 +74,10 @@ for (const { name, width, height } of layouts) {
     await expect(
       page.getByRole("heading", { name: "Single player" }),
     ).toBeVisible();
-    await expect(page.getByLabel("Your nickname")).toBeInViewport();
+    const nickname = page.getByLabel("Your nickname");
+    await expect(nickname).toBeInViewport();
+    await expect(nickname).toHaveAttribute("placeholder", "Me");
+    await expect(nickname).toHaveValue("");
     await expect(page.getByLabel("CPU opponents").locator("option")).toHaveText(
       ["0", "1", "2", "3", "4", "5", "6"],
     );
@@ -94,6 +97,42 @@ for (const { name, width, height } of layouts) {
     await expect(page.getByLabel("Your nickname")).toBeInViewport();
   });
 }
+
+test("a blank solo nickname seats the player as Me", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Single player" }).click();
+  const nickname = page.getByLabel("Your nickname");
+  await expect(nickname).toHaveValue("");
+  await page.getByRole("button", { name: "Play blackjack" }).click();
+  await expect(
+    page.locator(".table-seat-name").filter({ hasText: "(you)" }),
+  ).toHaveText("Me (you)");
+  await page.getByRole("button", { name: "Exit game" }).click();
+  await expect(nickname).toHaveValue("");
+});
+
+test("the solo menu remembers a typed nickname across reloads", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const solo = page.getByRole("button", { name: "Single player" });
+  const nickname = page.getByLabel("Your nickname");
+  await solo.click();
+  await nickname.fill("Rae");
+  await page.reload();
+  await solo.click();
+  await expect(nickname).toHaveValue("Rae");
+  await page.getByRole("button", { name: "Play blackjack" }).click();
+  await expect(
+    page.locator(".table-seat-name").filter({ hasText: "(you)" }),
+  ).toHaveText("Rae (you)");
+  await page.getByRole("button", { name: "Exit game" }).click();
+  await expect(nickname).toHaveValue("Rae");
+  await page.getByRole("button", { name: "Play modes" }).click();
+  await page.getByRole("button", { name: "Multiplayer" }).click();
+  await expect(nickname).toHaveValue("");
+  await expect(nickname).toHaveJSProperty("required", true);
+});
 
 test("the home table flips cards and limits the camera orbit", async ({
   page,

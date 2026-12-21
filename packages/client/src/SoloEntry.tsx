@@ -16,6 +16,18 @@ import {
 } from "./Rooms";
 import type { RoomAction } from "./useRooms";
 
+const defaultNickname = "Me";
+const nicknameKey = "tabletop-arcade:solo-nickname";
+
+function readNickname() {
+  try {
+    const saved = nicknameSchema.safeParse(localStorage.getItem(nicknameKey));
+    return saved.success ? saved.data : "";
+  } catch {
+    return "";
+  }
+}
+
 export function SoloEntry({
   act,
   disabled,
@@ -30,6 +42,7 @@ export function SoloEntry({
   const [game, setGame] = useState<RoomGame>("blackjack");
   const [cpuCount, setCpuCount] = useState(1);
   const [error, setError] = useState("");
+  const [savedNickname] = useState(readNickname);
   const { min, max } = soloCpuCounts[game];
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -37,7 +50,9 @@ export function SoloEntry({
     if (disabled) return;
     const form = event.currentTarget;
     const fields = new FormData(form);
-    const nickname = nicknameSchema.safeParse(fields.get("nickname"));
+    const nickname = nicknameSchema.safeParse(
+      String(fields.get("nickname") ?? "").trim() || defaultNickname,
+    );
     if (!nickname.success) {
       setError("Enter a nickname of 1–24 characters.");
       form.querySelector<HTMLInputElement>("input[name=nickname]")?.focus();
@@ -74,10 +89,19 @@ export function SoloEntry({
           <label>
             Your nickname
             <input
+              className="solo-nickname"
               name="nickname"
               autoComplete="nickname"
-              required
+              placeholder={defaultNickname}
+              defaultValue={savedNickname}
               maxLength={24}
+              onChange={(event) => {
+                try {
+                  localStorage.setItem(nicknameKey, event.currentTarget.value);
+                } catch {
+                  // The form still works when browser storage is unavailable.
+                }
+              }}
             />
           </label>
           <RoomGameField

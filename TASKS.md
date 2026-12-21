@@ -20,17 +20,21 @@ it's bigger than one turn, and keep this list current.
 
 - [x] Make blackjack CPU bets track the standings, the remaining hands and
   CPU personality. Verify their response to a growing human lead.
-- [ ] Make the solo nickname optional with a "Me" placeholder and default.
+- [x] Make the solo nickname optional with a "Me" placeholder and default.
   Remember a previously typed name and verify that a blank name seats Me.
 - [ ] Add a persistent compact scoreboard to blackjack, pool and air hockey.
 - [ ] Close the pool rails and pocket housings. Support shot power, spin and
   cue placement directly on the table, with the HUD and keyboard as backups.
   Add a physics-based first-contact aim guide for both camera views, visible
   to everyone while human and CPU shooters line up their shots.
-- [ ] Rotate pool balls from simulated spin, keep lighting and shadows fixed,
-  and hold the shot result briefly.
+- [ ] Rotate pool balls from simulated spin and keep lighting and shadows fixed.
+- [ ] Build pool shot summaries on the server and send them with the replay.
+  Show the summary for about 2.5 seconds, then keep it in the scoreboard's
+  recent turns.
 - [ ] Synchronize pool playback after a smooth camera flight and a short
-  hold. Add saved Overhead and Follow shot camera modes.
+  hold.
+- [ ] Add saved pool camera choices for your shots, other players' aim and
+  other players' shots, with Classic, Immersive and Custom presets.
 - [ ] Slow air hockey with friction, a puck speed cap around half the
   current cap, and gentler hits and pushes. Measure rally and peak speeds.
 - [ ] Improve air hockey CPU recovery behind its mallet and along the rails.

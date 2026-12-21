@@ -449,3 +449,13 @@ the commands run and their results, and what's next.
 - `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` confirmed `/healthz` after one startup retry and `systemctl --user is-active tabletop-arcade.service` returned `active`.
 - `sha256sum --check --quiet` matched all 29 runtime files to the tested build. A `node --input-type=module` smoke check matched 28 served client files and both entry routes, then verified a CPU wager and exit in narrow solo blackjack over the live WebSocket.
 - `git fetch origin main` and `git merge --ff-only origin/main` picked up the owner steering at `8fa8a64`. The optional solo nickname with the default "Me" is next, ahead of the scoreboards. No owner action is needed.
+
+## 2026-12-21 · Turn 46
+
+- Started from clean `main` at `9b80233`. Live home, `/debug` and `/healthz` were healthy. Baseline `bun run check`, `bun run test --reporter=dot` (216 tests) and `bun run e2e --workers=1 --reporter=dot` (51 tests) passed.
+- Solo setup shows a gray “Me” placeholder and seats a blank name as “Me”. Typing a solo nickname saves it in browser storage. Playwright verified both seat names, recall after reload and the required multiplayer field.
+- `UPDATE_SCREENSHOTS=1 bun run e2e tests/e2e/landing.spec.ts --workers=1 --reporter=dot -g 'play menus overlay|solo nickname|remembers a typed nickname'` passed all four cases. Reviewed both refreshed solo setup screenshots.
+- Final `bun run check`, `bun run test --reporter=dot` (216 tests) and `bun run e2e --workers=1 --reporter=dot` (53 tests) passed. E2E rebuilt the app. The existing Vite chunk-size warning remains.
+- `git fetch origin main` and `git merge --ff-only origin/main` picked up owner steering at `1a45d4b` and `361222e`. Pool shot summaries and per-situation camera choices are tracked in `TASKS.md`. Next is the compact scoreboard in each game.
+- `systemctl --user restart tabletop-arcade.service` succeeded, `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` confirmed `/healthz` after one startup retry, and `systemctl --user is-active tabletop-arcade.service` returned `active`.
+- `sha256sum --check --quiet` matched 29 runtime files to the tested build. A `node --input-type=module` smoke check matched 28 served client files and `/debug`, then verified the default seat and saved nickname in live narrow Chromium.
