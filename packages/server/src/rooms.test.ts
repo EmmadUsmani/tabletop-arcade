@@ -1562,7 +1562,10 @@ describe("Pool rooms", () => {
     connect = createArcadeTransport();
   });
 
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  });
 
   const createPool = {
     type: "create_room",
@@ -1594,9 +1597,6 @@ describe("Pool rooms", () => {
     const created = enteredPool(host.request(createPool));
     const { code } = created.room;
     expect(host.request(start)).toMatchObject({ code: "pool_seats_not_ready" });
-    expect(host.request({ type: "add_cpu" })).toMatchObject({
-      code: "pool_action_unavailable",
-    });
     expect(host.request({ type: "start_blackjack" })).toMatchObject({
       code: "blackjack_action_unavailable",
     });
@@ -1718,6 +1718,70 @@ describe("Pool rooms", () => {
       number: 0,
       position: place.position,
     });
+  });
+
+  it("lets the host seat a CPU that places the cue and shoots after thinking", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0.5);
+    const host = player(connect);
+    const { playerId } = enteredPool(host.request(createPool));
+    host.request({ type: "add_cpu" });
+    const firstCpu = currentPool(host).players.find(
+      ({ kind }) => kind === "cpu",
+    );
+    if (!firstCpu) throw new Error("Expected a CPU seat");
+    expect(firstCpu).toMatchObject({
+      nickname: "CPU 1",
+      personality: "balanced",
+    });
+    host.request({ type: "remove_cpu", playerId: firstCpu.id });
+    expect(host.request(start)).toMatchObject({ code: "pool_seats_not_ready" });
+    host.request({ type: "add_cpu" });
+    const cpu = currentPool(host).players.find(({ kind }) => kind === "cpu");
+    if (!cpu) throw new Error("Expected a replacement CPU seat");
+    expect(cpu.id).not.toEqual(firstCpu.id);
+    host.request(start);
+    const shot = {
+      direction: { x: -1, y: 0 },
+      power: 0.05,
+      tipOffset: { x: 0, y: 0 },
+    };
+    host.request({ type: "pool_shoot", revision: 0, shot });
+    const humanPlayback = currentPool(host).pool?.playback;
+    if (!humanPlayback) throw new Error("Expected the break playback");
+    vi.advanceTimersByTime(humanPlayback.durationMs);
+    expect(currentPool(host).pool).toMatchObject({
+      revision: 1,
+      state: {
+        turnId: cpu.id,
+        ballInHand: true,
+        lastShot: { shooterId: playerId },
+      },
+    });
+    expect(
+      host.request({ type: "pool_shoot", revision: 1, shot }),
+    ).toMatchObject({
+      code: "pool_action_unavailable",
+    });
+    vi.advanceTimersByTime(1_099);
+    expect(currentPool(host).pool?.revision).toBe(1);
+    vi.advanceTimersByTime(1);
+    expect(currentPool(host).pool).toMatchObject({
+      revision: 2,
+      state: { turnId: cpu.id, ballInHand: true },
+    });
+    expect(currentPool(host).pool?.state.balls[0]?.number).toBe(0);
+    vi.advanceTimersByTime(349);
+    expect(currentPool(host).pool).not.toHaveProperty("playback");
+    vi.advanceTimersByTime(1);
+    const cpuPlayback = currentPool(host).pool?.playback;
+    if (!cpuPlayback) throw new Error("Expected shared CPU shot playback");
+    vi.advanceTimersByTime(cpuPlayback.durationMs);
+    expect(currentPool(host).pool?.state.lastShot).toMatchObject({
+      shooterId: cpu.id,
+      fouls: [],
+    });
+    host.request({ type: "leave_room" });
+    vi.runAllTimers();
   });
 
   it("keeps the shot running when seats leave and resolves the remaining rack once", () => {

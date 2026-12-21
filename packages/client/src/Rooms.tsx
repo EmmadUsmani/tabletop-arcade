@@ -502,11 +502,9 @@ export function RoomView({
   );
   const startBlock = waitingForReconnect
     ? "Wait for players to reconnect before starting."
-    : waitingForPoolPlayer
-      ? "Pool needs at least two players."
-      : waitingForAirHockeyPlayer
-        ? "Add a CPU or invite a player to start."
-        : "";
+    : waitingForPoolPlayer || waitingForAirHockeyPlayer
+      ? "Add a CPU or invite a player to start."
+      : "";
   const poolMode =
     room.game === "pool"
       ? (room.pool?.state.mode ??
@@ -607,7 +605,7 @@ export function RoomView({
                     {room.players.length}/{seatCount}
                   </span>
                 </h2>
-                {canManage && room.game !== "pool" && (
+                {canManage && (
                   <button
                     className="room-button compact"
                     type="button"
@@ -630,9 +628,9 @@ export function RoomView({
                     <span className="seat-labels">
                       {player.kind === "cpu" && (
                         <span className="seat-personality">
-                          {room.game === "air_hockey"
-                            ? "Medium"
-                            : cpuPersonalityLabels[player.personality]}
+                          {room.game === "blackjack"
+                            ? cpuPersonalityLabels[player.personality]
+                            : "Medium"}
                         </span>
                       )}
                       {player.kind === "cpu" && canManage && (

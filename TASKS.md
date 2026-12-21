@@ -3,6 +3,38 @@
 Fix failures first. Then take the first unchecked task. Split a task when
 it's bigger than one turn, and keep this list current.
 
+## Single player, pool CPU and debug
+
+- [x] Add medium pool CPUs for 8-ball and 9-ball, including the break,
+  ball-in-hand placement, noisy aim, varied power and spin, and a thinking pause.
+- [ ] Add private debug rooms for pool and air hockey with one-click start,
+  CPU auto-play with speed control, and copyable invites. Add pool presets
+  for the break, ball in hand, one ball left and a shot on the 8. Add air
+  hockey presets for 6–6, a face-off and the puck in your half.
+- [ ] Give `/debug` the full-screen 3D menu style and remove home links to it.
+- [ ] Make Single player and Multiplayer the first home choice. Let solo
+  players pick the game, CPU count and settings and start in a private server
+  room. Verify all three solo games and all-CPU pool through a winner.
+
+## Gameplay follow-up
+
+- [ ] Make blackjack CPU bets track the standings, the remaining hands and
+  CPU personality. Verify their response to a growing human lead.
+- [ ] Add a persistent compact scoreboard to blackjack, pool and air hockey.
+- [ ] Close the pool rails and pocket housings. Support shot power, spin and
+  cue placement directly on the table, with the HUD and keyboard as backups.
+- [ ] Rotate pool balls from simulated spin. Fix lighting and shadows in
+  place, hold shot results briefly and fly between views.
+- [ ] Slow the air hockey puck with friction and a lower top speed. Add an
+  overhead view with a smooth transition from first-person.
+
+## Look and playgrounds
+
+- [ ] Model blackjack cards and chips individually and animate their moves.
+- [ ] Improve all three table models and give blackjack seats more room.
+- [ ] Add a home game picker with a matching backdrop and camera flights.
+- [ ] Build interactive home playgrounds for blackjack, pool and air hockey.
+
 ## Playable blackjack demo
 
 - [x] Shared rules engine with a six-deck shoe, totals, dealer play, doubles,

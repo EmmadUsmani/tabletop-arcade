@@ -3,6 +3,11 @@
 Two players play one rack of 8-ball. Three to six play one rack of
 9-ball. The first seat breaks and turns pass in seat order.
 
+Choose **Add CPU** in the waiting room to fill an open seat. One CPU
+gives a solo host an 8-ball opponent. Add more CPUs or invite friends to
+play 9-ball. CPU players think briefly, place the cue ball when needed,
+and vary their aim, power and spin.
+
 ## Taking a shot
 
 - Drag horizontally on the table to aim, or use the Aim slider for

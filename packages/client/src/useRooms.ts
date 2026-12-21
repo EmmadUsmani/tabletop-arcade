@@ -31,7 +31,8 @@ const roomErrors: Record<RoomError, string> = {
   cpu_not_found: "That CPU seat is no longer available.",
   blackjack_seats_not_ready: "Wait for players to reconnect before starting.",
   blackjack_action_unavailable: "That action is no longer available.",
-  pool_seats_not_ready: "Pool needs at least two connected players to start.",
+  pool_seats_not_ready:
+    "Pool needs two or more seats. Add a CPU or wait for players to reconnect.",
   pool_action_unavailable:
     "That Pool action is unavailable. Check the turn or cue ball position.",
   air_hockey_seats_not_ready:

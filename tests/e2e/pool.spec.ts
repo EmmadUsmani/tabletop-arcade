@@ -106,7 +106,7 @@ test("two players aim and shoot 8-ball, then place the cue after a foul", async 
     await createPool(host, "public", name);
     const start = host.getByRole("button", { name: "Start game" });
     await expect(start).toBeDisabled();
-    await expect(host.getByRole("button", { name: "Add CPU" })).toHaveCount(0);
+    await expect(host.getByRole("button", { name: "Add CPU" })).toBeEnabled();
 
     await guest.goto("/");
     await guest.getByLabel("Your nickname").fill("Lee");
@@ -267,6 +267,111 @@ test("two players aim and shoot 8-ball, then place the cue after a foul", async 
       controls(host).getByText("Your shot · Ball in hand"),
     ).toBeVisible();
     await expect(controls(guest).getByText("Rae to shoot")).toBeVisible();
+  } finally {
+    await guestContext.close();
+  }
+});
+
+async function missPoolBreak(page: Page) {
+  const hud = controls(page);
+  await hud.getByRole("slider", { name: "Aim", exact: true }).fill("180");
+  await hud.getByRole("slider", { name: "Power", exact: true }).fill("5");
+  await hud.getByRole("button", { name: "Shoot", exact: true }).click();
+}
+
+test("a solo host can seat and play 8-ball against a medium CPU", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const views = observePool(page);
+  await createPool(page, "private", "Solo pool practice");
+  await page.getByRole("button", { name: "Add CPU" }).click();
+  const cpu = page.getByRole("listitem").filter({ hasText: "CPU 1" });
+  await expect(cpu).toContainText("Medium");
+  await cpu.getByRole("button", { name: "Remove CPU 1" }).click();
+  const start = page.getByRole("button", { name: "Start game" });
+  await expect(start).toBeDisabled();
+  await page.getByRole("button", { name: "Add CPU" }).click();
+  await expect(start).toBeEnabled();
+  if (process.env.UPDATE_SCREENSHOTS === "1") {
+    await expectPoolScene(page, "overhead");
+    await page.screenshot({
+      path: "docs/screenshots/pool-cpu-setup-desktop.png",
+      style:
+        ".share-link input { color: transparent !important; } .share-code { visibility: hidden; }",
+    });
+  }
+  await start.click();
+  await expect(page.locator(".room-details")).toContainText("8-ball");
+  await page.setViewportSize({ width: 390, height: 844 });
+  if (process.env.UPDATE_SCREENSHOTS === "1") {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await expectPoolScene(page, "aim");
+  }
+  await missPoolBreak(page);
+  await expect(
+    controls(page).getByText("CPU 1’s shot is rolling"),
+  ).toBeVisible();
+  if (process.env.UPDATE_SCREENSHOTS === "1") {
+    await expectPoolScene(page, "watch");
+    await page.screenshot({
+      path: "docs/screenshots/pool-cpu-shot-narrow.png",
+    });
+  }
+  const snapshot = (revision: number, playing: boolean) =>
+    views.find(
+      ({ pool }) => pool.revision === revision && !!pool.playback === playing,
+    )?.pool;
+  expect(snapshot(1, false)?.state.ballInHand).toBe(true);
+  const placed = snapshot(2, false)?.state;
+  expect(placed?.balls.find(({ number }) => number === 0)).toBeDefined();
+  const cpuShot = snapshot(3, true);
+  expect(cpuShot?.state).toEqual(placed);
+  await expect
+    .poll(() => snapshot(3, false)?.state.lastShot?.shooterId, {
+      timeout: 10_000,
+    })
+    .toBe(placed?.turnId);
+});
+
+test("two browsers see the same CPU turn and playback in 9-ball", async ({
+  page: host,
+  browser,
+}) => {
+  const guestContext = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+  });
+  try {
+    const guest = await guestContext.newPage();
+    const logs = [observePool(host), observePool(guest)];
+    const invite = await createPool(host, "private");
+    await host.getByRole("button", { name: "Add CPU" }).click();
+    await joinPool(guest, invite, "Lee");
+    await expect(guest.getByRole("button", { name: "Add CPU" })).toHaveCount(0);
+    await host.getByRole("button", { name: "Start game" }).click();
+    for (const page of [host, guest]) {
+      await expect(page.locator(".room-details")).toContainText("9-ball");
+    }
+    await missPoolBreak(host);
+    const messages = (revision: number, playing: boolean) =>
+      logs.map(
+        (log) =>
+          log.find(
+            ({ pool }) =>
+              pool.revision === revision && !!pool.playback === playing,
+          )?.pool,
+      );
+    await expect.poll(() => messages(3, true).filter(Boolean)).toHaveLength(2);
+    const [hostShot, guestShot] = messages(3, true);
+    expect(hostShot?.state.mode).toBe("9-ball");
+    expect(hostShot?.playback).toBeDefined();
+    expect(hostShot).toEqual(guestShot);
+    await expect
+      .poll(() => messages(3, false).filter(Boolean), { timeout: 10_000 })
+      .toHaveLength(2);
+    const [hostResult, guestResult] = messages(3, false);
+    expect(hostResult?.state.lastShot?.firstContact).toBe(1);
+    expect(hostResult).toEqual(guestResult);
   } finally {
     await guestContext.close();
   }

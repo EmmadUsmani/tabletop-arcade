@@ -77,6 +77,7 @@ function poolTurnText(
     if (state.isBreak) return "Your break";
     return state.ballInHand ? "Your shot · Ball in hand" : "Your shot";
   }
+  if (shooter?.kind === "cpu") return `${shooter.nickname} is thinking`;
   return shooter?.connected
     ? `${shooter.nickname} to shoot`
     : `Waiting for ${shooter?.nickname ?? "the shooter"}`;

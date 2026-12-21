@@ -391,9 +391,13 @@ the commands run and their results, and what's next.
 
 ## 2026-12-21 · Turn 41
 
-- Started from clean `main` at `0c2e198`. `git fetch origin main` and `git rev-list --left-right --count HEAD...origin/main` confirmed both refs matched. The live home and `/healthz` returned HTTP 200.
-- `bun run check` and `bun run test --reporter=dot` passed all static checks and 186 unit tests.
-- `bun run e2e --workers=1 --reporter=dot` rebuilt the app and passed all 40 Playwright tests. The build retained the existing Vite chunk-size warning.
-- `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` confirmed live `/healthz` after one startup retry. `systemctl --user is-active tabletop-arcade.service` returned `active`.
-- `sha256sum --check --quiet` matched all 29 runtime files against the tested build. Two `node --input-type=module` checks matched all 28 served client files and verified that the live desktop and narrow landing pages filled the viewport and connected over WebSocket.
-- All tracked tasks are complete, with no active blockers. This turn updates the verification and status records.
+- Started from clean `main` at `0c2e198`. Live home and `/healthz` returned HTTP 200. Baseline `bun run check`, `bun run test --reporter=dot` (186 tests), and `bun run e2e --workers=1 --reporter=dot` (40 tests) passed.
+- The first `git push origin main` was rejected with `fetch first` because the owner pushed new priorities. `git fetch origin main` and `git merge --no-edit origin/main` integrated that update. The retry pushed `1b510a1`.
+- Pool hosts can add medium CPUs for 8-ball and 9-ball. CPUs take breaks, place the cue with ball in hand, pause to think and vary aim, power and spin. CPU shots use the same server playback as human shots.
+- An initial `bun run test --reporter=dot` exposed an unreliable straight 8-ball break. A cut break improved it, and the rack completion tests no longer require a foul. Final `bun run check` and `bun run test --reporter=dot` passed with 191 tests.
+- A seeded `bun -e` simulation reached a winner in all 150 CPU racks, at most 30 shots each. The CPU made 46 of 50 legal 8-ball breaks and 100 of 100 legal 9-ball breaks.
+- `TABLETOP_FAST_MOTION=0 UPDATE_SCREENSHOTS=1 bun run e2e tests/e2e/pool.spec.ts --workers=1 -g 'medium CPU|same CPU turn'` passed both scenarios. Reviewed desktop setup and narrow playback screenshots.
+- One final suite attempt was interrupted by SIGTERM. Stopped its leftover test servers and reran `bun run e2e --workers=1 --reporter=dot`. The rebuild succeeded with the existing Vite chunk-size warning and all 42 Playwright tests passed.
+- `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` confirmed live `/healthz` after one startup retry, and `systemctl --user is-active tabletop-arcade.service` returned `active`.
+- `sha256sum --check --quiet` matched all 29 runtime files to the tested build. Two `node --input-type=module` checks matched all 28 served client files and verified desktop and narrow rendering and WebSocket connection.
+- Pool and air hockey debug rooms are next. No owner action is needed.

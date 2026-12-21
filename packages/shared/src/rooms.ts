@@ -120,7 +120,7 @@ export const roomSnapshotSchema = z.discriminatedUnion("game", [
     ...snapshotFields,
     ...tableRoomSettingsSchema.shape,
     game: z.literal("pool"),
-    players: z.array(humanPlayerSchema).min(1).max(poolSeatCount.max),
+    players: z.array(roomPlayerSchema).min(1).max(poolSeatCount.max),
     pool: poolViewSchema.nullable(),
   }),
   z.strictObject({

@@ -11,6 +11,7 @@ import {
   createPoolGame,
   type PoolPlayback,
   type PoolRoomSnapshot,
+  type PoolShot,
   type PoolState,
   type PoolView,
   placePoolCueBall,
@@ -28,6 +29,11 @@ import {
 } from "@tabletop-arcade/shared";
 import { RoomAirHockey } from "./air-hockey";
 import { type BlackjackRequest, RoomBlackjack } from "./blackjack";
+import {
+  choosePoolCpuPlacement,
+  choosePoolCpuShot,
+  poolCpuThinkMs,
+} from "./pool-cpu";
 
 const roomGraceMs = 60_000;
 const roomCapacity = {
@@ -53,7 +59,7 @@ type Room =
       blackjack?: RoomBlackjack;
     })
   | (Omit<PoolRoomSnapshot, "hostId" | "players" | "pool"> & {
-      players: HumanSeat[];
+      players: Seat[];
       pool?: Omit<PoolView, "playback"> & { pending?: PendingPoolShot };
     })
   | (Omit<AirHockeyRoomSnapshot, "hostId" | "players" | "airHockey"> & {
@@ -204,7 +210,7 @@ function snapshot(room: Room, host: HumanSeat): RoomSnapshot {
       ...common,
       game: room.game,
       pool: poolSnapshot(room.pool),
-      players: room.players.map(publicHuman),
+      players: room.players.map(publicSeat),
     };
   }
   if (room.game === "air_hockey") {
@@ -489,7 +495,9 @@ export class RoomDirectory {
         if (room.game !== "pool") return "pool_action_unavailable";
         if (
           room.players.length < poolSeatCount.min ||
-          room.players.some(({ connected }) => !connected)
+          room.players.some(
+            (player) => player.kind === "human" && !player.connected,
+          )
         )
           return "pool_seats_not_ready";
         room.pool = {
@@ -536,7 +544,6 @@ export class RoomDirectory {
         room.autoStand = request.autoStand ?? room.autoStand;
         break;
       case "add_cpu": {
-        if (room.game === "pool") return "pool_action_unavailable";
         if (room.players.length >= roomCapacity[room.game]) return "room_full";
         if (room.game === "air_hockey") {
           room.players.push(createCpu(1, "balanced"));
@@ -549,11 +556,12 @@ export class RoomDirectory {
         );
         let number = 1;
         while (cpuNames.has(`CPU ${number}`)) number += 1;
-        room.players.push(createCpu(number));
+        room.players.push(
+          createCpu(number, room.game === "pool" ? "balanced" : undefined),
+        );
         break;
       }
       case "remove_cpu": {
-        if (room.game === "pool") return "pool_action_unavailable";
         const index = room.players.findIndex(
           (player) => player.kind === "cpu" && player.id === request.playerId,
         );
@@ -567,6 +575,7 @@ export class RoomDirectory {
     this.publishRoom(room, { connection, requestId: request.requestId });
     if (wasPublic || room.visibility === "public") this.publishListings();
     this.scheduleBlackjackMove(room);
+    this.schedulePoolCpu(room);
     return undefined;
   }
 
@@ -640,22 +649,8 @@ export class RoomDirectory {
 
     const { state, revision } = room.pool;
     if (request.type === "pool_shoot") {
-      const shot = recordPoolShot(
-        state,
-        seat.playerId,
-        request.shot,
-        this.fastMotion,
-      );
-      if (!shot) return "pool_action_unavailable";
-      const pending = { ...shot, startedAt: performance.now() };
-      room.pool = { state, revision: revision + 1, pending };
-      this.poolTimers.set(
-        room.code,
-        setTimeout(
-          () => this.finishPoolShot(room.code, pending),
-          pending.durationMs,
-        ),
-      );
+      if (!this.shootPool(room, seat.playerId, request.shot))
+        return "pool_action_unavailable";
     } else {
       const placed = placePoolCueBall(state, seat.playerId, request.position);
       if (!placed) return "pool_action_unavailable";
@@ -665,6 +660,29 @@ export class RoomDirectory {
     this.store.save(room);
     this.publishRoom(room, { connection, requestId: request.requestId });
     return undefined;
+  }
+
+  private shootPool(
+    room: Extract<Room, { game: "pool" }>,
+    shooterId: string,
+    shot: PoolShot,
+  ) {
+    const pool = room.pool;
+    if (!pool || pool.pending) return false;
+    const { state, revision } = pool;
+    const recorded = recordPoolShot(state, shooterId, shot, this.fastMotion);
+    if (!recorded) return false;
+
+    const pending = { ...recorded, startedAt: performance.now() };
+    room.pool = { state, revision: revision + 1, pending };
+    this.poolTimers.set(
+      room.code,
+      setTimeout(
+        () => this.finishPoolShot(room.code, pending),
+        pending.durationMs,
+      ),
+    );
+    return true;
   }
 
   private finishPoolShot(code: string, pending: PendingPoolShot) {
@@ -679,6 +697,49 @@ export class RoomDirectory {
     this.publishRoom(room);
     if (room.status === "finished" && room.visibility === "public")
       this.publishListings();
+    this.schedulePoolCpu(room);
+  }
+
+  private schedulePoolCpu(room: Room, placed = false) {
+    if (room.game !== "pool" || room.pool?.pending) return;
+    const { code, pool } = room;
+    clearTimeout(this.poolTimers.get(code));
+    this.poolTimers.delete(code);
+    if (!pool || room.status !== "playing") return;
+    const { state, revision } = pool;
+    const shooter = state.turnId;
+    if (
+      shooter === null ||
+      !room.players.some(({ id, kind }) => id === shooter && kind === "cpu")
+    )
+      return;
+
+    this.poolTimers.set(
+      code,
+      setTimeout(
+        () => {
+          this.poolTimers.delete(code);
+          const current = this.store.get(code);
+          if (current?.game !== "pool" || current.pool !== pool) return;
+
+          if (state.ballInHand && !placed) {
+            const position = choosePoolCpuPlacement(state);
+            const next = position && placePoolCueBall(state, shooter, position);
+            if (!next) return;
+            current.pool = { state: next, revision: revision + 1 };
+            this.store.save(current);
+            this.publishRoom(current);
+            this.schedulePoolCpu(current, true);
+          } else {
+            const shot = choosePoolCpuShot(state);
+            if (!shot || !this.shootPool(current, shooter, shot)) return;
+            this.store.save(current);
+            this.publishRoom(current);
+          }
+        },
+        poolCpuThinkMs(this.fastMotion, placed),
+      ),
+    );
   }
 
   private playBlackjack(
@@ -856,6 +917,7 @@ export class RoomDirectory {
       }
       this.store.save(room);
       this.publishRoom(room);
+      this.schedulePoolCpu(room);
     } else {
       this.clearBlackjackMove(room.code);
       this.stopAirHockey(room.code);

@@ -2,10 +2,19 @@
 
 Updated 2026-12-21 after turn 41.
 
-All tracked tasks are complete. The build, static checks, 186 unit tests and
-40 Playwright tests passed. The restarted app passed its health check and
-served all 28 client files from the tested build. Desktop and narrow landing
-pages rendered and connected over WebSocket.
+Pool now supports medium CPU opponents. The build, static checks, 191 unit
+tests and 42 Playwright tests passed. The restarted app passed `/healthz`.
+Pool and air hockey debug rooms are next in the owner's queue.
+
+## Pool
+
+Choose **Add CPU** for solo 8-ball or fill seats with any mix of CPUs and
+friends for 9-ball. CPUs pause to think, place the cue ball after a foul,
+and vary their aim, power and spin. Every browser sees the same shot.
+
+[Desktop CPU setup](docs/screenshots/pool-cpu-setup-desktop.png) ·
+[Narrow CPU turn](docs/screenshots/pool-cpu-shot-narrow.png) ·
+[Controls and rules](docs/pool-rules.md)
 
 ## Air hockey
 
@@ -19,16 +28,6 @@ and Space or drag and tap **Push shot** on a touch screen.
 [Solo on a narrow screen](docs/screenshots/air-hockey-cpu-narrow.png) ·
 [Desktop face-off](docs/screenshots/air-hockey-face-off-desktop.png) ·
 [Narrow face-off](docs/screenshots/air-hockey-face-off-narrow.png)
-
-## Pool
-
-Two players play 8-ball and three to six play 9-ball. Every seat watches
-the same server-recorded shot. A refresh resumes playback in progress,
-and reduced motion shows the resting positions immediately.
-
-[Desktop playback](docs/screenshots/pool-shot-desktop.png) ·
-[Narrow playback](docs/screenshots/pool-shot-narrow.png) ·
-[Controls and rules](docs/pool-rules.md)
 
 ## Blackjack
 
