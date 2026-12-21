@@ -22,3 +22,12 @@ the commands run and their results, and what's next.
 - `UPDATE_SCREENSHOTS=1 bun run e2e` ran `bun run build` and passed 6 Chromium tests, including reconnection across two browser contexts. Reviewed refreshed desktop and narrow screenshots. The existing 3D chunk-size warning remains.
 - `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS` confirmed HTTP 200 for live `/healthz` and `/`. A Node WebSocket smoke test received the expected heartbeat acknowledgement.
 - Next is blackjack room creation and joining. Rejoining a seat with a token belongs to the rooms task.
+
+## 2026-12-21 · Turn 5
+
+- Finished the interrupted room server and protocol changes. The initial `bun run check` and `bun run test` failed because tests still called the removed transport API. Updating those tests restored the original 17 passing tests.
+- Added blackjack room creation, live public listings, joining by code and link, and a shared roster. A tab can reclaim its seat after refresh or reconnect. The host role passes to the oldest remaining seat, and disconnected seats and empty rooms expire after 60 seconds.
+- Final `bun run check`, `bun run test` (25 tests) and `git diff --check` passed.
+- `UPDATE_SCREENSHOTS=1 bun run e2e --workers=1` rebuilt successfully and passed 8 Chromium tests. Three contexts verified private sharing and host handover, and public listing updates and seat recovery. Reviewed the desktop, narrow and room screenshots. The existing Vite 3D chunk-size warning remains.
+- `systemctl --user restart tabletop-arcade.service` succeeded. After startup, `curl -fsS` confirmed HTTP 200 for `/healthz` and `/`. A `node --input-type=module` WebSocket smoke test confirmed heartbeat and room-list replies.
+- Next are host room settings and CPU seats, with owner input unnecessary.

@@ -17,9 +17,9 @@ bun run build
 bun run start
 ```
 
-Open http://localhost:8000 for the blackjack table preview. Set `HOST` or
-`PORT` to change where the server listens. The readiness endpoint is
-`GET /healthz`.
+Open http://localhost:8000 to create a blackjack room, join a public room
+or use a friend's room code. Set `HOST` or `PORT` to change where the
+server listens. The readiness endpoint is `GET /healthz`.
 
 ## Verify
 
@@ -33,4 +33,4 @@ bun run e2e
 Playwright tests the built app on a separate port. On Linux, if Chromium
 needs system libraries, add `--with-deps` to its install command. Use
 `UPDATE_SCREENSHOTS=1 bun run e2e` to refresh the
-[landing page screenshots](docs/screenshots/).
+[landing page and room screenshots](docs/screenshots/).

@@ -1,0 +1,206 @@
+import {
+  type RoomError,
+  type RoomListing,
+  type RoomSnapshot,
+  roomCodeSchema,
+  type SeatClaim,
+  seatClaimSchema,
+  webSocketPath,
+} from "@tabletop-arcade/shared";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  type ConnectionStatus,
+  connectArcade,
+  type RoomIntent,
+} from "./transport";
+
+const seatKey = "tabletop-arcade-seat";
+
+const roomErrors: Record<RoomError, string> = {
+  invalid_message: "Check the room details and try again.",
+  already_seated: "Leave your current room before joining another.",
+  room_not_found:
+    "That room couldn't be found. Check the code or join a public room.",
+  room_full: "All seats in that room are taken.",
+  seat_unavailable:
+    "Your previous seat is no longer available. You can try joining again.",
+};
+
+type Membership = { room: RoomSnapshot; playerId: string };
+type RoomAction = Exclude<RoomIntent, { type: "list_rooms" }>;
+
+export function roomLink(code?: string) {
+  const url = new URL(window.location.href);
+  url.hash = "";
+  if (code) url.searchParams.set("room", code);
+  else url.searchParams.delete("room");
+  return url;
+}
+
+function readSeat() {
+  try {
+    const stored = sessionStorage.getItem(seatKey);
+    return stored
+      ? seatClaimSchema.safeParse(JSON.parse(stored)).data
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function storeSeat(seat?: SeatClaim) {
+  try {
+    if (seat) sessionStorage.setItem(seatKey, JSON.stringify(seat));
+    else sessionStorage.removeItem(seatKey);
+  } catch {
+    // The current tab can still reconnect using its in-memory seat.
+  }
+}
+
+function readInitialRoom() {
+  const linkCode = new URLSearchParams(window.location.search).get("room");
+  const code = roomCodeSchema.safeParse(linkCode?.trim().toUpperCase()).data;
+  const savedSeat = readSeat();
+  return {
+    code,
+    seat: linkCode === null || code === savedSeat?.code ? savedSeat : undefined,
+    notice:
+      linkCode !== null && !code ? "That room link has an invalid code." : "",
+  };
+}
+
+export function useRooms() {
+  const [initial] = useState(readInitialRoom);
+  const [connection, setConnection] = useState<ConnectionStatus>("connecting");
+  const [invite, setInvite] = useState(initial.code);
+  const [membership, setMembership] = useState<Membership>();
+  const [rooms, setRooms] = useState<RoomListing[]>();
+  const [browserError, setBrowserError] = useState("");
+  const [notice, setNotice] = useState(initial.notice);
+  const [busy, setBusy] = useState(false);
+  const [restoring, setRestoring] = useState(!!initial.seat);
+  const transport = useRef<ReturnType<typeof connectArcade>>(null);
+  const seat = useRef(initial.seat);
+  const pending = useRef(false);
+
+  const clearSeat = useCallback(() => {
+    seat.current = undefined;
+    storeSeat();
+    setMembership(undefined);
+  }, []);
+
+  const act = useCallback(
+    async (intent: RoomAction) => {
+      const client = transport.current;
+      if (!client || pending.current) return;
+
+      pending.current = true;
+      setBusy(true);
+      setNotice("");
+      try {
+        const reply = await client.request(intent);
+        if (transport.current !== client) return;
+
+        switch (reply.type) {
+          case "room_entered": {
+            const { room, playerId, token } = reply;
+            seat.current = { code: room.code, token };
+            storeSeat(seat.current);
+            window.history.replaceState(null, "", roomLink(room.code));
+            setInvite(room.code);
+            setMembership({ room, playerId });
+            break;
+          }
+          case "room_left":
+            clearSeat();
+            window.history.replaceState(null, "", roomLink());
+            setInvite(undefined);
+            break;
+          case "error":
+            if (intent.type === "rejoin_room") clearSeat();
+            setNotice(roomErrors[reply.code]);
+            break;
+        }
+      } catch (error) {
+        if (transport.current === client) {
+          setNotice(
+            error instanceof Error
+              ? error.message
+              : "Try again after reconnecting.",
+          );
+        }
+      } finally {
+        if (transport.current === client) {
+          pending.current = false;
+          setBusy(false);
+          setRestoring(false);
+        }
+      }
+    },
+    [clearSeat],
+  );
+
+  useEffect(() => {
+    const url = new URL(webSocketPath, window.location.href);
+    url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
+    const client = connectArcade(
+      url,
+      (status) => {
+        setConnection(status);
+        if (status !== "connected") return;
+
+        setBrowserError("");
+        void client
+          .request({ type: "list_rooms" })
+          .then((reply) => {
+            if (transport.current !== client) return;
+            if (reply.type === "rooms_listed") setRooms(reply.rooms);
+            else setBrowserError("The public room list is unavailable.");
+          })
+          .catch(() => {
+            if (transport.current === client)
+              setBrowserError("The public room list is unavailable.");
+          });
+        if (seat.current) void act({ type: "rejoin_room", ...seat.current });
+      },
+      (message) => {
+        switch (message.type) {
+          case "rooms_listed":
+            setRooms(message.rooms);
+            setBrowserError("");
+            break;
+          case "room_updated":
+            setMembership((current) =>
+              current?.room.code === message.room.code
+                ? { ...current, room: message.room }
+                : current,
+            );
+            break;
+          case "seat_replaced":
+            clearSeat();
+            setNotice("This seat is now open in another tab.");
+            break;
+        }
+      },
+    );
+    transport.current = client;
+
+    return () => {
+      transport.current = null;
+      pending.current = false;
+      client.close();
+    };
+  }, [act, clearSeat]);
+
+  return {
+    act,
+    browserError,
+    busy,
+    connection,
+    invite,
+    membership,
+    notice,
+    restoring,
+    rooms,
+  };
+}

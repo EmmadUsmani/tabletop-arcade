@@ -1,13 +1,7 @@
-import { webSocketPath } from "@tabletop-arcade/shared";
-import {
-  Component,
-  lazy,
-  type ReactNode,
-  Suspense,
-  useEffect,
-  useState,
-} from "react";
-import { type ConnectionStatus, connectArcade } from "./transport";
+import { Component, lazy, type ReactNode, Suspense } from "react";
+import { RoomEntry, RoomView } from "./Rooms";
+import type { ConnectionStatus } from "./transport";
+import { useRooms } from "./useRooms";
 
 const TablePreview = lazy(() => import("./TablePreview"));
 
@@ -37,13 +31,18 @@ class PreviewBoundary extends Component<
 }
 
 export function App() {
-  const [connection, setConnection] = useState<ConnectionStatus>("connecting");
-
-  useEffect(() => {
-    const url = new URL(webSocketPath, window.location.href);
-    url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
-    return connectArcade(url, setConnection);
-  }, []);
+  const {
+    act,
+    browserError,
+    busy,
+    connection,
+    invite,
+    membership,
+    notice,
+    restoring,
+    rooms,
+  } = useRooms();
+  const disabled = connection !== "connected" || busy;
 
   return (
     <div className="arcade">
@@ -62,13 +61,26 @@ export function App() {
       </header>
 
       <main className="hero">
-        <div className="hero-copy">
-          <h1>Blackjack</h1>
-          <p>
-            The first game coming to Tabletop Arcade. Take a seat at a 3D table
-            and play with friends right in your browser.
-          </p>
-        </div>
+        {membership ? (
+          <RoomView
+            room={membership.room}
+            playerId={membership.playerId}
+            leave={() => void act({ type: "leave_room" })}
+            disabled={disabled}
+            notice={notice}
+          />
+        ) : restoring ? (
+          <p className="seat-restoring">Rejoining your seat…</p>
+        ) : (
+          <RoomEntry
+            act={(intent) => void act(intent)}
+            invite={invite}
+            disabled={disabled}
+            notice={notice}
+            rooms={rooms}
+            browserError={browserError}
+          />
+        )}
         <figure className="preview">
           <div className="preview-scene">
             <PreviewBoundary>

@@ -2,7 +2,7 @@ import { fileURLToPath } from "node:url";
 import { serveStatic, upgradeWebSocket, websocket } from "@hono/bun";
 import { serverMessageSchema, webSocketPath } from "@tabletop-arcade/shared";
 import { createApp } from "./app";
-import { replyToClientMessage } from "./transport";
+import { createArcadeTransport } from "./transport";
 
 const client = new URL("../../client/dist/", import.meta.url);
 if (!(await Bun.file(new URL("index.html", client)).exists())) {
@@ -10,15 +10,24 @@ if (!(await Bun.file(new URL("index.html", client)).exists())) {
 }
 
 const app = createApp();
+const connect = createArcadeTransport();
 
 app.get(
   webSocketPath,
-  upgradeWebSocket(() => ({
-    onMessage: ({ data }, socket) => {
-      const reply = serverMessageSchema.parse(replyToClientMessage(data));
-      socket.send(JSON.stringify(reply));
-    },
-  })),
+  upgradeWebSocket(() => {
+    let connection: ReturnType<typeof connect>;
+    return {
+      onOpen: (_, socket) => {
+        connection = connect((message) => {
+          if (socket.readyState === 1) {
+            socket.send(JSON.stringify(serverMessageSchema.parse(message)));
+          }
+        });
+      },
+      onMessage: ({ data }) => connection?.receive(data),
+      onClose: () => connection?.close(),
+    };
+  }),
   (context) =>
     context.text("WebSocket upgrade required", 426, { Upgrade: "websocket" }),
 );

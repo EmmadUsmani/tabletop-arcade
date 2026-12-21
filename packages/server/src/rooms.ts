@@ -1,0 +1,296 @@
+import { randomInt } from "node:crypto";
+import {
+  blackjackSeatCount,
+  type ClientMessage,
+  type RoomError,
+  type RoomListing,
+  type RoomSnapshot,
+  roomCodeAlphabet,
+  roomCodeLength,
+  type ServerMessage,
+} from "@tabletop-arcade/shared";
+
+const roomGraceMs = 60_000;
+
+type Seat = RoomSnapshot["players"][number] & { token: string };
+type Room = Omit<RoomSnapshot, "hostId" | "players"> & { players: Seat[] };
+type RoomRequest = Exclude<ClientMessage, { type: "heartbeat" }>;
+
+export interface RoomStore {
+  get(code: string): Room | undefined;
+  save(room: Room): void;
+  delete(code: string): void;
+  list(): Iterable<Room>;
+}
+
+export class MemoryRoomStore implements RoomStore {
+  private rooms = new Map<string, Room>();
+
+  get(code: string) {
+    return this.rooms.get(code);
+  }
+
+  save(room: Room) {
+    this.rooms.set(room.code, room);
+  }
+
+  delete(code: string) {
+    this.rooms.delete(code);
+  }
+
+  list() {
+    return this.rooms.values();
+  }
+}
+
+export interface RoomConnection {
+  send(message: ServerMessage): void;
+  seat?: { code: string; playerId: string };
+}
+
+function createRoomCode() {
+  return Array.from({ length: roomCodeLength }, () =>
+    roomCodeAlphabet.charAt(randomInt(roomCodeAlphabet.length)),
+  ).join("");
+}
+
+function snapshot(room: Room, host: Seat): RoomSnapshot {
+  return {
+    code: room.code,
+    name: room.name,
+    game: room.game,
+    status: room.status,
+    visibility: room.visibility,
+    hands: room.hands,
+    hostId: host.id,
+    players: room.players.map(({ id, nickname, connected }) => ({
+      id,
+      nickname,
+      connected,
+    })),
+  };
+}
+
+export class RoomDirectory {
+  private browsers = new Set<RoomConnection>();
+  private seated = new Map<string, RoomConnection>();
+  private seatTimers = new Map<string, ReturnType<typeof setTimeout>>();
+  private emptyTimers = new Map<string, ReturnType<typeof setTimeout>>();
+
+  constructor(
+    private store: RoomStore = new MemoryRoomStore(),
+    private graceMs = roomGraceMs,
+  ) {}
+
+  receive(connection: RoomConnection, request: RoomRequest) {
+    const { requestId } = request;
+    const fail = (code: RoomError) => {
+      connection.send({ type: "error", requestId, code });
+    };
+
+    if (request.type === "list_rooms") {
+      this.browsers.add(connection);
+      connection.send({ type: "rooms_listed", requestId, rooms: this.list() });
+      return;
+    }
+
+    if (request.type === "leave_room") {
+      this.leave(connection);
+      connection.send({ type: "room_left", requestId });
+      return;
+    }
+
+    if (connection.seat) return fail("already_seated");
+
+    switch (request.type) {
+      case "create_room": {
+        let code = createRoomCode();
+        while (this.store.get(code)) code = createRoomCode();
+
+        const room: Room = {
+          code,
+          name: request.name,
+          game: request.game,
+          status: "waiting",
+          visibility: request.visibility,
+          hands: request.hands,
+          players: [],
+        };
+        this.join(connection, room, request.nickname, requestId);
+        break;
+      }
+      case "join_room": {
+        const room = this.store.get(request.code);
+        if (!room) return fail("room_not_found");
+        if (room.players.length >= blackjackSeatCount) return fail("room_full");
+        this.join(connection, room, request.nickname, requestId);
+        break;
+      }
+      case "rejoin_room": {
+        const room = this.store.get(request.code);
+        const player = room?.players.find(
+          ({ token }) => token === request.token,
+        );
+        if (!room || !player) return fail("seat_unavailable");
+
+        clearTimeout(this.seatTimers.get(player.id));
+        this.seatTimers.delete(player.id);
+        const previous = this.seated.get(player.id);
+        if (previous) {
+          previous.seat = undefined;
+          previous.send({ type: "seat_replaced", requestId: null });
+        }
+        this.attach(connection, room, player, requestId);
+        break;
+      }
+    }
+  }
+
+  disconnect(connection: RoomConnection) {
+    this.browsers.delete(connection);
+    const seat = this.detach(connection);
+    if (!seat) return;
+
+    const { room, player } = seat;
+    player.connected = false;
+    this.store.save(room);
+    this.publishRoom(room);
+    this.seatTimers.set(
+      player.id,
+      setTimeout(() => {
+        this.seatTimers.delete(player.id);
+        const current = this.store.get(room.code);
+        if (current) this.remove(current, player.id);
+      }, this.graceMs),
+    );
+  }
+
+  private join(
+    connection: RoomConnection,
+    room: Room,
+    nickname: string,
+    requestId: number,
+  ) {
+    clearTimeout(this.emptyTimers.get(room.code));
+    this.emptyTimers.delete(room.code);
+    const player: Seat = {
+      id: crypto.randomUUID(),
+      token: crypto.randomUUID(),
+      nickname,
+      connected: true,
+    };
+    room.players.push(player);
+    this.attach(connection, room, player, requestId);
+    if (room.visibility === "public") this.publishListings();
+  }
+
+  private attach(
+    connection: RoomConnection,
+    room: Room,
+    player: Seat,
+    requestId: number,
+  ) {
+    const [host] = room.players;
+    if (!host) throw new Error("A player cannot join a room without a seat");
+
+    connection.seat = { code: room.code, playerId: player.id };
+    this.seated.set(player.id, connection);
+    player.connected = true;
+    this.store.save(room);
+    connection.send({
+      type: "room_entered",
+      requestId,
+      room: snapshot(room, host),
+      playerId: player.id,
+      token: player.token,
+    });
+    this.publishRoom(room, connection);
+  }
+
+  private detach(connection: RoomConnection) {
+    const seat = connection.seat;
+    if (!seat) return;
+
+    connection.seat = undefined;
+    this.seated.delete(seat.playerId);
+    const room = this.store.get(seat.code);
+    const player = room?.players.find(({ id }) => id === seat.playerId);
+    if (room && player) return { room, player };
+  }
+
+  private leave(connection: RoomConnection) {
+    const seat = this.detach(connection);
+    if (!seat) return;
+
+    this.remove(seat.room, seat.player.id, true);
+  }
+
+  private remove(room: Room, playerId: string, keepEmpty = false) {
+    room.players = room.players.filter(({ id }) => id !== playerId);
+    if (room.players.length > 0) {
+      this.store.save(room);
+      this.publishRoom(room);
+    } else if (keepEmpty) {
+      this.store.save(room);
+      this.emptyTimers.set(
+        room.code,
+        setTimeout(() => {
+          this.emptyTimers.delete(room.code);
+          this.store.delete(room.code);
+          if (room.visibility === "public") this.publishListings();
+        }, this.graceMs),
+      );
+    } else {
+      this.store.delete(room.code);
+    }
+    if (room.visibility === "public") this.publishListings();
+  }
+
+  private list(): RoomListing[] {
+    const rooms: RoomListing[] = [];
+    for (const {
+      visibility,
+      code,
+      name,
+      game,
+      status,
+      players,
+    } of this.store.list()) {
+      if (visibility === "public") {
+        rooms.push({
+          code,
+          name,
+          game,
+          status,
+          seatsTaken: players.length,
+          seatCount: blackjackSeatCount,
+        });
+      }
+    }
+    return rooms;
+  }
+
+  private publishListings() {
+    const rooms = this.list();
+    for (const browser of this.browsers) {
+      browser.send({ type: "rooms_listed", requestId: null, rooms });
+    }
+  }
+
+  private publishRoom(room: Room, except?: RoomConnection) {
+    const [host] = room.players;
+    if (!host) return;
+
+    const update = snapshot(room, host);
+    for (const { id } of room.players) {
+      const connection = this.seated.get(id);
+      if (connection !== except) {
+        connection?.send({
+          type: "room_updated",
+          requestId: null,
+          room: update,
+        });
+      }
+    }
+  }
+}

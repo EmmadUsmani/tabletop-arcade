@@ -1,0 +1,53 @@
+import { z } from "zod";
+
+export const roomCodeAlphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+export const roomCodeLength = 5;
+export const roomCodeSchema = z
+  .string()
+  .regex(new RegExp(`^[${roomCodeAlphabet}]{${roomCodeLength}}$`));
+export const nicknameSchema = z.string().trim().min(1).max(24);
+export const roomNameSchema = z.string().trim().min(1).max(40);
+export const roomVisibilitySchema = z.enum(["public", "private"]);
+export const blackjackHandCounts = [5, 10, 15, 20] as const;
+export const blackjackHandsSchema = z.literal(blackjackHandCounts);
+export const blackjackSeatCount = 7;
+export const playerIdSchema = z.uuid();
+export const rejoinTokenSchema = z.uuid();
+export const seatClaimSchema = z.strictObject({
+  code: roomCodeSchema,
+  token: rejoinTokenSchema,
+});
+
+const roomFields = {
+  code: roomCodeSchema,
+  name: roomNameSchema,
+  game: z.literal("blackjack"),
+  status: z.enum(["waiting", "playing"]),
+};
+
+export const roomListingSchema = z.strictObject({
+  ...roomFields,
+  seatsTaken: z.int().min(0).max(blackjackSeatCount),
+  seatCount: z.literal(blackjackSeatCount),
+});
+
+export const roomSnapshotSchema = z.strictObject({
+  ...roomFields,
+  visibility: roomVisibilitySchema,
+  hands: blackjackHandsSchema,
+  hostId: playerIdSchema,
+  players: z
+    .array(
+      z.strictObject({
+        id: playerIdSchema,
+        nickname: nicknameSchema,
+        connected: z.boolean(),
+      }),
+    )
+    .min(1)
+    .max(blackjackSeatCount),
+});
+
+export type RoomListing = z.infer<typeof roomListingSchema>;
+export type RoomSnapshot = z.infer<typeof roomSnapshotSchema>;
+export type SeatClaim = z.infer<typeof seatClaimSchema>;

@@ -1,4 +1,16 @@
 import { z } from "zod";
+import {
+  blackjackHandsSchema,
+  nicknameSchema,
+  playerIdSchema,
+  rejoinTokenSchema,
+  roomCodeSchema,
+  roomListingSchema,
+  roomNameSchema,
+  roomSnapshotSchema,
+  roomVisibilitySchema,
+  seatClaimSchema,
+} from "./rooms";
 
 export const webSocketPath = "/ws";
 
@@ -6,10 +18,39 @@ const requestIdSchema = z.int().positive();
 
 export const requestReferenceSchema = z.object({ requestId: requestIdSchema });
 
-export const clientMessageSchema = z.strictObject({
-  type: z.literal("heartbeat"),
-  requestId: requestIdSchema,
-});
+export const clientMessageSchema = z.discriminatedUnion("type", [
+  z.strictObject({ type: z.literal("heartbeat"), requestId: requestIdSchema }),
+  z.strictObject({ type: z.literal("list_rooms"), requestId: requestIdSchema }),
+  z.strictObject({
+    type: z.literal("create_room"),
+    requestId: requestIdSchema,
+    nickname: nicknameSchema,
+    game: z.literal("blackjack"),
+    name: roomNameSchema,
+    visibility: roomVisibilitySchema,
+    hands: blackjackHandsSchema,
+  }),
+  z.strictObject({
+    type: z.literal("join_room"),
+    requestId: requestIdSchema,
+    nickname: nicknameSchema,
+    code: roomCodeSchema,
+  }),
+  z.strictObject({
+    type: z.literal("rejoin_room"),
+    requestId: requestIdSchema,
+    ...seatClaimSchema.shape,
+  }),
+  z.strictObject({ type: z.literal("leave_room"), requestId: requestIdSchema }),
+]);
+
+const roomErrorSchema = z.enum([
+  "invalid_message",
+  "already_seated",
+  "room_not_found",
+  "room_full",
+  "seat_unavailable",
+]);
 
 export const serverMessageSchema = z.discriminatedUnion("type", [
   z.strictObject({
@@ -19,12 +60,32 @@ export const serverMessageSchema = z.discriminatedUnion("type", [
   z.strictObject({
     type: z.literal("error"),
     requestId: requestIdSchema.nullable(),
-    code: z.literal("invalid_message"),
+    code: roomErrorSchema,
   }),
+  z.strictObject({
+    type: z.literal("rooms_listed"),
+    requestId: requestIdSchema.nullable(),
+    rooms: z.array(roomListingSchema),
+  }),
+  z.strictObject({
+    type: z.literal("room_entered"),
+    requestId: requestIdSchema,
+    room: roomSnapshotSchema,
+    playerId: playerIdSchema,
+    token: rejoinTokenSchema,
+  }),
+  z.strictObject({
+    type: z.literal("room_updated"),
+    requestId: z.null(),
+    room: roomSnapshotSchema,
+  }),
+  z.strictObject({ type: z.literal("room_left"), requestId: requestIdSchema }),
+  z.strictObject({ type: z.literal("seat_replaced"), requestId: z.null() }),
 ]);
 
 export type ClientMessage = z.infer<typeof clientMessageSchema>;
 export type ServerMessage = z.infer<typeof serverMessageSchema>;
+export type RoomError = z.infer<typeof roomErrorSchema>;
 
 export function decodeWebSocketJson(frame: unknown): unknown {
   if (typeof frame !== "string") return undefined;

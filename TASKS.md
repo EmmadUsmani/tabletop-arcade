@@ -12,17 +12,19 @@ it's bigger than one turn, and keep this list current.
 - [x] WebSocket layer: Zod schemas for every message, request IDs for
   replies, heartbeat, reconnect with backoff. Unit tests and browser
   verification of the connection status.
-- [ ] Rooms: nickname, create a room for a game, public and private rooms,
-  public room browser, join by code and by link, host role and host
-  handover, rejoin token, empty-room cleanup, CPU seats. Playwright tests
-  with several browser contexts.
+- [x] Blackjack rooms: nickname, public and private creation, public room
+  browser, join by code and link, host handover, rejoin token, and empty-room
+  cleanup. Playwright tests with several browser contexts.
+- [ ] Host room controls: edit blackjack room settings and add or remove
+  CPU seats. Verify permissions and updates across browser contexts.
 
 ## Blackjack
 
 - [ ] Rules engine in `shared`: shoe, totals, dealer play, doubles, splits,
   payouts, negative chips, hand count and final standings. Thorough unit
   tests.
-- [ ] Server game flow: betting, turns, turn timer, results, standings.
+- [ ] Server game flow: host starts the game, betting, turns, turn timer,
+  results, standings.
 - [ ] 3D table: seats, dealer, animated dealing, chips, camera at your seat,
   clear readable UI.
 - [ ] CPU players with personalities and human-like mistakes.

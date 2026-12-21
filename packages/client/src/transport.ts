@@ -2,6 +2,7 @@ import {
   type ClientMessage,
   clientMessageSchema,
   decodeWebSocketJson,
+  type ServerMessage,
   serverMessageSchema,
 } from "@tabletop-arcade/shared";
 
@@ -12,18 +13,49 @@ const MAX_RECONNECT_DELAY = 30_000;
 
 export type ConnectionStatus = "connecting" | "connected" | "reconnecting";
 
+type RequestBody<Message = ClientMessage> = Message extends {
+  requestId: number;
+}
+  ? Omit<Message, "requestId">
+  : never;
+export type RoomIntent = Exclude<RequestBody, { type: "heartbeat" }>;
+
 export function connectArcade(
   url: URL,
   onStatus: (status: ConnectionStatus) => void,
-): () => void {
+  onPush?: (message: ServerMessage) => void,
+) {
   let socket: WebSocket | undefined;
   let timer: ReturnType<typeof setTimeout>;
   let reconnectDelay = INITIAL_RECONNECT_DELAY;
   let requestId = 0;
+  let ready = false;
+  const pending = new Map<
+    number,
+    {
+      resolve: (message: ServerMessage) => void;
+      reject: (error: Error) => void;
+      timer: ReturnType<typeof setTimeout>;
+    }
+  >();
 
   function schedule(callback: () => void, delay: number) {
     clearTimeout(timer);
     timer = setTimeout(callback, delay);
+  }
+
+  function closeSocket() {
+    ready = false;
+    const connection = socket;
+    socket = undefined;
+    connection?.close();
+    for (const request of pending.values()) {
+      clearTimeout(request.timer);
+      request.reject(
+        new Error("The connection closed before the server replied."),
+      );
+    }
+    pending.clear();
   }
 
   function connect() {
@@ -34,8 +66,7 @@ export function connectArcade(
     function reconnect() {
       if (socket !== connection) return;
 
-      socket = undefined;
-      connection.close();
+      closeSocket();
       schedule(connect, reconnectDelay);
       reconnectDelay = Math.min(reconnectDelay * 2, MAX_RECONNECT_DELAY);
       onStatus("reconnecting");
@@ -63,18 +94,29 @@ export function connectArcade(
       if (socket !== connection) return;
 
       const reply = serverMessageSchema.safeParse(decodeWebSocketJson(data));
-      if (
-        !reply.success ||
-        reply.data.type !== "heartbeat_ack" ||
-        reply.data.requestId !== pendingHeartbeat
-      ) {
-        return;
-      }
+      if (!reply.success) return;
 
-      pendingHeartbeat = undefined;
-      reconnectDelay = INITIAL_RECONNECT_DELAY;
-      schedule(sendHeartbeat, HEARTBEAT_INTERVAL);
-      onStatus("connected");
+      const message = reply.data;
+      if (message.type === "heartbeat_ack") {
+        if (message.requestId !== pendingHeartbeat) return;
+
+        pendingHeartbeat = undefined;
+        reconnectDelay = INITIAL_RECONNECT_DELAY;
+        schedule(sendHeartbeat, HEARTBEAT_INTERVAL);
+        if (!ready) {
+          ready = true;
+          onStatus("connected");
+        }
+      } else if (message.requestId === null) {
+        onPush?.(message);
+      } else {
+        const request = pending.get(message.requestId);
+        if (!request) return;
+
+        pending.delete(message.requestId);
+        clearTimeout(request.timer);
+        request.resolve(message);
+      }
     });
     connection.addEventListener("close", reconnect);
     schedule(reconnect, CONNECTION_TIMEOUT);
@@ -83,10 +125,28 @@ export function connectArcade(
   // The initial effect can be cleaned up before opening a socket in React Strict Mode.
   schedule(connect, 0);
 
-  return () => {
-    clearTimeout(timer);
-    const connection = socket;
-    socket = undefined;
-    connection?.close();
+  return {
+    async request(intent: RoomIntent) {
+      const connection = socket;
+      if (!ready || connection?.readyState !== WebSocket.OPEN) {
+        throw new Error("Reconnect before trying again.");
+      }
+
+      const id = ++requestId;
+      const message = clientMessageSchema.parse({ ...intent, requestId: id });
+      connection.send(JSON.stringify(message));
+
+      return new Promise<ServerMessage>((resolve, reject) => {
+        const timer = setTimeout(() => {
+          pending.delete(id);
+          reject(new Error("The server took too long to reply."));
+        }, CONNECTION_TIMEOUT);
+        pending.set(id, { resolve, reject, timer });
+      });
+    },
+    close() {
+      clearTimeout(timer);
+      closeSocket();
+    },
   };
 }

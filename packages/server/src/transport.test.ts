@@ -1,15 +1,29 @@
-import { serverMessageSchema } from "@tabletop-arcade/shared";
+import {
+  type ServerMessage,
+  serverMessageSchema,
+} from "@tabletop-arcade/shared";
 import { describe, expect, it } from "vitest";
-import { replyToClientMessage } from "./transport";
+import { createArcadeTransport } from "./transport";
+
+function receiveFrame(frame: unknown) {
+  const replies: ServerMessage[] = [];
+  const connection = createArcadeTransport()((message) =>
+    replies.push(serverMessageSchema.parse(message)),
+  );
+  connection.receive(frame);
+  return replies;
+}
 
 describe("server transport", () => {
   it("returns each heartbeat request ID in its reply", () => {
     for (const requestId of [12, 4]) {
       const frame = JSON.stringify({ type: "heartbeat", requestId });
-      expect(serverMessageSchema.parse(replyToClientMessage(frame))).toEqual({
-        type: "heartbeat_ack",
-        requestId,
-      });
+      expect(receiveFrame(frame)).toEqual([
+        {
+          type: "heartbeat_ack",
+          requestId,
+        },
+      ]);
     }
   });
 
@@ -25,11 +39,13 @@ describe("server transport", () => {
   ])(
     "rejects invalid messages and preserves usable request IDs",
     (frame, requestId) => {
-      expect(serverMessageSchema.parse(replyToClientMessage(frame))).toEqual({
-        type: "error",
-        code: "invalid_message",
-        requestId,
-      });
+      expect(receiveFrame(frame)).toEqual([
+        {
+          type: "error",
+          code: "invalid_message",
+          requestId,
+        },
+      ]);
     },
   );
 });

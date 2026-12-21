@@ -57,7 +57,7 @@ describe("browser transport", () => {
 
   it("waits for a valid matching reply and sends periodic heartbeats", () => {
     const status = vi.fn();
-    const stop = connectArcade(url, status);
+    const connection = connectArcade(url, status);
     vi.advanceTimersByTime(0);
     const socket = socketAt(0);
     socket.open();
@@ -76,7 +76,7 @@ describe("browser transport", () => {
     vi.advanceTimersByTime(1);
     expect(socket.sent.at(-1)).toEqual({ type: "heartbeat", requestId: 2 });
 
-    stop();
+    connection.close();
     vi.advanceTimersByTime(60_000);
     expect(socket.readyState).toBe(3);
     expect(sockets).toHaveLength(1);
@@ -84,7 +84,7 @@ describe("browser transport", () => {
 
   it("retries a connection that never opens and a heartbeat that gets no reply", () => {
     const status = vi.fn();
-    const stop = connectArcade(url, status);
+    const connection = connectArcade(url, status);
     vi.advanceTimersByTime(10_000);
     expect(socketAt(0).readyState).toBe(3);
     expect(status).toHaveBeenLastCalledWith("reconnecting");
@@ -103,11 +103,11 @@ describe("browser transport", () => {
     expect(status).toHaveBeenLastCalledWith("reconnecting");
     third.receive({ type: "heartbeat_ack", requestId: 2 });
     expect(status).toHaveBeenLastCalledWith("connected");
-    stop();
+    connection.close();
   });
 
   it("caps reconnect backoff and resets it after a successful heartbeat", () => {
-    const stop = connectArcade(url, vi.fn());
+    const connection = connectArcade(url, vi.fn());
     vi.advanceTimersByTime(0);
 
     const delays = [1_000, 2_000, 4_000, 8_000, 16_000, 30_000, 30_000];
@@ -125,19 +125,73 @@ describe("browser transport", () => {
     connected.close();
     vi.advanceTimersByTime(1_000);
     expect(sockets).toHaveLength(delays.length + 2);
-    stop();
+    connection.close();
   });
 
   it("cancels an initial connection or scheduled retry when stopped", () => {
-    connectArcade(url, vi.fn())();
+    connectArcade(url, vi.fn()).close();
     vi.advanceTimersByTime(0);
     expect(sockets).toHaveLength(0);
 
-    const stop = connectArcade(url, vi.fn());
+    const connection = connectArcade(url, vi.fn());
     vi.advanceTimersByTime(0);
     socketAt(0).close();
-    stop();
+    connection.close();
     vi.advanceTimersByTime(60_000);
     expect(sockets).toHaveLength(1);
+  });
+
+  it("matches room replies independently of heartbeats and pushes directory updates", async () => {
+    const push = vi.fn();
+    const connection = connectArcade(url, vi.fn(), push);
+    vi.advanceTimersByTime(0);
+    const socket = socketAt(0);
+    socket.open();
+    await expect(connection.request({ type: "list_rooms" })).rejects.toThrow(
+      "Reconnect",
+    );
+    socket.receive({ type: "heartbeat_ack", requestId: 1 });
+
+    const listing = connection.request({ type: "list_rooms" });
+    const leaving = connection.request({ type: "leave_room" });
+    expect(socket.sent.slice(1)).toEqual([
+      { type: "list_rooms", requestId: 2 },
+      { type: "leave_room", requestId: 3 },
+    ]);
+    socket.receive({ type: "rooms_listed", requestId: null, rooms: [] });
+    expect(push).toHaveBeenCalledWith({
+      type: "rooms_listed",
+      requestId: null,
+      rooms: [],
+    });
+    socket.receive({ type: "room_left", requestId: 3 });
+    socket.receive({ type: "rooms_listed", requestId: 2, rooms: [] });
+    await expect(leaving).resolves.toEqual({ type: "room_left", requestId: 3 });
+    await expect(listing).resolves.toEqual({
+      type: "rooms_listed",
+      requestId: 2,
+      rooms: [],
+    });
+    connection.close();
+  });
+
+  it("rejects a timed-out room request and clears pending work if the socket closes", async () => {
+    const connection = connectArcade(url, vi.fn());
+    vi.advanceTimersByTime(0);
+    const socket = socketAt(0);
+    socket.open();
+    socket.receive({ type: "heartbeat_ack", requestId: 1 });
+    const timeout = expect(
+      connection.request({ type: "list_rooms" }),
+    ).rejects.toThrow("too long");
+    vi.advanceTimersByTime(10_000);
+    await timeout;
+
+    const disconnect = expect(
+      connection.request({ type: "leave_room" }),
+    ).rejects.toThrow("closed");
+    socket.close();
+    await disconnect;
+    connection.close();
   });
 });
