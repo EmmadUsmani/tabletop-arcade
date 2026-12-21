@@ -17,15 +17,19 @@ function controls(page: Page) {
   return page.getByRole("region", { name: "Pool controls" });
 }
 
-async function createPool(page: Page, visibility: "public" | "private") {
+async function createPool(
+  page: Page,
+  visibility: "public" | "private",
+  name = roomName,
+) {
   await page.goto("/");
   await page.getByLabel("Game").selectOption("pool");
   await page.getByLabel("Your nickname").fill("Rae");
-  await page.getByLabel("Room name").fill(roomName);
+  await page.getByLabel("Room name").fill(name);
   await page.getByLabel("Visibility").selectOption(visibility);
   await expect(page.getByLabel("Hands")).toHaveCount(0);
   await page.getByRole("button", { name: "Create pool room" }).click();
-  await expect(page.getByRole("heading", { name: roomName })).toBeVisible();
+  await expect(page.getByRole("heading", { name })).toBeVisible();
   return page.getByRole("textbox", { name: "Invite link" }).inputValue();
 }
 
@@ -78,7 +82,11 @@ function observePool(page: Page) {
 test("two players aim and shoot 8-ball, then place the cue after a foul", async ({
   page: host,
   browser,
-}) => {
+}, { repeatEachIndex, retry }) => {
+  const name =
+    repeatEachIndex || retry
+      ? `${roomName} ${repeatEachIndex}-${retry}`
+      : roomName;
   await host.setViewportSize({ width: 1440, height: 900 });
   const guestContext = await browser.newContext({
     viewport: { width: 390, height: 844 },
@@ -95,16 +103,18 @@ test("two players aim and shoot 8-ball, then place the cue after a foul", async 
     });
   });
   try {
-    await createPool(host, "public");
+    await createPool(host, "public", name);
     const start = host.getByRole("button", { name: "Start game" });
     await expect(start).toBeDisabled();
     await expect(host.getByRole("button", { name: "Add CPU" })).toHaveCount(0);
 
     await guest.goto("/");
     await guest.getByLabel("Your nickname").fill("Lee");
-    const listing = guest.getByRole("listitem").filter({ hasText: roomName });
+    const listing = guest.getByRole("listitem").filter({
+      has: guest.getByText(name, { exact: true }),
+    });
     await expect(listing).toContainText("Pool · waiting · 1/6 seats");
-    await listing.getByRole("button", { name: `Join ${roomName}` }).click();
+    await listing.getByRole("button", { name: `Join ${name}` }).click();
     await expect(
       guest.getByRole("heading", { name: "Players 2/6" }),
     ).toBeVisible();
@@ -151,15 +161,19 @@ test("two players aim and shoot 8-ball, then place the cue after a foul", async 
     await controls(host).getByRole("button", { name: "Aim view" }).click();
     await expect(aim).toHaveValue("6.05");
 
+    const aimedTable = await canvas.screenshot();
     await controls(host)
       .getByRole("button", { name: "Place cue ball" })
       .click();
     await expectPoolScene(host, "place");
+    await expect
+      .poll(async () => aimedTable.equals(await canvas.screenshot()))
+      .toBe(false);
     const confirmBreakPlacement = controls(host).getByRole("button", {
       name: "Confirm placement",
     });
     await expect(confirmBreakPlacement).toBeEnabled();
-    await host.mouse.click(720, 392);
+    await canvas.click({ position: { x: 720, y: 392 } });
     await expect(confirmBreakPlacement).toBeDisabled();
     await controls(host)
       .getByRole("button", { name: "Cancel", exact: true })
@@ -212,7 +226,9 @@ test("two players aim and shoot 8-ball, then place the cue after a foul", async 
       name: "Across table",
     });
     const initial = await along.inputValue();
-    await guest.mouse.click(220, 367);
+    await table(guest)
+      .locator("canvas")
+      .click({ position: { x: 220, y: 367 } });
     await expect(along).not.toHaveValue(initial);
     const acrossBefore = await across.inputValue();
     await across.press("ArrowRight");
@@ -233,7 +249,7 @@ test("two players aim and shoot 8-ball, then place the cue after a foul", async 
       controls(guest).getByRole("button", { name: "Shoot", exact: true }),
     ).toBeInViewport();
     if (process.env.UPDATE_SCREENSHOTS === "1") {
-      await guest.getByRole("heading", { name: roomName }).blur();
+      await guest.getByRole("heading", { name }).blur();
       await guest.screenshot({ path: "docs/screenshots/pool-aim-narrow.png" });
     }
     await guest.setViewportSize({ width: 390, height: 700 });

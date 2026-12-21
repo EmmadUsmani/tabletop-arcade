@@ -335,3 +335,8 @@ the commands run and their results, and what's next.
 - `git diff --cached --check` passed. Next is an Air hockey CPU opponent with solo Playwright coverage.
 - The initial `git push origin main` was rejected as non-fast-forward after two owner commits landed. `git fetch origin main` and `git merge --no-commit origin/main` brought them in without conflicts or changes to the tested app sources.
 - After the merge, `bun run check`, live `/healthz` and the served HTML comparison passed again.
+
+## 2026-12-21 · Turn 36
+
+- Started from clean `main`. Live `/healthz`, `bun run check` and `bun run test --reporter=dot` (175 tests) passed. Baseline `bun run e2e --workers=1` built successfully, then passed 37 tests and failed the Pool cue-placement check.
+- The Pool test now waits for the placement view to render before clicking the canvas. `node ./node_modules/@playwright/test/cli.js test tests/e2e/pool.spec.ts --workers=1 --repeat-each=4 -g 'two players aim and shoot'` passed four runs against the baseline build.
