@@ -48,6 +48,30 @@ function table(options: Partial<BlackjackView>): BlackjackView {
 }
 
 describe("blackjack table animations", () => {
+  it("returns the stake and animates the rounded blackjack winnings from the tray", () => {
+    const before = table({
+      phase: "dealer",
+      dealer: cards("K", "9"),
+      players: [player("Rae", 93, hand(["A", "K"], { bet: 7 }))],
+    });
+    const after = {
+      ...before,
+      phase: "results" as const,
+      players: [
+        player("Rae", 111, hand(["A", "K"], { bet: 7, outcome: "blackjack" })),
+      ],
+    };
+    const [payout] = tableSteps(before, after);
+    expect(payout).toMatchObject({
+      kind: "payout",
+      transfers: [
+        { from: "wager", to: "stack", amount: 7 },
+        { from: "tray", to: "stack", amount: 11 },
+      ],
+    });
+    expect(payout?.after.players).toEqual(after.players);
+  });
+
   it("opens with a covered hole card, then reveals dealer blackjack before paying a push", () => {
     const before = table({
       phase: "betting",

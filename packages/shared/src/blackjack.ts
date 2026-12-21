@@ -64,12 +64,17 @@ export interface BlackjackState {
   standings: BlackjackStanding[];
 }
 
-export const blackjackPayoutMultipliers: Record<BlackjackOutcome, number> = {
+const blackjackPayoutMultipliers: Record<BlackjackOutcome, number> = {
   blackjack: 2.5,
   win: 2,
   push: 1,
   loss: 0,
 };
+
+// Includes the original stake when the outcome returns it.
+export function blackjackPayout(bet: number, outcome: BlackjackOutcome) {
+  return Math.ceil(bet * blackjackPayoutMultipliers[outcome]);
+}
 
 function at<T>(items: T[], index: number): T {
   const item = items[index];
@@ -184,9 +189,9 @@ export class BlackjackGame {
   placeBet(playerId: string, bet: number): boolean {
     if (
       this.state.phase !== "betting" ||
+      !Number.isInteger(bet) ||
       bet < blackjackMinBet ||
-      bet > blackjackMaxBet ||
-      bet % blackjackBetStep !== 0
+      bet > blackjackMaxBet
     ) {
       return false;
     }
@@ -319,7 +324,7 @@ export class BlackjackGame {
           dealerTotal,
           dealerNatural,
         );
-        player.chips += hand.bet * blackjackPayoutMultipliers[hand.outcome];
+        player.chips += blackjackPayout(hand.bet, hand.outcome);
       }
     }
 

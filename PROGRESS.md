@@ -205,3 +205,16 @@ the commands run and their results, and what's next.
 - A live Chromium smoke test via `node --input-type=module` verified active controls and refresh in both modes, then stood and completed the hand in each room.
 - The first `git push origin main` was rejected because the owner advanced remote main. `git fetch --quiet origin main` and `git merge --no-edit origin/main` incorporated the two loop commits. The app sources matched the verified build, and live `/healthz` passed again.
 - Next is one-chip wagers and rounded blackjack winnings.
+
+## 2026-12-21 · Turn 24
+
+- Started from clean main. Live `/healthz` and the home page responded. Baseline `bun run check`, `bun run test --reporter=dot` (82 tests) and `bun run e2e --workers=1` (30 Chromium tests) passed.
+- Blackjack now accepts 1–100 whole-chip wagers. The tray, wagers and payouts show ivory one-chip pieces. CPU wagers still span 6–14 and can now be odd.
+- Settlement, server snapshots and chip animations share the same rounded payout. Tests cover 1-, 5- and 7-chip blackjacks, an odd push, odd split and double wagers, and both players' balances through a payout.
+- `UPDATE_SCREENSHOTS=1 bun run e2e tests/e2e/blackjack-controls.spec.ts --workers=1` passed both tests. Reviewed the updated desktop and narrow betting shots.
+- A two-context Chromium test via `node --input-type=module` on a separate server with a fixed shoe loaded by `bun --preload` verified both balances before and after a 5-chip blackjack and a 1-chip regular win.
+- The first full `bun run e2e --workers=1` passed 29 tests. The WebGL fallback test still expected an odd bet to be invalid. Updated it to reject 101 and submit 11 via the keyboard shortcut.
+- Final `bun run check`, `git diff --check`, `bun run test --reporter=dot` (87 tests) and `bun run e2e --workers=1` (30 Chromium tests) passed.
+- Standalone `bun run build` passed with the existing Vite bundle-size warning. After `systemctl --user restart tabletop-arcade.service`, `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` confirmed live `/healthz`.
+- A live Chromium smoke test via `node --input-type=module` placed a one-chip wager through the narrow HUD and finished the hand.
+- Next is split in regular blackjack rooms.

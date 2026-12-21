@@ -7,9 +7,8 @@ import {
   BlackjackShoe,
   type BlackjackState,
   type BlackjackView,
-  blackjackBetStep,
   blackjackMotionRate,
-  blackjackPayoutMultipliers,
+  blackjackPayout,
   blackjackTotal,
   blackjackTurnMs,
   type ClientMessage,
@@ -274,8 +273,7 @@ export class RoomBlackjack {
           : chips -
             hands.reduce(
               (payout, { bet, outcome }) =>
-                payout +
-                (outcome ? bet * blackjackPayoutMultipliers[outcome] : 0),
+                payout + (outcome ? blackjackPayout(bet, outcome) : 0),
               0,
             ),
         hands: hands.map(({ cards, bet, doubled, outcome }) => ({
@@ -334,8 +332,8 @@ export class RoomBlackjack {
         this.apply(bettor.id, {
           type: "blackjack_bet",
           round,
-          // Wager 6–14 chips in the same increments offered to human players.
-          bet: blackjackBetStep * (3 + Math.floor(Math.random() * 5)),
+          // Wager between 6 and 14 whole chips.
+          bet: 6 + Math.floor(Math.random() * 9),
         }),
       );
     }

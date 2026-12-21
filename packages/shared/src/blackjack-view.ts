@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { cardRanks, cardSuits } from "./blackjack-cards";
 import {
-  blackjackBetStep,
   blackjackMaxBet,
   blackjackMaxHandsPerPlayer,
   blackjackMinBet,
@@ -33,8 +32,7 @@ export const blackjackRoundSchema = z.int().min(1).max(20);
 export const blackjackBetSchema = z
   .int()
   .min(blackjackMinBet)
-  .max(blackjackMaxBet)
-  .multipleOf(blackjackBetStep);
+  .max(blackjackMaxBet);
 
 const handSchema = z.strictObject({
   cards: z.array(cardSchema),

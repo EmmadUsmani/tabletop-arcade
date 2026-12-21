@@ -115,12 +115,12 @@ describe("blackjack betting and turns", () => {
     expect(game.snapshot.dealer).toEqual([card("8"), card("8")]);
   });
 
-  it("accepts one even 2–100 chip bet per seat and deals in seat order", () => {
+  it("accepts one whole 1–100 chip bet per seat and deals in seat order", () => {
     const game = gameWith(
       ["2", "7", "9", "3", "8", "7", "6", "10", "5"],
       ["a", "b"],
     );
-    for (const invalidBet of [-2, 0, 1, 3, 2.5, 101, 102, NaN, Infinity]) {
+    for (const invalidBet of [-2, 0, 1.5, 100.5, 101, NaN, Infinity]) {
       expect(game.placeBet("a", invalidBet)).toBe(false);
     }
     expect(game.placeBet("other", 2)).toBe(false);
@@ -134,7 +134,7 @@ describe("blackjack betting and turns", () => {
       100, 0,
     ]);
     expect(game.snapshot.dealer).toEqual([]);
-    expect(game.placeBet("a", 2)).toBe(true);
+    expect(game.placeBet("a", 1)).toBe(true);
 
     expect(game.snapshot.phase).toBe("playing");
     expect(game.snapshot.turn).toEqual({ seatIndex: 0, handIndex: 0 });
@@ -208,28 +208,36 @@ describe("blackjack dealer play and settlement", () => {
 
   it("settles dealer blackjack immediately and pushes player blackjack", () => {
     const game = gameWith(["A", "10", "K", "J", "9", "A"], ["a", "b"]);
-    game.placeBet("a", 10);
-    game.placeBet("b", 10);
+    game.placeBet("a", 5);
+    game.placeBet("b", 7);
     expect(game.snapshot.phase).toBe("round_over");
     expect(game.snapshot.turn).toBeNull();
     expect(game.snapshot.players).toMatchObject([
       { chips: 100, hands: [{ outcome: "push" }] },
-      { chips: 90, hands: [{ outcome: "loss" }] },
+      { chips: 93, hands: [{ outcome: "loss" }] },
     ]);
   });
 
-  it("pays 3:2 on an original blackjack even against a dealer's drawn 21", () => {
-    const game = gameWith(["A", "10", "6", "K", "10", "5", "Q"], ["a", "b"]);
-    game.placeBet("a", 2);
-    game.placeBet("b", 2);
-    expect(game.snapshot.turn).toEqual({ seatIndex: 1, handIndex: 0 });
-    game.act("b", "stand");
-    expect(blackjackTotal(game.snapshot.dealer).total).toBe(21);
-    expect(game.snapshot.players).toMatchObject([
-      { chips: 103, hands: [{ outcome: "blackjack" }] },
-      { chips: 98, hands: [{ outcome: "loss" }] },
-    ]);
-  });
+  it.each([
+    { bet: 1, winnings: 2 },
+    { bet: 2, winnings: 3 },
+    { bet: 5, winnings: 8 },
+    { bet: 7, winnings: 11 },
+  ])(
+    "pays $winnings on a $bet-chip blackjack against a dealer's drawn 21",
+    ({ bet, winnings }) => {
+      const game = gameWith(["A", "10", "6", "K", "10", "5", "Q"], ["a", "b"]);
+      game.placeBet("a", bet);
+      game.placeBet("b", bet);
+      expect(game.snapshot.turn).toEqual({ seatIndex: 1, handIndex: 0 });
+      game.act("b", "stand");
+      expect(blackjackTotal(game.snapshot.dealer).total).toBe(21);
+      expect(game.snapshot.players).toMatchObject([
+        { chips: 100 + winnings, hands: [{ outcome: "blackjack" }] },
+        { chips: 100 - bet, hands: [{ outcome: "loss" }] },
+      ]);
+    },
+  );
 
   it("finishes without dealer draws when every player has busted", () => {
     const game = gameWith(["K", "5", "2", "6", "Q"]);
@@ -277,7 +285,7 @@ describe("blackjack doubles and splits", () => {
     expect(game.snapshot.turn).toBeNull();
   });
 
-  it("charges and settles each split hand and caps re-splitting at four hands", () => {
+  it("charges and settles each odd split wager and caps re-splitting at four hands", () => {
     const game = gameWith([
       "8",
       "10",
@@ -291,12 +299,12 @@ describe("blackjack doubles and splits", () => {
       "3",
       "K",
     ]);
-    game.placeBet("a", 10);
+    game.placeBet("a", 7);
     for (let index = 0; index < 3; index += 1) {
       expect(game.act("a", "split")).toBe(true);
       expect(game.snapshot.turn).toEqual({ seatIndex: 0, handIndex: 0 });
     }
-    expect(game.snapshot.players[0]?.chips).toBe(60);
+    expect(game.snapshot.players[0]?.chips).toBe(72);
     expect(game.availableActions).not.toContain("split");
     expect(game.act("a", "split")).toBe(false);
     expect(game.act("a", "stand")).toBe(true);
@@ -307,12 +315,12 @@ describe("blackjack doubles and splits", () => {
     expect(game.snapshot.turn).toEqual({ seatIndex: 0, handIndex: 3 });
     expect(game.act("a", "stand")).toBe(true);
     expect(game.snapshot.players[0]).toMatchObject({
-      chips: 90,
+      chips: 93,
       hands: [
-        { bet: 10, outcome: "loss" },
-        { cards: [card("8"), card("3"), card("K")], bet: 20, outcome: "win" },
-        { bet: 10, outcome: "loss" },
-        { bet: 10, outcome: "loss" },
+        { bet: 7, outcome: "loss" },
+        { cards: [card("8"), card("3"), card("K")], bet: 14, outcome: "win" },
+        { bet: 7, outcome: "loss" },
+        { bet: 7, outcome: "loss" },
       ],
     });
   });

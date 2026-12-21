@@ -1,8 +1,16 @@
 # Status report
 
-Updated 2026-12-21 after turn 23.
+Updated 2026-12-21 after turn 24.
 
 ## Available now
+
+Blackjack accepts any whole-chip wager from 1 to 100, and CPUs can bet
+odd amounts. Ivory one-chip pieces appear in the dealer tray and in wagers
+and payouts. A blackjack on a 5-chip bet wins 8 chips, and a blackjack on
+a 7-chip bet wins 11 chips. Both wagers also return the original stake.
+
+[Desktop bet controls](docs/screenshots/blackjack-scene-bet.png) ·
+[One-chip wager on a narrow screen](docs/screenshots/blackjack-scene-bet-narrow.png)
 
 Blackjack rooms wait for each player to act by default. Hosts can enable
 **Auto-stand after 30 seconds** when creating a room or in **Room settings**
@@ -28,6 +36,5 @@ matching HUD buttons and keyboard shortcuts.
 
 ## Next
 
-Add one-chip wager increments and round blackjack winnings up. Split in
-regular rooms comes after that. Labels can still crowd together on narrow
-five-seat tables.
+Enable split in regular rooms, then add CPU personalities and human-like
+mistakes. Labels can still crowd together on narrow five-seat tables.

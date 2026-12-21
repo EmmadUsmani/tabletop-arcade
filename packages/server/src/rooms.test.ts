@@ -397,7 +397,7 @@ describe("debug rooms", () => {
   });
 
   it("shows the CPU bettor while thinking and shortens auto-play only at fast speed", () => {
-    vi.spyOn(Math, "random").mockReturnValue(0);
+    const random = vi.spyOn(Math, "random").mockReturnValue(0);
     for (const speed of ["normal", "fast"]) {
       const host = player(connect);
       const { playerId, room } = enteredRoom(
@@ -414,10 +414,11 @@ describe("debug rooms", () => {
       const firstWagerMs = speed === "fast" ? 140 : 700;
       vi.advanceTimersByTime(firstWagerMs - 1);
       expect(updatedRoom(host.inbox)?.blackjack).toEqual(starting);
+      random.mockReturnValueOnce(0.12);
       vi.advanceTimersByTime(1);
       expect(updatedRoom(host.inbox)?.blackjack).toMatchObject({
         bettingPlayerId: room.players[1]?.id,
-        players: [{ hands: [{ bet: 6 }] }, {}, {}, {}],
+        players: [{ hands: [{ bet: 7 }] }, {}, {}, {}],
       });
       const secondWagerMs = speed === "fast" ? 196 : 980;
       vi.advanceTimersByTime(secondWagerMs - 1);
@@ -572,6 +573,48 @@ describe("blackjack rooms", () => {
     vi.useRealTimers();
   });
 
+  it("shows whole chip balances to both seats before and after an odd blackjack payout", () => {
+    // This shoe gives the host A–J, the guest K–10 and the dealer Q–9.
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    const host = player(connect);
+    const guest = player(connect);
+    const { room } = enteredRoom(host.request(createBlackjack));
+    enteredRoom(
+      guest.request({ type: "join_room", code: room.code, nickname: "Lee" }),
+    );
+    host.request({ type: "start_blackjack" });
+    const bet = { type: "blackjack_bet", round: 1 };
+    host.request({ ...bet, bet: 5 });
+    const dealt = blackjack(guest.request({ ...bet, bet: 1 }));
+    vi.advanceTimersToNextTimer();
+    const dealer = blackjack(
+      guest.request({
+        type: "blackjack_act",
+        turnId: dealt.turn?.id,
+        action: "stand",
+      }),
+    );
+    expect(dealer).toMatchObject({
+      phase: "dealer",
+      players: [
+        { chips: 95, hands: [{ bet: 5, outcome: null }] },
+        { chips: 99, hands: [{ bet: 1, outcome: null }] },
+      ],
+    });
+    expect(updatedRoom(host.inbox)?.blackjack).toEqual(dealer);
+
+    vi.runAllTimers();
+    const results = updatedRoom(host.inbox)?.blackjack;
+    expect(results).toMatchObject({
+      phase: "round_over",
+      players: [
+        { chips: 108, hands: [{ outcome: "blackjack" }] },
+        { chips: 101, hands: [{ outcome: "win" }] },
+      ],
+    });
+    expect(updatedRoom(guest.inbox)?.blackjack).toEqual(results);
+  });
+
   it("starts and settles five hands, keeping dealer cards and commands under server control", () => {
     vi.spyOn(Math, "random").mockReturnValue(0.999999);
     const host = player(connect);
@@ -611,9 +654,11 @@ describe("blackjack rooms", () => {
         nickname: "Iris",
       }),
     ).toMatchObject({ code: "room_already_playing" });
-    expect(host.request({ ...bet, bet: 3 })).toMatchObject({
-      code: "invalid_message",
-    });
+    for (const invalidBet of [0, 1.5, 101]) {
+      expect(host.request({ ...bet, bet: invalidBet })).toMatchObject({
+        code: "invalid_message",
+      });
+    }
     expect(host.request({ ...bet, round: 2 })).toMatchObject({
       code: "blackjack_action_unavailable",
     });

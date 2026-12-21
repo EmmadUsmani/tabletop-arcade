@@ -10,7 +10,7 @@ function seat(page: Page, nickname: string) {
   return page.locator(".table-seat-label").filter({ hasText: nickname });
 }
 
-test("two blackjack players click or tap their own chips to wager the HUD amount", async ({
+test("two blackjack players click or tap their own chips to wager whole amounts", async ({
   page,
   browser,
   baseURL,
@@ -43,37 +43,45 @@ test("two blackjack players click or tap their own chips to wager the HUD amount
     const guestStackFromHost = { x: 1170, y: 471 };
     const guestStack = { x: 253, y: 359 };
     const bet = page.getByRole("spinbutton", { name: "Bet (chips)" });
+    await expect(bet).toHaveAttribute("min", "1");
+    await expect(bet).toHaveAttribute("max", "100");
     await bet.fill("22");
     await page.mouse.move(guestStackFromHost.x, guestStackFromHost.y);
     await expect(table(page)).toHaveCSS("cursor", "auto");
     await page.mouse.click(guestStackFromHost.x, guestStackFromHost.y);
-    await bet.fill("11");
+    await bet.fill("1.5");
     await page.mouse.move(hostStack.x, hostStack.y);
     await expect(table(page)).toHaveCSS("cursor", "pointer");
     await page.mouse.click(hostStack.x, hostStack.y);
     await expect(page.locator('input[name="bet"]:invalid')).toBeVisible();
 
-    await bet.fill("24");
+    await bet.fill("1");
+    await bet.press("ArrowUp");
+    await expect(bet).toHaveValue("2");
+    await bet.press("ArrowDown");
+    await expect(bet).toHaveValue("1");
     const guestBet = guest.getByRole("spinbutton", { name: "Bet (chips)" });
-    await guestBet.fill("18");
+    await guestBet.fill("7");
     if (process.env.UPDATE_SCREENSHOTS === "1") {
       await bet.blur();
-      await guestBet.blur();
       await page.screenshot({
         path: "docs/screenshots/blackjack-scene-bet.png",
-      });
-      await guest.screenshot({
-        path: "docs/screenshots/blackjack-scene-bet-narrow.png",
       });
     }
 
     await page.mouse.click(hostStack.x, hostStack.y);
-    await expect(seat(page, "Rae (you)")).toContainText("76 chips · 24 bet");
-    await expect(seat(guest, "Rae")).toContainText("76 chips · 24 bet");
+    await expect(seat(page, "Rae (you)")).toContainText("99 chips · 1 bet");
+    await expect(seat(guest, "Rae")).toContainText("99 chips · 1 bet");
     await expect(table(page)).toHaveCSS("cursor", "auto");
+    if (process.env.UPDATE_SCREENSHOTS === "1") {
+      await guestBet.blur();
+      await guest.screenshot({
+        path: "docs/screenshots/blackjack-scene-bet-narrow.png",
+      });
+    }
     await guest.touchscreen.tap(guestStack.x, guestStack.y);
-    await expect(seat(page, "Lee")).toContainText("18 bet");
-    await expect(seat(guest, "Lee (you)")).toContainText("18 bet");
+    await expect(seat(page, "Lee")).toContainText("7 bet");
+    await expect(seat(guest, "Lee (you)")).toContainText("7 bet");
   } finally {
     await guestContext.close();
   }

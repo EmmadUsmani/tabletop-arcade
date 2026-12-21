@@ -139,6 +139,8 @@ export function Card({
   );
 }
 
+export const chipStackSpacing = 0.082;
+
 export function ChipStack({
   position,
   count,
@@ -156,36 +158,37 @@ export function ChipStack({
 }) {
   return (
     <group position={position} scale={scale}>
-      {Array.from({ length: count }, (_, index) => 0.042 + index * 0.082).map(
-        (height, index) => (
-          <group
-            key={height}
-            position={[0, height, 0]}
-            rotation={[0, index * 0.31, 0]}
-          >
-            <mesh castShadow receiveShadow>
-              <cylinderGeometry args={[chipRadius, chipRadius, 0.075, 40]} />
-              <meshStandardMaterial color={color} roughness={0.62} />
-            </mesh>
-            <mesh position={[0, 0.038, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-              <ringGeometry args={[0.19, 0.205, 40]} />
-              <meshStandardMaterial color={accent} />
-            </mesh>
-            {detailed &&
-              Array.from(
-                { length: 6 },
-                (_, stripe) => (stripe * Math.PI) / 3,
-              ).map((angle) => (
-                <mesh key={angle} rotation={[0, angle, 0]}>
-                  <cylinderGeometry
-                    args={[0.291, 0.291, 0.077, 4, 1, true, 0, 0.22]}
-                  />
-                  <meshStandardMaterial color={accent} />
-                </mesh>
-              ))}
-          </group>
-        ),
-      )}
+      {Array.from(
+        { length: count },
+        (_, index) => 0.042 + index * chipStackSpacing,
+      ).map((height, index) => (
+        <group
+          key={height}
+          position={[0, height, 0]}
+          rotation={[0, index * 0.31, 0]}
+        >
+          <mesh castShadow receiveShadow>
+            <cylinderGeometry args={[chipRadius, chipRadius, 0.075, 40]} />
+            <meshStandardMaterial color={color} roughness={0.62} />
+          </mesh>
+          <mesh position={[0, 0.038, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            <ringGeometry args={[0.19, 0.205, 40]} />
+            <meshStandardMaterial color={accent} />
+          </mesh>
+          {detailed &&
+            Array.from(
+              { length: 6 },
+              (_, stripe) => (stripe * Math.PI) / 3,
+            ).map((angle) => (
+              <mesh key={angle} rotation={[0, angle, 0]}>
+                <cylinderGeometry
+                  args={[0.291, 0.291, 0.077, 4, 1, true, 0, 0.22]}
+                />
+                <meshStandardMaterial color={accent} />
+              </mesh>
+            ))}
+        </group>
+      ))}
     </group>
   );
 }

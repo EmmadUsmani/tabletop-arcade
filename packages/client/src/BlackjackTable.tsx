@@ -32,7 +32,7 @@ import {
 } from "./blackjackLayout";
 import type { BlackjackUpdates } from "./blackjackUpdates";
 import { cardSymbols } from "./cardSymbols";
-import { Card, ChipStack } from "./TablePieces";
+import { Card, ChipStack, chipStackSpacing } from "./TablePieces";
 import { useBlackjackPlayback } from "./useBlackjackPlayback";
 
 const outcomeLabels: Record<BlackjackOutcome, string> = {
@@ -305,18 +305,37 @@ function TableCards({
   );
 }
 
+const chipDenominations = [
+  { value: 100, color: "#537a91", accent: "#f5d0a3" },
+  { value: 25, color: "#ce5b4b", accent: "#f5d0a3" },
+  { value: 5, color: "#dab075", accent: "#524941" },
+  { value: 1, color: "#e8e0cf", accent: "#375869" },
+];
+
 function Chips({ amount, position }: { amount: number; position: Point }) {
   if (amount <= 0) return null;
-  const count = Math.min(5, Math.ceil(amount / 20));
+  let remaining = amount;
+  let height = 0;
   return (
-    <ChipStack
-      position={position}
-      count={count}
-      color={amount >= 100 ? "#537a91" : amount >= 20 ? "#ce5b4b" : "#dab075"}
-      accent={amount >= 20 ? "#f5d0a3" : "#524941"}
-      scale={0.48}
-      detailed={false}
-    />
+    <group position={position} scale={0.48}>
+      {chipDenominations.map(({ value, color, accent }) => {
+        const count = Math.min(5, Math.floor(remaining / value));
+        remaining %= value;
+        if (count === 0) return null;
+        const bottom = height;
+        height += count * chipStackSpacing;
+        return (
+          <ChipStack
+            key={value}
+            position={[0, bottom, 0]}
+            count={count}
+            color={color}
+            accent={accent}
+            detailed={false}
+          />
+        );
+      })}
+    </group>
   );
 }
 
@@ -361,8 +380,8 @@ function DealerPieces({ discarded }: { discarded: boolean }) {
         <RoundedBox args={[0.78, 0.07, 0.43]} radius={0.035} castShadow>
           <meshStandardMaterial color="#382c23" />
         </RoundedBox>
-        <Chips amount={58} position={[-0.19, 0.03, 0]} />
-        <Chips amount={12} position={[0.17, 0.03, 0]} />
+        <Chips amount={50} position={[-0.19, 0.03, 0]} />
+        <Chips amount={1} position={[0.17, 0.03, 0]} />
       </group>
       <RoundedBox
         position={[discardPosition[0], 0.034, discardPosition[2]]}

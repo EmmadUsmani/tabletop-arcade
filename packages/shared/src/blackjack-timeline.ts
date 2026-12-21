@@ -1,5 +1,5 @@
 import {
-  blackjackPayoutMultipliers,
+  blackjackPayout,
   blackjackStartingChips,
   blackjackTotal,
 } from "./blackjack";
@@ -272,7 +272,7 @@ export function tableSteps(previous: BlackjackView, next: BlackjackView) {
       if (!outcome || hand.outcome) continue;
       hand.outcome = outcome;
       const location = { playerId: player.id, handIndex };
-      const payout = hand.bet * blackjackPayoutMultipliers[outcome];
+      const payout = blackjackPayout(hand.bet, outcome);
       player.chips += payout;
       if (outcome === "loss") {
         add(

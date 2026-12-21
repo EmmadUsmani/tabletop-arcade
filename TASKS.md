@@ -71,7 +71,7 @@ it's bigger than one turn, and keep this list current.
   credit each recorded sound in `docs/sound-credits.md`. Test with sound off.
 - [x] Add a host-controlled auto-stand room setting, off by default. When
   enabled, keep the 30-second countdown. Keep seat expiry working either way.
-- [ ] Allow bets from 1 to 100 in one-chip increments and round blackjack
+- [x] Allow bets from 1 to 100 in one-chip increments and round blackjack
   winnings up to whole chips. Update the controls, table chips, CPU bets
   and rules tests for odd bets.
 

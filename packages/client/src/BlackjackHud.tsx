@@ -200,6 +200,7 @@ export function BlackjackHud({
               Bet (chips)
               <input
                 type="number"
+                inputMode="numeric"
                 name="bet"
                 min={blackjackMinBet}
                 max={blackjackMaxBet}

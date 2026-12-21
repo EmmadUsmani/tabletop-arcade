@@ -27,14 +27,14 @@ test("the room and blackjack controls work without WebGL", async ({ page }) => {
     "Alt+Shift+B",
   );
   const bet = page.getByRole("spinbutton", { name: "Bet (chips)" });
-  await bet.fill("11");
+  await bet.fill("101");
   await page.keyboard.press("Alt+Shift+B");
   await expect(page.locator('input[name="bet"]:invalid')).toBeVisible();
-  await bet.fill("16");
+  await bet.fill("11");
   await page.keyboard.press("Alt+Shift+B");
   await expect(
     page.getByRole("region", { name: "Table details" }),
-  ).toContainText("16 bet");
+  ).toContainText("11 bet");
   await expect(page.getByRole("region", { name: "Dealer" })).toBeVisible();
   await expect(page.getByRole("banner")).toHaveCount(0);
   await page.getByRole("button", { name: "Leave room" }).click();
