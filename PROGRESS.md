@@ -840,3 +840,13 @@ the commands run and their results, and what's next.
 - `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` verified live `/healthz` after one startup retry. `systemctl --user is-active` returned `active`. `diff -qr` matched all three live package builds to the isolated builds.
 - The scratch `TMPDIR="$PWD/runtime-tmp" node verify-live.mjs` matched both served HTML routes and all 31 assets byte for byte. After correcting its game-picker selector, the same command passed the desktop and narrow Chromium checks for all three home tables, solo menus, the public room browser and the debug menu without page errors.
 - `git diff --check` passed. No app changes or owner decisions were needed. New steering sets the next priority.
+
+## 2026-12-22 · Turn 78
+
+- Started clean on `main` at `9b585ec`, matching `git ls-remote origin refs/heads/main`. The task queue is complete. Live `/`, `/debug` and `/healthz` returned HTTP 200.
+- `bun run check` and `bun run test --reporter=dot` passed, including all 295 unit tests.
+- The first `git archive HEAD | tar -x` in `/tmp` hit a disk quota. Retrying the archive in `/var/tmp` worked. `TMPDIR="$PWD/runtime-tmp" bun install --frozen-lockfile` and `TMPDIR="$PWD/runtime-tmp" bun run e2e --workers=1 --reporter=dot` passed there. The latter rebuilt every package with the existing Vite bundle-size warning and passed all 67 Playwright tests in 7.9 minutes.
+- `TMPDIR="$PWD/runtime-tmp" TABLETOP_FAST_MOTION=0 node ./node_modules/@playwright/test/cli.js test tests/e2e/air-hockey.spec.ts tests/e2e/blackjack-controls.spec.ts tests/e2e/pool.spec.ts --workers=1 --reporter=dot -g 'locked mouse can move and push|two blackjack players click or tap|three invited players rotate turns|two browsers see the same CPU turn'` passed all four cases.
+- `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` verified live `/healthz` after one startup retry. `systemctl --user is-active` returned `active`. `diff -qr` matched all three live package builds to the isolated builds.
+- After correcting the solo button labels in the scratch script, `TMPDIR="$PWD/runtime-tmp" node verify-live.mjs` matched both HTML routes and all 31 served assets byte for byte. Desktop and narrow Chromium checked all three home tables, solo menus, the public room browser and the debug menu without page errors.
+- `git diff --check` passed. This turn recorded verification. New owner steering sets the next priority.
