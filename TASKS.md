@@ -143,7 +143,8 @@ it's bigger than one turn, and keep this list current.
 - [x] 8-ball and 9-ball rules.
 - [x] Pool rooms and first-person shots with precise mouse aiming, power,
   spin and cue-ball placement.
-- [x] Shared shot playback for every player. Playwright tests.
+- [x] Shared shot playback for every player. Playwright tests include
+  shared CPU aim and playback after the break summary at normal speed.
 
 ## Air hockey
 

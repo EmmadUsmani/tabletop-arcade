@@ -726,3 +726,15 @@ the commands run and their results, and what's next.
 - `diff -qr` matched the live client and server builds to the isolated build. The scratch `node live-assets.mjs` check matched the served home and debug pages and all 31 static assets byte for byte.
 - The scratch `node live-smoke.mjs` check passed. Narrow Chromium connected, rendered all three playgrounds, followed a solo Pool break in Immersive through the shot summary and returned to solo setup.
 - `git diff --check` passed. New owner steering sets the next priority.
+
+## 2026-12-22 · Turn 68
+
+- Started from clean `main` at `87f29ab`. `git ls-remote origin refs/heads/main` confirmed the remote matched. The live home page, `/debug` and `/healthz` returned 200. The task queue was complete.
+- In an isolated copy from `git archive HEAD`, `bun install --frozen-lockfile` and `bun run e2e --workers=1 --reporter=dot` passed. The latter rebuilt every package and passed all 67 Playwright tests.
+- The normal-speed 9-ball CPU test timed out after five seconds while the break summary was visible. Updated the test to wait for both browsers to record the completed break before expecting CPU playback.
+- `TABLETOP_FAST_MOTION=0 node ./node_modules/@playwright/test/cli.js test tests/e2e/air-hockey.spec.ts tests/e2e/connection.spec.ts tests/e2e/pool.spec.ts --workers=1 --reporter=dot -g 'locked mouse can move|reconnects while another|same CPU turn and playback'` passed all three cases on rerun.
+- `bun run check` and `bun run test --reporter=dot` passed, including all 295 unit tests. `bun run e2e tests/e2e/pool.spec.ts --workers=1 --reporter=dot` rebuilt every package and passed all nine Pool tests. Vite emitted its existing bundle-size warning.
+- `systemctl --user restart tabletop-arcade.service` passed. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` verified live `/healthz` after one startup retry, and `systemctl --user is-active` returned `active`.
+- `diff -qr` matched both live builds to the isolated builds, and the scratch `node live-assets.mjs` check matched the two served pages and all 31 static assets byte for byte.
+- The scratch `node live-smoke.mjs` check passed. Narrow Chromium rendered all home tables and the debug menu and connected to both WebSocket endpoints.
+- `git diff --check` passed. New owner steering sets the next priority.

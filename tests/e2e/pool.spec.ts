@@ -694,6 +694,15 @@ test("two browsers see the same CPU turn and playback in 9-ball", async ({
       ).toBeVisible();
     }
     await missPoolBreak(host);
+    await expect
+      .poll(
+        () =>
+          logs.map((log) =>
+            log.some(({ pool }) => pool.recentTurns[0]?.revision === 1),
+          ),
+        { timeout: 10_000, message: "Both seats finish the break summary" },
+      )
+      .toEqual([true, true]);
     const messages = (revision: number, playing: boolean) =>
       logs.map(
         (log) =>
