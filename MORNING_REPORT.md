@@ -1,16 +1,17 @@
 # Status report
 
-Updated 2026-12-22 for turn 70.
+Updated 2026-12-22 for turn 71.
 
-- The production rebuild, static checks, 295 unit tests, all 67
-  Playwright tests and four normal-speed multiplayer checks passed. Vite
-  still reports its bundle-size warning.
-- The restarted live service passed `/healthz`. Its client and server
-  build files, two served pages and all 31 static assets matched the
+- The production rebuild, static checks, 295 unit tests and all 67
+  Playwright tests passed. Vite still reports its bundle-size warning.
+- At normal speed, Chromium verified the no-WebGL home, debug and
+  blackjack room flows, a home camera change mid-flight, and play after
+  the active blackjack host left.
+- The restarted live service passed `/healthz`. All three package
+  builds, both HTML routes and all 31 static assets matched the
   isolated test build byte for byte.
-- In narrow Chromium, solo Blackjack settled a hand, solo Pool followed
-  a break into Recent turns, and solo Air hockey switched to overhead.
-  The home playgrounds and debug menu loaded without browser errors.
+- Narrow Chromium rendered all three home playgrounds and the debug
+  menu and connected without page errors.
 
 - Pool defaults to Immersive for new players. The camera follows shots and
   shows the shooter's view while they aim. The cue ball has a subtle emblem
