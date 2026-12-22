@@ -80,7 +80,7 @@ body {
   margin: 0;
 }
 
-.menu-scene[data-interactive] canvas {
+.menu-scene [data-interactive] canvas {
   cursor: move;
 }
 
@@ -215,6 +215,128 @@ body {
   gap: 0.65rem;
 }
 
+.menu-screen[data-home-game] {
+  --game-accent: #e9ba86;
+  --game-highlight: #f5cd9f;
+  --game-background: #3d3524;
+}
+
+.menu-screen[data-home-game="pool"] {
+  --game-accent: #a8d2a6;
+  --game-highlight: #c2e3bd;
+  --game-background: #263d32;
+}
+
+.menu-screen[data-home-game="air_hockey"] {
+  --game-accent: #a5dce9;
+  --game-highlight: #c0e9f2;
+  --game-background: #254151;
+}
+
+.menu-screen[data-home-game] .menu-scene {
+  background: radial-gradient(ellipse at 60% 36%, transparent, #151918 85%)
+    var(--game-background);
+  transition: background-color 350ms ease;
+}
+
+.menu-screen[data-home-game] .arcade-mark {
+  color: var(--game-accent);
+}
+
+.home-play {
+  --menu-panel-width: 23rem;
+}
+
+.game-picker {
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+  padding: 0;
+  margin: 0.85rem 0 0;
+  border: 0;
+}
+
+.game-pick {
+  --pick-color: #f3c493;
+  min-width: 0;
+  min-height: 3.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid #625c4b;
+  border-radius: 0.3rem;
+  background: #242820;
+  color: #f7eed9;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.game-pick[data-game="pool"] {
+  --pick-color: #a8d2a6;
+}
+
+.game-pick[data-game="air_hockey"] {
+  --pick-color: #a5dce9;
+}
+
+.game-pick:hover,
+.game-pick[aria-pressed="true"] {
+  border-color: var(--pick-color);
+  background: color-mix(in srgb, var(--pick-color) 13%, #20231d);
+}
+
+.game-pick[aria-pressed="true"] {
+  box-shadow: inset 3px 0 var(--pick-color);
+}
+
+.game-pick-icon {
+  display: grid;
+  place-items: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  flex: none;
+  border-radius: 50%;
+  background: var(--pick-color);
+  color: #22251e;
+  font-size: 0.93rem;
+  font-weight: 800;
+}
+
+.game-pick[data-game="air_hockey"] .game-pick-icon::after {
+  width: 0.67rem;
+  height: 0.48rem;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  box-shadow: 0 2px currentColor;
+  content: "";
+}
+
+.game-pick-label {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.game-pick-label strong {
+  font-family: Georgia, serif;
+  font-size: 1.25rem;
+  font-weight: 400;
+  line-height: 1.1;
+}
+
+.game-pick-label small {
+  color: #ded4bf;
+  font-size: 0.73rem;
+  line-height: 1.2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu-screen[data-home-game] .menu-scene {
+    transition: none;
+  }
+}
+
 .solo-rules {
   align-self: end;
   margin: 0;
@@ -307,8 +429,8 @@ body {
 
 .room-button.primary {
   margin-top: 0.2rem;
-  border-color: #e9ba86;
-  background: #e9ba86;
+  border-color: var(--game-accent, #e9ba86);
+  background: var(--game-accent, #e9ba86);
   color: #262016;
 }
 
@@ -328,7 +450,7 @@ body {
 }
 
 .room-button.primary:hover:enabled {
-  background: #f5cd9f;
+  background: var(--game-highlight, #f5cd9f);
 }
 
 :where(a, button, input, select, summary):focus-visible {
@@ -1221,6 +1343,26 @@ body {
 
   .menu-panel h1 {
     margin-block-end: 0.5rem;
+  }
+
+  .game-picker {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-top: 0.65rem;
+  }
+
+  .game-pick {
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: 0.5rem 0.2rem;
+    text-align: center;
+  }
+
+  .game-pick[aria-pressed="true"] {
+    box-shadow: inset 0 -2px var(--pick-color);
+  }
+
+  .game-pick-label strong {
+    font-size: clamp(0.97rem, 4.4vw, 1.25rem);
   }
 
   .menu-main :where(.room-form) {

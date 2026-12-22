@@ -1,22 +1,20 @@
 # Status report
 
-Updated 2026-12-21 for turn 59.
+Updated 2026-12-22 for turn 60.
 
-- Blackjack has more room between all seven seats, a padded rail with
-  brass-colored trim, and felt printed with suits and betting spots.
-  [Desktop](docs/screenshots/blackjack-full-table.png) ·
-  [Narrow](docs/screenshots/blackjack-full-table-narrow.png)
-- Pool has metal pocket caps, a paneled cabinet and wider pedestal feet.
-  The pocket openings align with the existing ball paths.
-  [Desktop](docs/screenshots/pool-rails-overhead.png) ·
-  [Narrow](docs/screenshots/pool-placement-narrow.png)
-- Air hockey has a playing surface patterned with air holes, rounded rails
-  and recessed goals with the same colors as the players’ mallets.
-  [Desktop](docs/screenshots/air-hockey-desktop.png) ·
-  [Narrow overhead](docs/screenshots/air-hockey-overhead-narrow.png)
-- Static checks, 287 unit tests, 12 normal-speed browser cases and the
-  full 60-test Playwright suite passed. The live app matches the tested
-  build and passes `/healthz`.
+- The Play menu shows Blackjack, Pool and Air hockey. Selecting a game
+  changes the 3D backdrop and menu colors and carries the choice into Single
+  player and Multiplayer setup.
+- One camera flies between tables and follows the browser's reduced-motion
+  preference. The Blackjack backdrop still supports orbiting, flipping cards
+  and sliding pieces.
+- Blackjack home view. [Desktop](docs/screenshots/landing-desktop.png) ·
+  [Narrow](docs/screenshots/landing-narrow.png)
+- Pool home view. [Desktop](docs/screenshots/landing-pool-desktop.png) ·
+  [Narrow](docs/screenshots/landing-pool-narrow.png)
+- Air hockey home view. [Desktop](docs/screenshots/landing-air-hockey-desktop.png) ·
+  [Narrow](docs/screenshots/landing-air-hockey-narrow.png)
+- Static checks, 290 unit tests, 12 targeted browser cases and the full
+  61-test Playwright suite passed. The live app passes `/healthz`.
 
-Next is the home game picker with a backdrop and camera flight for each
-game. The interactive playgrounds follow.
+Next are interactive home playgrounds for Blackjack, Pool and Air hockey.

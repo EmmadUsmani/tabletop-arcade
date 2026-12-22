@@ -32,14 +32,17 @@ export function SoloEntry({
   act,
   disabled,
   notice,
+  game,
+  onGameChange,
   onBack,
 }: {
   act: (intent: RoomAction) => void;
   disabled: boolean;
   notice: string;
+  game: RoomGame;
+  onGameChange: (game: RoomGame) => void;
   onBack: () => void;
 }) {
-  const [game, setGame] = useState<RoomGame>("blackjack");
   const [cpuCount, setCpuCount] = useState(1);
   const [error, setError] = useState("");
   const [savedNickname] = useState(readNickname);
@@ -107,7 +110,7 @@ export function SoloEntry({
           <RoomGameField
             game={game}
             onChange={(nextGame) => {
-              setGame(nextGame);
+              onGameChange(nextGame);
               setCpuCount(1);
             }}
           />

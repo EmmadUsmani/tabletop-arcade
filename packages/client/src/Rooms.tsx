@@ -157,6 +157,8 @@ interface EntryProps {
   notice: string;
   rooms?: RoomListing[];
   browserError: string;
+  game: RoomGame;
+  onGameChange: (game: RoomGame) => void;
   onBack: () => void;
 }
 
@@ -168,10 +170,11 @@ export function RoomEntry({
   notice,
   rooms,
   browserError,
+  game,
+  onGameChange,
   onBack,
 }: EntryProps) {
   const [mode, setMode] = useState<"create" | "join">("create");
-  const [game, setGame] = useState<RoomGame>("blackjack");
   const [error, setError] = useState("");
   const nicknameInput = useRef<HTMLInputElement>(null);
   const joinMode = !!invite || mode === "join";
@@ -276,7 +279,7 @@ export function RoomEntry({
         ) : (
           <div className="room-fields">
             {nicknameField}
-            <RoomGameField game={game} onChange={setGame} />
+            <RoomGameField game={game} onChange={onGameChange} />
           </div>
         )}
         {joinMode ? (

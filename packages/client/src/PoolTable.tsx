@@ -86,13 +86,21 @@ function CabinetBase() {
   );
 }
 
-export default function PoolTable({ onDraw }: { onDraw?: () => void }) {
+export default function PoolTable({
+  onDraw,
+  showFloor = true,
+}: {
+  onDraw?: () => void;
+  showFloor?: boolean;
+}) {
   return (
     <>
-      <mesh position={[length / 2, -0.76, -width / 2]}>
-        <boxGeometry args={[24, 0.06, 24]} />
-        <meshStandardMaterial color="#312b23" roughness={0.94} />
-      </mesh>
+      {showFloor && (
+        <mesh position={[length / 2, -0.76, -width / 2]}>
+          <boxGeometry args={[24, 0.06, 24]} />
+          <meshStandardMaterial color="#312b23" roughness={0.94} />
+        </mesh>
+      )}
       <CabinetBase />
       <group rotation={[-Math.PI / 2, 0, 0]}>
         <mesh position={[0, 0, -0.134]}>

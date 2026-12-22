@@ -4,18 +4,17 @@ import {
   airHockeyPushSteps,
   airHockeyPushTarget,
   airHockeyStepMs,
-  airHockeyTable,
   createAirHockey,
   moveAirHockeyMallet,
   type Vector2,
 } from "@tabletop-arcade/shared";
 import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 import { type Group, MathUtils, type Mesh, PerspectiveCamera } from "three";
-import { AirHockeyRink, seatColors } from "./AirHockeyRink";
+import { AirHockeyMallet, AirHockeyPuck } from "./AirHockeyPieces";
+import { AirHockeyRink } from "./AirHockeyRink";
 import { positionAirHockeyCamera } from "./airHockeyCamera";
 import type { AirHockeyUpdates } from "./airHockeyUpdates";
 
-const { malletRadius, puckRadius } = airHockeyTable;
 const initial = createAirHockey();
 const cameraFlightSeconds = 0.6;
 
@@ -116,32 +115,17 @@ function Pieces({
 
   return (
     <>
-      <mesh ref={puck} position={[0, 0.01, 0]}>
-        <cylinderGeometry args={[puckRadius, puckRadius, 0.014, 40]} />
-        <meshStandardMaterial color="#172339" roughness={0.38} />
-      </mesh>
-      {seatColors.map((color, index) => (
-        <group key={color} ref={index === 0 ? first : second}>
-          <mesh position={[0, 0.012, 0]}>
-            <cylinderGeometry
-              args={[malletRadius * 0.96, malletRadius, 0.02, 48]}
-            />
-            <meshStandardMaterial color={color} roughness={0.46} />
-          </mesh>
-          <mesh position={[0, 0.031, 0]}>
-            <cylinderGeometry
-              args={[malletRadius * 0.52, malletRadius * 0.42, 0.035, 40]}
-            />
-            <meshStandardMaterial color={color} roughness={0.42} />
-          </mesh>
-          <mesh position={[0, 0.05, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-            <ringGeometry
-              args={[malletRadius * 0.33, malletRadius * 0.39, 40]}
-            />
-            <meshBasicMaterial color={index === 0 ? "#a24c38" : "#217383"} />
-          </mesh>
-        </group>
-      ))}
+      <AirHockeyPuck position={initial.puck} meshRef={puck} />
+      <AirHockeyMallet
+        position={initial.mallets[0]}
+        seat={0}
+        groupRef={first}
+      />
+      <AirHockeyMallet
+        position={initial.mallets[1]}
+        seat={1}
+        groupRef={second}
+      />
     </>
   );
 }

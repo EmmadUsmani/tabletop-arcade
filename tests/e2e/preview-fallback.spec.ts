@@ -13,6 +13,11 @@ test("the landing page remains readable without WebGL", async ({ page }) => {
   await expect(
     page.getByText("Drag felt to orbit", { exact: false }),
   ).toHaveCount(0);
+  await page.getByRole("button", { name: "Air hockey", exact: true }).click();
+  await page.getByRole("button", { name: "Single player" }).click();
+  await expect(page.getByLabel("Game")).toHaveValue("air_hockey");
+  await page.getByRole("button", { name: "Play air hockey" }).click();
+  await expect(page.getByRole("button", { name: "Exit game" })).toBeVisible();
 });
 
 test("the debug menu starts a game without WebGL", async ({ page }) => {

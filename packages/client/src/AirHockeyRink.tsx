@@ -114,7 +114,7 @@ function Goal({ side }: { side: number }) {
   );
 }
 
-export function AirHockeyRink() {
+export function AirHockeyRink({ onDraw }: { onDraw?: () => void }) {
   const ice = useMemo(createIce, []);
   useEffect(() => () => ice?.dispose(), [ice]);
   return (
@@ -144,7 +144,11 @@ export function AirHockeyRink() {
         <boxGeometry args={[width, 0.022, length]} />
         <meshStandardMaterial color="#ccdfe8" />
       </mesh>
-      <mesh position={[0, 0.0012, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+      <mesh
+        position={[0, 0.0012, 0]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        onAfterRender={onDraw}
+      >
         <planeGeometry args={[width, length]} />
         <meshStandardMaterial
           color={ice ? "#ffffff" : "#e3eff5"}

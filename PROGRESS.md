@@ -633,3 +633,17 @@ the commands run and their results, and what's next.
 - `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` passed live `/healthz` after one startup retry. `systemctl --user is-active` returned `active`.
 - `diff -qr` matched both live build directories to the tested artifacts. `curl -fsS` and `cmp` matched live home, `/debug` and all three scene bundles.
 - Next is the home game picker and camera flights. No owner action is needed.
+
+## 2026-12-22 · Turn 60
+
+- Started from clean `main` at `e7f5fbc`. The live home page, `/debug` and `/healthz` responded. Baseline `bun run check` and `bun run test --reporter=dot` passed (287 tests).
+- The Play picker selects Blackjack, Pool or Air hockey for both the 3D backdrop and the selected game in solo and multiplayer setup.
+- One camera flies between the tables and follows the browser's reduced-motion setting. Reused the game models and kept the interactive Blackjack backdrop.
+- The first targeted Playwright run passed all 12 cases. Screenshot review found cropped Pool and Air hockey tables, so the camera was pulled back and centered.
+- `TABLETOP_FAST_MOTION=0 UPDATE_SCREENSHOTS=1 bun run e2e tests/e2e/landing.spec.ts tests/e2e/preview-fallback.spec.ts --workers=1 --reporter=dot` rebuilt the revised app in isolation and passed all 12 cases. Reviewed the desktop and narrow captures for all three games.
+- `bun run check`, `bun run test --reporter=dot` (290 tests) and `git diff --check` passed.
+- Isolated `bun run e2e --workers=1 --reporter=dot` in a transient user service rebuilt the app and passed all 61 tests. Vite emitted its existing chunk-size warning.
+- `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` passed live `/healthz` after one startup retry. `systemctl --user is-active` returned `active`.
+- `curl -fsS` and `cmp` verified the served home page, `/debug` and four scene bundles. The full-suite runner produced different client bundle hashes. A foreground `bun run build` reproduced the targeted browser build, and `diff -qr` matched both live build directories to it.
+- A live `node --input-type=module` Playwright smoke check rendered all three tables and opened Single player setup with Air hockey selected.
+- Next are the interactive home playgrounds. No owner action is needed.

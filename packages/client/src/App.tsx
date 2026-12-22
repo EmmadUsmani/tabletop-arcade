@@ -1,7 +1,12 @@
-import { debugPath } from "@tabletop-arcade/shared";
+import {
+  debugPath,
+  type RoomGame,
+  roomGameLabels,
+} from "@tabletop-arcade/shared";
 import { lazy, useEffect, useState } from "react";
 import { AirHockeyRoom } from "./AirHockeyRoom";
 import { DebugGameList } from "./DebugGameList";
+import { HomePlayMenu } from "./HomePlayMenu";
 import { PoolRoom } from "./PoolRoom";
 import { RoomEntry, RoomView } from "./Rooms";
 import { ScenePreview } from "./ScenePreview";
@@ -12,6 +17,7 @@ import { useBlackjackControls } from "./useBlackjackControls";
 import { useRooms } from "./useRooms";
 
 const TablePreview = lazy(() => import("./TablePreview"));
+const HomePreview = lazy(() => import("./HomePreview"));
 
 const connectionLabels: Record<ConnectionStatus, string> = {
   connecting: "Connecting…",
@@ -21,6 +27,7 @@ const connectionLabels: Record<ConnectionStatus, string> = {
 
 export function App() {
   const [mode, setMode] = useState<"solo" | "multiplayer">();
+  const [game, setGame] = useState<RoomGame>("blackjack");
   useEffect(() => {
     document.addEventListener("click", enableSoundOnClick, true);
     return () =>
@@ -105,10 +112,11 @@ export function App() {
     );
   }
 
-  const interactive = !debug && !restoring;
+  const home = !debug && !invite;
+  const backdropGame = invite ? "blackjack" : game;
 
   return (
-    <div className="menu-screen">
+    <div className="menu-screen" data-home-game={home ? game : undefined}>
       <header className="masthead">
         <span aria-hidden="true" className="arcade-mark">
           ◆
@@ -131,6 +139,8 @@ export function App() {
             notice={notice}
             rooms={rooms}
             browserError={browserError}
+            game={game}
+            onGameChange={setGame}
             onBack={() => setMode(undefined)}
           />
         ) : mode === "solo" ? (
@@ -138,42 +148,33 @@ export function App() {
             act={act}
             disabled={disabled}
             notice={notice}
+            game={game}
+            onGameChange={setGame}
             onBack={() => setMode(undefined)}
           />
         ) : (
-          <div className="menu-panel">
-            <h1>Play</h1>
-            <div className="play-modes">
-              <button
-                className="room-button primary"
-                type="button"
-                onClick={() => setMode("solo")}
-              >
-                Single player
-              </button>
-              <button
-                className="room-button primary"
-                type="button"
-                onClick={() => setMode("multiplayer")}
-              >
-                Multiplayer
-              </button>
-            </div>
-            {notice && (
-              <p className="room-error" role="alert">
-                {notice}
-              </p>
-            )}
-          </div>
+          <HomePlayMenu
+            game={game}
+            selectGame={setGame}
+            selectMode={setMode}
+            notice={notice}
+          />
         )}
         <figure
           className="menu-scene"
-          aria-label={debug ? "Table backdrop" : "Interactive table"}
-          data-interactive={interactive || undefined}
+          aria-label={
+            debug
+              ? "Table backdrop"
+              : `${roomGameLabels[backdropGame]} table backdrop`
+          }
         >
           <div className="preview-scene">
             <ScenePreview>
-              <TablePreview interactive={interactive} />
+              {debug ? (
+                <TablePreview />
+              ) : (
+                <HomePreview game={backdropGame} interactive={!restoring} />
+              )}
             </ScenePreview>
           </div>
         </figure>

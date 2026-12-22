@@ -33,7 +33,7 @@ for (const { name, width, height } of layouts) {
     await expect(solo).toBeInViewport();
     await expect(multiplayer).toBeInViewport();
     await expect(
-      page.getByRole("figure", { name: "Interactive table" }),
+      page.getByRole("figure", { name: "Blackjack table backdrop" }),
     ).toBeVisible();
     await expect(
       page.getByText("Drag felt to orbit", { exact: false }),
@@ -95,8 +95,115 @@ for (const { name, width, height } of layouts) {
       page.getByRole("heading", { name: "Public rooms" }),
     ).toBeVisible();
     await expect(page.getByLabel("Your nickname")).toBeInViewport();
+
+    await page.getByRole("button", { name: "Play modes" }).click();
+    const picker = page.getByRole("group", { name: "Choose a game" });
+    const pool = picker.getByRole("button", { name: "Pool" });
+    const hockey = picker.getByRole("button", { name: "Air hockey" });
+    const stage = page.locator(".menu-scene [data-camera]");
+    for (const { button, table, label } of [
+      { button: pool, table: "pool", label: "Pool" },
+      { button: hockey, table: "air_hockey", label: "Air hockey" },
+    ]) {
+      await expect(button).toBeInViewport();
+      await button.click();
+      await expect(button).toHaveAttribute("aria-pressed", "true");
+      await expect(picker.locator('[aria-pressed="true"]')).toHaveCount(1);
+      await expect(
+        page.getByRole("figure", { name: `${label} table backdrop` }),
+      ).toBeVisible();
+      await expect(stage).toHaveAttribute("data-table", table);
+      await expect(stage).toHaveAttribute("data-camera", "settled");
+      await expect(canvas).toHaveCount(1);
+      if (process.env.UPDATE_SCREENSHOTS === "1") {
+        await page.screenshot({
+          path: `docs/screenshots/landing-${table.replace("_", "-")}-${name}.png`,
+        });
+      }
+    }
+
+    await solo.click();
+    await expect(page.getByLabel("Game")).toHaveValue("air_hockey");
+    await expect(
+      page.getByRole("button", { name: "Play air hockey" }),
+    ).toBeEnabled();
+    await page.getByLabel("Game").selectOption("pool");
+    await expect(stage).toHaveAttribute("data-table", "pool");
+    await page.getByRole("button", { name: "Play modes" }).click();
+    await expect(pool).toHaveAttribute("aria-pressed", "true");
+    await multiplayer.click();
+    await expect(page.getByLabel("Game")).toHaveValue("pool");
+    await expect(
+      page.getByRole("button", { name: "Create pool room" }),
+    ).toBeEnabled();
+    expect(errors).toEqual([]);
   });
 }
+
+test("the camera flies between three tables and handles a new choice mid-flight", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  const stage = page.locator(".menu-scene [data-camera]");
+  const picker = page.getByRole("group", { name: "Choose a game" });
+  await expect(stage).toHaveAttribute("data-table", "blackjack");
+  await picker.getByRole("button", { name: "Pool" }).click();
+  await expect(stage).toHaveAttribute("data-table", "pool");
+  await expect(stage).toHaveAttribute("data-camera", "settled");
+  const tableChanges = await stage.evaluate(async (element) => {
+    const blackjack = document.querySelector<HTMLButtonElement>(
+      '.game-pick[data-game="blackjack"]',
+    );
+    const hockey = document.querySelector<HTMLButtonElement>(
+      '.game-pick[data-game="air_hockey"]',
+    );
+    if (!blackjack || !hockey) throw new Error("The game picker is missing");
+    const initialCanvas = element.querySelector("canvas");
+    return new Promise<{
+      departed: boolean;
+      arrived: boolean;
+      reusedCanvas: boolean;
+    }>((resolve) => {
+      let departed = false;
+      let arrived = false;
+      const observer = new MutationObserver(() => {
+        const table = element.getAttribute("data-table");
+        const camera = element.getAttribute("data-camera");
+        if (camera === "flying" && table === "pool" && !departed) {
+          departed = true;
+          hockey.click();
+        }
+        if (camera === "flying" && table === "air_hockey") arrived = true;
+        if (camera === "settled" && table !== "pool") {
+          observer.disconnect();
+          resolve({
+            departed,
+            arrived,
+            reusedCanvas: element.querySelector("canvas") === initialCanvas,
+          });
+        }
+      });
+      observer.observe(element, { attributes: true });
+      blackjack.click();
+    });
+  });
+  expect(tableChanges).toEqual({
+    departed: true,
+    arrived: true,
+    reusedCanvas: true,
+  });
+  await expect(stage).toHaveAttribute("data-table", "air_hockey");
+  const blackjack = picker.getByRole("button", { name: "Blackjack" });
+  await blackjack.focus();
+  await page.keyboard.press("Enter");
+  await expect(blackjack).toHaveAttribute("aria-pressed", "true");
+  await expect(stage).toHaveAttribute("data-table", "blackjack");
+  await expect(stage).toHaveAttribute("data-camera", "settled");
+  await expect(
+    page.getByText("Click cards to flip", { exact: false }),
+  ).toBeVisible();
+});
 
 test("a blank solo nickname seats the player as Me", async ({ page }) => {
   await page.goto("/");
