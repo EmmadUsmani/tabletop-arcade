@@ -1,6 +1,6 @@
 # Status report
 
-Updated 2026-12-22 for turn 63.
+Updated 2026-12-22 for turn 64.
 
 - The home Blackjack table deals face-down cards from the deck. Click a card
   to flip it, stack individual chips, or pull a chip from the bottom of a
@@ -16,8 +16,10 @@ Updated 2026-12-22 for turn 63.
 - Blackjack split-hand labels stay separate in narrow room views.
   [Host view](docs/screenshots/blackjack-split-narrow.png) ·
   [Guest view](docs/screenshots/blackjack-split-guest-narrow.png)
-- Turn 63 reverified the build, static checks, 295 unit tests, and all 67
-  Playwright tests. The restarted live service passed `/healthz` and a browser
-  smoke check for all three playgrounds. Its build matched the tested build.
+- Turn 64 passed the production build, static checks, all 295 unit tests
+  and all 67 Playwright tests. Vite still reports its bundle-size warning.
+- The restarted live service passed `/healthz` and matched the tested
+  build byte for byte. Chromium connected, rendered all three playgrounds
+  and opened Air hockey solo setup.
 
 The task queue is complete. New owner steering sets the next priority.
