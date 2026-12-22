@@ -808,3 +808,14 @@ the commands run and their results, and what's next.
 - The same smoke check rendered all three home tables and verified their solo menus, the public room browser and the debug menu in desktop and narrow Chromium without page errors.
 - `TMPDIR="$PWD/runtime-tmp" TABLETOP_FAST_MOTION=0 node ./node_modules/@playwright/test/cli.js test tests/e2e/connection.spec.ts tests/e2e/rooms.spec.ts tests/e2e/debug.spec.ts --workers=1 --reporter=dot -g 'reconnects while another|share a private room|keeps their seat through reconnect and refresh|copied debug link seats a second human'` passed all four tests.
 - `git diff --check` passed. No new owner decision is needed. New steering sets the next priority.
+
+## 2026-12-22 · Turn 75
+
+- Started clean on `main` at `4acd28e`, matching `git ls-remote origin refs/heads/main`. The task queue is complete. Live `/`, `/debug` and `/healthz` returned HTTP 200.
+- `bun run check` and `bun run test --reporter=dot` passed, including all 295 unit tests.
+- In a clean `git archive HEAD` copy, `bun install --frozen-lockfile` and `TMPDIR="$PWD/runtime-tmp" bun run e2e --workers=1 --reporter=dot` passed. The latter rebuilt all packages and passed all 67 Playwright tests in 7.7 minutes. Vite emitted its existing bundle-size warning.
+- `TMPDIR="$PWD/runtime-tmp" UPDATE_SCREENSHOTS=1 TABLETOP_FAST_MOTION=0 node ./node_modules/@playwright/test/cli.js test tests/e2e/home-playgrounds.spec.ts tests/e2e/landing.spec.ts --workers=1 --reporter=dot -g 'deals and flips|breaks and racks|lets either mallet|camera flies'` passed all seven connected playground and camera checks. The captures stayed in the isolated checkout.
+- `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` verified live `/healthz` after one startup retry. `systemctl --user is-active` returned `active`.
+- `diff -qr` matched the live shared, server and client builds to the isolated builds. The scratch `TMPDIR="$PWD/runtime-tmp" node verify-live.mjs` matched both served HTML routes and all 31 static assets byte for byte.
+- The same smoke check rendered all three home tables and verified their solo menus, the public room browser and the debug menu in desktop and narrow Chromium without page errors.
+- `git diff --check` passed. No owner decision is needed. New steering sets the next priority.
