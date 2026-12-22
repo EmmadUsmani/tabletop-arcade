@@ -6,6 +6,41 @@ turn and must not edit it. Newer entries win over older ones and over
 
 ## Current
 
+### 2026-12-21: sound for pool and air hockey, V for the pool view
+
+Why: blackjack has sound, but pool and air hockey are silent. Air hockey
+has a V shortcut for its view, and pool should match.
+
+Priority: do these after the tasks already in progress, before the
+home picker and playgrounds. V first (small), then sound.
+
+1. **V switches the pool view.** On your own shot, V toggles between
+   the first-person aim view and the overhead planning peek, exactly
+   like the "Overhead view" button, with the same smooth flight. It
+   does not change the saved camera settings. Ignore it while typing in
+   a text field, and with Ctrl, Alt or Cmd held, as air hockey does.
+   Show the key on the button (for example "Overhead view (V)") and in
+   both games' controls help.
+2. **Sound effects in pool and air hockey,** following the blackjack
+   sound rules in "CPU pacing and sound effects" (free recorded
+   effects, CC0 preferred, credits in `docs/sound-credits.md`, a few MB
+   in total, no music, tests run muted).
+   - Pool: the cue strike, louder with power; ball-on-ball clicks and
+     cushion thuds, scaled by impact speed; balls dropping into a
+     pocket; a foul; your turn; a win or loss. Play them from the
+     shot's collision events in time with the replay, so every
+     player hears the same thing at the same moment. Cap simultaneous
+     clicks so the break doesn't turn into noise.
+   - Air hockey: mallet hits and the push shot, the puck off the rails
+     scaled by speed, a goal, the face-off, a win or loss.
+   - Use the same mute and volume control in all three games, one
+     setting remembered in the browser.
+
+Done when: unit tests cover the mapping from collision events to
+sounds and the click cap, a Playwright test checks that V toggles the
+pool view and leaves the saved camera choice unchanged, and
+`docs/sound-credits.md` lists every new file.
+
 ### 2026-12-21: plain cue ball, Immersive by default
 
 Why: the red dots on the cue ball look odd, and the owner wants the
