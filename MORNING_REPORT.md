@@ -1,13 +1,14 @@
 # Status report
 
-Updated 2026-12-22 for turn 75.
+Updated 2026-12-22 for turn 76.
 
 - Static checks, the production rebuild, 295 unit tests and all 67
   Playwright tests passed. Vite still reports its bundle-size warning.
-- Seven additional browser checks passed with production server timing.
-  On desktop and narrow screens, players dealt and flipped cards, stacked
-  and scattered chips, broke and racked pool balls, and hit the puck with
-  either air hockey mallet. The home camera handled a game change mid-flight.
+- Five browser checks passed with production timing. Blackjack's dealer
+  reveal and payouts stayed in sync across two seats, three pool browsers
+  shared the same shot playback, and each browser kept its own camera
+  preset. Air hockey resumed at the same score after a corner stall, and
+  a disconnected player rejoined while another player stayed in the room.
 - The restarted live service passed `/healthz`. All three package builds,
   both HTML routes and all 31 served assets matched the isolated build
   byte for byte.
