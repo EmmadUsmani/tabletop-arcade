@@ -6,6 +6,7 @@ import { BlackjackSurface } from "./BlackjackSurface";
 import { BlackjackTable, SeatCamera } from "./BlackjackTable";
 import type { BlackjackUpdates } from "./blackjackUpdates";
 import { MenuTableCamera } from "./MenuTableCamera";
+import { useBlackjackLabelLayout } from "./useBlackjackLabelLayout";
 
 export default function TablePreview({
   blackjack,
@@ -24,9 +25,17 @@ export default function TablePreview({
 }) {
   const [ready, setReady] = useState(false);
   const labelLayer = useRef<HTMLDivElement>(null);
+  useBlackjackLabelLayout(labelLayer, Boolean(blackjack));
   const onDraw = ready ? undefined : () => setReady(true);
   return (
     <>
+      {blackjack && (
+        <div
+          className="table-label-layer"
+          ref={labelLayer}
+          aria-hidden="true"
+        />
+      )}
       <Canvas
         aria-hidden="true"
         camera={{ position: [0, 5.5, 5.8], fov: inRoom ? 40 : 50 }}
@@ -51,13 +60,6 @@ export default function TablePreview({
           <BlackjackPreviewPieces interactive={false} onDraw={onDraw} />
         )}
       </Canvas>
-      {blackjack && (
-        <div
-          className="table-label-layer"
-          ref={labelLayer}
-          aria-hidden="true"
-        />
-      )}
       {!ready && <p className="preview-status">Loading 3D preview…</p>}
     </>
   );

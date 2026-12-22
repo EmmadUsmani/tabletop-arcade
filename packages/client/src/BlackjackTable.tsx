@@ -43,7 +43,6 @@ import {
 import type { BlackjackUpdates } from "./blackjackUpdates";
 import { cardSymbols } from "./cardSymbols";
 import { Card } from "./TablePieces";
-import { useBlackjackLabelLayout } from "./useBlackjackLabelLayout";
 import { useBlackjackPlayback } from "./useBlackjackPlayback";
 
 const outcomeLabels: Record<BlackjackOutcome, string> = {
@@ -375,7 +374,6 @@ export function BlackjackTable({
   onHit?: () => void;
 }) {
   const { view, step, elapsed } = useBlackjackPlayback(updates);
-  useBlackjackLabelLayout(labelLayer);
   const shown = step?.before ?? view;
   const { dealer, players, standings, turn } = shown;
   const ownIndex = players.findIndex(({ id }) => id === playerId);

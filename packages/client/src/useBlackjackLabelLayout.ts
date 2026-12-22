@@ -56,10 +56,13 @@ function placeLabel(
   return best;
 }
 
-export function useBlackjackLabelLayout(ref: RefObject<HTMLDivElement | null>) {
+export function useBlackjackLabelLayout(
+  ref: RefObject<HTMLDivElement | null>,
+  enabled: boolean,
+) {
   useLayoutEffect(() => {
     const layer = ref.current;
-    if (!layer) return;
+    if (!enabled || !layer) return;
     let frame = 0;
     let measured = new Set<Element>();
 
@@ -171,5 +174,5 @@ export function useBlackjackLabelLayout(ref: RefObject<HTMLDivElement | null>) {
       anchors.disconnect();
       sizes.disconnect();
     };
-  }, [ref]);
+  }, [enabled, ref]);
 }

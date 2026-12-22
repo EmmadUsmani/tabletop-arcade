@@ -26,6 +26,14 @@ export async function expectReadableTableLabels(
         if (elements.length !== count) {
           return [`Expected ${count} table labels, found ${elements.length}`];
         }
+        if (
+          elements.some(
+            (element) =>
+              !(element instanceof HTMLElement) || !element.style.translate,
+          )
+        ) {
+          return ["Waiting for table labels to be positioned"];
+        }
         const boxes = elements.map((element) => ({
           name: element.textContent,
           box: element.getBoundingClientRect(),

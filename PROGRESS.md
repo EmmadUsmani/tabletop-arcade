@@ -647,3 +647,10 @@ the commands run and their results, and what's next.
 - `curl -fsS` and `cmp` verified the served home page, `/debug` and four scene bundles. The full-suite runner produced different client bundle hashes. A foreground `bun run build` reproduced the targeted browser build, and `diff -qr` matched both live build directories to it.
 - A live `node --input-type=module` Playwright smoke check rendered all three tables and opened Single player setup with Air hockey selected.
 - Next are the interactive home playgrounds. No owner action is needed.
+
+## 2026-12-22 · Turn 61
+
+- Started from clean `main` at `e791159`. The live home page, `/debug` and `/healthz` responded. Baseline `bun run check` and `bun run test --reporter=dot` passed (290 tests).
+- The first isolated full `bun run e2e --workers=1 --reporter=dot` run ended early. A detached retry passed 66 of 67 and exposed overlapping labels for narrow four-hand Blackjack. Focused `--repeat-each=3` and a five-run baseline probe both reproduced it.
+- The baseline probe showed that the label observer sometimes mounted before the label layer existed. Attached it from the DOM component and added a browser assertion that the labels have been positioned.
+- On the fix alone, `bun run check`, `bun run test --reporter=dot` (290), and isolated `TABLETOP_FAST_MOTION=0 UPDATE_SCREENSHOTS=1 bun run e2e tests/e2e/blackjack-split.spec.ts --workers=1 --reporter=dot --repeat-each=5` passed. Reviewed the refreshed desktop and narrow split screenshots.
