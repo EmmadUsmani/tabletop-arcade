@@ -785,3 +785,15 @@ the commands run and their results, and what's next.
 - `diff -qr` matched the live shared, server and client builds to the isolated builds. The scratch `node verify-live.mjs` matched both served HTML routes and all 31 static assets byte for byte.
 - The live browser check rendered the three home tables, confirmed the solo, public room and debug menus and both WebSocket connections, and captured zero page errors in narrow Chromium.
 - `git diff --check` passed. New owner steering sets the next priority.
+
+## 2026-12-22 · Turn 73
+
+- Started clean on `main` at `35205d0`, matching `git ls-remote origin refs/heads/main`. The task queue is complete. Live `/`, `/debug` and `/healthz` returned HTTP 200.
+- `bun run check` and `bun run test --reporter=dot` passed, including all 295 unit tests.
+- In a clean `git archive HEAD` copy, `bun install --frozen-lockfile` and the build stage of `bun run e2e --workers=1 --reporter=dot` passed. The first Playwright launch hit a temporary-filesystem quota while writing its transform cache.
+- `TMPDIR="$PWD/runtime-tmp" bun run e2e --workers=1 --reporter=dot` rebuilt all packages and passed all 67 Playwright tests. Vite emitted its existing bundle-size warning.
+- `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` verified live `/healthz` after one startup retry. `systemctl --user is-active` returned `active`.
+- `diff -qr` matched the live shared, server and client builds to the isolated builds. The scratch `TMPDIR="$PWD/runtime-tmp" node verify-live.mjs` matched both HTML routes and all 31 static assets byte for byte.
+- The same live check rendered all three home tables in narrow Chromium, verified the solo, public room and debug menus and both WebSocket connections, and captured zero page errors.
+- `TMPDIR="$PWD/runtime-tmp" TABLETOP_FAST_MOTION=0 node ./node_modules/@playwright/test/cli.js test tests/e2e/landing.spec.ts tests/e2e/blackjack-motion.spec.ts tests/e2e/pool.spec.ts tests/e2e/air-hockey.spec.ts --workers=1 --reporter=dot -g 'camera flies|dealer reveal, payouts|same server frames|corner stall'` passed all four cases.
+- `git diff --check` passed. New owner steering sets the next priority.
