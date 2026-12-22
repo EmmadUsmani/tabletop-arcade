@@ -703,3 +703,15 @@ the commands run and their results, and what's next.
 - `diff -qr` matched the live client and server builds to the tested builds. A live `node` smoke script matched the served home and debug pages and all 11 assets byte for byte.
 - Corrected the smoke script to expect the solo setup after exiting a game. The rerun passed. Chromium connected, rendered every home playground and followed a solo pool break with the default Immersive preset.
 - `git diff --check` passed. New owner steering sets the next priority.
+
+## 2026-12-22 · Turn 66
+
+- Started from clean `main` at `489a6e7`. `git ls-remote origin refs/heads/main` confirmed the remote matched. The live home page, `/debug` and `/healthz` responded. The task queue is complete.
+- `bun run check` and `bun run test --reporter=dot` passed, including all 295 unit tests.
+- The scratch clone hit a disk quota. Used `git archive HEAD` to create an isolated source copy on a different filesystem, where `bun install --frozen-lockfile` passed.
+- `bun run e2e --workers=1 --reporter=dot` in the isolated copy rebuilt every package and passed all 67 Playwright tests. Vite emitted its existing bundle-size warning.
+- In the isolated copy, `TABLETOP_FAST_MOTION=0 node ./node_modules/@playwright/test/cli.js test tests/e2e/pool.spec.ts --workers=1 --reporter=dot -g 'same server frames|defaults to Immersive|emblem turn'` passed all three cases at normal speed, including the 500 ms hold and three-browser replay synchronization.
+- `systemctl --user restart tabletop-arcade.service` passed. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` verified live `/healthz` after one startup retry. `systemctl --user is-active` returned `active`.
+- `diff -qr` matched the live client and server builds to the isolated build. `node --input-type=module` matched the served home and debug pages and all 31 static assets byte for byte.
+- `node live-smoke.mjs` passed against the live service. Narrow Chromium connected, rendered all three playgrounds, followed a solo pool break in Immersive and returned to solo setup.
+- `git diff --check` passed. New owner steering sets the next priority.

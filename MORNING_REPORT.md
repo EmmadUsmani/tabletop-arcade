@@ -1,6 +1,6 @@
 # Status report
 
-Updated 2026-12-22 for turn 65.
+Updated 2026-12-22 for turn 66.
 
 - Pool defaults to Immersive for new players. The camera follows shots and
   shows the shooter's view while they aim. The cue ball has a subtle emblem
@@ -21,11 +21,14 @@ Updated 2026-12-22 for turn 65.
 - Blackjack split-hand labels stay separate in narrow room views.
   [Host view](docs/screenshots/blackjack-split-narrow.png) ·
   [Guest view](docs/screenshots/blackjack-split-guest-narrow.png)
-- Turn 65 passed the production build, static checks, all 295 unit tests
+- Turn 66 passed the production build, static checks, all 295 unit tests
   and all 67 Playwright tests. Vite still reports its bundle-size warning.
+- Three pool cases also passed at normal speed. Three browsers shared the
+  same replay after the half-second hold. The camera preset and rotating
+  cue-ball emblem passed their browser checks.
 - The restarted live service passed `/healthz`. The served home and debug
-  pages and all 11 assets matched the tested build byte for byte. Chromium
-  connected, rendered all three playgrounds and followed a solo pool break
-  with the default Immersive preset.
+  pages and all 31 static assets matched the tested build byte for byte.
+  Narrow Chromium connected, rendered all three playgrounds and followed a
+  solo pool break with the default Immersive preset.
 
 The task queue is complete. New owner steering sets the next priority.
