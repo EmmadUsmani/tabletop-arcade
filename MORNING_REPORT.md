@@ -1,14 +1,14 @@
 # Status report
 
-Updated 2026-12-22 for turn 76.
+Updated 2026-12-22 for turn 77.
 
 - Static checks, the production rebuild, 295 unit tests and all 67
   Playwright tests passed. Vite still reports its bundle-size warning.
-- Five browser checks passed with production timing. Blackjack's dealer
-  reveal and payouts stayed in sync across two seats, three pool browsers
-  shared the same shot playback, and each browser kept its own camera
-  preset. Air hockey resumed at the same score after a corner stall, and
-  a disconnected player rejoined while another player stayed in the room.
+- Four multiplayer checks passed at production timing. Both blackjack
+  seats saw the same card and chip movements, and a guest finished a hand
+  after the host left. Invited pool players shared the winning shot
+  summary, and invited air hockey players saw the score and winner agree
+  through debug presets and CPU auto-play.
 - The restarted live service passed `/healthz`. All three package builds,
   both HTML routes and all 31 served assets matched the isolated build
   byte for byte.
@@ -28,4 +28,5 @@ Updated 2026-12-22 for turn 76.
   [Pool](docs/screenshots/landing-pool-desktop.png) ·
   [Air hockey](docs/screenshots/landing-air-hockey-desktop.png)
 
-The task queue is complete. New owner steering sets the next priority.
+The task queue is complete. This turn recorded verification. New owner
+steering sets the next priority.

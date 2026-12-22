@@ -830,3 +830,13 @@ the commands run and their results, and what's next.
 - `diff -qr` matched the live shared, server and client builds to the isolated builds. The scratch `TMPDIR="$PWD/runtime-tmp" node verify-live.mjs` matched both served HTML routes and all 31 static assets byte for byte.
 - The same live smoke check rendered all three home tables and verified their solo menus, the public room browser and the debug menu in desktop and narrow Chromium without page errors.
 - `git diff --check` passed. No owner decision is needed. New steering sets the next priority.
+
+## 2026-12-22 · Turn 77
+
+- Started clean on `main` at `a5f7d64`, matching `git ls-remote origin refs/heads/main`. The task queue is complete. Live `/`, `/debug` and `/healthz` returned HTTP 200.
+- `bun run check` and `bun run test --reporter=dot` passed, including all 295 unit tests.
+- In a clean `git archive HEAD` copy, `bun install --frozen-lockfile` and `TMPDIR="$PWD/runtime-tmp" bun run e2e --workers=1 --reporter=dot` passed. The latter rebuilt every package and passed all 67 Playwright tests in 7.5 minutes. Vite emitted its existing bundle-size warning.
+- `TMPDIR="$PWD/runtime-tmp" TABLETOP_FAST_MOTION=0 node ./node_modules/@playwright/test/cli.js test tests/e2e/blackjack-multiplayer.spec.ts tests/e2e/debug.spec.ts --workers=1 --reporter=dot -g 'both seats see cards leave|when the active host leaves|8-ball pool debug presets and a copied invite|air hockey debug presets, shared invites'` passed all four cases.
+- `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` verified live `/healthz` after one startup retry. `systemctl --user is-active` returned `active`. `diff -qr` matched all three live package builds to the isolated builds.
+- The scratch `TMPDIR="$PWD/runtime-tmp" node verify-live.mjs` matched both served HTML routes and all 31 assets byte for byte. After correcting its game-picker selector, the same command passed the desktop and narrow Chromium checks for all three home tables, solo menus, the public room browser and the debug menu without page errors.
+- `git diff --check` passed. No app changes or owner decisions were needed. New steering sets the next priority.
