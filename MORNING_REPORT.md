@@ -1,21 +1,21 @@
 # Status report
 
-Updated 2026-12-22 for turn 78.
+Updated 2026-12-22 for turn 79.
 
-- Static checks, the production rebuild, all 295 unit tests and all 67
-  Playwright tests passed. Vite still reports its bundle-size warning.
-- Four multiplayer checks passed at production timing. Both blackjack
-  seats saw each wager after players clicked or tapped their own chips.
-  Three invited pool players rotated turns in a 9-ball rack, and two
-  browsers saw the same CPU aim and shot replay. An air hockey push shot
-  scored in both browsers, and the guest kept the score after refreshing.
+- On your pool turn, press **V** to switch between first-person aim and
+  the overhead planning view. The HUD labels the shortcut and uses the
+  same smooth flight for the key and the button.
+- Playwright verified both directions, saved Custom camera preferences
+  after reload, and shortcut suppression during placement, with a text
+  field focused, and with Ctrl, Alt or Cmd held. Refreshed ten pool
+  screenshots, including desktop, narrow and landscape layouts.
+- Static checks, the production build, all 295 unit tests and all 68
+  Playwright tests passed. Three additional checks passed at production
+  timing, covering the pool shortcut, pool camera presets and air hockey
+  pointer lock. Vite still reports its bundle-size warning.
 - The restarted live service passed `/healthz`. All three package builds,
   both HTML routes and all 31 served assets matched the isolated build.
-- Desktop and narrow Chromium rendered all three live home tables and
-  checked the solo menus, public room browser and debug menu without page
-  errors.
-- The first scratch checkout hit a temporary filesystem quota. The build
-  and browser tests ran successfully in a different scratch directory.
 
-The task queue is complete. This turn recorded verification. New owner
-steering sets the next priority.
+Next is recorded pool sound synchronized to shot replay, followed by
+air hockey sound. The tasks share the browser's mute and volume settings.
+No owner decisions are pending.

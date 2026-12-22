@@ -18,6 +18,14 @@ it's bigger than one turn, and keep this list current.
 
 ## Gameplay follow-up
 
+- [x] Add V to switch between pool's first-person aim and overhead planning
+  views. Label the control and verify the saved camera settings persist.
+- [ ] Synchronize recorded pool sounds to shot replays, scale impacts and
+  cap simultaneous clicks. Share blackjack's saved mute and volume
+  controls. Test the sound mapping and click cap and credit the recordings.
+- [ ] Synchronize recorded air hockey sounds to live play, scale rail
+  impacts and use the same saved mute and volume controls. Test the sound
+  mapping and credit the recordings.
 - [x] Give the pool cue ball one subtle emblem and make Immersive the default
   camera preset for players without a saved choice. Verify the default and
   update the pool screenshots.

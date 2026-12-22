@@ -850,3 +850,14 @@ the commands run and their results, and what's next.
 - `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` verified live `/healthz` after one startup retry. `systemctl --user is-active` returned `active`. `diff -qr` matched all three live package builds to the isolated builds.
 - After correcting the solo button labels in the scratch script, `TMPDIR="$PWD/runtime-tmp" node verify-live.mjs` matched both HTML routes and all 31 served assets byte for byte. Desktop and narrow Chromium checked all three home tables, solo menus, the public room browser and the debug menu without page errors.
 - `git diff --check` passed. This turn recorded verification. New owner steering sets the next priority.
+
+## 2026-12-22 · Turn 79
+
+- Started clean on `main` at `52aa460` with healthy live home, debug and readiness routes. During baseline verification, `git fetch origin main` found new owner steering. `git merge --ff-only origin/main` advanced to `94113d2`. The baseline browser suite passed all 67 cases.
+- Added V to switch between first-person aim and the overhead planning view during a player's own pool turn. The shortcut and button share the camera transition. Added the HUD label and help, documented the shortcut, and queued the two sound tasks.
+- `bun run check` and `bun run test --reporter=dot` passed for the change, including all 295 unit tests.
+- In the isolated checkout prepared with `git archive HEAD | tar -x` and `bun install --frozen-lockfile`, `bun run e2e --workers=1 --reporter=dot` rebuilt every package and passed all 68 tests in 7.8 minutes. Vite emitted its existing bundle-size warning.
+- In the isolated checkout, `UPDATE_SCREENSHOTS=1 bun run e2e tests/e2e/pool.spec.ts tests/e2e/debug.spec.ts --workers=1 --reporter=dot -g 'V switches the pool|two players aim and shoot|cue and spin drags|defaults to Immersive|8-ball pool debug presets|single-player pool starts'` passed all six cases. `UPDATE_SCREENSHOTS=1 node ./node_modules/@playwright/test/cli.js test tests/e2e/debug.spec.ts --workers=1 --reporter=dot -g '9-ball pool debug'` passed. Refreshed ten screenshots that show the shortcut.
+- `TABLETOP_FAST_MOTION=0 node ./node_modules/@playwright/test/cli.js test tests/e2e/pool.spec.ts tests/e2e/air-hockey.spec.ts --workers=1 --reporter=dot -g 'V switches the pool|defaults to Immersive|locked mouse can move and push'` passed all three cases.
+- `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` verified live `/healthz` after a startup retry, and `systemctl --user is-active` returned `active`. `diff -qr` matched all three live package builds to the isolated build. The scratch `node verify-live-assets.mjs` matched both HTML routes and all 31 served assets byte for byte.
+- `git diff --check` passed. The next task is adding recorded sound to pool shot replays. No owner decision is pending.

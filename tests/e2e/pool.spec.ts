@@ -991,6 +991,61 @@ test("a Pool shot plays from the same server frames in three browsers", async ({
   }
 });
 
+test("V switches the pool planning view and preserves saved camera settings", async ({
+  page,
+}) => {
+  await page.goto("/debug");
+  await page.getByRole("button", { name: "Play pool" }).click();
+  await expectPoolScene(page, "aim");
+
+  const cameraButton = page.getByRole("button", {
+    name: "Camera",
+    exact: true,
+  });
+  const cameraMenu = page.getByRole("region", { name: "Camera", exact: true });
+  await cameraButton.click();
+  await cameraMenu.getByLabel("Preset").selectOption("custom");
+  await cameraMenu.getByLabel("My shots").selectOption("stay");
+  await page.keyboard.press("Escape");
+
+  const hud = controls(page);
+  const overhead = hud.getByRole("button", { name: "Overhead view (V)" });
+  const aim = hud.getByRole("button", { name: "Aim view (V)" });
+  await expect(overhead).toHaveAttribute("aria-keyshortcuts", "V");
+  await expect(hud.getByText(/V switches view/)).toBeVisible();
+  for (const key of ["Control+v", "Alt+v", "Meta+v"]) {
+    await page.keyboard.press(key);
+    await expect(table(page)).toHaveAttribute("data-camera", "aim");
+  }
+  await page.getByRole("button", { name: "Debug tools" }).click();
+  await page.getByRole("textbox", { name: "Invite link" }).press("v");
+  await expect(table(page)).toHaveAttribute("data-camera", "aim");
+  await page.keyboard.press("Escape");
+
+  await hud.getByRole("button", { name: "Place cue ball" }).click();
+  await page.keyboard.press("v");
+  await expectPoolScene(page, "place");
+  await hud.getByRole("button", { name: "Cancel", exact: true }).click();
+
+  await page.keyboard.press("v");
+  await expect(aim).toBeVisible();
+  await expect(table(page)).toHaveAttribute("data-camera", "overhead");
+  await expect(
+    hud.getByRole("button", { name: "Shoot", exact: true }),
+  ).toHaveCount(0);
+  await page.keyboard.press("v");
+  await expect(overhead).toBeVisible();
+  await expect(table(page)).toHaveAttribute("data-camera", "aim");
+
+  await page.keyboard.press("v");
+  await expect(aim).toBeVisible();
+  await page.reload();
+  await expectPoolScene(page, "aim");
+  await cameraButton.click();
+  await expect(cameraMenu.getByLabel("Preset")).toHaveValue("custom");
+  await expect(cameraMenu.getByLabel("My shots")).toHaveValue("stay");
+});
+
 test("pool defaults to Immersive and saves camera presets per browser", async ({
   page: host,
   browser,

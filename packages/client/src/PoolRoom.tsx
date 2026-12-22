@@ -10,6 +10,7 @@ import {
 import {
   lazy,
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -365,6 +366,45 @@ export function PoolRoom({
     setRequestedView({ revision, value });
   }
 
+  function togglePlanningView() {
+    setView(view === "aim" ? "overhead" : "aim");
+  }
+
+  const handleViewShortcut = useEffectEvent((event: KeyboardEvent) => {
+    if (
+      !canAim ||
+      disabled ||
+      event.defaultPrevented ||
+      event.repeat ||
+      event.isComposing ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.key.toLowerCase() !== "v"
+    ) {
+      return;
+    }
+
+    const target = event.target;
+    if (
+      target instanceof HTMLElement &&
+      (target.isContentEditable ||
+        target.matches('input:not([type="range"]), textarea, select'))
+    ) {
+      return;
+    }
+
+    event.preventDefault();
+    togglePlanningView();
+  });
+
+  useEffect(() => {
+    if (!inGame) return;
+    const onKeyDown = (event: KeyboardEvent) => handleViewShortcut(event);
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [inGame]);
+
   function changePosition(next: PoolVector) {
     setSelectedPosition({ revision, value: next });
   }
@@ -498,16 +538,15 @@ export function PoolRoom({
                         ? "Shot about to roll"
                         : poolTurnText(room, playerId, state, !!playback)}
                     </p>
-                    {ownTurn && cue && view !== "place" && (
+                    {canAim && (
                       <button
                         type="button"
                         className="room-button compact"
+                        aria-keyshortcuts="V"
                         disabled={disabled}
-                        onClick={() =>
-                          setView(view === "aim" ? "overhead" : "aim")
-                        }
+                        onClick={togglePlanningView}
                       >
-                        {view === "aim" ? "Overhead view" : "Aim view"}
+                        {view === "aim" ? "Overhead view (V)" : "Aim view (V)"}
                       </button>
                     )}
                   </div>
@@ -581,7 +620,7 @@ export function PoolRoom({
                   >
                     <p className="pool-hint">
                       Drag the cloth to aim, the dot for spin, or pull and
-                      release the cue.
+                      release the cue. V switches view.
                     </p>
                     <div className="pool-range-grid">
                       <label>

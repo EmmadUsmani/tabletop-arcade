@@ -17,8 +17,9 @@ and vary their aim, power and spin.
 - Everyone sees the aim guide while the shooter lines up. The ghost ring
   shows where the cue ball will meet its first object ball, and a red ring
   marks a foul on that contact. The amber and teal lines show the object
-  ball's direction and the cue ball's response. Open Overhead view to
-  plan and return to Aim view to shoot.
+  ball's direction and the cue ball's response. Press **V** or choose
+  **Overhead view (V)** to plan. Press **V** again or choose **Aim view
+  (V)** to return to first-person aiming and shoot.
 - Immersive is the starting camera preset. It follows shots from low over
   the cloth and shows the shooter's live aim. Open **Camera** between shots
   to choose Classic for overhead coverage or Custom to set each situation
