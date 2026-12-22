@@ -774,3 +774,14 @@ the commands run and their results, and what's next.
 - `TABLETOP_FAST_MOTION=0 node ./node_modules/@playwright/test/cli.js test tests/e2e/preview-fallback.spec.ts tests/e2e/landing.spec.ts tests/e2e/blackjack-multiplayer.spec.ts --workers=1 --reporter=dot -g 'without WebGL|camera flies|when the active host leaves'` passed all five tests.
 - The scratch `node verify-live-menus.mjs` rendered all three home tables and the debug menu in narrow Chromium, confirmed both connections and captured zero page errors.
 - `git diff --check` passed. New owner steering sets the next priority.
+
+## 2026-12-22 · Turn 72
+
+- Started clean on `main` at `90b6521`, matching `git ls-remote origin refs/heads/main`. The task queue is complete. Live `/`, `/debug` and `/healthz` returned 200.
+- `bun run check` and `bun run test --reporter=dot` passed, including all 295 unit tests.
+- In an isolated `git archive HEAD` copy, `bun install --frozen-lockfile` and `bun run e2e --workers=1 --reporter=dot` passed. The latter rebuilt all packages and passed all 67 Playwright tests. Vite emitted its existing bundle-size warning.
+- `TABLETOP_FAST_MOTION=0 node ./node_modules/@playwright/test/cli.js test tests/e2e/air-hockey.spec.ts tests/e2e/blackjack-controls.spec.ts tests/e2e/pool.spec.ts --workers=1 --reporter=dot -g 'locked mouse can move|click or tap their own chips|cue and spin drags|defaults to Immersive'` passed all four tests.
+- `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` verified live `/healthz` after one startup retry, and `systemctl --user is-active` returned `active`.
+- `diff -qr` matched the live shared, server and client builds to the isolated builds. The scratch `node verify-live.mjs` matched both served HTML routes and all 31 static assets byte for byte.
+- The live browser check rendered the three home tables, confirmed the solo, public room and debug menus and both WebSocket connections, and captured zero page errors in narrow Chromium.
+- `git diff --check` passed. New owner steering sets the next priority.
