@@ -1,17 +1,18 @@
 # Status report
 
-Updated 2026-12-22 for turn 73.
+Updated 2026-12-22 for turn 74.
 
 - Static checks, the production rebuild, 295 unit tests and all 67
   Playwright tests passed. Vite still reports its bundle-size warning.
-- Four normal-speed browser checks passed. They covered the home camera
-  changing targets mid-flight, synchronized Blackjack payouts, shared
-  Pool shot playback across three browsers and Air hockey stall recovery.
+- Four browser checks with production timing passed. Players joined private
+  rooms by code and link, shared a debug invite, and reconnected while
+  other players stayed connected. The public room host kept their seat
+  through reconnect and refresh.
 - The restarted live service passed `/healthz`. All three package builds,
   both HTML routes and all 31 static assets matched the isolated test build
   byte for byte.
-- Narrow Chromium rendered all three home tables and verified the solo,
-  public room and debug menus without page errors.
+- Desktop and narrow Chromium rendered all three home tables and verified
+  the solo, public room and debug menus without page errors.
 
 - Pool defaults to Immersive for new players. The camera follows shots and
   shows the shooter's view while they aim. The cue ball's subtle emblem

@@ -797,3 +797,14 @@ the commands run and their results, and what's next.
 - The same live check rendered all three home tables in narrow Chromium, verified the solo, public room and debug menus and both WebSocket connections, and captured zero page errors.
 - `TMPDIR="$PWD/runtime-tmp" TABLETOP_FAST_MOTION=0 node ./node_modules/@playwright/test/cli.js test tests/e2e/landing.spec.ts tests/e2e/blackjack-motion.spec.ts tests/e2e/pool.spec.ts tests/e2e/air-hockey.spec.ts --workers=1 --reporter=dot -g 'camera flies|dealer reveal, payouts|same server frames|corner stall'` passed all four cases.
 - `git diff --check` passed. New owner steering sets the next priority.
+
+## 2026-12-22 · Turn 74
+
+- Started clean on `main` at `854e911`, matching `git ls-remote origin refs/heads/main`. The task queue is complete. Live `/`, `/debug` and `/healthz` returned HTTP 200.
+- `bun run check` and `bun run test --reporter=dot` passed, including all 295 unit tests.
+- In a clean `git archive HEAD` copy, `bun install --frozen-lockfile` and `TMPDIR="$PWD/runtime-tmp" bun run e2e --workers=1 --reporter=dot` passed. The latter rebuilt all packages and passed all 67 Playwright tests. Vite emitted its existing bundle-size warning.
+- `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` verified live `/healthz` after one startup retry. `systemctl --user is-active` returned `active`.
+- `diff -qr` matched the live shared, server and client builds to the isolated builds. After correcting two selectors in the scratch script, `TMPDIR="$PWD/runtime-tmp" node verify-live.mjs` matched both served HTML routes and all 31 static assets byte for byte.
+- The same smoke check rendered all three home tables and verified their solo menus, the public room browser and the debug menu in desktop and narrow Chromium without page errors.
+- `TMPDIR="$PWD/runtime-tmp" TABLETOP_FAST_MOTION=0 node ./node_modules/@playwright/test/cli.js test tests/e2e/connection.spec.ts tests/e2e/rooms.spec.ts tests/e2e/debug.spec.ts --workers=1 --reporter=dot -g 'reconnects while another|share a private room|keeps their seat through reconnect and refresh|copied debug link seats a second human'` passed all four tests.
+- `git diff --check` passed. No new owner decision is needed. New steering sets the next priority.
