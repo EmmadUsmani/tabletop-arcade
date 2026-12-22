@@ -1,6 +1,11 @@
 # Status report
 
-Updated 2026-12-22 for turn 64.
+Updated 2026-12-22 for turn 65.
+
+- Pool defaults to Immersive for new players. The camera follows shots and
+  shows the shooter's view while they aim. The cue ball has a subtle emblem
+  that rolls with the ball. [Camera menu](docs/screenshots/pool-camera-menu-desktop.png) ·
+  [Follow view](docs/screenshots/pool-follow-narrow.png)
 
 - The home Blackjack table deals face-down cards from the deck. Click a card
   to flip it, stack individual chips, or pull a chip from the bottom of a
@@ -16,10 +21,11 @@ Updated 2026-12-22 for turn 64.
 - Blackjack split-hand labels stay separate in narrow room views.
   [Host view](docs/screenshots/blackjack-split-narrow.png) ·
   [Guest view](docs/screenshots/blackjack-split-guest-narrow.png)
-- Turn 64 passed the production build, static checks, all 295 unit tests
+- Turn 65 passed the production build, static checks, all 295 unit tests
   and all 67 Playwright tests. Vite still reports its bundle-size warning.
-- The restarted live service passed `/healthz` and matched the tested
-  build byte for byte. Chromium connected, rendered all three playgrounds
-  and opened Air hockey solo setup.
+- The restarted live service passed `/healthz`. The served home and debug
+  pages and all 11 assets matched the tested build byte for byte. Chromium
+  connected, rendered all three playgrounds and followed a solo pool break
+  with the default Immersive preset.
 
 The task queue is complete. New owner steering sets the next priority.

@@ -692,3 +692,14 @@ the commands run and their results, and what's next.
 - `diff -qr` matched the live client and server builds to the tested builds. A live `node --input-type=module` check matched both served pages and four scene bundles byte for byte.
 - The live Chromium smoke check connected over WebSocket, rendered all three playgrounds and opened Air hockey solo setup.
 - `git diff --check` passed. The task queue is complete. New owner steering sets the next priority.
+
+## 2026-12-22 · Turn 65
+
+- Started from clean `main` at `3f34085`. `git ls-remote origin refs/heads/main` confirmed the remote matched. The live home page, `/debug` and `/healthz` responded.
+- The task queue is complete. Confirmed that `a1d8aef` shipped the latest steering for the cue-ball emblem and Immersive by default, with unit coverage and refreshed screenshots.
+- `bun run check` and `bun run test --reporter=dot` passed, including all 295 unit tests.
+- In an isolated checkout, `bun install --frozen-lockfile` and `bun run e2e --workers=1 --reporter=dot` passed. The latter rebuilt every package and passed all 67 Playwright tests. Vite emitted its existing bundle-size warning.
+- `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` passed live `/healthz` after one startup retry, and `systemctl --user is-active` returned `active`.
+- `diff -qr` matched the live client and server builds to the tested builds. A live `node` smoke script matched the served home and debug pages and all 11 assets byte for byte.
+- Corrected the smoke script to expect the solo setup after exiting a game. The rerun passed. Chromium connected, rendered every home playground and followed a solo pool break with the default Immersive preset.
+- `git diff --check` passed. New owner steering sets the next priority.
