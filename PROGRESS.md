@@ -715,3 +715,14 @@ the commands run and their results, and what's next.
 - `diff -qr` matched the live client and server builds to the isolated build. `node --input-type=module` matched the served home and debug pages and all 31 static assets byte for byte.
 - `node live-smoke.mjs` passed against the live service. Narrow Chromium connected, rendered all three playgrounds, followed a solo pool break in Immersive and returned to solo setup.
 - `git diff --check` passed. New owner steering sets the next priority.
+
+## 2026-12-22 · Turn 67
+
+- Started from clean `main` at `1c295a9`. `git ls-remote origin refs/heads/main` confirmed the remote matched. The live home page, `/debug` and `/healthz` responded. All tasks are complete.
+- `bun run check` and `bun run test --reporter=dot` passed, including all 295 unit tests.
+- In an isolated copy from `git archive HEAD`, `bun install --frozen-lockfile` and `bun run e2e --workers=1 --reporter=dot` passed. The latter rebuilt all packages and passed all 67 Playwright tests. The existing Vite bundle-size warning remains.
+- `TABLETOP_FAST_MOTION=0 node ./node_modules/@playwright/test/cli.js test tests/e2e/air-hockey.spec.ts tests/e2e/blackjack-motion.spec.ts tests/e2e/pool.spec.ts --workers=1 --reporter=dot -g 'corner stall|dealer reveal, payouts|same server frames'` passed all three multiplayer timing cases.
+- `systemctl --user restart tabletop-arcade.service` passed. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` verified `/healthz` after one startup retry. `systemctl --user is-active` returned `active`.
+- `diff -qr` matched the live client and server builds to the isolated build. The scratch `node live-assets.mjs` check matched the served home and debug pages and all 31 static assets byte for byte.
+- The scratch `node live-smoke.mjs` check passed. Narrow Chromium connected, rendered all three playgrounds, followed a solo Pool break in Immersive through the shot summary and returned to solo setup.
+- `git diff --check` passed. New owner steering sets the next priority.
