@@ -752,3 +752,14 @@ the commands run and their results, and what's next.
 - `diff -qr` matched both live builds to the isolated builds. The scratch `node live-smoke.mjs` passed after correcting its Game label selector. It matched both served pages and all 31 assets, rendered all home playgrounds, followed a solo Pool break into Recent turns and connected to the debug menu.
 - The final `bun run e2e --workers=1 --reporter=dot` rebuilt every package and passed all 67 Playwright tests. Vite emitted its existing bundle-size warning.
 - `git diff --check` passed. New owner steering sets the next priority.
+
+## 2026-12-22 · Turn 70
+
+- Started clean on `main` at `ecbd1c2`, matching `git ls-remote origin refs/heads/main`. The live home page, `/debug` and `/healthz` responded. The task queue is complete.
+- `bun run check` and `bun run test --reporter=dot` passed, including all 295 unit tests.
+- The first `git archive HEAD` extraction hit the temporary filesystem quota. Removed the incomplete copy and retried in a fresh work directory on the disk filesystem.
+- In the isolated copy, `bun install --frozen-lockfile` and `bun run e2e --workers=1 --reporter=dot` passed. The latter rebuilt all packages and passed all 67 tests. Vite emitted its existing bundle-size warning.
+- `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` verified live `/healthz` after one startup retry. `systemctl --user is-active` returned `active`.
+- `diff -qr` matched the live client and server build files to the isolated builds. After correcting the Game selector in the scratch script, `node live-smoke.mjs` matched both served pages and all 31 assets byte for byte and checked all three solo games and the debug menu in narrow Chromium without page errors.
+- `TABLETOP_FAST_MOTION=0 node ./node_modules/@playwright/test/cli.js test tests/e2e/air-hockey.spec.ts tests/e2e/blackjack-motion.spec.ts tests/e2e/pool.spec.ts --workers=1 --reporter=dot -g 'corner stall|dealer reveal, payouts|same server frames|same CPU turn and playback'` passed all four tests.
+- `git diff --check` passed. New owner steering sets the next priority.

@@ -1,6 +1,16 @@
 # Status report
 
-Updated 2026-12-22 for turn 69.
+Updated 2026-12-22 for turn 70.
+
+- The production rebuild, static checks, 295 unit tests, all 67
+  Playwright tests and four normal-speed multiplayer checks passed. Vite
+  still reports its bundle-size warning.
+- The restarted live service passed `/healthz`. Its client and server
+  build files, two served pages and all 31 static assets matched the
+  isolated test build byte for byte.
+- In narrow Chromium, solo Blackjack settled a hand, solo Pool followed
+  a break into Recent turns, and solo Air hockey switched to overhead.
+  The home playgrounds and debug menu loaded without browser errors.
 
 - Pool defaults to Immersive for new players. The camera follows shots and
   shows the shooter's view while they aim. The cue ball has a subtle emblem
@@ -25,12 +35,5 @@ Updated 2026-12-22 for turn 69.
   correct summary and winner for a clean pot or a scratch on the 8. A
   dedicated Playwright server gives the full all-CPU 9-ball test a repeatable
   rack and CPU choices.
-- The production build, static checks, 295 unit tests, all 67 Playwright
-  tests and four normal-speed browser checks passed. Vite still reports
-  its bundle-size warning.
-- The restarted live service passed `/healthz`. The served home and debug
-  pages and all 31 static assets matched the tested build byte for byte.
-  Narrow Chromium rendered all three home tables, followed a solo Pool
-  break into Recent turns and connected to the debug menu.
 
 The task queue is complete. New owner steering sets the next priority.
