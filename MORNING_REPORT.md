@@ -18,4 +18,6 @@ Updated 2026-12-22 for turn 79.
 
 Next is recorded pool sound synchronized to shot replay, followed by
 air hockey sound. The tasks share the browser's mute and volume settings.
+The owner also queued a pool aim-guide setting and air hockey CPU
+difficulty after the sound work.
 No owner decisions are pending.

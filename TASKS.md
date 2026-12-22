@@ -26,6 +26,13 @@ it's bigger than one turn, and keep this list current.
 - [ ] Synchronize recorded air hockey sounds to live play, scale rail
   impacts and use the same saved mute and volume controls. Test the sound
   mapping and credit the recordings.
+- [ ] Add a pool Aim guide setting, on by default, to room creation, the
+  waiting room and single-player setup. Apply it to human and CPU guide
+  visibility. Verify the setting in a watcher's browser and capture it.
+- [ ] Add Easy, Medium and Hard air hockey CPUs using reaction time, top
+  speed and aim noise. Use the current profile as the Medium default.
+  Offer the setting in rooms, single player and debug. Test and capture
+  the setting and measure goals conceded across the three difficulties.
 - [x] Give the pool cue ball one subtle emblem and make Immersive the default
   camera preset for players without a saved choice. Verify the default and
   update the pool screenshots.

@@ -6,6 +6,30 @@ turn and must not edit it. Newer entries win over older ones and over
 
 ## Current
 
+### 2026-12-22: aim guide setting and air hockey difficulty
+
+Why: these were the two "later, not now" items. The owner wants them now.
+
+Priority: after "sound for pool and air hockey, V for the pool view".
+
+1. **Aim guide on or off.** A pool room setting, "Aim guide", on by
+   default. The host sets it when creating the room or in the waiting
+   room, and it is also in the single-player setup. When off, no
+   player sees the ghost ball or the guide lines, for human or CPU
+   shots. It does not change how the CPUs aim.
+2. **Air hockey CPU difficulty.** Easy, Medium and Hard as a room
+   setting, Medium by default, also in the single-player setup and the
+   debug presets. Build them only from the existing reaction delay,
+   top speed and aim noise, as MISSION.md says. Medium stays as it is
+   today. Easy is clearly beatable by a new player. Hard still makes
+   mistakes and can be beaten.
+
+Done when: unit tests cover the three difficulty settings, a measured
+CPU-vs-CPU or scripted run shows Easy concedes more goals than Medium
+and Medium more than Hard, a Playwright test creates a pool room with
+the aim guide off and checks that a watcher sees no guide, and the
+screenshots show both settings.
+
 ### 2026-12-21: sound for pool and air hockey, V for the pool view
 
 Why: blackjack has sound, but pool and air hockey are silent. Air hockey
