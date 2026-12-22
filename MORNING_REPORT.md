@@ -1,6 +1,6 @@
 # Status report
 
-Updated 2026-12-22 for turn 68.
+Updated 2026-12-22 for turn 69.
 
 - Pool defaults to Immersive for new players. The camera follows shots and
   shows the shooter's view while they aim. The cue ball has a subtle emblem
@@ -21,17 +21,16 @@ Updated 2026-12-22 for turn 68.
 - Blackjack split-hand labels stay separate in narrow room views.
   [Host view](docs/screenshots/blackjack-split-narrow.png) ·
   [Guest view](docs/screenshots/blackjack-split-guest-narrow.png)
-- The standard suite passed all 67 Playwright tests. The normal-speed
-  9-ball CPU test initially timed out during the break summary. It now waits
-  until both browsers have recorded the completed break before checking CPU
-  aim, replay and result.
-- The production build, static checks, 295 unit tests and nine Pool tests
-  passed after the fix. Normal-speed checks passed for 9-ball CPU playback,
-  Air hockey controls and WebSocket reconnect. Vite still reports its
-  bundle-size warning.
+- The 8-ball debug browser test now verifies that both players see the
+  correct summary and winner for a clean pot or a scratch on the 8. A
+  dedicated Playwright server gives the full all-CPU 9-ball test a repeatable
+  rack and CPU choices.
+- The production build, static checks, 295 unit tests, all 67 Playwright
+  tests and four normal-speed browser checks passed. Vite still reports
+  its bundle-size warning.
 - The restarted live service passed `/healthz`. The served home and debug
   pages and all 31 static assets matched the tested build byte for byte.
-  Narrow Chromium rendered all three home tables and the debug menu and
-  connected to both WebSocket endpoints.
+  Narrow Chromium rendered all three home tables, followed a solo Pool
+  break into Recent turns and connected to the debug menu.
 
 The task queue is complete. New owner steering sets the next priority.

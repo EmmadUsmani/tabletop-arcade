@@ -825,11 +825,25 @@ test("8-ball pool debug presets and a copied invite share the same rack through 
     await expect(speed).toHaveValue("normal");
     await speed.selectOption("fast");
     await expect(speed).toHaveValue("fast");
+    const autoPlayStart = rooms.length;
     await page.getByRole("button", { name: "All-CPU auto-play" }).click();
     await page.keyboard.press("Escape");
     await expect(
       controls.getByRole("button", { name: "Shoot", exact: true }),
     ).toHaveCount(0);
+    const autoPlaySummary = () =>
+      rooms
+        .slice(autoPlayStart)
+        .map((room) =>
+          room.game === "pool" ? room.pool?.shotSummary : undefined,
+        )
+        .find(Boolean);
+    await expect.poll(autoPlaySummary).toBeDefined();
+    // A noisy CPU shot can pocket the 8 and scratch, handing Lee the win.
+    const scratched = autoPlaySummary()?.fouls.includes("scratch") === true;
+    const result = scratched
+      ? "Player loses on the 8 · Lee wins the rack"
+      : "Player wins on the 8";
     await Promise.all(
       (
         [
@@ -838,12 +852,15 @@ test("8-ball pool debug presets and a copied invite share the same rack through 
         ] as const
       ).map(async ([viewer, size]) => {
         const card = viewer.getByRole("region", { name: "Shot summary" });
-        await expect(card.getByText("Player wins on the 8")).toBeVisible({
+        await expect(card.getByText(result, { exact: true })).toBeVisible({
           timeout: 10_000,
         });
         await expect(
           card.getByRole("img", { name: "Ball 8", exact: true }),
         ).toHaveCount(2);
+        await expect(card.getByText("Scratch", { exact: true })).toHaveCount(
+          scratched ? 1 : 0,
+        );
         if (process.env.UPDATE_SCREENSHOTS === "1") {
           await viewer.screenshot({
             path: `docs/screenshots/pool-summary-${size}.png`,
@@ -851,11 +868,17 @@ test("8-ball pool debug presets and a copied invite share the same rack through 
         }
       }),
     );
-    await expect(controls.getByText("You win the rack")).toBeVisible();
-    await expect(guest.getByText("Player wins the rack")).toBeVisible();
-    await expect(guest.getByRole("list", { name: "Recent turns" })).toHaveText(
-      "Player · Pocketed 8",
-    );
+    for (const [viewer, winner] of [
+      [page, scratched ? "Lee wins the rack" : "You win the rack"],
+      [guest, scratched ? "You win the rack" : "Player wins the rack"],
+    ] as const) {
+      await expect(
+        viewer.getByRole("region", { name: "Pool controls" }).getByText(winner),
+      ).toBeVisible();
+      await expect(
+        viewer.getByRole("list", { name: "Recent turns" }),
+      ).toHaveText(scratched ? "Player · Scratch" : "Player · Pocketed 8");
+    }
     await expect.poll(() => poolGuidePixels(guest, "cue")).toBe(0);
   } finally {
     await guestContext.close();
@@ -889,9 +912,9 @@ test("9-ball pool debug opens directly and shows the matching presets on a narro
     await captureDebugRoom(page, "-narrow", "pool");
 });
 
-test("all-CPU pool plays a fresh 9-ball rack through to a winner", async ({
-  page,
-}) => {
+test("all-CPU pool plays a fresh 9-ball rack through to a winner", {
+  tag: "@pool-autoplay",
+}, async ({ page }) => {
   test.setTimeout(85_000);
   const rooms = observeDebugRoom(page);
   await page.goto("/debug");

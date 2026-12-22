@@ -738,3 +738,17 @@ the commands run and their results, and what's next.
 - `diff -qr` matched both live builds to the isolated builds, and the scratch `node live-assets.mjs` check matched the two served pages and all 31 static assets byte for byte.
 - The scratch `node live-smoke.mjs` check passed. Narrow Chromium rendered all home tables and the debug menu and connected to both WebSocket endpoints.
 - `git diff --check` passed. New owner steering sets the next priority.
+
+## 2026-12-22 · Turn 69
+
+- Started clean on `main` at `a43996b`, matching `git ls-remote origin refs/heads/main`. The home page, `/debug` and `/healthz` responded. The task queue is complete.
+- After `bun install --frozen-lockfile`, the first isolated `bun run e2e --workers=1 --reporter=dot` passed 66 tests. The 8-ball debug test failed when the CPU pocketed the 8 and scratched. Updated it to check the shared summary, winner and recent-turns entry for either outcome.
+- Rebuilt a scratch server with fixed CPU rolls and ran `node ./node_modules/@playwright/test/cli.js test tests/e2e/debug.spec.ts --workers=1 --reporter=dot -g '8-ball pool debug'` for both a clean pot and a scratch. Both passed in two browser contexts.
+- The second full run passed the 8-ball test and 65 others. The unseeded all-CPU 9-ball rack was still going at 70 seconds. Moved that test to an isolated Playwright server with seeded rack and CPU choices.
+- `bun run e2e tests/e2e/debug.spec.ts --project=pool-autoplay --workers=1 --reporter=dot` passed. Playwright `--list` confirmed the full suite still has 67 tests.
+- `TABLETOP_FAST_MOTION=0 node ./node_modules/@playwright/test/cli.js test tests/e2e/debug.spec.ts tests/e2e/pool.spec.ts tests/e2e/blackjack-motion.spec.ts --workers=1 --reporter=dot -g '8-ball pool debug|same CPU turn and playback|dealer reveal, payouts|fresh 9-ball rack'` passed all four cases.
+- `bun run check` and `bun run test --reporter=dot` passed, including all 295 unit tests.
+- `systemctl --user restart tabletop-arcade.service` succeeded. `curl -fsS --retry 12 --retry-delay 1 --retry-connrefused` passed live `/healthz` after one startup retry. `systemctl --user is-active` returned `active`.
+- `diff -qr` matched both live builds to the isolated builds. The scratch `node live-smoke.mjs` passed after correcting its Game label selector. It matched both served pages and all 31 assets, rendered all home playgrounds, followed a solo Pool break into Recent turns and connected to the debug menu.
+- The final `bun run e2e --workers=1 --reporter=dot` rebuilt every package and passed all 67 Playwright tests. Vite emitted its existing bundle-size warning.
+- `git diff --check` passed. New owner steering sets the next priority.
