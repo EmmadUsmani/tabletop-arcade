@@ -3,8 +3,12 @@ import {
   cardLength,
   cardWidth,
   chipRadius,
+  chipRestHeight,
+  chipStackSpacing,
   dragVelocity,
   feltRadius,
+  homeChipSupport,
+  homeChipsAbove,
   keepOnFelt,
   slideOnFelt,
   stopped,
@@ -57,5 +61,24 @@ describe("home table movement", () => {
     const slide = slideOnFelt(edge, { x: 5, z: 0 }, chipRadius, 0.1);
     expect(slide.position.x).toBeCloseTo(edge.x);
     expect(slide.velocity).toBe(stopped);
+  });
+});
+
+describe("home chip stacks", () => {
+  const bottom = { x: 0, z: 0, y: chipRestHeight };
+  const middle = { ...bottom, y: bottom.y + chipStackSpacing };
+  const top = { ...middle, y: middle.y + chipStackSpacing };
+  const loose = { ...top, x: chipRadius * 2 };
+  const chips = [middle, loose, bottom, top];
+
+  it("finds the highest chip under a nearby drop", () => {
+    expect(homeChipSupport({ x: 0.13, z: 0 }, chips)).toBe(top);
+    expect(homeChipSupport({ x: -1, z: 0 }, chips)).toBeUndefined();
+  });
+
+  it("spills only the chips directly above the one pulled away", () => {
+    expect(homeChipsAbove(bottom, chips)).toEqual([middle, top]);
+    expect(homeChipsAbove(middle, chips)).toEqual([top]);
+    expect(homeChipsAbove(top, chips)).toEqual([]);
   });
 });

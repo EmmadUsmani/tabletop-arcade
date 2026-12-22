@@ -1,20 +1,23 @@
 # Status report
 
-Updated 2026-12-22 for turn 60.
+Updated 2026-12-22 for turn 61.
 
-- The Play menu shows Blackjack, Pool and Air hockey. Selecting a game
-  changes the 3D backdrop and menu colors and carries the choice into Single
-  player and Multiplayer setup.
-- One camera flies between tables and follows the browser's reduced-motion
-  preference. The Blackjack backdrop still supports orbiting, flipping cards
-  and sliding pieces.
-- Blackjack home view. [Desktop](docs/screenshots/landing-desktop.png) ·
+- The home Blackjack table deals face-down cards from the deck. Click cards
+  to flip them, drop individual chips onto a stack, or pull a chip out from
+  underneath to scatter the stack. [Desktop](docs/screenshots/landing-desktop.png) ·
   [Narrow](docs/screenshots/landing-narrow.png)
-- Pool home view. [Desktop](docs/screenshots/landing-pool-desktop.png) ·
+- Pull back and release to shoot on the home Pool table, drag and toss balls,
+  or rack a fresh set. Balls roll, collide and drop into pockets using the
+  shared pool simulation. [Desktop](docs/screenshots/landing-pool-desktop.png) ·
   [Narrow](docs/screenshots/landing-pool-narrow.png)
-- Air hockey home view. [Desktop](docs/screenshots/landing-air-hockey-desktop.png) ·
+- Drag either home Air hockey mallet to hit the puck. The puck rebounds off
+  the rails and respots after a goal. [Desktop](docs/screenshots/landing-air-hockey-desktop.png) ·
   [Narrow](docs/screenshots/landing-air-hockey-narrow.png)
-- Static checks, 290 unit tests, 12 targeted browser cases and the full
-  61-test Playwright suite passed. The live app passes `/healthz`.
+- The playgrounds run in the browser. Each table has a reset button.
+- Fixed intermittent overlapping labels in Blackjack rooms after a split.
+  [Host view](docs/screenshots/blackjack-split-narrow.png) ·
+  [Guest view](docs/screenshots/blackjack-split-guest-narrow.png)
+- The build, static checks, 295 unit tests and all 67 Playwright tests
+  passed. The live app passed `/healthz` and a browser smoke check.
 
-Next are interactive home playgrounds for Blackjack, Pool and Air hockey.
+The task queue is complete. New owner steering sets the next priority.

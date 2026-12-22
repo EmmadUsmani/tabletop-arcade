@@ -80,8 +80,12 @@ body {
   margin: 0;
 }
 
-.menu-scene [data-interactive] canvas {
+.menu-scene [data-table="blackjack"][data-interactive] canvas {
   cursor: move;
+}
+
+.menu-scene [data-table="pool"][data-interactive] canvas {
+  cursor: crosshair;
 }
 
 .masthead,
@@ -139,18 +143,32 @@ body {
   top: calc(var(--menu-header) + 2 * var(--menu-inset));
   right: var(--menu-inset);
   max-width: calc(100% - 2 * var(--menu-inset));
+  min-inline-size: 0;
   margin: 0;
-  padding: 0.48rem 0.65rem;
+  padding: 0;
+  border: 0;
+  display: grid;
+  justify-items: end;
+  gap: 0.35rem;
+  pointer-events: none;
+}
+
+.preview-controls p {
+  margin: 0;
+  padding: 0.4rem 0.6rem;
   border: 1px solid #948665;
   border-radius: 0.2rem;
   background: #24261c;
   color: #f2d4a5;
-  font-size: 0.63rem;
-  font-weight: 700;
-  letter-spacing: 0.13em;
-  line-height: 1.5;
-  text-transform: uppercase;
-  pointer-events: none;
+  font-size: 0.69rem;
+  font-weight: 650;
+  line-height: 1.4;
+  text-align: right;
+}
+
+.preview-controls > div {
+  display: flex;
+  gap: 0.35rem;
 }
 
 .preview-status {
@@ -437,6 +455,14 @@ body {
 .room-button.compact {
   min-height: 2.3rem;
   white-space: nowrap;
+}
+
+.preview-controls .room-button {
+  min-height: 1.9rem;
+  padding: 0.25rem 0.65rem;
+  border-color: var(--game-accent, #897455);
+  font-size: 0.75rem;
+  pointer-events: auto;
 }
 
 .room-button.remove-cpu {

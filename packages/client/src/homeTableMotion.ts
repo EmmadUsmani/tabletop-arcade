@@ -58,3 +58,35 @@ export function slideOnFelt(
         : { x: velocity.x * decay, z: velocity.z * decay },
   };
 }
+
+export const chipRestHeight = 0.042;
+export const chipStackSpacing = 0.082;
+
+type ChipPosition = TablePoint & { y: number };
+
+export function homeChipSupport<T extends ChipPosition>(
+  point: TablePoint,
+  chips: readonly T[],
+): T | undefined {
+  let support: T | undefined;
+  for (const chip of chips) {
+    if (
+      (!support || chip.y > support.y) &&
+      Math.hypot(chip.x - point.x, chip.z - point.z) < chipRadius * 0.72
+    ) {
+      support = chip;
+    }
+  }
+  return support;
+}
+
+export function homeChipsAbove<T extends ChipPosition>(
+  base: ChipPosition,
+  chips: readonly T[],
+) {
+  return chips.filter(
+    (chip) =>
+      chip.y - base.y > chipStackSpacing / 2 &&
+      Math.hypot(chip.x - base.x, chip.z - base.z) < chipRadius * 0.72,
+  );
+}

@@ -1,81 +1,35 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import {
-  createAirHockey,
-  createPoolGame,
-  poolTable,
-  type RoomGame,
-} from "@tabletop-arcade/shared";
+import type { RoomGame } from "@tabletop-arcade/shared";
 import { useLayoutEffect, useRef, useState } from "react";
-import { AirHockeyMallet, AirHockeyPuck } from "./AirHockeyPieces";
-import { AirHockeyRink } from "./AirHockeyRink";
 import { BlackjackPreviewPieces } from "./BlackjackPreviewPieces";
 import { BlackjackSurface } from "./BlackjackSurface";
+import { HomeAirHockey } from "./HomeAirHockey";
+import { HomePool } from "./HomePool";
 import {
   type HomeTablePose,
   homeTableFlightMs,
   homeTablePose,
-  homeTableStations,
   sampleHomeTableFlight,
 } from "./homeTableFlight";
 import { MenuTableCamera } from "./MenuTableCamera";
-import { PoolBallModel, PoolCueModel, poolKeyLight } from "./PoolPieces";
-import PoolTable from "./PoolTable";
 
-const previewCue = { x: 0.99, y: poolTable.width / 2 };
-const rack = createPoolGame(["one", "two"], () => 0.35).balls.map((ball) =>
-  ball.number === 0 ? { ...ball, position: previewCue } : ball,
-);
-const hockey = createAirHockey();
-const neutral = { x: 0, y: 0 };
-
-function PoolBackdrop({ onDraw }: { onDraw?: () => void }) {
-  return (
-    <>
-      <hemisphereLight args={["#fff4d9", "#61594a", 1.58]} />
-      <directionalLight
-        color="#fff0d4"
-        intensity={2.15}
-        position={[poolKeyLight.x, poolKeyLight.y, poolKeyLight.z]}
-      />
-      <group
-        position={homeTableStations.pool}
-        rotation={[0, -0.24, 0]}
-        scale={2.8}
-      >
-        <group position={[-poolTable.length / 2, 0, poolTable.width / 2]}>
-          <PoolTable onDraw={onDraw} showFloor={false} />
-          {rack.map((ball) => (
-            <PoolBallModel key={ball.number} {...ball} />
-          ))}
-          <PoolCueModel
-            position={previewCue}
-            shot={{ direction: { x: 1, y: 0 }, power: 0.2, tipOffset: neutral }}
-            showSpin={false}
-          />
-        </group>
-      </group>
-    </>
-  );
-}
-
-function AirHockeyBackdrop({ onDraw }: { onDraw?: () => void }) {
-  return (
-    <>
-      <ambientLight intensity={1.5} />
-      <directionalLight position={[-2, 4, 3]} intensity={2} />
-      <group
-        position={homeTableStations.air_hockey}
-        rotation={[0, 1.21, 0]}
-        scale={3.25}
-      >
-        <AirHockeyRink onDraw={onDraw} />
-        <AirHockeyPuck position={hockey.puck} />
-        <AirHockeyMallet position={hockey.mallets[0]} seat={0} />
-        <AirHockeyMallet position={hockey.mallets[1]} seat={1} />
-      </group>
-    </>
-  );
-}
+const playgroundControls = {
+  blackjack: {
+    hint: "Click deck to deal · Click cards to flip · Drag cards or chips · Drag felt to orbit",
+    action: "Deal card",
+    reset: "Reset table",
+  },
+  pool: {
+    hint: "Pull back and release to shoot · Drag balls to toss",
+    action: "Shoot cue",
+    reset: "Rack balls",
+  },
+  air_hockey: {
+    hint: "Drag a mallet to hit the puck",
+    action: undefined,
+    reset: "Reset rink",
+  },
+} satisfies Record<RoomGame, { hint: string; action?: string; reset: string }>;
 
 interface TableFlight {
   from: HomeTablePose;
@@ -169,7 +123,10 @@ export default function HomePreview({
   const [shown, showTable] = useState(game);
   const [parked, parkAt] = useState<RoomGame | undefined>(game);
   const cameraSettled = game === parked && game === shown;
-  const canPlay = interactive && cameraSettled && shown === "blackjack";
+  const [reset, setReset] = useState(0);
+  const action = useRef<(() => void) | null>(null);
+  const canPlay = interactive && cameraSettled;
+  const controls = playgroundControls[shown];
   const onDraw = drawn === shown ? undefined : () => setDrawn(shown);
 
   return (
@@ -188,17 +145,49 @@ export default function HomePreview({
         {shown === "blackjack" && (
           <>
             <BlackjackSurface />
-            <BlackjackPreviewPieces interactive={canPlay} onDraw={onDraw} />
+            <BlackjackPreviewPieces
+              key={reset}
+              interactive={canPlay}
+              action={action}
+              onDraw={onDraw}
+            />
           </>
         )}
-        {shown === "pool" && <PoolBackdrop onDraw={onDraw} />}
-        {shown === "air_hockey" && <AirHockeyBackdrop onDraw={onDraw} />}
+        {shown === "pool" && (
+          <HomePool
+            key={reset}
+            interactive={canPlay}
+            action={action}
+            onDraw={onDraw}
+          />
+        )}
+        {shown === "air_hockey" && (
+          <HomeAirHockey key={reset} interactive={canPlay} onDraw={onDraw} />
+        )}
       </Canvas>
       {!drawn && <p className="preview-status">Loading 3D preview…</p>}
       {drawn === shown && canPlay && (
-        <p className="preview-controls">
-          Drag felt to orbit · Click cards to flip · Drag cards or chips
-        </p>
+        <fieldset className="preview-controls" aria-label="Table playground">
+          <p>{controls.hint}</p>
+          <div>
+            {controls.action && (
+              <button
+                type="button"
+                className="room-button compact"
+                onClick={() => action.current?.()}
+              >
+                {controls.action}
+              </button>
+            )}
+            <button
+              type="button"
+              className="room-button compact"
+              onClick={() => setReset((value) => value + 1)}
+            >
+              {controls.reset}
+            </button>
+          </div>
+        </fieldset>
       )}
     </>
   );

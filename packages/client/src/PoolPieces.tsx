@@ -106,10 +106,12 @@ export function PoolCueModel({
   position,
   shot: { direction, power, tipOffset },
   showSpin,
+  shaftRef,
 }: {
   position: PoolVector;
   shot: PoolShot;
   showSpin: boolean;
+  shaftRef?: Ref<Group>;
 }) {
   const pullback = cuePullback(power);
   return (
@@ -124,6 +126,7 @@ export function PoolCueModel({
         </mesh>
       )}
       <group
+        ref={shaftRef}
         position={[
           -pullback,
           ballRadius * (1 + tipOffset.y * 0.68),

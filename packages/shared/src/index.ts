@@ -3,7 +3,7 @@ import { z } from "zod";
 export * from "./air-hockey";
 export * from "./air-hockey-view";
 export * from "./blackjack";
-export { blackjackShoeSize } from "./blackjack-cards";
+export { blackjackShoeSize, cardRanks, cardSuits } from "./blackjack-cards";
 export * from "./blackjack-timeline";
 export type { BlackjackView } from "./blackjack-view";
 export * from "./pool-physics";

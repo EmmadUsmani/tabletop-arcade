@@ -51,7 +51,9 @@ it's bigger than one turn, and keep this list current.
 - [x] Model blackjack cards and chips individually and animate their moves.
 - [x] Improve all three table models and give blackjack seats more room.
 - [x] Add a home game picker with a matching backdrop and camera flights.
-- [ ] Build interactive home playgrounds for blackjack, pool and air hockey.
+- [x] Build client-side home playgrounds for dealing and stacking chips,
+  shooting and racking pool balls, and moving the air hockey puck with either
+  mallet. Verify each on desktop and narrow screens.
 
 ## Playable blackjack demo
 

@@ -2,7 +2,15 @@ import { RoundedBox } from "@react-three/drei";
 import { useEffect, useState } from "react";
 import { CanvasTexture, CylinderGeometry, SRGBColorSpace } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { cardLength, cardWidth, chipRadius } from "./homeTableMotion";
+import {
+  cardLength,
+  cardWidth,
+  chipRadius,
+  chipRestHeight,
+  chipStackSpacing,
+} from "./homeTableMotion";
+
+export { chipStackSpacing } from "./homeTableMotion";
 
 function createCardFace(rank: string, suit: string, color: string) {
   const canvas = document.createElement("canvas");
@@ -154,7 +162,6 @@ export function Card({
   );
 }
 
-export const chipStackSpacing = 0.082;
 const chipEdgeStripes = mergeGeometries(
   Array.from(
     { length: 6 },
@@ -207,7 +214,7 @@ export function ChipStack({
     <group position={position} scale={scale}>
       {Array.from(
         { length: count },
-        (_, index) => 0.042 + index * chipStackSpacing,
+        (_, index) => chipRestHeight + index * chipStackSpacing,
       ).map((height, index) => (
         <group
           key={height}

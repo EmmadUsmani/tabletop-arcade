@@ -63,13 +63,6 @@ for (const { name, width, height } of layouts) {
     ).toEqual([width, height, 0, 0]);
     expect(errors).toEqual([]);
 
-    if (process.env.UPDATE_SCREENSHOTS === "1") {
-      await page.screenshot({
-        path: `docs/screenshots/landing-${name}.png`,
-        fullPage: true,
-      });
-    }
-
     await solo.click();
     await expect(
       page.getByRole("heading", { name: "Single player" }),
@@ -115,11 +108,6 @@ for (const { name, width, height } of layouts) {
       await expect(stage).toHaveAttribute("data-table", table);
       await expect(stage).toHaveAttribute("data-camera", "settled");
       await expect(canvas).toHaveCount(1);
-      if (process.env.UPDATE_SCREENSHOTS === "1") {
-        await page.screenshot({
-          path: `docs/screenshots/landing-${table.replace("_", "-")}-${name}.png`,
-        });
-      }
     }
 
     await solo.click();
