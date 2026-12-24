@@ -8,9 +8,9 @@ export const homeTableStations = {
 } satisfies Record<RoomGame, [number, number, number]>;
 
 const cameraOffsets = {
-  blackjack: { position: [0, 5.5, 5.8], target: [0, 0, 0] },
-  pool: { position: [-0.08, 4.75, 7.8], target: [-0.08, 0.17, 0] },
-  air_hockey: { position: [-0.08, 4.6, 7.2], target: [-0.08, 0.13, 0] },
+  blackjack: { position: [0, 7.8, 9.5], target: [0, 0, 0] },
+  pool: { position: [-0.08, 5.8, 8.3], target: [-0.08, 0.17, 0] },
+  air_hockey: { position: [-0.08, 4.85, 6.85], target: [-0.08, 0.13, 0] },
 } satisfies Record<
   RoomGame,
   Record<"position" | "target", [number, number, number]>

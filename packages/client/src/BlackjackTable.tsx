@@ -225,7 +225,7 @@ function TableCards({
         <Card
           rank={pose.card?.rank ?? ""}
           suit={pose.card ? cardSymbols[pose.card.suit] : ""}
-          color={red ? "#a73832" : "#20231e"}
+          color={red ? "#f03335" : "#132657"}
           position={origin}
           thickness={roomCardThickness}
           flippable
@@ -309,7 +309,7 @@ function DealerPieces({
           radius={0.012}
           castShadow
         >
-          <meshStandardMaterial color="#482f27" roughness={0.62} />
+          <meshStandardMaterial color="#2247bf" roughness={0.62} />
         </RoundedBox>
         {[-0.238, 0.238].map((x) => (
           <RoundedBox
@@ -319,7 +319,7 @@ function DealerPieces({
             radius={0.014}
             castShadow
           >
-            <meshStandardMaterial color="#482f27" roughness={0.62} />
+            <meshStandardMaterial color="#2247bf" roughness={0.62} />
           </RoundedBox>
         ))}
       </group>
@@ -331,7 +331,7 @@ function DealerPieces({
       />
       <group position={[trayPosition[0], 0.03, trayPosition[2]]}>
         <RoundedBox args={[0.96, 0.07, 0.43]} radius={0.035} castShadow>
-          <meshStandardMaterial color="#382c23" />
+          <meshStandardMaterial color="#112750" />
         </RoundedBox>
         <Chips values={[100, 25, 25]} position={[-0.3, 0.034, 0]} />
         <Chips
@@ -346,7 +346,7 @@ function DealerPieces({
         radius={0.033}
         castShadow
       >
-        <meshStandardMaterial color="#3b2b21" roughness={0.75} />
+        <meshStandardMaterial color="#1b397f" roughness={0.75} />
       </RoundedBox>
       <BlackjackCardPile
         pile="discard"

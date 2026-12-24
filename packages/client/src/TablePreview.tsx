@@ -3,7 +3,7 @@ import type { RoomPlayer } from "@tabletop-arcade/shared";
 import { useRef, useState } from "react";
 import { BlackjackPreviewPieces } from "./BlackjackPreviewPieces";
 import { BlackjackSurface } from "./BlackjackSurface";
-import { BlackjackTable, SeatCamera } from "./BlackjackTable";
+import { BlackjackTable } from "./BlackjackTable";
 import type { BlackjackUpdates } from "./blackjackUpdates";
 import { MenuTableCamera } from "./MenuTableCamera";
 import { useBlackjackLabelLayout } from "./useBlackjackLabelLayout";
@@ -38,14 +38,13 @@ export default function TablePreview({
       )}
       <Canvas
         aria-hidden="true"
-        camera={{ position: [0, 5.5, 5.8], fov: inRoom ? 40 : 50 }}
+        camera={{ position: [0, 7.8, 9.5], fov: inRoom ? 40 : 50 }}
         shadows="percentage"
         frameloop="demand"
         dpr={[1, 1.5]}
         style={inRoom ? { pointerEvents: "inherit" } : undefined}
       >
-        {!inRoom && <MenuTableCamera />}
-        {inRoom && !blackjack && <SeatCamera angle={0} />}
+        {!blackjack && <MenuTableCamera />}
         <BlackjackSurface onDraw={blackjack ? onDraw : undefined} />
         {blackjack ? (
           <BlackjackTable

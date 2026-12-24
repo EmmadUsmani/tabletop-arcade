@@ -94,10 +94,10 @@ function Deck({
 }
 
 const chipStacks = [
-  { x: 1.1, z: -0.02, count: 4, color: "#c35442", accent: "#f2d0a0" },
-  { x: 1.75, z: -0.22, count: 7, color: "#c35442", accent: "#f2d0a0" },
-  { x: 1.56, z: 0.55, count: 1, color: "#dab075", accent: "#4d493c" },
-  { x: 2.13, z: 0.6, count: 1, color: "#dab075", accent: "#4d493c" },
+  { x: 1.1, z: -0.02, count: 4, color: "#ff4536", accent: "#fff9e3" },
+  { x: 1.75, z: -0.22, count: 7, color: "#ff4536", accent: "#fff9e3" },
+  { x: 1.56, z: 0.55, count: 1, color: "#ffbf19", accent: "#19367a" },
+  { x: 2.13, z: 0.6, count: 1, color: "#ffbf19", accent: "#19367a" },
 ];
 
 export function BlackjackPreviewPieces({
@@ -134,7 +134,7 @@ export function BlackjackPreviewPieces({
         <Card
           rank="A"
           suit="♠"
-          color="#20231e"
+          color="#132657"
           position={[-0.89, 0.042, 0.14]}
           angle={0.22}
           flippable={Boolean(action)}
@@ -142,7 +142,7 @@ export function BlackjackPreviewPieces({
         <Card
           rank="K"
           suit="♥"
-          color="#af3b39"
+          color="#f03335"
           position={[-0.02, 0.077, 0.28]}
           angle={-0.15}
           flippable={Boolean(action)}
@@ -193,7 +193,7 @@ export function BlackjackPreviewPieces({
               rank={rank}
               suit={cardSymbols[suit]}
               color={
-                suit === "hearts" || suit === "diamonds" ? "#af3b39" : "#20231e"
+                suit === "hearts" || suit === "diamonds" ? "#f03335" : "#132657"
               }
               position={[0, 0, 0]}
               scale={deckScale}

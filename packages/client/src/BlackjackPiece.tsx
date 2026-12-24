@@ -45,14 +45,14 @@ export function MovingPiece({
     object.position.set(
       MathUtils.lerp(start.position[0], to.position[0], eased),
       MathUtils.lerp(start.position[1], to.position[1], eased) +
-        Math.sin(Math.PI * progress) * lift,
+        Math.sin(Math.PI * progress) * (lift + (deal ? 0.32 : 0)),
       MathUtils.lerp(start.position[2], to.position[2], eased),
     );
-    const turn = deal ? MathUtils.smoothstep(progress, 0.48, 1) : eased;
+    const turn = deal ? MathUtils.smoothstep(progress, 0.23, 0.92) : eased;
     object.rotation.set(
-      0,
+      deal ? -0.3 * Math.sin(progress * Math.PI) : 0,
       MathUtils.lerp(start.angle ?? 0, to.angle ?? 0, eased) +
-        Math.sin(Math.PI * progress) * spin,
+        Math.sin(Math.PI * progress) * (spin + (deal ? 0.29 : 0)),
       MathUtils.lerp(start.flip ?? 0, to.flip ?? 0, turn),
       "YXZ",
     );

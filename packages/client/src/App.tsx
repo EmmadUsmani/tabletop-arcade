@@ -5,6 +5,7 @@ import {
 } from "@tabletop-arcade/shared";
 import { lazy, useEffect, useState } from "react";
 import { AirHockeyRoom } from "./AirHockeyRoom";
+import { Sun } from "./ClubArt";
 import { DebugGameList } from "./DebugGameList";
 import { HomePlayMenu } from "./HomePlayMenu";
 import { PoolRoom } from "./PoolRoom";
@@ -119,7 +120,7 @@ export function App() {
     <div className="menu-screen" data-home-game={home ? game : undefined}>
       <header className="masthead">
         <span aria-hidden="true" className="arcade-mark">
-          ◆
+          <Sun />
         </span>
         <span>Tabletop Arcade</span>
         {connectionStatus}

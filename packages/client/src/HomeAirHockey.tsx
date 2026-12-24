@@ -130,7 +130,7 @@ export function HomeAirHockey({
         ref={table}
         position={homeTableStations.air_hockey}
         rotation={[0, 1.21, 0]}
-        scale={3.25}
+        scale={3.1}
       >
         <AirHockeyRink onDraw={onDraw} />
         <AirHockeyPuck position={initial.puck} meshRef={puck} />

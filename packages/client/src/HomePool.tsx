@@ -248,7 +248,7 @@ export function HomePool({
       />
       <group
         position={homeTableStations.pool}
-        rotation={[0, -0.24, 0]}
+        rotation={[0, -0.39, 0]}
         scale={2.8}
       >
         <group ref={table} position={[-length / 2, 0, width / 2]}>

@@ -2,6 +2,7 @@ import { RoundedBox } from "@react-three/drei";
 import { useEffect, useState } from "react";
 import { CanvasTexture, CylinderGeometry, SRGBColorSpace } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { stamp } from "./clubPrint";
 import {
   cardLength,
   cardWidth,
@@ -22,43 +23,34 @@ function createCardFace(rank: string, suit: string, color: string) {
     throw new Error("A 2D canvas is required to draw the preview cards.");
   }
 
-  ink.fillStyle = rank ? "#fff5dc" : "#502c27";
+  ink.fillStyle = rank ? "#fffef7" : "#214adc";
   ink.fillRect(0, 0, canvas.width, canvas.height);
-  ink.strokeStyle = "#dfcfab";
+  ink.strokeStyle = "#d2deff";
   ink.lineWidth = 2;
   ink.strokeRect(10, 10, 236, 364);
   ink.fillStyle = color;
   ink.textBaseline = "middle";
   ink.textAlign = "center";
-  ink.font = "140px Georgia, serif";
+  ink.font = "167px Georgia, serif";
   if (rank) {
     ink.fillText(suit, 128, 201);
   } else {
-    ink.strokeStyle = "#d3a977";
-    ink.strokeRect(19, 19, 218, 346);
-    ink.lineWidth = 3;
-    for (const [x, y] of [
-      [128, 192],
-      [128, 93],
-      [128, 291],
-      [59, 192],
-      [197, 192],
-    ] as const) {
-      ink.beginPath();
-      ink.moveTo(x, y - 26);
-      ink.quadraticCurveTo(x + 7, y - 6, x + 24, y);
-      ink.quadraticCurveTo(x + 7, y + 6, x, y + 26);
-      ink.quadraticCurveTo(x - 7, y + 6, x - 24, y);
-      ink.quadraticCurveTo(x - 7, y - 6, x, y - 26);
-      ink.stroke();
-    }
+    ink.strokeStyle = "#fffde1";
+    ink.lineWidth = 5;
+    ink.strokeRect(16, 16, 224, 352);
+    for (let i = 0; i < 8; i++)
+      for (let j = 0; j < 12; j++) {
+        ink.fillStyle = "#648dff";
+        ink.fillRect(26 + i * 28, 25 + j * 30, 8, 8);
+      }
+    stamp(ink, 128, 192, 100, "#ffce36", "#14264b");
   }
 
   const drawCorner = () => {
-    ink.font = "bold 48px Georgia, serif";
+    ink.font = "bold 56px Arial";
     ink.fillText(rank, 39, 47);
     ink.font = "38px Georgia, serif";
-    ink.fillText(suit, 39, 88);
+    ink.fillText(suit, 39, 94);
   };
 
   if (rank) {
@@ -102,7 +94,7 @@ export function Card({
 
   useEffect(() => {
     const face = createCardFace(rank, suit, color);
-    const back = flippable ? createCardFace("", "◆", "#dfcfab") : undefined;
+    const back = flippable ? createCardFace("", "◆", "#d2deff") : undefined;
     setTextures({ face, back });
     return () => {
       face.dispose();
@@ -123,7 +115,7 @@ export function Card({
         castShadow
         receiveShadow
       >
-        <meshStandardMaterial color="#fff5dc" roughness={0.8} />
+        <meshStandardMaterial color="#fffef7" roughness={0.8} />
       </RoundedBox>
       {textures?.face && (
         <mesh
@@ -187,7 +179,7 @@ export function Chip({ color, accent }: { color: string; accent: string }) {
         <meshStandardMaterial color={color} roughness={0.62} />
       </mesh>
       <mesh position={[0, 0.038, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[0.19, 0.205, 40]} />
+        <ringGeometry args={[0.174, 0.205, 40]} />
         <meshStandardMaterial color={accent} />
       </mesh>
       <mesh geometry={chipEdgeStripes}>
