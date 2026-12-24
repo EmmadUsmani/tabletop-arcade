@@ -332,7 +332,11 @@ article:hover .poster {
   filter: brightness(1.2);
 }
 .room-screen .connection-status[data-status="connected"] {
-  display: none;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 .room-screen .waiting-panel {
   justify-self: center;

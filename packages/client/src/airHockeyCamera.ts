@@ -30,7 +30,7 @@ export function positionAirHockeyCamera(
       (overheadFov * 0.85) +
     0.05;
 
-  // Lift around the rink while keeping the player's goal at the bottom.
+  // Swing the near goal from the left edge to the bottom as we rise.
   const pitch = MathUtils.lerp(
     Math.atan2(firstHeight, firstDepth),
     Math.PI / 2,
