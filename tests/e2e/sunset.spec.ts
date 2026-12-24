@@ -77,3 +77,28 @@ test("the third window opens a rink with no mouse capture", async ({
     "false",
   );
 });
+
+test("dragging the white ball in the wide view places it without changing spin", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Pool", exact: true }).click();
+  await expect(page.locator(".room-scene canvas")).toBeVisible();
+  await expect(page.locator(".preview-status")).toHaveCount(0);
+  await page.mouse.move(469, 416);
+  await page.mouse.down();
+  await expect(page.locator(".room-scene")).toHaveAttribute(
+    "data-view",
+    "place",
+  );
+  await page.mouse.move(383, 386, { steps: 12 });
+  await page.mouse.up();
+  await expect(page.locator(".room-scene")).toHaveAttribute(
+    "data-view",
+    "overhead",
+  );
+  await expect(page.getByRole("slider", { name: "Side spin" })).toHaveValue(
+    "0",
+  );
+  await expect(page.getByRole("slider", { name: "Aim" })).not.toHaveValue("0");
+});

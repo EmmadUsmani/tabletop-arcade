@@ -13,6 +13,11 @@ const details = {
   air_hockey: "First to 7",
 };
 const games = roomGameSchema.options;
+const scenes = {
+  blackjack: () => import("./TablePreview"),
+  pool: () => import("./PoolScene"),
+  air_hockey: () => import("./AirHockeyScene"),
+};
 export function HomePlayMenu({
   game,
   selectGame,
@@ -28,6 +33,13 @@ export function HomePlayMenu({
   act: (action: RoomAction) => void;
   disabled: boolean;
 }) {
+  function highlight(next: RoomGame) {
+    selectGame(next);
+    // Start downloading on intent. Keep first paint free of WebGL.
+    void scenes[next]().catch(() => {
+      /* ScenePreview handles a failed load on entry. */
+    });
+  }
   function ride(next: RoomGame) {
     if (disabled) return;
     selectGame(next);
@@ -71,9 +83,9 @@ export function HomePlayMenu({
             className="car"
             disabled={disabled}
             aria-label={roomGameLabels[option]}
-            aria-describedby={option + "-rules"}
-            onFocus={() => selectGame(option)}
-            onPointerEnter={() => selectGame(option)}
+            aria-describedby={`${option}-rules`}
+            onFocus={() => highlight(option)}
+            onPointerEnter={() => highlight(option)}
             onClick={() => ride(option)}
             data-lit={game === option}
           >
@@ -81,7 +93,7 @@ export function HomePlayMenu({
               <i />
             </span>
             <strong>{roomGameLabels[option]}</strong>
-            <span id={option + "-rules"}>
+            <span id={`${option}-rules`}>
               0{index + 1} &nbsp; / &nbsp; {details[option]}
             </span>
           </button>

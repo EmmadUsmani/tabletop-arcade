@@ -128,15 +128,25 @@ export function PoolPointer(setup: Setup) {
         );
       }
 
-      const center = project(local(-ballRadius, ballRadius, 0), rect);
+      const center = project(
+        local(controls.plan ? 0 : -ballRadius, ballRadius, 0),
+        rect,
+      );
       const radius = project(local(0, ballRadius, ballRadius), rect).distanceTo(
         center,
       );
       const tolerance = event.pointerType === "touch" ? 24 : 15;
       const dot = project(local(...cueSpinPoint(tipOffset)), rect);
-      if (start.distanceTo(dot) <= Math.max(tolerance, radius * 0.22))
+      if (
+        !controls.plan &&
+        start.distanceTo(dot) <= Math.max(tolerance, radius * 0.22)
+      )
         return { ...pointer, kind: "spin", center, radius, initial: tipOffset };
-      if (controls.onStartPlacement && start.distanceTo(center) <= radius) {
+      if (
+        controls.onStartPlacement &&
+        start.distanceTo(center) <=
+          (controls.plan ? Math.max(radius, 12) : radius)
+      ) {
         return {
           ...pointer,
           kind: "placement",

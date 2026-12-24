@@ -220,7 +220,16 @@ export function AirHockeyRoom({
   }
 
   return (
-    <main className="room-screen air-hockey-screen">
+    <main
+      className="room-screen air-hockey-screen"
+      data-goal={
+        serving && frame?.lastGoal != null
+          ? frame.lastGoal === seat
+            ? "home"
+            : "away"
+          : undefined
+      }
+    >
       <figure className="room-scene" aria-label="Air hockey table">
         <div className="air-hockey-stage">
           <section

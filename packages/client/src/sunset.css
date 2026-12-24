@@ -161,7 +161,7 @@
 .room-form input:not([type="checkbox"]),
 .room-form select,
 .pool-camera-menu select,
-.share-link input {
+.share-room .share-link input {
   border-radius: 0;
   border: 2px solid #101426;
   background: var(--sea);
@@ -195,7 +195,7 @@
 }
 .room-form input:not([type="checkbox"]),
 .room-form select,
-.share-link input {
+.share-room .share-link input {
   background: #11162b;
   box-shadow: 0 2px #49506a;
   font: 400 23px var(--board);
@@ -261,7 +261,7 @@
 }
 .room-screen::before {
   background-image: url("/cabin.png");
-  filter: blur(0.48px);
+  filter: brightness(0.89) saturate(0.94) blur(0.47px);
 }
 .room-screen::after {
   pointer-events: none;
@@ -335,7 +335,7 @@
   box-shadow: 2px 3px #100e20aa;
   font-size: 18px;
 }
-.table-label strong {
+.room-screen .table-label strong {
   font-weight: 400;
 }
 .room-screen .table-label[data-active="true"] {
@@ -420,7 +420,7 @@
     border-bottom: 4px solid #c57850;
     box-shadow: 0 4px #21172d;
   }
-  .room-identity {
+  .room-screen .room-identity {
     display: flex;
     align-items: center;
     gap: 22px;
@@ -623,9 +623,6 @@
   image-rendering: pixelated;
   z-index: -1;
 }
-.room-screen::before {
-  filter: brightness(0.89) saturate(0.94) blur(0.47px);
-}
 .room-scene::after {
   content: "";
   position: absolute;
@@ -732,7 +729,13 @@
   .room-view .room-status-bar:has(.pool-scoreboard-players li:nth-child(4)) {
     top: 0;
   }
-  .room-view .room-status-bar:has(.pool-scoreboard-players li:nth-child(4)) li {
+  .pool-recent-turns li {
+    font-size: 15px;
+  }
+  .room-view
+    .room-status-bar:has(.pool-scoreboard-players li:nth-child(4))
+    .pool-scoreboard-players
+    li {
     font-size: 16px;
     padding: 1px 0.45rem;
   }
@@ -752,9 +755,7 @@
     left: calc(50vw - 18rem);
     top: 91px;
   }
-  .pool-recent-turns li {
-    font-size: 15px;
-  }
+
   .room-view .pool-controls {
     padding: 10px 16px;
   }
@@ -782,7 +783,7 @@
   color: #ffcf67;
   letter-spacing: 0.16em;
 }
-.share-link input {
+.share-room .share-link input {
   min-width: 0;
   font: 400 20px var(--board);
   cursor: text;
@@ -824,5 +825,66 @@
   }
   .room-screen .room-status-bar:has(.pool-scoreboard) {
     top: -7px;
+  }
+}
+/* The spectators react in six discrete steps, outside the playing surface. */
+@media (min-width: 1050px) and (prefers-reduced-motion: no-preference) {
+  .air-hockey-screen[data-goal] .air-hockey-stage::before,
+  .air-hockey-screen[data-goal] .air-hockey-stage::after {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    top: 22%;
+    left: 5.3%;
+    width: 3vw;
+    height: 2.6vw;
+    background: #ff724a;
+    clip-path: polygon(
+      0 16%,
+      14% 16%,
+      14% 0,
+      42% 0,
+      42% 16%,
+      58% 16%,
+      58% 0,
+      86% 0,
+      86% 16%,
+      100% 16%,
+      100% 50%,
+      86% 50%,
+      86% 66%,
+      72% 66%,
+      72% 83%,
+      58% 83%,
+      58% 100%,
+      42% 100%,
+      42% 83%,
+      28% 83%,
+      28% 66%,
+      14% 66%,
+      14% 50%,
+      0 50%
+    );
+    animation: cheer 1.25s steps(6) both;
+  }
+  .air-hockey-screen[data-goal] .air-hockey-stage::after {
+    left: 91.1%;
+    animation-delay: 0.13s;
+  }
+  .air-hockey-screen[data-goal="away"] .air-hockey-stage::before,
+  .air-hockey-screen[data-goal="away"] .air-hockey-stage::after {
+    background: #63e6ee;
+  }
+}
+@keyframes cheer {
+  0% {
+    transform: translateY(30%) scale(0.45);
+  }
+  65% {
+    transform: translateY(-75%) scale(1);
+  }
+  100% {
+    transform: translateY(-125%);
+    opacity: 0;
   }
 }
