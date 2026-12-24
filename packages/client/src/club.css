@@ -44,7 +44,7 @@
 .masthead button {
   margin-left: 22px;
 }
-.masthead button span {
+.masthead :where(button) span {
   color: var(--acid);
   font-size: 21px;
 }
@@ -115,7 +115,10 @@
   gap: 18px;
   margin: 0;
 }
-.edition span:first-child {
+.quick span {
+  font-size: 12px;
+}
+.edition span:where(:first-child) {
   font:
     28px "Bebas Neue",
     sans-serif;
@@ -144,26 +147,13 @@
   flex: auto;
   padding: 0 9px;
 }
-.start-row button:nth-child(2) {
+.start-row button:where(:nth-child(2)) {
   flex: 0 0 46px;
 }
 .start-row .quick {
   background: var(--paper);
   color: var(--ink);
   border-color: transparent;
-}
-.quick span {
-  font-size: 12px;
-}
-.poster:hover .quick,
-.masthead button:hover,
-.start-row button:hover {
-  color: var(--ink);
-  background: var(--acid);
-  border-color: transparent;
-}
-.masthead button:hover span {
-  color: inherit;
 }
 .gallery > .room-error {
   position: fixed;
@@ -200,7 +190,7 @@
     sans-serif;
   letter-spacing: 0.015em;
 }
-.room-form input:not([type="checkbox"]),
+.room-form input:where(:not([type="checkbox"])),
 .room-form select,
 .share-link input,
 .entry-modes button {
@@ -226,11 +216,6 @@ select option {
   color: var(--ink);
   border-color: transparent;
 }
-.room-button:hover:enabled,
-.room-button.primary:hover:enabled {
-  background: var(--paper);
-  color: var(--ink);
-}
 .room-form > .room-button.primary {
   min-height: 48px;
 }
@@ -238,7 +223,7 @@ select option {
   .start-row {
     flex-wrap: wrap;
   }
-  .start-row button:last-child {
+  .start-row button:where(:last-child) {
     width: 100%;
   }
 }
@@ -278,7 +263,7 @@ select option {
   .caption h1 {
     margin: 6px 0;
   }
-  .start-row button:last-child {
+  .start-row button:where(:last-child) {
     width: auto;
   }
   .start-row button {
@@ -357,7 +342,6 @@ select option {
 }
 .room-screen:has(.waiting-panel) .room-scene {
   filter: blur(5px) brightness(0.55);
-  transform: scale(1.025);
 }
 .waiting-panel {
   place-self: center;
@@ -461,7 +445,7 @@ select option {
     44px / 1 "Bebas Neue",
     sans-serif;
 }
-.air-hockey-status:empty {
+.air-hockey-status:where(:empty) {
   display: none;
 }
 .air-hockey-status {
@@ -594,9 +578,7 @@ select option {
 .room-screen .air-hockey-score-name {
   font-weight: 800;
 }
-.room-screen:has(.waiting-panel) .room-scene {
-  transform: none;
-}
+
 @media (min-width: 1000px) and (min-height: 600px) {
   .pool-screen:has([data-view="aim"]) .pool-controls {
     justify-self: start;
@@ -750,4 +732,30 @@ select option {
   .pool-spin-ball {
     width: 46px;
   }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .air-hockey-status:not(:empty) {
+    animation: score-in 0.21s cubic-bezier(0.22, 0.72, 0.2, 1.3);
+  }
+  @keyframes score-in {
+    from {
+      opacity: 0.1;
+      transform: translateY(-50%) scale(0.75);
+    }
+  }
+}
+.room-button:hover:enabled,
+.room-button.primary:hover:enabled {
+  background: var(--paper);
+  color: var(--ink);
+}
+.poster:hover .quick,
+.masthead button:hover,
+.start-row button:hover {
+  color: var(--ink);
+  background: var(--acid);
+  border-color: transparent;
+}
+.masthead button:hover span {
+  color: inherit;
 }

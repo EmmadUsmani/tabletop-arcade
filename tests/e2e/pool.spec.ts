@@ -1137,7 +1137,7 @@ test("pool defaults to Immersive and saves camera presets per browser", async ({
       .poll(() => aimUpdates.at(-1)?.shot?.direction.y)
       .toBeCloseTo(0.048, 3);
     const farRail = () =>
-      guest.screenshot({ clip: { x: 20, y: 220, width: 100, height: 58 } });
+      guest.screenshot({ clip: { x: 12, y: 170, width: 80, height: 32 } });
     let linedUp = await farRail();
     await expect
       .poll(async () => {

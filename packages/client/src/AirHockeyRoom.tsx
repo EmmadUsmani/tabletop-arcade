@@ -2,6 +2,7 @@ import {
   type AirHockeyRoomSnapshot,
   airHockeyPushCooldownSteps,
   airHockeyStepMs,
+  airHockeyStepsPerSecond,
   airHockeyTable,
   clampAirHockeyMallet,
   otherAirHockeySeat,
@@ -176,6 +177,21 @@ export function AirHockeyRoom({
     dragFrom.current = { x: event.clientX, y: event.clientY };
   }
 
+  const opening = serving && rally === 0 && !paused;
+  const [seconds, setSeconds] = useState(3);
+  useEffect(() => {
+    if (!opening || !updates) return;
+    const update = () =>
+      setSeconds(
+        Math.max(
+          1,
+          Math.ceil(updates.latest.serveTicks / airHockeyStepsPerSecond),
+        ),
+      );
+    update();
+    const id = window.setInterval(update, 80);
+    return () => window.clearInterval(id);
+  }, [opening, updates]);
   let status = "";
   if (frame?.winner != null) {
     status =
@@ -185,6 +201,8 @@ export function AirHockeyRoom({
     if (frame.lastGoal === null) status += " Your opponent left the match.";
   } else if (paused) {
     status = "Match paused while a player reconnects.";
+  } else if (opening) {
+    status = `Face-off in ${seconds}`;
   } else if (serving && frame) {
     status =
       frame.lastGoal === null

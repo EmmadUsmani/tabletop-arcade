@@ -132,3 +132,14 @@ it("resumes a CPU shot at the same point after a human reconnects", () => {
   }
   expect(paused.frame.score).toEqual([0, 1]);
 });
+
+it("holds the opening face-off for three seconds before accepting an attack", () => {
+  const game = new RoomAirHockey(seats, false, 1);
+  game.resume(0);
+  expect(game.frame.serveTicks).toBe(3 * airHockeyStepsPerSecond);
+  for (let ms = 20; ms <= 2980; ms += 20) game.advance(ms);
+  expect(game.frame.puck).toEqual({ x: 0, y: 0 });
+  expect(game.move("human", 0, { x: 0, y: 0.1 })).toBe(false);
+  game.advance(3020);
+  expect(game.move("human", 0, { x: 0, y: 0.1 })).toBe(true);
+});
