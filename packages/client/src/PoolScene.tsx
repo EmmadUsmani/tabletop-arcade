@@ -221,7 +221,7 @@ export default function PoolScene({
       <Canvas
         aria-hidden="true"
         camera={{ near: 0.025, far: 30 }}
-        frameloop="always"
+        frameloop={reducedMotion ? "demand" : "always"}
         dpr={[1, 1.5]}
       >
         <group position={[poolTable.length / 2, 0, -poolTable.width / 2]}>

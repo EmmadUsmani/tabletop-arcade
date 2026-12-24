@@ -3,6 +3,10 @@ import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import "./styles.css";
 
+import "@fontsource/lilita-one/latin-400.css";
+import "@fontsource-variable/nunito/index.css";
+import "./lantern.css";
+
 const root = document.getElementById("root");
 
 if (!root) {
@@ -14,7 +18,3 @@ createRoot(root).render(
     <App />
   </StrictMode>,
 );
-
-import "@fontsource/lilita-one/latin-400.css";
-import "@fontsource-variable/nunito/index.css";
-import "./lantern.css";

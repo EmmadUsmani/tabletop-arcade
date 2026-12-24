@@ -685,3 +685,21 @@ body :is(.room-screen, .menu-screen) {
 body .menu-main .river-tools .room-button {
   pointer-events: auto;
 }
+@media (prefers-reduced-motion: reduce) {
+  .ticket,
+  .room-screen .air-hockey-status,
+  .room-screen .waiting-panel,
+  .menu-main > .menu-panel {
+    animation: none;
+  }
+  .boats strong {
+    transition: none;
+  }
+}
+@media (max-width: 939px) {
+  .air-hockey-screen .air-hockey-board {
+    position: static;
+    transform: none;
+    width: min(340px, 89vw);
+  }
+}

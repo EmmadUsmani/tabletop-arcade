@@ -310,7 +310,7 @@ test("friends share a private room by code and by link, then hand over the host 
 
     await page.getByRole("button", { name: "Leave room" }).click();
     await expect(
-      page.getByRole("heading", { name: "Blackjack", exact: true }),
+      page.getByRole("heading", { name: /Lucky Cats/ }),
     ).toBeVisible();
     await expect(page).toHaveURL(/\/$/);
     await expect(seat(lee, "Lee")).toContainText("Host");

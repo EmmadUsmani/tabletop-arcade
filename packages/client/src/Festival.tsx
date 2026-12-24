@@ -1,7 +1,9 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import * as T from "three";
 import { cat, Model, miniature } from "./models";
+
+const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 // Camera-facing additive falloff around the paper shades.
 export function Glow({ size = 1 }: { size?: number }) {
@@ -19,6 +21,7 @@ export function Glow({ size = 1 }: { size?: number }) {
     t.needsUpdate = true;
     return t;
   }, []);
+  useEffect(() => () => map.dispose(), [map]);
   return (
     <sprite scale={[size, size, 1]}>
       <spriteMaterial
@@ -271,12 +274,13 @@ const vertexShader =
 export function River({ home = false }: { home?: boolean }) {
   const geometry = useMemo(() => scenery(home), [home]);
   const uniforms = useMemo(() => ({ time: { value: 0 } }), []);
+  const petal = useMemo(() => new T.Object3D(), []);
   const petals = useRef<T.InstancedMesh>(null);
   useFrame(({ clock }) => {
-    const t = clock.elapsedTime;
+    const t = motion.matches ? 0 : clock.elapsedTime;
     uniforms.time.value = t;
     if (!petals.current || !home) return;
-    const o = new T.Object3D();
+    const o = petal;
     for (let i = 0; i < 70; i++) {
       o.position.set(
         8 * Math.sin(i * 417.26) + 0.44 * Math.sin(t + i),
@@ -350,6 +354,7 @@ export function LuckyCat({ kind = 0 }: { kind?: number }) {
   const geometry = useMemo(() => cat(kind), [kind]);
   const ref = useRef<T.Mesh>(null);
   useFrame(({ clock, pointer }) => {
+    if (motion.matches) return;
     const t = clock.elapsedTime * 2 + kind;
     if (!ref.current) return;
     ref.current.rotation.y = 0.12 * pointer.x + 0.06 * Math.sin(t * 0.57);
@@ -376,6 +381,12 @@ function Boat({
   useFrame(({ clock }, dt) => {
     const b = ref.current;
     if (!b) return;
+    if (motion.matches) {
+      b.visible = !hide;
+      b.rotation.y = (1 - kind) * 0.183;
+      b.position.y = 0;
+      return;
+    }
     b.visible = b.position.y > -3.8 || !hide;
     b.rotation.y =
       (1 - kind) * 0.183 + 0.033 * Math.sin(clock.elapsedTime + kind);
@@ -418,6 +429,11 @@ function Lens({ focus }: { focus: number }) {
     const a = size.width / size.height;
     const x = focus < 0 ? 0 : 4.38 * (focus - 1) + 1.74;
     const z = focus < 0 ? Math.max(15, 23.9 / a) : Math.max(9.3, 14 / a);
+    if (motion.matches) {
+      camera.position.set(x, 5.8, z);
+      camera.lookAt(x, 1.64, 0);
+      return;
+    }
     camera.position.x = T.MathUtils.damp(camera.position.x, x, 6, dt);
     camera.position.z = T.MathUtils.damp(camera.position.z, z, 6, dt);
     camera.lookAt(
@@ -437,6 +453,7 @@ export default function Festival({
 }) {
   return (
     <Canvas
+      frameloop={motion.matches ? "demand" : "always"}
       dpr={[1, 1.5]}
       camera={{ position: [0, 5.8, 16], fov: 32, far: 80 }}
     >

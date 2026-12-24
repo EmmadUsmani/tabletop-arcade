@@ -195,7 +195,7 @@ test("the camera flies between three tables and handles a new choice mid-flight"
 
 test("a blank solo nickname seats the player as Me", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Single player" }).click();
+  await page.getByRole("button", { name: "Blackjack", exact: true }).click();
   const nickname = page.getByLabel("Your nickname");
   await expect(nickname).toHaveValue("");
   await page.getByRole("button", { name: "Play blackjack" }).click();
@@ -203,6 +203,7 @@ test("a blank solo nickname seats the player as Me", async ({ page }) => {
     page.locator(".table-seat-name").filter({ hasText: "(you)" }),
   ).toHaveText("Me (you)");
   await page.getByRole("button", { name: "Exit game" }).click();
+  await page.getByRole("button", { name: "Blackjack", exact: true }).click();
   await expect(nickname).toHaveValue("");
 });
 
@@ -210,7 +211,7 @@ test("the solo menu remembers a typed nickname across reloads", async ({
   page,
 }) => {
   await page.goto("/");
-  const solo = page.getByRole("button", { name: "Single player" });
+  const solo = page.getByRole("button", { name: "Blackjack", exact: true });
   const nickname = page.getByLabel("Your nickname");
   await solo.click();
   await nickname.fill("Rae");
@@ -222,9 +223,9 @@ test("the solo menu remembers a typed nickname across reloads", async ({
     page.locator(".table-seat-name").filter({ hasText: "(you)" }),
   ).toHaveText("Rae (you)");
   await page.getByRole("button", { name: "Exit game" }).click();
+  await solo.click();
   await expect(nickname).toHaveValue("Rae");
-  await page.getByRole("button", { name: "Play modes" }).click();
-  await page.getByRole("button", { name: "Multiplayer" }).click();
+  await page.getByRole("button", { name: "Host room" }).click();
   await expect(nickname).toHaveValue("");
   await expect(nickname).toHaveJSProperty("required", true);
 });
