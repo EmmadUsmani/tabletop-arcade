@@ -46,7 +46,7 @@ function ballTexture(number: number) {
       context.fillText(String(number), x, 65);
     }
   } else {
-    context.fillStyle = "#c8bea6";
+    context.fillStyle = "#afbfcb";
     context.beginPath();
     context.moveTo(128, 55);
     context.quadraticCurveTo(131, 61, 137, 64);
@@ -94,7 +94,19 @@ export function PoolBallModel({
           <meshStandardMaterial
             map={texture}
             color={texture ? "#fff" : poolBallColor(number)}
-            roughness={0.36}
+            roughness={0.23}
+            onBeforeCompile={(shader) => {
+              // Broad window reflections on the polished resin.
+              shader.fragmentShader = shader.fragmentShader.replace(
+                "#include <opaque_fragment>",
+                `
+              vec3 lightBox = reflect(-normalize(vViewPosition),normal);
+              float gloss = smoothstep(.68,.74,lightBox.y) * (1.0-smoothstep(.93,.96,lightBox.y));
+              gloss *= smoothstep(.03,.055,abs(lightBox.x))*(1.0-smoothstep(.40,.46,abs(lightBox.x)))*step(0.0,lightBox.z);
+              outgoingLight += vec3(.50,.60,.69)*gloss + vec3(.09,.19,.26)*pow(1.0-abs(dot(normal,normalize(vViewPosition))),3.0);
+              #include <opaque_fragment>`,
+              );
+            }}
           />
         </mesh>
       </group>
@@ -122,7 +134,7 @@ export function PoolCueModel({
       {showSpin && (
         <mesh position={cueSpinPoint(tipOffset)}>
           <sphereGeometry args={[0.0042, 16, 10]} />
-          <meshBasicMaterial color="#9a3e35" />
+          <meshBasicMaterial color="#f94539" />
         </mesh>
       )}
       <group
@@ -135,7 +147,7 @@ export function PoolCueModel({
       >
         <mesh position={[-0.29, 0, 0]} rotation={[0, 0, -Math.PI / 2]}>
           <cylinderGeometry args={[0.0055, 0.0105, 0.56, 16]} />
-          <meshStandardMaterial color="#cda36d" roughness={0.4} />
+          <meshStandardMaterial color="#ffba31" roughness={0.4} />
         </mesh>
         <mesh position={[-0.003, 0, 0]} rotation={[0, 0, -Math.PI / 2]}>
           <cylinderGeometry args={[0.0057, 0.0057, 0.016, 16]} />
@@ -147,7 +159,7 @@ export function PoolCueModel({
         </mesh>
         <mesh position={[-0.705, 0, 0]} rotation={[0, 0, -Math.PI / 2]}>
           <cylinderGeometry args={[0.0105, 0.015, 0.27, 16]} />
-          <meshStandardMaterial color="#50312a" roughness={0.57} />
+          <meshStandardMaterial color="#2047b9" roughness={0.57} />
         </mesh>
       </group>
     </group>

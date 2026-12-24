@@ -13,6 +13,7 @@ import {
 } from "@tabletop-arcade/shared";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Group } from "three";
+import { Impact } from "./Impact";
 import {
   PoolCamera,
   type PoolHudInsets,
@@ -21,8 +22,10 @@ import {
 import { PoolBallModel, PoolCueModel, poolKeyLight } from "./PoolPieces";
 import { type PoolControls, PoolPointer } from "./PoolPointer";
 import PoolTable from "./PoolTable";
+import { Promenade } from "./Promenade";
 import type { PoolCameraView } from "./poolCameraPreferences";
 import { buildPoolFollow } from "./poolFollow";
+import { Wake } from "./Wake";
 
 const { ballRadius } = poolTable;
 function PoolBalls({
@@ -86,20 +89,32 @@ function PoolBalls({
     }
   });
 
-  return balls
-    .filter(({ number }) => !placing || number !== 0)
-    .map((ball) => (
-      <PoolBallModel
-        key={ball.number}
-        {...ball}
-        groupRef={(group) => {
-          groups.current[ball.number] = group;
-        }}
-        sphereRef={(sphere) => {
-          spheres.current[ball.number] = sphere;
-        }}
-      />
-    ));
+  return (
+    <>
+      {playback && !reducedMotion && (
+        <Wake
+          track={() => groups.current[0]}
+          radius={ballRadius}
+          color="#fcf6ce"
+          height={0.0017}
+        />
+      )}
+      {balls
+        .filter(({ number }) => !placing || number !== 0)
+        .map((ball) => (
+          <PoolBallModel
+            key={ball.number}
+            {...ball}
+            groupRef={(group) => {
+              groups.current[ball.number] = group;
+            }}
+            sphereRef={(sphere) => {
+              spheres.current[ball.number] = sphere;
+            }}
+          />
+        ))}
+    </>
+  );
 }
 
 function AimGuide({
@@ -121,9 +136,9 @@ function AimGuide({
       <Line
         points={[onCloth(cue), onCloth(ghost)]}
         color="#f2ebcc"
-        lineWidth={1.4}
+        lineWidth={2}
         transparent
-        opacity={0.55}
+        opacity={0.85}
         depthWrite={false}
       />
       <Line
@@ -223,11 +238,16 @@ export default function PoolScene({
         frameloop="demand"
         dpr={[1, 1.5]}
       >
-        <fog attach="fog" args={["#272921", 3.8, 12]} />
-        <hemisphereLight args={["#fff4d9", "#61594a", 1.58]} />
+        <Promenade />
         <directionalLight
-          color="#fff0d4"
-          intensity={2.15}
+          color="#daeeff"
+          position={[-1, 2, -4]}
+          intensity={0.78}
+        />
+        <hemisphereLight args={["#fffefe", "#add4fc", 1.42]} />
+        <directionalLight
+          color="#fff7ea"
+          intensity={1.72}
           position={[poolKeyLight.x, poolKeyLight.y, poolKeyLight.z]}
         />
         <PoolCamera
@@ -240,6 +260,9 @@ export default function PoolScene({
           reducedMotion={reducedMotion}
         />
         <PoolTable onDraw={ready ? undefined : () => setReady(true)} />
+        {playback && shotTiming && firstContact !== null && !reducedMotion && (
+          <Impact playback={playback} ball={firstContact} timing={shotTiming} />
+        )}
         <PoolBalls
           balls={balls}
           playback={playback}

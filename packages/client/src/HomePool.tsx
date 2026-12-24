@@ -240,10 +240,15 @@ export function HomePool({
 
   return (
     <>
-      <hemisphereLight args={["#fff4d9", "#61594a", 1.58]} />
       <directionalLight
-        color="#fff0d4"
-        intensity={2.15}
+        color="#daeeff"
+        position={[-1, 2, -4]}
+        intensity={0.78}
+      />
+      <hemisphereLight args={["#fffefe", "#add4fc", 1.42]} />
+      <directionalLight
+        color="#fff7ea"
+        intensity={1.72}
         position={[poolKeyLight.x, poolKeyLight.y, poolKeyLight.z]}
       />
       <group

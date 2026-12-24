@@ -161,9 +161,9 @@ function setFollowTarget(
 ) {
   const inset = 0.075;
   camera.position.set(
-    MathUtils.clamp(point.x - direction.x * 0.5, inset, length - inset),
-    0.34,
-    -MathUtils.clamp(point.y - direction.y * 0.5, inset, width - inset),
+    MathUtils.clamp(point.x - direction.x * 0.575, inset, length - inset),
+    0.43,
+    -MathUtils.clamp(point.y - direction.y * 0.575, inset, width - inset),
   );
   focus.set(
     MathUtils.clamp(point.x + direction.x * 0.12, 0, length),

@@ -1,6 +1,8 @@
 import { RoundedBox } from "@react-three/drei";
 import { poolTable } from "@tabletop-arcade/shared";
+import { useEffect, useMemo } from "react";
 import { BackSide, Vector2 } from "three";
+import { billiardCloth } from "./Promenade";
 import {
   poolPocketCaps,
   poolRailWidth,
@@ -16,9 +18,12 @@ const cabinetDepth = {
   curveSegments: 16,
 };
 const railDepth = {
-  depth: 0.105,
+  depth: 0.101,
   steps: 1,
-  bevelEnabled: false,
+  bevelEnabled: true,
+  bevelSize: 0.004,
+  bevelThickness: 0.004,
+  bevelSegments: 3,
   curveSegments: 16,
 };
 const cushionDepth = {
@@ -56,26 +61,26 @@ function CabinetBase() {
             args={[0.27, 0.57, 0.76]}
             radius={0.036}
           >
-            <meshStandardMaterial color="#45291f" roughness={0.59} />
+            <meshStandardMaterial color="#2347ba" roughness={0.59} />
           </RoundedBox>
           <RoundedBox
             position={[0, -0.697, 0]}
             args={[0.39, 0.068, 0.95]}
             radius={0.021}
           >
-            <meshStandardMaterial color="#261d19" roughness={0.54} />
+            <meshStandardMaterial color="#13284c" roughness={0.54} />
           </RoundedBox>
         </group>
       ))}
       {[0.021 - poolRailWidth, width + poolRailWidth - 0.021].map((z) => (
         <group key={z} position={[length / 2, -0.104, -z]}>
           <RoundedBox args={[length - 0.18, 0.14, 0.045]} radius={0.018}>
-            <meshStandardMaterial color="#503124" roughness={0.58} />
+            <meshStandardMaterial color="#244cc9" roughness={0.58} />
           </RoundedBox>
           <mesh position={[0, -0.041, 0]}>
-            <boxGeometry args={[length - 0.26, 0.007, 0.048]} />
+            <boxGeometry args={[length - 0.26, 0.024, 0.049]} />
             <meshStandardMaterial
-              color="#a7753f"
+              color="#ffe05a"
               metalness={0.36}
               roughness={0.46}
             />
@@ -93,12 +98,14 @@ export default function PoolTable({
   onDraw?: () => void;
   showFloor?: boolean;
 }) {
+  const fabric = useMemo(billiardCloth, []);
+  useEffect(() => () => fabric?.dispose(), [fabric]);
   return (
     <>
       {showFloor && (
         <mesh position={[length / 2, -0.76, -width / 2]}>
           <boxGeometry args={[24, 0.06, 24]} />
-          <meshStandardMaterial color="#312b23" roughness={0.94} />
+          <meshStandardMaterial color="#ffe2ab" roughness={0.94} />
         </mesh>
       )}
       <CabinetBase />
@@ -107,50 +114,50 @@ export default function PoolTable({
           <extrudeGeometry args={[cabinet, cabinetDepth]} />
           <meshStandardMaterial
             attach="material-0"
-            color="#433329"
+            color="#142d68"
             roughness={0.86}
           />
           <meshStandardMaterial
             attach="material-1"
-            color="#492b20"
+            color="#2043a4"
             roughness={0.62}
           />
         </mesh>
         <mesh onAfterRender={onDraw}>
           <shapeGeometry args={[cloth, 16]} />
-          <meshStandardMaterial color="#165e47" roughness={0.98} />
+          <meshStandardMaterial map={fabric} roughness={0.98} />
         </mesh>
         <mesh position={[0, 0, -0.053]}>
           <extrudeGeometry args={[rail, railDepth]} />
           <meshStandardMaterial
             attach="material-0"
-            color="#774530"
+            color="#2752c7"
             roughness={0.48}
           />
           <meshStandardMaterial
             attach="material-1"
-            color="#694431"
+            color="#193fbc"
             roughness={0.68}
           />
         </mesh>
         <mesh position={[0, 0, 0.0525]}>
           <shapeGeometry args={[trim, 16]} />
           <meshStandardMaterial
-            color="#bc8959"
+            color="#fff3dc"
             metalness={0.27}
             roughness={0.44}
           />
         </mesh>
         <mesh position={[0, 0, 0.004]}>
           <extrudeGeometry args={[cushionFaces, cushionDepth]} />
-          <meshStandardMaterial color="#245c47" roughness={0.86} />
+          <meshStandardMaterial color="#067988" roughness={0.86} />
         </mesh>
         {poolPocketCaps.map(({ id, cap }) => (
           <mesh key={id} position={[0, 0, 0.051]}>
             <extrudeGeometry args={[cap, pocketCapDepth]} />
             <meshStandardMaterial
-              color="#ad7d52"
-              metalness={0.45}
+              color="#ffbb28"
+              metalness={0.07}
               roughness={0.34}
             />
           </mesh>
@@ -166,7 +173,7 @@ export default function PoolTable({
               ]}
               rotation={[0, 0, Math.PI / 4]}
             >
-              <planeGeometry args={[0.012, 0.012]} />
+              <planeGeometry args={[0.017, 0.017]} />
               <meshBasicMaterial color="#ead8ac" />
             </mesh>
           )),
@@ -192,13 +199,13 @@ export default function PoolTable({
             <latheGeometry args={[pocketLiners[index], 64]} />
             <meshStandardMaterial
               side={BackSide}
-              color="#161411"
+              color="#0a1534"
               roughness={0.98}
             />
           </mesh>
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.001, 0]}>
             <ringGeometry args={[captureRadius, captureRadius + 0.008, 64]} />
-            <meshStandardMaterial color="#514136" roughness={0.8} />
+            <meshStandardMaterial color="#133060" roughness={0.8} />
           </mesh>
         </group>
       ))}
