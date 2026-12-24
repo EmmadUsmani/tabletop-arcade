@@ -888,3 +888,27 @@
     opacity: 0;
   }
 }
+.room-screen .blackjack-scoreboard :is(th, td):not(:nth-child(2)) {
+  inline-size: 3.85rem;
+  padding-inline: 0.22rem;
+}
+.room-screen .blackjack-scoreboard thead th {
+  background: #181527;
+  color: #f8ca85;
+}
+@media (max-width: 600px) {
+  .room-screen .blackjack-scoreboard :is(th, td) {
+    font-size: 16px;
+  }
+  .room-screen .blackjack-scoreboard :is(th, td):not(:nth-child(2)) {
+    inline-size: 3.1rem;
+  }
+  .quick-chips {
+    gap: 0.45rem;
+  }
+  .quick-chips button {
+    width: 42px;
+    height: 42px;
+    font-size: 20px;
+  }
+}
