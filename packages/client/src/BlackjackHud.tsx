@@ -133,6 +133,8 @@ export function BlackjackHud({
   const cpuBettor = players.find(({ id }) => id === game.bettingPlayerId);
   const ownTurn = turn?.playerId === playerId;
   const { actions, betForm, canBet, play, submitBet } = controls;
+  const currentHand =
+    ownTurn && turn ? activePlayer?.hands[turn.handIndex] : undefined;
   const canHit = actions.includes("hit");
   const dealerShowing = dealer.includes(null);
   const dealerTotal = blackjackTotal(
@@ -188,6 +190,27 @@ export function BlackjackHud({
             ref={betForm}
             onSubmit={submitBet}
           >
+            <div className="quick-chips">
+              {[5, 10, 25, 50, 100].map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  disabled={disabled}
+                  aria-label={`Bet ${value} now`}
+                  onClick={() => {
+                    const form = betForm.current;
+                    if (!form) return;
+                    const input = form.elements.namedItem("bet");
+                    if (input instanceof HTMLInputElement) {
+                      input.value = String(value);
+                      form.requestSubmit();
+                    }
+                  }}
+                >
+                  {value}
+                </button>
+              ))}
+            </div>
             <label>
               Bet (chips)
               <input
@@ -211,6 +234,12 @@ export function BlackjackHud({
               Place bet
             </button>
           </form>
+        )}
+        {currentHand && (
+          <div className="hand-lens" aria-hidden="true">
+            <Cards cards={currentHand.cards} />
+            <b>{blackjackTotal(currentHand.cards).total}</b>
+          </div>
         )}
         {actions.length > 0 && (
           <div className="blackjack-actions">

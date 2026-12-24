@@ -418,6 +418,60 @@ export function PoolRoom({
       });
   }
 
+  const charging = useRef<number | undefined>(undefined);
+  const [held, setHeld] = useState(false);
+  const fire = useEffectEvent(() => shoot(power));
+  useEffect(() => {
+    if (!canShoot) return;
+    let frame = 0;
+    function cancel() {
+      cancelAnimationFrame(frame);
+      charging.current = undefined;
+      setHeld(false);
+    }
+    function gauge() {
+      if (charging.current === undefined) return;
+      const elapsed = performance.now() - charging.current;
+      setPower(
+        Math.max(1, Math.round(100 - Math.abs(((elapsed / 12) % 200) - 100))),
+      );
+      frame = requestAnimationFrame(gauge);
+    }
+    function down(e: KeyboardEvent) {
+      if (
+        e.code !== "Space" ||
+        e.repeat ||
+        e.defaultPrevented ||
+        e.altKey ||
+        e.ctrlKey ||
+        e.metaKey ||
+        document.querySelector(":popover-open") ||
+        (e.target instanceof HTMLElement &&
+          e.target.closest("input,button,select,textarea"))
+      )
+        return;
+      e.preventDefault();
+      charging.current = performance.now();
+      setHeld(true);
+      gauge();
+    }
+    function up(e: KeyboardEvent) {
+      if (e.code !== "Space" || charging.current === undefined) return;
+      e.preventDefault();
+      cancel();
+      fire();
+    }
+    window.addEventListener("keydown", down);
+    window.addEventListener("keyup", up);
+    window.addEventListener("blur", cancel);
+    return () => {
+      cancel();
+      window.removeEventListener("keydown", down);
+      window.removeEventListener("keyup", up);
+      window.removeEventListener("blur", cancel);
+    };
+  }, [canShoot]);
+
   function confirmPlacement(next: PoolVector) {
     if (
       !disabled &&
@@ -619,9 +673,15 @@ export function PoolRoom({
                     }}
                   >
                     <p className="pool-hint">
-                      Drag the cloth to aim, the dot for spin, or pull and
-                      release the cue. V switches view.
+                      Drag felt to aim · Drag dot for spin
                     </p>
+                    <div className="charge" data-held={held}>
+                      <span style={{ width: `${power}%` }} />
+                      <strong>
+                        {held ? "Release to shoot" : "Hold SPACE for power"} ·{" "}
+                        {power}%
+                      </strong>
+                    </div>
                     <div className="pool-range-grid">
                       <label>
                         <span>

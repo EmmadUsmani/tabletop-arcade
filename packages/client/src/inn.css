@@ -1,18 +1,589 @@
-:root{--paper:#fff0c8;--night:#26182c;--gold:#ffca55;--pixel:"Jersey 10",monospace;background:var(--night);color:var(--paper)}
-.menu-main{place-items:center;padding:3vh}
-.menu-screen .masthead{display:none}
-.hall{position:absolute;inset:0;z-index:2;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:space-between;font-family:var(--pixel)}
-.hall button{pointer-events:auto;cursor:pointer;font-family:var(--pixel)}
-.hall h1{margin:5.4vh 0 0;font-size:min(10.6vw,16vh);line-height:.71;text-align:center;font-weight:400;color:#fff4cd;filter:drop-shadow(0 6px 0 #28162b) drop-shadow(0 10px 12px #6c153955);-webkit-text-stroke:.073em #32162a;paint-order:stroke fill;text-shadow:0 .046em #d26332,0 .08em #331729}
-.hall h1 span{display:block;color:var(--gold);font-size:.85em;letter-spacing:.045em;margin-top:.08em}
-.hall h1 span:before,.hall h1 span:after{content:"✦";font: .5em monospace;vertical-align:20%;margin:0 .33em}
-.stations{position:absolute;display:grid;grid-template-columns:repeat(3,1fr);width:97%;top:35%;height:43%}
-.stations button{display:flex;align-items:flex-end;justify-content:center;background:none;border:none;padding:0}
-.stations span,.hall-footer button.room-button{border:3px solid #ffb657;box-shadow:0 0 0 4px var(--night),0 6px 0 4px #180f23, inset 0 -5px 0 #39182c;background:#622637;color:var(--paper);font-weight:400;text-transform:uppercase;font-size:clamp(24px,3vw,52px);line-height:1;letter-spacing:.025em;min-width:17vw;padding:.18em .52em .27em;border-radius:2px}
-.stations button[data-active=true] span,.hall-footer button.room-button:hover{color:#321529;background:var(--gold);border-color:#fff1a1;box-shadow:0 0 0 4px var(--night),0 6px 0 4px #180f23,inset 0 -6px 0 #f58934}
-.stations button[data-active=true] span:before{content:"▶ ";font-size:.64em;vertical-align:9%}
-.hall-footer{text-align:center;margin-bottom:3.5vh}
-.hall-footer p{font-size:clamp(20px,2vw,34px);margin:0 0 1.5vh;text-shadow:2px 3px var(--night)}
-.hall-footer button.room-button{font-size:clamp(21px,1.9vw,36px);min-width:0;background:var(--night);padding:.28em .8em;margin:0 .44em;text-transform:none;border-width:2px}
-.menu-main:has(.menu-panel) .menu-scene{filter:brightness(.45) blur(4px)}
-.menu-main>.menu-panel{--menu-panel-width:32rem}
+:root {
+  --paper: #fff0c8;
+  --night: #26182c;
+  --gold: #ffca55;
+  --pixel: "Jersey 10", monospace;
+  background: var(--night);
+  color: var(--paper);
+}
+.menu-main {
+  place-items: center;
+  padding: 3vh;
+}
+.menu-screen .masthead {
+  display: none;
+}
+.hall {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--pixel);
+}
+.hall button {
+  pointer-events: auto;
+  cursor: pointer;
+  font-family: var(--pixel);
+}
+.hall h1 {
+  margin: 5.4vh 0 0;
+  font-size: min(10.6vw, 16vh);
+  line-height: 0.71;
+  text-align: center;
+  font-weight: 400;
+  color: #fff4cd;
+  filter: drop-shadow(0 6px 0 #28162b) drop-shadow(0 10px 12px #6c153955);
+  -webkit-text-stroke: 0.073em #32162a;
+  paint-order: stroke fill;
+  text-shadow:
+    0 0.046em #d26332,
+    0 0.08em #331729;
+}
+.hall h1 span {
+  display: block;
+  color: var(--gold);
+  font-size: 0.85em;
+  letter-spacing: 0.045em;
+  margin-top: 0.08em;
+}
+.hall h1 span:before,
+.hall h1 span:after {
+  content: "✦";
+  font: 0.5em monospace;
+  vertical-align: 20%;
+  margin: 0 0.33em;
+}
+.stations {
+  position: absolute;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  width: 97%;
+  top: 35%;
+  height: 43%;
+}
+.stations button {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: none;
+  border: none;
+  padding: 0;
+}
+.stations span,
+.hall-footer button.room-button {
+  border: 3px solid #ffb657;
+  box-shadow:
+    0 0 0 4px var(--night),
+    0 6px 0 4px #180f23,
+    inset 0 -5px 0 #39182c;
+  background: #622637;
+  color: var(--paper);
+  font-weight: 400;
+  text-transform: uppercase;
+  font-size: clamp(24px, 3vw, 52px);
+  line-height: 1;
+  letter-spacing: 0.025em;
+  min-width: 17vw;
+  padding: 0.18em 0.52em 0.27em;
+  border-radius: 2px;
+}
+.stations button[data-active="true"] span,
+.hall-footer button.room-button:hover {
+  color: #321529;
+  background: var(--gold);
+  border-color: #fff1a1;
+  box-shadow:
+    0 0 0 4px var(--night),
+    0 6px 0 4px #180f23,
+    inset 0 -6px 0 #f58934;
+}
+.stations button[data-active="true"] span:before {
+  content: "▶ ";
+  font-size: 0.64em;
+  vertical-align: 9%;
+}
+.hall-footer {
+  text-align: center;
+  margin-bottom: 3.5vh;
+}
+.hall-footer p {
+  font-size: clamp(20px, 2vw, 34px);
+  margin: 0 0 1.5vh;
+  text-shadow: 2px 3px var(--night);
+}
+.hall-footer button.room-button {
+  font-size: clamp(21px, 1.9vw, 36px);
+  min-width: 0;
+  background: var(--night);
+  padding: 0.28em 0.8em;
+  margin: 0 0.44em;
+  text-transform: none;
+  border-width: 2px;
+}
+.menu-main:has(.menu-panel) .menu-scene {
+  filter: brightness(0.45) blur(4px);
+}
+.menu-main > .menu-panel {
+  --menu-panel-width: 32rem;
+}
+/* Enamel signs, indigo paper, brass keylines. */
+.room-screen,
+.menu-screen {
+  --room-panel: #28192df7;
+  --trim: #df8650;
+  --ink: #150f21;
+}
+.room-screen
+  :is(
+    .room-identity,
+    .room-tools,
+    .room-popover,
+    .scoreboard,
+    .waiting-panel,
+    .pool-controls,
+    .blackjack-controls,
+    .blackjack-details,
+    .air-hockey-status
+  ),
+.menu-main > .menu-panel {
+  background: var(--room-panel);
+  color: var(--paper);
+  border: 2px solid var(--trim);
+  border-radius: 2px;
+  box-shadow:
+    0 0 0 3px var(--ink),
+    0 5px 0 3px #190e21,
+    0 12px 18px #20072040;
+}
+.menu-panel h1,
+.room-identity h1,
+.pool-turn,
+.pool-summary h2,
+.room-view h2,
+.room-settings summary,
+.air-hockey-status,
+.air-hockey-score dd,
+.menu-panel h2 {
+  font: 400 30px / 0.95 var(--pixel);
+  color: var(--gold);
+  letter-spacing: 0.015em;
+}
+.menu-panel h1 {
+  font-size: 56px;
+  text-transform: uppercase;
+}
+.menu-panel .menu-back,
+.back-link {
+  color: var(--gold);
+}
+.menu-main > .menu-panel {
+  padding: 1.75rem;
+}
+.room-view h2,
+.room-settings summary {
+  font-size: 23px;
+}
+.room-screen .room-button,
+.menu-main .room-button,
+.menu-panel .entry-modes button {
+  font: 400 23px / 1 var(--pixel);
+  padding: 0.33em 0.65em 0.43em;
+  border-radius: 2px;
+  background: #51314a;
+  color: #fff3d3;
+  border: 1px solid #bc7370;
+  box-shadow:
+    inset 0 -4px #361d36,
+    0 2px #15091e;
+}
+.room-screen .room-button.primary,
+.menu-main .room-button.primary,
+.menu-panel .entry-modes button[aria-pressed="true"],
+.room-screen .room-button[aria-pressed="true"] {
+  background: var(--gold);
+  border-color: #ffef98;
+  box-shadow:
+    inset 0 -4px #d26431,
+    0 2px var(--ink);
+  color: var(--night);
+}
+.room-button:enabled:hover,
+.quick-chips button:hover {
+  filter: brightness(1.25);
+  transform: translateY(-2px);
+}
+.room-button:active {
+  transform: translateY(2px);
+}
+.room-form input:not([type="checkbox"]),
+.room-form select,
+.pool-camera-menu select,
+.share-link input {
+  background: #180f22;
+  border: 1px solid #94526a;
+  border-radius: 1px;
+  color: var(--paper);
+}
+.room-form label,
+.room-details,
+.pool-hint,
+.blackjack-message,
+.blackjack-control-hint,
+.room-screen .pool-range-grid label {
+  color: #edc4b9;
+}
+.room-view
+  :is(
+    .seat-list > li,
+    .share-room,
+    .room-settings,
+    .pool-summary,
+    .pool-scoreboard-players li[aria-current="true"]
+  ) {
+  background: #45243b;
+  border-color: #754357;
+  border-radius: 0;
+}
+.room-screen .table-label {
+  background: #27172e;
+  border: 1px solid #ffac5c;
+  box-shadow: 0 3px #180c1c;
+  border-radius: 1px;
+  color: var(--paper);
+}
+.room-screen .table-label[data-active="true"] {
+  background: #ffcf66;
+  color: var(--night);
+}
+.table-label strong {
+  font: 400 21px / 0.92 var(--pixel);
+}
+.room-view .scoreboard {
+  font-size: 14px;
+}
+.room-view .room-tools {
+  background: none;
+  box-shadow: none;
+  border: none;
+  padding: 0;
+}
+.room-tools .connection-status {
+  background: var(--night);
+  padding: 7px;
+}
+.room-screen .air-hockey-stage {
+  inset: 0;
+}
+.air-hockey-score dd {
+  font-size: 42px;
+}
+.room-view .air-hockey-status {
+  padding: 0.55em 1em;
+  font-size: 42px;
+}
+.air-hockey-controls p {
+  padding: 5px 14px;
+  background: #241326;
+  color: var(--paper);
+}
+.air-hockey-rink[data-active="true"] {
+  cursor: crosshair;
+}
+.charge {
+  position: relative;
+  isolation: isolate;
+  text-align: center;
+  background: #140f20;
+  font: 400 20px / 1.5 var(--pixel);
+  margin: 8px 0;
+  color: white;
+  text-shadow: 1px 2px #251226;
+}
+.charge strong {
+  font-weight: 400;
+}
+.charge span {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: repeating-linear-gradient(90deg, #bd4728 0 9px, #682030 9px 12px);
+}
+.charge[data-held="true"] span {
+  background: repeating-linear-gradient(90deg, #e69316 0 9px, #952630 9px 12px);
+}
+input[type="range"] {
+  accent-color: var(--gold);
+}
+.quick-chips {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+}
+.quick-chips button {
+  cursor: pointer;
+  background: #b93832;
+  color: white;
+  border: 4px dashed #ffe5ad;
+  border-radius: 50%;
+  width: 47px;
+  height: 47px;
+  padding: 0;
+  font: 400 24px / 1 var(--pixel);
+  box-shadow:
+    0 4px #160d25,
+    inset 0 0 0 2px #ffffff44;
+}
+.quick-chips button:nth-child(2) {
+  background: #17609a;
+}
+.quick-chips button:nth-child(3) {
+  background: #03725f;
+}
+.quick-chips button:nth-child(4) {
+  background: #9c477e;
+}
+.quick-chips button:nth-child(5) {
+  background: #211d32;
+}
+@media (min-width: 1000px) and (min-height: 640px) {
+  .room-view .waiting-panel {
+    align-self: center;
+    justify-self: center;
+    inline-size: 32rem;
+    max-block-size: 100%;
+  }
+  .room-screen:has(.waiting-panel) .room-scene {
+    filter: blur(4px) brightness(0.56);
+  }
+  .blackjack-hud {
+    display: flex;
+    justify-content: center;
+  }
+  .blackjack-controls {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    padding: 0.8rem 1.3rem;
+    min-height: 88px;
+  }
+  .blackjack-controls .blackjack-bet,
+  .blackjack-controls .blackjack-actions {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 0;
+  }
+  .blackjack-controls .blackjack-bet label {
+    font-size: 12px;
+  }
+  .blackjack-controls .blackjack-bet input {
+    width: 82px;
+    padding: 4px;
+  }
+  .blackjack-controls .blackjack-control-footer {
+    margin: 0;
+  }
+  .blackjack-control-hint {
+    display: none;
+  }
+  .blackjack-details {
+    position: absolute;
+    right: 0;
+    bottom: 108px;
+  }
+  .room-view .air-hockey-board {
+    position: absolute;
+    top: 0;
+    width: 28vw;
+  }
+  .air-hockey-controls {
+    justify-items: end;
+  }
+  .air-hockey-actions {
+    gap: 10px;
+  }
+  .room-view .pool-controls:has(#pool-shot) {
+    width: 340px;
+  }
+  .room-view .pool-controls:has(#pool-shot) .pool-actions {
+    display: grid;
+    grid-template-columns: 1fr auto;
+  }
+  .room-view #pool-shot .pool-spin {
+    margin: 8px 0;
+  }
+  .room-view .pool-controls:has(#pool-shot) .pool-actions button:first-child {
+    grid-column: 1 / -1;
+    font-size: 28px;
+  }
+}
+@media (max-width: 999px) {
+  .blackjack-bet {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .quick-chips {
+    width: 100%;
+  }
+  .quick-chips button {
+    width: 36px;
+    height: 36px;
+    font-size: 19px;
+  }
+  .room-view .room-button {
+    font-size: 18px;
+  }
+  .room-view .room-identity h1 {
+    font-size: 24px;
+  }
+}
+@media (max-aspect-ratio: 1 / 1) {
+  .stations {
+    top: 41%;
+    height: 27%;
+  }
+  .stations span {
+    font-size: clamp(15px, 4vw, 26px);
+    padding: 0.3em;
+  }
+  .hall h1 {
+    margin-top: 14vh;
+    font-size: 17vw;
+  }
+  .hall-footer {
+    margin-bottom: 10vh;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .room-screen,
+  .menu-panel,
+  .air-hockey-status:not(:empty) {
+    animation: arrival 0.26s ease-out;
+  }
+  @keyframes arrival {
+    from {
+      opacity: 0.2;
+      transform: translateY(8px);
+    }
+  }
+}
+.hand-lens {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.hand-lens .blackjack-cards {
+  margin: 0;
+  max-width: 250px;
+}
+.hand-lens .blackjack-cards li {
+  font: bold 21px / 1 sans-serif;
+  min-width: 38px;
+  padding: 0.55em 0.22em;
+}
+.hand-lens b {
+  font: 30px var(--pixel);
+  color: var(--gold);
+}
+.room-screen .room-identity h1:focus {
+  outline: none;
+}
+@media (min-width: 1000px) and (min-height: 640px) {
+  .room-view .pool-controls:has(#pool-shot) .pool-spin {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    background: var(--room-panel);
+    padding: 18px;
+    border: 2px solid var(--trim);
+    box-shadow:
+      0 0 0 3px var(--ink),
+      0 5px 0 3px var(--ink);
+    gap: 14px;
+    margin: 0;
+  }
+  .pool-spin .pool-spin-ball {
+    width: 70px;
+    height: 70px;
+  }
+  .pool-spin .pool-spin-contact {
+    width: 12px;
+    height: 12px;
+  }
+  .pool-spin .pool-range-grid {
+    display: flex;
+    flex-direction: column;
+  }
+  .room-view .pool-controls:has(#pool-shot) .pool-actions {
+    margin-top: 16px;
+  }
+  .room-view .pool-controls:has(#pool-shot) .pool-hint {
+    font-size: 14px;
+    margin-top: 12px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .stations button[data-active="true"] span {
+    animation: pick 0.19s steps(5);
+  }
+  @keyframes pick {
+    50% {
+      transform: translateY(-9px);
+    }
+  }
+}
+@media (max-width: 700px) {
+  .menu-main > .menu-panel {
+    padding: 0.9rem;
+  }
+  .room-view .scoreboard,
+  .table-label strong {
+    font-size: 12px;
+  }
+  .quick-chips {
+    gap: 4px;
+  }
+  .quick-chips button {
+    height: 31px;
+    width: 31px;
+    border-width: 2px;
+  }
+  .room-view .blackjack-bet {
+    gap: 5px;
+  }
+  .hand-lens {
+    display: none;
+  }
+}
+.menu-screen .masthead {
+  display: block;
+  inset: auto 12px 12px auto;
+  min-height: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  pointer-events: none;
+}
+.masthead > span:not(.connection-status) {
+  display: none;
+}
+.masthead .connection-status {
+  background: var(--night);
+  padding: 6px 10px;
+}
+.masthead .connection-status[data-status="connected"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  clip-path: inset(50%);
+  overflow: hidden;
+  bottom: 0;
+  right: 0;
+}

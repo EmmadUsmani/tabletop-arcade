@@ -1,7 +1,8 @@
-import {grain} from "./Light";import {useMemo,useEffect} from "react";import {CanvasTexture, SRGBColorSpace} from "three";
 import { RoundedBox } from "@react-three/drei";
 import { poolTable } from "@tabletop-arcade/shared";
-import { BackSide, Vector2 } from "three";
+import { useEffect, useMemo } from "react";
+import { BackSide, CanvasTexture, SRGBColorSpace, Vector2 } from "three";
+import { grain } from "./Light";
 import {
   poolPocketCaps,
   poolRailWidth,
@@ -87,20 +88,35 @@ function CabinetBase() {
   );
 }
 
-function clothTexture(){
- const c=document.createElement("canvas");c.width=2048;c.height=1024;
- const ctx=c.getContext("2d")!;
- ctx.scale(2,1);
- const dye=ctx.createRadialGradient(480,520,0,512,512,700);
- dye.addColorStop(0,"#268c95");dye.addColorStop(.68,"#0d596a");dye.addColorStop(1,"#062f44");
- ctx.fillStyle=dye;ctx.fillRect(0,0,1024,1024);
- for(let i=0;i<4;i++){
- const g=ctx.createLinearGradient(0,0,0,i%2?30:60);g.addColorStop(0,"#081620c0");g.addColorStop(.24,"#08162054");g.addColorStop(1,"#08162000");
- ctx.fillStyle=g;ctx.fillRect(0,0,1024,60);ctx.translate(1024,0);ctx.rotate(Math.PI/2)
- }
- grain(ctx,44);
- const map=new CanvasTexture(c);map.colorSpace=SRGBColorSpace;map.repeat.set(1/length,1/width);map.anisotropy=8;
- return map
+function clothTexture() {
+  const c = document.createElement("canvas");
+  c.width = 2048;
+  c.height = 1024;
+  const ctx = c.getContext("2d");
+  if (!ctx) throw new Error("Canvas unavailable");
+  ctx.scale(2, 1);
+  const dye = ctx.createRadialGradient(480, 520, 0, 512, 512, 700);
+  dye.addColorStop(0, "#116473");
+  dye.addColorStop(0.68, "#073453");
+  dye.addColorStop(1, "#031c31");
+  ctx.fillStyle = dye;
+  ctx.fillRect(0, 0, 1024, 1024);
+  for (let i = 0; i < 4; i++) {
+    const g = ctx.createLinearGradient(0, 0, 0, i % 2 ? 30 : 60);
+    g.addColorStop(0, "#081620c0");
+    g.addColorStop(0.24, "#08162054");
+    g.addColorStop(1, "#08162000");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 1024, 60);
+    ctx.translate(1024, 0);
+    ctx.rotate(Math.PI / 2);
+  }
+  grain(ctx, 23);
+  const map = new CanvasTexture(c);
+  map.colorSpace = SRGBColorSpace;
+  map.repeat.set(1 / length, 1 / width);
+  map.anisotropy = 8;
+  return map;
 }
 export default function PoolTable({
   onDraw,
@@ -109,7 +125,8 @@ export default function PoolTable({
   onDraw?: () => void;
   showFloor?: boolean;
 }) {
-  const map=useMemo(clothTexture,[]);useEffect(()=>()=>map.dispose(),[map]);
+  const map = useMemo(clothTexture, []);
+  useEffect(() => () => map.dispose(), [map]);
   return (
     <>
       {showFloor && (

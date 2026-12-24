@@ -154,7 +154,8 @@ export function App() {
           />
         ) : (
           <HomePlayMenu
-            act={act} disabled={disabled}
+            act={act}
+            disabled={disabled}
             game={game}
             selectGame={setGame}
             selectMode={setMode}
@@ -171,11 +172,7 @@ export function App() {
         >
           <div className="preview-scene">
             <ScenePreview>
-              {debug ? (
-                <TablePreview />
-              ) : (
-                <Hall game={backdropGame} />
-              )}
+              {debug ? <TablePreview /> : <Hall game={backdropGame} />}
             </ScenePreview>
           </div>
         </figure>

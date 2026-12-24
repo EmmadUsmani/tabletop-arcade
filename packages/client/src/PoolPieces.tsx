@@ -1,4 +1,3 @@
-import {Shade} from "./Light";
 import {
   type PoolBall,
   type PoolShot,
@@ -7,6 +6,7 @@ import {
 } from "@tabletop-arcade/shared";
 import { type Ref, useEffect, useMemo } from "react";
 import { CanvasTexture, type Group, SRGBColorSpace } from "three";
+import { Shade } from "./Light";
 import { cuePullback, cueSpinPoint } from "./PoolPointer";
 import { poolBallColor } from "./poolBallColors";
 
@@ -75,7 +75,7 @@ export function PoolBallModel({
 
   return (
     <group ref={groupRef} position={[position.x, 0, -position.y]}>
-      <Shade w={ballRadius*3.4} d={ballRadius*3.4} y={.0015}/>
+      <Shade w={ballRadius * 3.4} d={ballRadius * 3.4} y={0.0015} />
       <mesh
         rotation={[-Math.PI / 2, 0, shadowAngle]}
         position={[shadowX, 0.0014, shadowZ]}

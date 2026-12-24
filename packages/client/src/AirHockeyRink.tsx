@@ -10,7 +10,7 @@ import {
 const { width, length, goalWidth } = airHockeyTable;
 const halfWidth = width / 2;
 const halfLength = length / 2;
-export const seatColors = ["#ff9966", "#65e4eb"] as const;
+export const seatColors = ["#ff542a", "#00badc"] as const;
 
 function createIce() {
   const canvas = document.createElement("canvas");
@@ -19,13 +19,13 @@ function createIce() {
   const ink = canvas.getContext("2d");
   if (!ink) return;
   const wash = ink.createLinearGradient(0, 0, canvas.width, 0);
-  wash.addColorStop(0, "#c4dae4");
-  wash.addColorStop(0.22, "#e1edf2");
-  wash.addColorStop(0.78, "#e1edf2");
-  wash.addColorStop(1, "#c4dae4");
+  wash.addColorStop(0, "#637780");
+  wash.addColorStop(0.22, "#c4d4dc");
+  wash.addColorStop(0.78, "#c4d4dc");
+  wash.addColorStop(1, "#637780");
   ink.fillStyle = wash;
   ink.fillRect(0, 0, canvas.width, canvas.height);
-  ink.fillStyle = "#91aab766";
+  ink.fillStyle = "#44557999";
   ink.beginPath();
   for (let row = 12; row < canvas.height; row += 16) {
     for (let column = 12; column < canvas.width; column += 16) {
@@ -34,6 +34,24 @@ function createIce() {
     }
   }
   ink.fill();
+  // Inlaid fans, registered to each end of the perforated bed.
+  for (const end of [0, 1]) {
+    ink.save();
+    ink.translate(256, 448);
+    ink.rotate(end * Math.PI);
+    ink.strokeStyle = end ? "#29829c66" : "#ca5b4166";
+    ink.lineWidth = 3;
+    for (const side of [-1, 1]) {
+      for (let k = 0; k < 4; k++) {
+        ink.beginPath();
+        ink.arc(side * 213, 398, 66 + 9 * k, 0, Math.PI * 2);
+        ink.stroke();
+      }
+      for (let k = 0; k < 6; k++)
+        ink.fillRect(side * 238, 62 + k * 42, side * 5, 26);
+    }
+    ink.restore();
+  }
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
   texture.anisotropy = 8;
@@ -126,7 +144,7 @@ export function AirHockeyRink({ onDraw }: { onDraw?: () => void }) {
           args={[0.91, 0.36, 0.15]}
           radius={0.027}
         >
-          <meshStandardMaterial color="#192935" roughness={0.56} />
+          <meshStandardMaterial color="#192935" roughness={0.26} />
         </RoundedBox>
       ))}
       <RoundedBox
@@ -137,7 +155,7 @@ export function AirHockeyRink({ onDraw }: { onDraw?: () => void }) {
         <meshStandardMaterial
           color="#142c45"
           metalness={0.19}
-          roughness={0.48}
+          roughness={0.24}
         />
       </RoundedBox>
       <mesh position={[0, -0.01, 0]}>
@@ -153,7 +171,7 @@ export function AirHockeyRink({ onDraw }: { onDraw?: () => void }) {
         <meshStandardMaterial
           color={ice ? "#ffffff" : "#e3eff5"}
           map={ice}
-          roughness={0.67}
+          roughness={0.31}
         />
       </mesh>
       <mesh position={[0, 0.0025, 0]}>

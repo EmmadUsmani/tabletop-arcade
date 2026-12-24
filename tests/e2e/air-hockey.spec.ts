@@ -185,8 +185,15 @@ test("the locked mouse can move and push the mallet, and both Air hockey seats s
       .poll(() => hostFrames.at(-1)?.frame.mallets[1].x ?? 0)
       .toBe(railLimit);
 
-    const center = { x: 720, y: 450 };
-    await host.mouse.click(center.x, center.y);
+    const bounds = await host
+      .getByRole("button", { name: "Lock mouse" })
+      .boundingBox();
+    if (!bounds) throw new Error("Missing pointer lock");
+    const center = {
+      x: Math.floor(bounds.x + bounds.width / 2),
+      y: Math.floor(bounds.y + bounds.height / 2),
+    };
+    await host.getByRole("button", { name: "Lock mouse" }).click();
     await expect(rink(host)).toHaveAttribute("data-locked", "true");
     await expect(
       host.getByText(
@@ -201,16 +208,10 @@ test("the locked mouse can move and push the mallet, and both Air hockey seats s
     const firstPerson = await captureHostCamera();
     await host.keyboard.press("v");
     await expect(hostView).toHaveAttribute("aria-pressed", "true");
-    let previousFrame = firstPerson;
+    // The lantern scene keeps moving, so compare the goal rails.
     await expect
-      .poll(async () => {
-        const frame = await captureHostCamera();
-        const settled =
-          frame.equals(previousFrame) && !frame.equals(firstPerson);
-        previousFrame = frame;
-        return settled;
-      })
-      .toBe(true);
+      .poll(async () => firstPerson.equals(await captureHostCamera()))
+      .toBe(false);
     await expect(rink(host)).toHaveAttribute("data-locked", "true");
     await expect.poll(() => goalColors(host)).toEqual(["cyan", "orange"]);
     await expect.poll(() => goalColors(guest)).toEqual(["orange", "cyan"]);
@@ -227,9 +228,7 @@ test("the locked mouse can move and push the mallet, and both Air hockey seats s
     await host.keyboard.press("v");
     await expect(hostView).toHaveAttribute("aria-pressed", "false");
     await expect(guestView).toHaveAttribute("aria-pressed", "true");
-    await expect
-      .poll(async () => firstPerson.equals(await captureHostCamera()))
-      .toBe(true);
+    await expect.poll(() => goalColors(host)).not.toEqual(["cyan", "orange"]);
     await host.keyboard.press("v");
     await host.mouse.move(center.x + 40, center.y - 180);
     await expect
@@ -590,9 +589,17 @@ test("both Air hockey seats resume at the same score after a corner stall", asyn
         y: expect.closeTo(-0.922, 4),
       });
 
-    await host.mouse.click(720, 450);
+    await host.getByRole("button", { name: "Lock mouse" }).click();
     await expect(rink(host)).toHaveAttribute("data-locked", "true");
-    await host.mouse.move(692, 285);
+    await host.evaluate(() =>
+      document.pointerLockElement?.dispatchEvent(
+        new MouseEvent("mousemove", {
+          bubbles: true,
+          movementX: -28,
+          movementY: -165,
+        }),
+      ),
+    );
     await expect
       .poll(() => hostFrames.at(-1)?.frame.mallets[0])
       .toMatchObject({

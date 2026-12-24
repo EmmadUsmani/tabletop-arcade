@@ -1,9 +1,9 @@
-import {grain} from "./Light";
 import { useEffect, useMemo } from "react";
 import { CanvasTexture, SRGBColorSpace } from "three";
 import { atSeat, seatAngles, wagerPosition } from "./blackjackLayout";
 import { cardSymbols } from "./cardSymbols";
 import { feltRadius, tableScale } from "./homeTableMotion";
+import { grain } from "./Light";
 
 function createFelt() {
   const canvas = document.createElement("canvas");
@@ -72,7 +72,17 @@ function createFelt() {
     ink.fillText(cardSymbols[suit], x, -0.54);
   }
 
-  grain(ink,23);
+  ink.font = "bold 0.23px Georgia,serif";
+  ink.fillStyle = "#c8ac79";
+  ink.fillText("B L A C K J A C K   •   3 : 2", 0, 0.12);
+  ink.lineWidth = 0.012;
+  for (const side of [-1, 1]) {
+    ink.beginPath();
+    ink.moveTo(side * 1.41, 0.12);
+    ink.lineTo(side * 2.31, 0.12);
+    ink.stroke();
+  }
+  grain(ink, 23);
   const map = new CanvasTexture(canvas);
   map.colorSpace = SRGBColorSpace;
   map.anisotropy = 4;
@@ -85,7 +95,6 @@ export function BlackjackSurface({ onDraw }: { onDraw?: () => void }) {
 
   return (
     <>
-      
       <directionalLight
         castShadow
         position={[-3, 6, 3]}

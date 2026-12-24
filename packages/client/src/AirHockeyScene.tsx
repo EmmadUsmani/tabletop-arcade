@@ -1,20 +1,31 @@
-import {Inn} from "./Inn";import {Light} from "./Light";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
   type AirHockeySeat,
   airHockeyPushSteps,
   airHockeyPushTarget,
   airHockeyStepMs,
+  clampAirHockeyMallet,
   createAirHockey,
   moveAirHockeyMallet,
   type Vector2,
 } from "@tabletop-arcade/shared";
 import { type RefObject, useLayoutEffect, useRef, useState } from "react";
-import { type Group, MathUtils, type Mesh, PerspectiveCamera } from "three";
+import {
+  type Group,
+  MathUtils,
+  type Mesh,
+  PerspectiveCamera,
+  Plane,
+  Vector2 as Pointer,
+  Raycaster,
+  Vector3,
+} from "three";
 import { AirHockeyMallet, AirHockeyPuck } from "./AirHockeyPieces";
 import { AirHockeyRink } from "./AirHockeyRink";
 import { positionAirHockeyCamera } from "./airHockeyCamera";
 import type { AirHockeyUpdates } from "./airHockeyUpdates";
+import { Inn } from "./Inn";
+import { Light, Shade } from "./Light";
 
 const initial = createAirHockey();
 const cameraFlightSeconds = 0.6;
@@ -90,6 +101,34 @@ function Pieces({
   pushedAt: RefObject<number>;
   active: boolean;
 }) {
+  const { gl, camera } = useThree();
+  useLayoutEffect(() => {
+    if (!active) return;
+    const canvas = gl.domElement,
+      ray = new Raycaster(),
+      plane = new Plane(new Vector3(0, 1, 0), 0),
+      hit = new Vector3();
+    function follow(event: PointerEvent) {
+      if (
+        document.pointerLockElement ||
+        event.pointerType !== "mouse" ||
+        event.buttons
+      )
+        return;
+      const rect = canvas.getBoundingClientRect();
+      ray.setFromCamera(
+        new Pointer(
+          (2 * (event.clientX - rect.left)) / rect.width - 1,
+          1 - (2 * (event.clientY - rect.top)) / rect.height,
+        ),
+        camera,
+      );
+      if (ray.ray.intersectPlane(plane, hit))
+        target.current = clampAirHockeyMallet(seat, { x: hit.x, y: hit.z });
+    }
+    canvas.addEventListener("pointermove", follow);
+    return () => canvas.removeEventListener("pointermove", follow);
+  }, [gl, camera, seat, active, target]);
   const puck = useRef<Mesh>(null);
   const first = useRef<Group>(null);
   const second = useRef<Group>(null);
@@ -138,8 +177,10 @@ export default function AirHockeyScene({
   return (
     <Canvas camera={{ near: 0.1, far: 12 }} dpr={[1, 1.5]}>
       <Camera seat={props.seat} overhead={overhead} />
-      <Inn view="ice"/><Light/>
-      <directionalLight position={[-2, 4, 3]} intensity={.95} />
+      <Inn view="ice" />
+      <Light />
+      <directionalLight position={[-2, 4, 3]} intensity={0.95} />
+      <Shade w={2.5} d={3.1} y={-0.29} />
       <AirHockeyRink />
       <Pieces {...props} />
     </Canvas>

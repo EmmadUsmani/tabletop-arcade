@@ -1,5 +1,3 @@
-import {Light} from "./Light";
-import {Inn} from "./Inn";
 import { Billboard, Line } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
@@ -15,6 +13,8 @@ import {
 } from "@tabletop-arcade/shared";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Group } from "three";
+import { Inn } from "./Inn";
+import { Light } from "./Light";
 import {
   PoolCamera,
   type PoolHudInsets,
@@ -226,7 +226,7 @@ export default function PoolScene({
         dpr={[1, 1.5]}
       >
         <Inn view="pool" />
-        <Light/>
+        <Light />
         <directionalLight
           color="#fff0d4"
           intensity={1.45}
@@ -241,7 +241,10 @@ export default function PoolScene({
           shotTiming={shotTiming}
           reducedMotion={reducedMotion}
         />
-        <PoolTable showFloor={false} onDraw={ready ? undefined : () => setReady(true)} />
+        <PoolTable
+          showFloor={false}
+          onDraw={ready ? undefined : () => setReady(true)}
+        />
         <PoolBalls
           balls={balls}
           playback={playback}

@@ -14,5 +14,6 @@ createRoot(root).render(
     <App />
   </StrictMode>,
 );
+
 import "@fontsource/jersey-10/latin-400.css";
 import "./inn.css";

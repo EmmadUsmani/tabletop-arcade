@@ -14,11 +14,11 @@ export function positionAirHockeyCamera(
 ) {
   const side = seat === 0 ? 1 : -1;
   const portrait = aspect < 1;
-  const firstHeight = portrait ? 1.28 : 0.92;
-  const firstFocus = 0.35;
-  const firstDepth = halfLength + (portrait ? 0.68 : 0.92) - firstFocus;
+  const firstHeight = portrait ? 1.28 : 1.38;
+  const firstFocus = portrait ? 0.35 : 0.21;
+  const firstDepth = halfLength + (portrait ? 0.68 : 1.07) - firstFocus;
   const firstFov = Math.max(
-    portrait ? 0.46 : 0.35,
+    portrait ? 0.46 : 0.405,
     (portrait ? 0.52 : 0.57) / aspect,
   );
   const overheadFov = 0.38;
