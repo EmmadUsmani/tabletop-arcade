@@ -16,6 +16,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { Lake } from "./Lake";
 import type { PoolHudInsets } from "./PoolCamera";
 import { PoolCameraMenu } from "./PoolCameraMenu";
 import { PoolScoreboard, PoolSummaryCard } from "./PoolScoreboard";
@@ -299,7 +300,7 @@ export function PoolRoom({
     !!state &&
     !!placePoolCueBall(state, playerId, position);
   const canAim = ownTurn && cue !== undefined && view !== "place";
-  const showShotControls = view === "aim" && canAim;
+  const showShotControls = canAim;
   const canShoot = showShotControls && !disabled;
   const shownShot = playback
     ? undefined
@@ -418,6 +419,54 @@ export function PoolRoom({
       });
   }
 
+  const fire = useEffectEvent((amount: number) => shoot(amount));
+  useEffect(() => {
+    if (!canShoot) return;
+    let began = 0,
+      timer = 0;
+    function start(e: KeyboardEvent) {
+      if (
+        e.code !== "Space" ||
+        e.repeat ||
+        e.altKey ||
+        e.ctrlKey ||
+        e.metaKey ||
+        document.querySelector(":popover-open") ||
+        (e.target instanceof HTMLElement &&
+          e.target.matches("button,select,textarea,input:not([type=range])"))
+      )
+        return;
+      e.preventDefault();
+      began = performance.now();
+      timer = window.setInterval(
+        () =>
+          setPower(Math.min(100, Math.ceil((performance.now() - began) / 10))),
+        24,
+      );
+    }
+    function stop() {
+      clearInterval(timer);
+      began = 0;
+    }
+    function release(e: KeyboardEvent) {
+      if (e.code !== "Space" || !began) return;
+      const power = Math.max(
+        1,
+        Math.min(100, Math.round((performance.now() - began) / 10)),
+      );
+      stop();
+      fire(power);
+    }
+    window.addEventListener("keydown", start);
+    window.addEventListener("keyup", release);
+    window.addEventListener("blur", stop);
+    return () => {
+      stop();
+      window.removeEventListener("keydown", start);
+      window.removeEventListener("keyup", release);
+      window.removeEventListener("blur", stop);
+    };
+  }, [canShoot]);
   function confirmPlacement(next: PoolVector) {
     if (
       !disabled &&
@@ -438,6 +487,7 @@ export function PoolRoom({
 
   return (
     <main ref={screen} className="room-screen pool-screen">
+      <Lake play />
       <figure
         className="room-scene"
         aria-label="Pool table"
@@ -463,6 +513,7 @@ export function PoolRoom({
                 canShoot
                   ? {
                       mode: "aim",
+                      overhead: view === "overhead",
                       aim,
                       onAim: changeAim,
                       onPower: setPower,
@@ -619,8 +670,10 @@ export function PoolRoom({
                     }}
                   >
                     <p className="pool-hint">
-                      Drag the cloth to aim, the dot for spin, or pull and
-                      release the cue. V switches view.
+                      {view === "overhead"
+                        ? "Click the cloth to line up a shot"
+                        : "Drag to aim · Drag the red dot for spin"}{" "}
+                      · Hold Space for power, release to shoot
                     </p>
                     <div className="pool-range-grid">
                       <label>

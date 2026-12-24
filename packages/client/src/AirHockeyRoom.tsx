@@ -9,6 +9,7 @@ import {
 } from "@tabletop-arcade/shared";
 import { lazy, type PointerEvent, useEffect, useRef, useState } from "react";
 import type { AirHockeyUpdates } from "./airHockeyUpdates";
+import { Lake, splash } from "./Lake";
 import { RoomView, type RoomViewProps } from "./Rooms";
 import { ScenePreview } from "./ScenePreview";
 
@@ -38,6 +39,12 @@ export function AirHockeyRoom({
   const rally = frame?.rally;
   const seat = game?.seats[1].id === viewProps.playerId ? 1 : 0;
   const opponent = otherAirHockeySeat(seat);
+  const previousRally = useRef(rally);
+  useEffect(() => {
+    if (previousRally.current !== rally && frame?.lastGoal != null)
+      splash(0.5, frame.lastGoal === seat ? 0.3 : 0.84, 2.6);
+    previousRally.current = rally;
+  }, [rally, frame?.lastGoal, seat]);
   const paused = room.players.some(
     (player) => player.kind === "human" && !player.connected,
   );
@@ -196,6 +203,7 @@ export function AirHockeyRoom({
 
   return (
     <main className="room-screen air-hockey-screen">
+      <Lake play />
       <figure className="room-scene" aria-label="Air hockey table">
         <div className="air-hockey-stage">
           <section
@@ -216,7 +224,8 @@ export function AirHockeyRoom({
               }
               if (event.pointerType === "mouse" && !dragWithMouse) {
                 event.preventDefault();
-                lockMouse();
+                event.currentTarget.focus({ preventScroll: true });
+                pushShot();
                 return;
               }
               event.currentTarget.focus({ preventScroll: true });
@@ -302,8 +311,8 @@ export function AirHockeyRoom({
                         <span className="air-hockey-key-hint">
                           {dragWithMouse
                             ? "Drag or use arrow keys"
-                            : "Arrow keys to move"}{" "}
-                          · Space to push
+                            : "Move mouse · Click to push"}{" "}
+                          · Arrows + Space
                         </span>
                         <span className="air-hockey-touch-hint">
                           Drag to move

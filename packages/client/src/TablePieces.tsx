@@ -22,7 +22,7 @@ function createCardFace(rank: string, suit: string, color: string) {
     throw new Error("A 2D canvas is required to draw the preview cards.");
   }
 
-  ink.fillStyle = rank ? "#fff5dc" : "#502c27";
+  ink.fillStyle = rank ? "#fffdf4" : "#84283c";
   ink.fillRect(0, 0, canvas.width, canvas.height);
   ink.strokeStyle = "#dfcfab";
   ink.lineWidth = 2;
@@ -55,10 +55,10 @@ function createCardFace(rank: string, suit: string, color: string) {
   }
 
   const drawCorner = () => {
-    ink.font = "bold 48px Georgia, serif";
-    ink.fillText(rank, 39, 47);
-    ink.font = "38px Georgia, serif";
-    ink.fillText(suit, 39, 88);
+    ink.font = "bold 62px Arial, serif";
+    ink.fillText(rank, 44, 51);
+    ink.font = "47px Georgia, serif";
+    ink.fillText(suit, 44, 105);
   };
 
   if (rank) {
@@ -123,7 +123,7 @@ export function Card({
         castShadow
         receiveShadow
       >
-        <meshStandardMaterial color="#fff5dc" roughness={0.8} />
+        <meshStandardMaterial color="#fffdf4" roughness={0.8} />
       </RoundedBox>
       {textures?.face && (
         <mesh

@@ -8,6 +8,7 @@ import { type Ref, useEffect, useMemo } from "react";
 import { CanvasTexture, type Group, SRGBColorSpace } from "three";
 import { cuePullback, cueSpinPoint } from "./PoolPointer";
 import { poolBallColor } from "./poolBallColors";
+import { Shadow } from "./Reflections";
 
 const { ballRadius } = poolTable;
 
@@ -74,6 +75,7 @@ export function PoolBallModel({
 
   return (
     <group ref={groupRef} position={[position.x, 0, -position.y]}>
+      <Shadow radius={ballRadius} />
       <mesh
         rotation={[-Math.PI / 2, 0, shadowAngle]}
         position={[shadowX, 0.0014, shadowZ]}
@@ -83,7 +85,7 @@ export function PoolBallModel({
         <meshBasicMaterial
           color="#0a2119"
           transparent
-          opacity={0.38}
+          opacity={0.17}
           depthWrite={false}
         />
       </mesh>
@@ -94,7 +96,8 @@ export function PoolBallModel({
           <meshStandardMaterial
             map={texture}
             color={texture ? "#fff" : poolBallColor(number)}
-            roughness={0.36}
+            roughness={0.13}
+            envMapIntensity={1.6}
           />
         </mesh>
       </group>

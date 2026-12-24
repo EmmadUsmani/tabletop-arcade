@@ -1,8 +1,7 @@
-import {
-  debugPath,
-  type RoomGame,
-  roomGameLabels,
-} from "@tabletop-arcade/shared";
+import { Lake } from "./Lake";
+import "@fontsource/jersey-10/latin.css";
+import "@fontsource/pixelify-sans/latin.css";
+import { debugPath, type RoomGame } from "@tabletop-arcade/shared";
 import { lazy, useEffect, useState } from "react";
 import { AirHockeyRoom } from "./AirHockeyRoom";
 import { DebugGameList } from "./DebugGameList";
@@ -17,7 +16,6 @@ import { useBlackjackControls } from "./useBlackjackControls";
 import { useRooms } from "./useRooms";
 
 const TablePreview = lazy(() => import("./TablePreview"));
-const HomePreview = lazy(() => import("./HomePreview"));
 
 const connectionLabels: Record<ConnectionStatus, string> = {
   connecting: "Connecting…",
@@ -95,6 +93,7 @@ export function App() {
       );
     return (
       <main className="room-screen">
+        <Lake play />
         <figure className="room-scene" aria-label="Blackjack table">
           <ScenePreview>
             <TablePreview
@@ -113,10 +112,10 @@ export function App() {
   }
 
   const home = !debug && !invite;
-  const backdropGame = invite ? "blackjack" : game;
 
   return (
     <div className="menu-screen" data-home-game={home ? game : undefined}>
+      <Lake play={false} />
       <header className="masthead">
         <span aria-hidden="true" className="arcade-mark">
           ◆
@@ -154,30 +153,29 @@ export function App() {
           />
         ) : (
           <HomePlayMenu
+            disabled={disabled}
+            quick={(selected) => {
+              setGame(selected);
+              void act({
+                type: "create_solo_room",
+                nickname: "Me",
+                settings:
+                  selected === "blackjack"
+                    ? {
+                        game: selected,
+                        cpuCount: 1,
+                        hands: 5,
+                        autoStand: false,
+                      }
+                    : { game: selected, cpuCount: 1 },
+              });
+            }}
             game={game}
             selectGame={setGame}
             selectMode={setMode}
             notice={notice}
           />
         )}
-        <figure
-          className="menu-scene"
-          aria-label={
-            debug
-              ? "Table backdrop"
-              : `${roomGameLabels[backdropGame]} table backdrop`
-          }
-        >
-          <div className="preview-scene">
-            <ScenePreview>
-              {debug ? (
-                <TablePreview />
-              ) : (
-                <HomePreview game={backdropGame} interactive={!restoring} />
-              )}
-            </ScenePreview>
-          </div>
-        </figure>
       </main>
     </div>
   );

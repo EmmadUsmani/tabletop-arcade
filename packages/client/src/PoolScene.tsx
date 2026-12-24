@@ -23,6 +23,7 @@ import { type PoolControls, PoolPointer } from "./PoolPointer";
 import PoolTable from "./PoolTable";
 import type { PoolCameraView } from "./poolCameraPreferences";
 import { buildPoolFollow } from "./poolFollow";
+import { Reflections, spark } from "./Reflections";
 
 const { ballRadius } = poolTable;
 function PoolBalls({
@@ -55,7 +56,11 @@ function PoolBalls({
     return () => window.clearTimeout(timer);
   }, [invalidate, shotTiming]);
 
-  useFrame(() => {
+  const struck = useRef(new Set<number>());
+  useLayoutEffect(() => {
+    if (!playback) struck.current.clear();
+  }, [playback]);
+  useFrame(({ camera }) => {
     const elapsed = shotTiming ? performance.now() - shotTiming.startsAt : 0;
     const poseAt =
       playback &&
@@ -68,6 +73,20 @@ function PoolBalls({
       if (!group) continue;
       const pose = poseAt?.(ball.number);
       const position = poseAt ? pose : ball.position;
+      if (playback && elapsed > 0 && !reducedMotion) {
+        if (!position && group.visible) spark(group, camera, 1.4);
+        else if (
+          position &&
+          !struck.current.has(ball.number) &&
+          Math.hypot(
+            position.x - ball.position.x,
+            position.y - ball.position.y,
+          ) > 0.009
+        ) {
+          struck.current.add(ball.number);
+          spark(group, camera, ball.number ? 0.43 : 1);
+        }
+      }
       group.visible = position !== null;
       if (!position) continue;
       group.position.set(position.x, 0, -position.y);
@@ -223,11 +242,12 @@ export default function PoolScene({
         frameloop="demand"
         dpr={[1, 1.5]}
       >
+        <Reflections />
         <fog attach="fog" args={["#272921", 3.8, 12]} />
-        <hemisphereLight args={["#fff4d9", "#61594a", 1.58]} />
+        <hemisphereLight args={["#fff4d9", "#61594a", 0.69]} />
         <directionalLight
           color="#fff0d4"
-          intensity={2.15}
+          intensity={1.85}
           position={[poolKeyLight.x, poolKeyLight.y, poolKeyLight.z]}
         />
         <PoolCamera
@@ -239,7 +259,10 @@ export default function PoolScene({
           shotTiming={shotTiming}
           reducedMotion={reducedMotion}
         />
-        <PoolTable onDraw={ready ? undefined : () => setReady(true)} />
+        <PoolTable
+          showFloor={false}
+          onDraw={ready ? undefined : () => setReady(true)}
+        />
         <PoolBalls
           balls={balls}
           playback={playback}

@@ -1,75 +1,85 @@
 import {
-  airHockeyWinningScore,
   type RoomGame,
   roomGameLabels,
   roomGameSchema,
 } from "@tabletop-arcade/shared";
-
-const gameDetails = {
-  blackjack: { icon: "♠", detail: "Beat the dealer" },
-  pool: { icon: "8", detail: "8-ball and 9-ball" },
-  air_hockey: { icon: "", detail: `First to ${airHockeyWinningScore}` },
-} satisfies Record<RoomGame, { icon: string; detail: string }>;
-
+import { useEffect } from "react";
+import { Token } from "./Tokens";
 export function HomePlayMenu({
   game,
   selectGame,
   selectMode,
   notice,
+  quick,
+  disabled,
 }: {
   game: RoomGame;
   selectGame: (game: RoomGame) => void;
   selectMode: (mode: "solo" | "multiplayer") => void;
   notice: string;
+  quick: (game: RoomGame) => void;
+  disabled: boolean;
 }) {
+  useEffect(() => {
+    function key(e: KeyboardEvent) {
+      const games = roomGameSchema.options;
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+        const next =
+          games[(games.indexOf(game) + (e.key === "ArrowRight" ? 1 : 2)) % 3]!;
+        selectGame(next);
+        document.getElementById(next)?.focus();
+      }
+      if (
+        e.key === "Enter" &&
+        document.activeElement === document.body &&
+        !disabled
+      )
+        quick(game);
+    }
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [selectGame, game, disabled, quick]);
   return (
-    <section className="menu-panel home-play" aria-labelledby="play-heading">
-      <h1 id="play-heading">Play</h1>
-      <div className="play-modes">
+    <section className="dock" aria-label="Choose a game">
+      <h1>
+        Tabletop <span>Arcade</span>
+      </h1>
+      <div className="rafts">
+        {roomGameSchema.options.map((option) => (
+          <button
+            type="button"
+            id={option}
+            key={option}
+            disabled={disabled}
+            aria-label={roomGameLabels[option]}
+            aria-pressed={game === option}
+            onPointerEnter={() => selectGame(option)}
+            onFocus={() => selectGame(option)}
+            onClick={() => quick(option)}
+          >
+            <Token game={option} />
+            <strong>{roomGameLabels[option]}</strong>
+          </button>
+        ))}
+      </div>
+      <div className="dock-actions">
+        <p>Press enter or pick a game to play vs CPU</p>
         <button
-          className="room-button primary"
+          className="room-button"
           type="button"
           onClick={() => selectMode("solo")}
         >
-          Single player
+          Solo settings
         </button>
         <button
           className="room-button primary"
           type="button"
           onClick={() => selectMode("multiplayer")}
         >
-          Multiplayer
+          Play with friends
         </button>
+        {notice && <p role="alert">{notice}</p>}
       </div>
-      <fieldset className="game-picker" aria-label="Choose a game">
-        {roomGameSchema.options.map((option) => (
-          <button
-            key={option}
-            className="game-pick"
-            data-game={option}
-            aria-pressed={option === game}
-            aria-label={roomGameLabels[option]}
-            aria-describedby={`picker-detail-${option}`}
-            type="button"
-            onClick={() => selectGame(option)}
-          >
-            <span className="game-pick-icon" aria-hidden="true">
-              {gameDetails[option].icon}
-            </span>
-            <span className="game-pick-label">
-              <strong>{roomGameLabels[option]}</strong>
-              <small id={`picker-detail-${option}`}>
-                {gameDetails[option].detail}
-              </small>
-            </span>
-          </button>
-        ))}
-      </fieldset>
-      {notice && (
-        <p className="room-error" role="alert">
-          {notice}
-        </p>
-      )}
     </section>
   );
 }

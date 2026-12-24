@@ -10,7 +10,7 @@ import {
 const { width, length, goalWidth } = airHockeyTable;
 const halfWidth = width / 2;
 const halfLength = length / 2;
-export const seatColors = ["#ff9966", "#65e4eb"] as const;
+export const seatColors = ["#fa4324", "#20c1d6"] as const;
 
 function createIce() {
   const canvas = document.createElement("canvas");
@@ -20,15 +20,25 @@ function createIce() {
   if (!ink) return;
   const wash = ink.createLinearGradient(0, 0, canvas.width, 0);
   wash.addColorStop(0, "#c4dae4");
-  wash.addColorStop(0.22, "#e1edf2");
-  wash.addColorStop(0.78, "#e1edf2");
+  wash.addColorStop(0.22, "#d5eaf2");
+  wash.addColorStop(0.78, "#d5eaf2");
   wash.addColorStop(1, "#c4dae4");
   ink.fillStyle = wash;
   ink.fillRect(0, 0, canvas.width, canvas.height);
-  ink.fillStyle = "#91aab766";
+  ink.save();
+  ink.translate(256, 448);
+  for (let i = 0; i < 5; i++) {
+    ink.rotate((Math.PI * 2) / 5);
+    ink.fillStyle = "#459eb84a";
+    ink.beginPath();
+    ink.ellipse(0, 43, 18, 31, 0, 0, 2 * Math.PI);
+    ink.fill();
+  }
+  ink.restore();
+  ink.fillStyle = "#284561a8";
   ink.beginPath();
-  for (let row = 12; row < canvas.height; row += 16) {
-    for (let column = 12; column < canvas.width; column += 16) {
+  for (let row = 12; row < canvas.height; row += 12) {
+    for (let column = 12; column < canvas.width; column += 12) {
       ink.moveTo(column + 1.35, row);
       ink.arc(column, row, 1.35, 0, 2 * Math.PI);
     }
@@ -153,7 +163,8 @@ export function AirHockeyRink({ onDraw }: { onDraw?: () => void }) {
         <meshStandardMaterial
           color={ice ? "#ffffff" : "#e3eff5"}
           map={ice}
-          roughness={0.67}
+          envMapIntensity={0.48}
+          roughness={0.3}
         />
       </mesh>
       <mesh position={[0, 0.0025, 0]}>

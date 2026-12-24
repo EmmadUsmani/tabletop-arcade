@@ -13,6 +13,7 @@ const dragThreshold = 5;
 export type PoolControls =
   | {
       mode: "aim";
+      overhead?: boolean;
       aim: number;
       onAim: (angle: number) => void;
       onPower: (power: number) => void;
@@ -117,6 +118,8 @@ export function PoolPointer(setup: Setup) {
         };
       }
       if (!cue || !shot) return;
+      if (controls.overhead)
+        return { ...pointer, kind: "aim", angle: controls.aim };
       const { direction, tipOffset, power } = shot;
       const { x: cueX, y: cueY } = cue;
       function local(x: number, y: number, right: number) {
@@ -194,11 +197,22 @@ export function PoolPointer(setup: Setup) {
           );
     }
 
+    function lineUp(event: PointerEvent) {
+      const { controls, cue } = latest.current;
+      if (!cue || controls?.mode !== "aim" || !controls.overhead) return false;
+      const point = onCloth(event, canvas.getBoundingClientRect());
+      if (point)
+        controls.onAim(
+          (Math.atan2(-point.z - cue.y, point.x - cue.x) * 180) / Math.PI,
+        );
+      return true;
+    }
     function start(event: PointerEvent) {
       if (!event.isPrimary || event.button !== 0 || gesture) return;
       gesture = pick(event);
       if (!gesture) return;
       canvas.setPointerCapture(event.pointerId);
+      if (lineUp(event)) return;
       if (gesture.kind !== "aim") canvas.style.cursor = "grabbing";
       const { controls } = latest.current;
       if (controls.mode === "aim" && gesture.kind === "cue") {
@@ -227,6 +241,7 @@ export function PoolPointer(setup: Setup) {
       }
       switch (gesture.kind) {
         case "aim":
+          if (lineUp(event)) break;
           controls.onAim(
             gesture.angle - (event.clientX - gesture.start.x) * 0.15,
           );

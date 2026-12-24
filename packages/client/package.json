@@ -8,6 +8,8 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@fontsource/jersey-10": "^5.3.1",
+    "@fontsource/pixelify-sans": "^5.3.1",
     "@react-three/drei": "10.7.9",
     "@react-three/fiber": "9.8.2",
     "@tabletop-arcade/shared": "workspace:*",

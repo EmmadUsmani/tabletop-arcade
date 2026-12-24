@@ -101,7 +101,7 @@ export function RoomGameField({
 export function MenuBack({ onClick }: { onClick: () => void }) {
   return (
     <button className="back-link menu-back" type="button" onClick={onClick}>
-      ‹ Play modes
+      ‹ Arcade home
     </button>
   );
 }
@@ -122,7 +122,7 @@ function RoomSettingFields({
           name="name"
           required
           maxLength={40}
-          defaultValue={settings?.name}
+          defaultValue={settings?.name ?? "Lantern Lake"}
         />
       </label>
       <div className="room-fields">
@@ -130,7 +130,7 @@ function RoomSettingFields({
           Visibility
           <select
             name="visibility"
-            defaultValue={settings?.visibility ?? "public"}
+            defaultValue={settings?.visibility ?? "private"}
           >
             <option value="public">Public</option>
             <option value="private">Private</option>

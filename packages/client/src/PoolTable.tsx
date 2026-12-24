@@ -6,6 +6,7 @@ import {
   poolRailWidth,
   poolTableShapes,
 } from "./poolTableGeometry";
+import { Cloth, Lacquer } from "./Reflections";
 
 const { length, width, cushions, pockets } = poolTable;
 const { cabinet, cloth, rail, trim, cushionFaces } = poolTableShapes;
@@ -70,7 +71,7 @@ function CabinetBase() {
       {[0.021 - poolRailWidth, width + poolRailWidth - 0.021].map((z) => (
         <group key={z} position={[length / 2, -0.104, -z]}>
           <RoundedBox args={[length - 0.18, 0.14, 0.045]} radius={0.018}>
-            <meshStandardMaterial color="#503124" roughness={0.58} />
+            <meshStandardMaterial color="#503124" roughness={0.26} />
           </RoundedBox>
           <mesh position={[0, -0.041, 0]}>
             <boxGeometry args={[length - 0.26, 0.007, 0.048]} />
@@ -118,15 +119,11 @@ export default function PoolTable({
         </mesh>
         <mesh onAfterRender={onDraw}>
           <shapeGeometry args={[cloth, 16]} />
-          <meshStandardMaterial color="#165e47" roughness={0.98} />
+          <Cloth />
         </mesh>
         <mesh position={[0, 0, -0.053]}>
           <extrudeGeometry args={[rail, railDepth]} />
-          <meshStandardMaterial
-            attach="material-0"
-            color="#774530"
-            roughness={0.48}
-          />
+          <Lacquer rail />
           <meshStandardMaterial
             attach="material-1"
             color="#694431"
@@ -136,14 +133,14 @@ export default function PoolTable({
         <mesh position={[0, 0, 0.0525]}>
           <shapeGeometry args={[trim, 16]} />
           <meshStandardMaterial
-            color="#bc8959"
+            color="#ffd078"
             metalness={0.27}
             roughness={0.44}
           />
         </mesh>
         <mesh position={[0, 0, 0.004]}>
           <extrudeGeometry args={[cushionFaces, cushionDepth]} />
-          <meshStandardMaterial color="#245c47" roughness={0.86} />
+          <meshStandardMaterial color="#146366" roughness={0.86} />
         </mesh>
         {poolPocketCaps.map(({ id, cap }) => (
           <mesh key={id} position={[0, 0, 0.051]}>

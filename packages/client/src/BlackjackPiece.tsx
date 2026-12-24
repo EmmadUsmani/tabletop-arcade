@@ -2,6 +2,7 @@ import { useFrame } from "@react-three/fiber";
 import { type ReactNode, type RefObject, useLayoutEffect, useRef } from "react";
 import { type Group, MathUtils } from "three";
 import type { Point } from "./blackjackLayout";
+import { spark } from "./Reflections";
 
 type Pose = { position: Point; angle?: number; flip?: number; scale?: number };
 
@@ -62,8 +63,14 @@ export function MovingPiece({
   }
 
   useLayoutEffect(() => place(elapsed.current));
-  useFrame(() => {
+  const landed = useRef(false);
+  useFrame(({ camera }) => {
     if (from) place(elapsed.current);
+    if (elapsed.current < delay + duration * 0.91) landed.current = false;
+    else if (from && deal && !landed.current && group.current) {
+      landed.current = true;
+      spark(group.current, camera, 0.78);
+    }
   });
 
   return (
