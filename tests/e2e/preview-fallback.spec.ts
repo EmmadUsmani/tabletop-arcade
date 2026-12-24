@@ -5,7 +5,7 @@ test.use({ launchOptions: { args: ["--disable-webgl", "--mute-audio"] } });
 test("the landing page remains readable without WebGL", async ({ page }) => {
   await page.goto("/");
 
-  await expect(page.getByRole("heading", { name: "Play" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Pool" })).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Solo settings" }),
   ).toBeVisible();
@@ -14,7 +14,6 @@ test("the landing page remains readable without WebGL", async ({ page }) => {
     page.getByText("Drag felt to orbit", { exact: false }),
   ).toHaveCount(0);
   await page.getByRole("button", { name: "Air hockey", exact: true }).click();
-  await page.getByRole("button", { name: "Blackjack", exact: true }).click();
   await page.getByRole("button", { name: "Solo settings" }).click();
   await expect(page.getByLabel("Game")).toHaveValue("air_hockey");
   await page.getByRole("button", { name: "Play air hockey" }).click();

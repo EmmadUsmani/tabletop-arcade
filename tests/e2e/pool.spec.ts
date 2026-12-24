@@ -659,7 +659,10 @@ test("single-player pool starts a 9-ball rack and plays to a winner", async ({
   await expect(
     scoreboard(page).getByRole("img", { name: "Ball 9" }),
   ).toBeVisible();
-  const winnerName = (await winner.innerText()).replace(/ wins the rack$/, "");
+  const winnerName = ((await winner.textContent()) ?? "").replace(
+    / wins the rack$/,
+    "",
+  );
   await expect(
     scoreboard(page)
       .getByRole("listitem")

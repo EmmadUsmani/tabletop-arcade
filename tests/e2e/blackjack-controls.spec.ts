@@ -42,9 +42,9 @@ test("two blackjack players click or tap their own chips to wager whole amounts"
 
     // These points land on the stacks from each player's seat camera.
     // These points land on the stacks from each player's seat camera.
-    const hostStack = { x: 862, y: 655 };
-    const guestStackFromHost = { x: 1173, y: 533 };
-    const guestStack = { x: 252, y: 391 };
+    const hostStack = { x: 837, y: 709 };
+    const guestStackFromHost = { x: 1115, y: 589 };
+    const guestStack = { x: 247, y: 435 };
     const bet = page.getByRole("spinbutton", { name: "Bet (chips)" });
     await expect(bet).toHaveAttribute("min", "1");
     await expect(bet).toHaveAttribute("max", "100");
@@ -115,19 +115,19 @@ test("only the active split hand accepts a scene hit and the keyboard can hit ag
     "idle",
   );
 
-  await page.mouse.move(646, 609); // The doubled hand has already finished.
+  await page.mouse.move(658, 659); // The doubled hand has already finished.
   await expect(table(page)).toHaveCSS("cursor", "auto");
-  await page.mouse.click(646, 609);
-  await page.mouse.click(720, 261); // Dealer's cards.
+  await page.mouse.click(658, 659);
+  await page.mouse.click(720, 228); // Dealer's cards.
   await expect(active).toHaveText("10");
 
   await debugTools.click();
   await expect(scenario).toBeVisible();
   await page.keyboard.press("Alt+Shift+H");
-  await page.mouse.click(794, 609); // Dismiss the debug popover.
+  await page.mouse.click(782, 659); // Dismiss the debug popover.
   await expect(scenario).toBeHidden();
   await expect(active).toHaveText("10");
-  await page.mouse.move(794, 609);
+  await page.mouse.move(782, 659);
   await expect(table(page)).toHaveCSS("cursor", "pointer");
 
   if (process.env.UPDATE_SCREENSHOTS === "1") {
@@ -135,14 +135,14 @@ test("only the active split hand accepts a scene hit and the keyboard can hit ag
   }
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(active).toBeInViewport();
-  await page.mouse.move(214, 430);
+  await page.mouse.move(212, 464);
   await expect(table(page)).toHaveCSS("cursor", "pointer");
   if (process.env.UPDATE_SCREENSHOTS === "1") {
     await page.screenshot({
       path: "docs/screenshots/blackjack-scene-hit-narrow.png",
     });
   }
-  await page.mouse.click(214, 430);
+  await page.mouse.click(212, 464);
   await expect(active).toHaveText("19");
   await page.keyboard.press("Alt+Shift+H");
   const ownSeat = page

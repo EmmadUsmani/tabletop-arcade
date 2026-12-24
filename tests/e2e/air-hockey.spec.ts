@@ -186,7 +186,7 @@ test("the locked mouse can move and push the mallet, and both Air hockey seats s
       .toBe(railLimit);
 
     const center = { x: 720, y: 450 };
-    await host.mouse.click(center.x, center.y);
+    await host.getByRole("button", { name: "Lock mouse" }).click();
     await expect(rink(host)).toHaveAttribute("data-locked", "true");
     await expect(
       host.getByText(

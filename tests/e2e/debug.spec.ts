@@ -776,6 +776,7 @@ test("8-ball pool debug presets and a copied invite share the same rack through 
       ).toHaveCount(0);
     }
     await page.keyboard.press("Escape");
+    await controls.getByRole("button", { name: "Cue view" }).click();
     const aim = controls.getByRole("slider", { name: "Aim", exact: true });
     const spin = controls.getByRole("slider", { name: "Top / back spin" });
     const power = controls.getByRole("slider", { name: "Power", exact: true });
@@ -818,14 +819,14 @@ test("8-ball pool debug presets and a copied invite share the same rack through 
         });
       }
     }
-    await controls.getByRole("button", { name: "Overhead view" }).click();
+    await controls.getByRole("button", { name: "Table view" }).click();
     await expectPoolPocketHousings(page);
     if (process.env.UPDATE_SCREENSHOTS === "1") {
       await page.screenshot({
         path: "docs/screenshots/pool-rails-overhead.png",
       });
     }
-    await controls.getByRole("button", { name: "Aim view" }).click();
+    await controls.getByRole("button", { name: "Cue view" }).click();
     await debugTools(page).click();
     const speed = page.getByRole("combobox", { name: "Auto-play speed" });
     await expect(speed).toHaveValue("normal");
