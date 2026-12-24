@@ -11,7 +11,7 @@ import { type FormEvent, useState } from "react";
 import {
   AutoStandField,
   BlackjackHandsField,
-  MenuBack,
+
   RoomGameField,
 } from "./Rooms";
 import type { RoomAction } from "./useRooms";
@@ -34,14 +34,14 @@ export function SoloEntry({
   notice,
   game,
   onGameChange,
-  onBack,
+
 }: {
   act: (intent: RoomAction) => void;
   disabled: boolean;
   notice: string;
   game: RoomGame;
   onGameChange: (game: RoomGame) => void;
-  onBack: () => void;
+
 }) {
   const [cpuCount, setCpuCount] = useState(1);
   const [error, setError] = useState("");
@@ -85,8 +85,8 @@ export function SoloEntry({
 
   return (
     <div className="menu-panel">
-      <MenuBack onClick={onBack} />
-      <h1>Single player</h1>
+
+
       <form className="room-form" onSubmit={submit}>
         <div className="room-fields">
           <label>

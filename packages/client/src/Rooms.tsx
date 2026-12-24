@@ -122,7 +122,7 @@ function RoomSettingFields({
           name="name"
           required
           maxLength={40}
-          defaultValue={settings?.name}
+          defaultValue={settings?.name??"Lucky Cats"}
         />
       </label>
       <div className="room-fields">
@@ -130,7 +130,7 @@ function RoomSettingFields({
           Visibility
           <select
             name="visibility"
-            defaultValue={settings?.visibility ?? "public"}
+            defaultValue={settings?.visibility ?? "private"}
           >
             <option value="public">Public</option>
             <option value="private">Private</option>
@@ -159,7 +159,7 @@ interface EntryProps {
   browserError: string;
   game: RoomGame;
   onGameChange: (game: RoomGame) => void;
-  onBack: () => void;
+  joining: boolean;
 }
 
 export function RoomEntry({
@@ -172,12 +172,12 @@ export function RoomEntry({
   browserError,
   game,
   onGameChange,
-  onBack,
+  joining,
 }: EntryProps) {
-  const [mode, setMode] = useState<"create" | "join">("create");
+
   const [error, setError] = useState("");
   const nicknameInput = useRef<HTMLInputElement>(null);
-  const joinMode = !!invite || mode === "join";
+  const joinMode = !!invite || joining;
 
   function getNickname() {
     const value = nicknameSchema.safeParse(nicknameInput.current?.value);
@@ -247,30 +247,6 @@ export function RoomEntry({
         </>
       ) : (
         <>
-          <MenuBack onClick={onBack} />
-          <h1>{joinMode ? "Join room" : roomGameLabels[game]}</h1>
-          <fieldset className="entry-modes" aria-label="Room options">
-            <button
-              type="button"
-              aria-pressed={mode === "create"}
-              onClick={() => {
-                setMode("create");
-                setError("");
-              }}
-            >
-              Create room
-            </button>
-            <button
-              type="button"
-              aria-pressed={mode === "join"}
-              onClick={() => {
-                setMode("join");
-                setError("");
-              }}
-            >
-              Join by code
-            </button>
-          </fieldset>
         </>
       )}
       <form className="room-form" onSubmit={submit}>
@@ -314,7 +290,7 @@ export function RoomEntry({
             : `Create ${roomGameLabels[game].toLowerCase()} room`}
         </button>
       </form>
-      {!invite && (
+      {!invite && joining && (
         <PublicRooms
           rooms={rooms}
           error={browserError}

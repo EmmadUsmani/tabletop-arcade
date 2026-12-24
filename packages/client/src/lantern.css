@@ -1,0 +1,33 @@
+:root{font-family:"Nunito Variable",sans-serif;background:#201743;color:#fff1cb;font-weight:750;--display:"Lilita One",sans-serif;--ink:#311937;--gold:#ffcd53}
+button{cursor:pointer}
+.menu-main{display:flex;align-items:center;justify-content:flex-end;padding:0 10vw}
+.river-tools{position:absolute;top:3.5%;right:2.5%;display:flex;align-items:center;gap:22px;z-index:2}
+.river-tools .connection-status{color:#fff0d8;text-shadow:0 2px 4px #291334;font-size:15px}
+.connection-status[data-status="connected"]:before{background:#68ffbc;box-shadow:0 0 9px #00ffc3}
+.festival{position:absolute;inset:0;pointer-events:none;text-align:center}
+.festival h1{position:absolute;top:5%;left:50%;transform:translateX(-50%) rotate(-3deg);margin:0;white-space:nowrap}
+.festival h1 span{display:block;font:400 min(13vh,10vw)/1.05 var(--display);color:#fff2bc;letter-spacing:-.045em;-webkit-text-stroke:.092em #411837;paint-order:stroke fill;text-shadow:0 .055em #ff9e47,0 .1em #ad2d47,0 .135em #431537,0 .158em .1em #30143188}
+.festival h1 small{display:inline-block;margin-top:1.6vh;font-weight:1000;font-size:min(2.1vh,2vw);letter-spacing:.27em;text-transform:uppercase;color:#fff2c1;text-shadow:0 2px 3px #251439}
+.festival h1 small:before,.festival h1 small:after{content:"✦";margin:0 .85em;color:#ffcb42}
+.boats{position:absolute;display:flex;width:min(96vw,148vh);left:50%;transform:translateX(-50%);top:29%;height:54%}
+.boats button{width:33.333%;background:none;border:0;color:#fff2cf;pointer-events:auto;display:flex;align-items:center;justify-content:flex-end;flex-direction:column;--paint:#ff6355;--edge:#b72c4c}
+.boats button:nth-child(2){--paint:#44edbe;--edge:#0c887a}
+.boats button:nth-child(3){--paint:#70ccff;--edge:#395ac9}
+.boats strong{display:flex;align-items:center;justify-content:center;gap:.6em;color:var(--ink);font:400 min(4.2vh,3.3vw)/1.15 var(--display);background:var(--paint);border:4px solid var(--ink);box-shadow:inset 0 3px #ffffff77,0 5px var(--edge),0 9px var(--ink),0 14px 18px #100c39a1;border-radius:2em;padding:.28em .72em;transition:.2s}
+.boats small{margin-top:2vh;font:900 min(1.94vh,1.8vw) "Nunito Variable",sans-serif;text-shadow:0 2px 4px #171335}
+.boats b{background:#321832;color:var(--paint);border-radius:50%;width:.94em;font:400 .83em/.88em var(--display);padding-bottom:.09em}
+.boats button:is(:hover,:focus-visible) strong{transform:translateY(-5px) rotate(-2deg) scale(1.06);background:#ffdb68}
+.ticket,.menu-main>.menu-panel,.room-screen .waiting-panel{position:relative;z-index:2;inline-size:min(425px,92vw);border:3px solid #392045;border-radius:30px;padding:28px;background:#fff1ce;color:#41213c;box-shadow:inset 0 0 0 4px #fffbeb,0 7px #e49a65,0 10px #351935,0 26px 60px #210c46aa;max-height:90dvh;overflow:auto;animation:pop .4s ease-out}
+@keyframes pop{from{transform:translateY(40px);opacity:0}}
+.ticket h1,.menu-main .menu-panel h1{font:400 46px/1 var(--display);margin:16px 0;letter-spacing:0}
+.ticket .back-link,.ticket label,.ticket p,.ticket .listing-details,.ticket .public-rooms,.ticket .public-rooms h2,.ticket .auto-stand-field,.waiting-panel :is(p,label,h2,h3,.seat-name,.room-code,.seat-you,.host-label,.seat-personality,summary){color:#592747;font-weight:850}
+.tabs{display:flex;background:#f3c99d;padding:5px;border-radius:20px;margin-bottom:22px}
+.tabs button{flex:1;font:900 16px "Nunito Variable";background:none;border:none;border-radius:16px;padding:10px;color:var(--ink)}
+.tabs [aria-pressed=true]{background:#fff9e7;box-shadow:0 2px 3px #74263b45}
+.ticket :is(input,select),.waiting-panel :is(input,select),.room-screen .blackjack-bet input{color-scheme:light;background:#fffaf0;border:2px solid #e6b688;color:#472441;border-radius:12px;font-weight:850}
+body .room-button,body .room-button.compact{background:#432549;border:2px solid #281634;color:#ffefcf;border-radius:20px;box-shadow:0 3px #231335,inset 0 2px #ffffff26;font-weight:900;padding-inline:16px}
+body .room-button.primary,body .room-button:hover:enabled,body .river-tools .room-button{background:var(--gold);color:var(--ink);box-shadow:0 3px #cd6136,0 5px #291537,inset 0 2px #ffec8b}
+.ticket .primary,.waiting-panel .primary{font:400 23px var(--display);padding:12px}
+.ticket .room-error,.ticket [role=alert]{color:#aa194a}
+.ticket .public-list li,.waiting-panel .seat-list li{background:#f6d6aa;color:var(--ink);border-radius:12px}
+@media(max-width:850px){.menu-main{justify-content:center}.boats{height:44%}.boats strong{border-width:2px}.festival h1{top:16%}}
