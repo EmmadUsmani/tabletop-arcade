@@ -125,7 +125,7 @@ export function HomePlayMenu({
         </button>
         {notice && <p role="alert">{notice}</p>}
       </div>
-      <nav aria-label="Choose a game">
+      <nav className="table-picker" aria-label="Choose a game">
         {games.map((g, j) => (
           <button
             type="button"

@@ -20,6 +20,8 @@ for (const game of ["Pool", "Blackjack", "Air hockey"]) {
     await page.getByRole("button", { name: "Quick play" }).click();
     await expect(page.locator(".room-scene canvas")).toBeVisible();
     if (game === "Pool") {
+      // The canvas exists before the first table frame binds the cue controls.
+      await expect(page.locator(".pool-stage .preview-status")).toHaveCount(0);
       await expect(page.locator(".room-scene")).toHaveAttribute(
         "data-view",
         "overhead",
@@ -30,9 +32,16 @@ for (const game of ["Pool", "Blackjack", "Air hockey"]) {
         "aim",
       );
       await page.keyboard.press("v");
+      await expect(page.locator(".room-scene")).toHaveAttribute(
+        "data-view",
+        "overhead",
+      );
       await page.mouse.move(650, 320);
       await page.mouse.down();
       await page.mouse.move(650, 420, { steps: 6 });
+      await expect(
+        page.getByRole("slider", { name: "Power", exact: true }),
+      ).toHaveValue("86");
       await page.mouse.up();
       await expect(page.locator(".room-scene")).toHaveAttribute(
         "data-view",

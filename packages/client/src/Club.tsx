@@ -6,9 +6,11 @@ import {
   DataTexture,
   EquirectangularReflectionMapping,
   FloatType,
+  LatheGeometry,
   RepeatWrapping,
   RGBAFormat,
   SRGBColorSpace,
+  Vector2,
 } from "three";
 
 // A virtual striplight rig. Store radiance above white for sharp lacquer highlights.
@@ -175,7 +177,62 @@ function Block({
     </mesh>
   );
 }
-function Wall({ cool }: { cool: boolean }) {
+// One turned brass profile for the foot, narrow stem and rolled shade.
+const lamp = new LatheGeometry(
+  [
+    [0, 0],
+    [0.047, 0],
+    [0.047, 0.005],
+    [0.042, 0.011],
+    [0.02, 0.014],
+    [0.007, 0.022],
+    [0.006, 0.126],
+    [0.078, 0.126],
+    [0.079, 0.132],
+    [0.068, 0.143],
+    [0.053, 0.153],
+    [0.032, 0.161],
+    [0.012, 0.164],
+    [0, 0.164],
+  ].map(([x, y]) => new Vector2(x, y)),
+  36,
+);
+
+function lamplight(cool: boolean, wall: boolean) {
+  const c = document.createElement("canvas");
+  c.width = c.height = 256;
+  const g = c.getContext("2d");
+  if (!g) throw new Error("Canvas unavailable");
+  if (!wall) {
+    g.fillStyle = "#24140f";
+    g.fillRect(0, 0, 256, 256);
+    for (let y = 0; y < 256; y++) {
+      g.fillStyle = `rgba(180,95,48,${0.1 + 0.07 * Math.sin(y * 4.23)})`;
+      g.fillRect(0, y, 256, 1);
+    }
+  }
+  const glow = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+  const hue = cool ? "76,191,255" : "255,153,57";
+  glow.addColorStop(0, `rgba(${hue},0.98)`);
+  glow.addColorStop(0.22, `rgba(${hue},0.53)`);
+  glow.addColorStop(0.56, `rgba(${hue},0.17)`);
+  glow.addColorStop(1, `rgba(${hue},0)`);
+  g.fillStyle = glow;
+  g.fillRect(0, 0, 256, 256);
+  const texture = new CanvasTexture(c);
+  texture.colorSpace = SRGBColorSpace;
+  return texture;
+}
+
+function Wall({
+  cool,
+  top,
+  halo,
+}: {
+  cool: boolean;
+  top: CanvasTexture;
+  halo: CanvasTexture;
+}) {
   const light = cool ? "#60e2ff" : "#ffab54";
   return (
     <>
@@ -202,6 +259,15 @@ function Wall({ cool }: { cool: boolean }) {
             />
           ))}
           <Block at={[0, 1, -3]} size={[0.06, 0.69, 0.13]} color="#bf8543" />
+          <mesh position={[0, 0.64, -2.965]}>
+            <planeGeometry args={[1.16, 1.16]} />
+            <meshBasicMaterial
+              map={halo}
+              transparent
+              opacity={0.72}
+              depthWrite={false}
+            />
+          </mesh>
           <mesh position={[0, 0.64, -2.93]}>
             <sphereGeometry args={[0.085, 20, 12]} />
             <meshBasicMaterial color="#fff2cf" />
@@ -244,10 +310,35 @@ function Wall({ cool }: { cool: boolean }) {
             <torusGeometry args={[0.272, 0.004, 6, 40]} />
             <meshStandardMaterial color="#d29250" metalness={0.55} />
           </mesh>
-          <mesh position={[0, 0.028, -2.23]}>
-            <cylinderGeometry args={[0.037, 0.041, 0.102, 24]} />
-            <meshBasicMaterial color={light} />
+          <mesh position={[0, -0.024, -2.23]} rotation-x={-Math.PI / 2}>
+            <circleGeometry args={[0.268, 40]} />
+            <meshBasicMaterial map={top} />
           </mesh>
+          <group position={[0, -0.023, -2.23]}>
+            <mesh geometry={lamp}>
+              <meshStandardMaterial
+                metalness={0.67}
+                color="#d59851"
+                roughness={0.31}
+              />
+            </mesh>
+            <mesh position-y={0.115}>
+              <cylinderGeometry args={[0.076, 0.071, 0.023, 36]} />
+              <meshBasicMaterial color={cool ? "#b5f1ff" : "#ffe39f"} />
+            </mesh>
+            {x !== 0 && (
+              <group position={[Math.sign(x) * 0.154, 0, -0.062]}>
+                <mesh>
+                  <cylinderGeometry args={[0.056, 0.056, 0.005, 32]} />
+                  <meshStandardMaterial color="#dec99b" />
+                </mesh>
+                <mesh rotation-x={-Math.PI / 2} position-y={0.003}>
+                  <ringGeometry args={[0.038, 0.043, 32]} />
+                  <meshBasicMaterial color="#562719" />
+                </mesh>
+              </group>
+            )}
+          </group>
           <mesh position={[0, -0.38, -2.23]}>
             <cylinderGeometry args={[0.035, 0.06, 0.65, 20]} />
             <meshStandardMaterial color="#ab7745" metalness={0.7} />
@@ -309,7 +400,16 @@ export function Lounge({
   cool?: boolean;
 }) {
   const floor = useMemo(() => boards(cool), [cool]);
-  useLayoutEffect(() => () => floor.dispose(), [floor]);
+  const top = useMemo(() => lamplight(cool, false), [cool]);
+  const halo = useMemo(() => lamplight(cool, true), [cool]);
+  useLayoutEffect(
+    () => () => {
+      floor.dispose();
+      top.dispose();
+      halo.dispose();
+    },
+    [floor, top, halo],
+  );
   return (
     <>
       <Reflections />
@@ -321,7 +421,7 @@ export function Lounge({
         </mesh>
         {[0, 1, 2, 3].map((i) => (
           <group key={i} rotation-y={(i * Math.PI) / 2}>
-            <Wall cool={cool} />
+            <Wall cool={cool} top={top} halo={halo} />
           </group>
         ))}
         {[-1, 1].map((s) => (

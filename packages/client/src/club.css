@@ -17,11 +17,11 @@ select {
 }
 .club-header,
 .showcase,
-.showcase nav,
+.table-picker,
 .launch,
 .launch button,
 .configure,
-.showcase nav button,
+.table-picker button,
 .edition {
   display: flex;
   align-items: center;
@@ -38,7 +38,7 @@ select {
 }
 .club-header strong,
 .showcase h1,
-.showcase nav button,
+.table-picker button,
 .room-screen h1,
 .menu-panel h1 {
   font:
@@ -58,7 +58,7 @@ select {
 .club-header button,
 .launch button,
 .configure,
-.showcase nav button {
+.table-picker button {
   background: none;
   border: none;
   color: inherit;
@@ -71,8 +71,8 @@ select {
   border-radius: 7px;
   padding: 12px 22px;
 }
-.club-header button span,
-.launch span {
+.launch span,
+.club-header button span {
   margin-left: 14px;
   font-size: 19px;
 }
@@ -97,7 +97,7 @@ select {
   pointer-events: none;
 }
 .showcase button,
-.showcase nav {
+.table-picker {
   pointer-events: auto;
 }
 .title-block {
@@ -129,7 +129,7 @@ select {
   letter-spacing: -0.035em;
   line-height: 0.98;
 }
-.menu-screen:not([data-home-game="pool"]) .showcase h1 {
+:where(.menu-screen:not([data-home-game="pool"])) .showcase h1 {
   font-size: min(9vw, 17vh);
 }
 .title-block p {
@@ -162,13 +162,13 @@ select {
   padding: 19px 0;
   color: #c9d2d1;
 }
-.showcase nav {
+.table-picker {
   position: absolute;
   bottom: 6.5vh;
   width: 100%;
   border-top: 1px solid #fff4;
 }
-.showcase nav button {
+.table-picker button {
   width: 33.33%;
   border-top: 3px solid transparent;
   margin-top: -2px;
@@ -182,22 +182,13 @@ select {
   margin-left: auto;
   font-size: 13px;
 }
-.showcase nav button[aria-pressed="true"] {
+.table-picker button[aria-pressed="true"] {
   color: var(--white);
   border-color: var(--orange);
   background: linear-gradient(#ffffff12, transparent);
 }
-.showcase nav button[aria-pressed="true"] :is(svg, small) {
+.table-picker button[aria-pressed="true"] :is(svg, small) {
   color: var(--orange);
-}
-.showcase button:hover,
-.club-header button:hover {
-  color: white;
-  background-color: #ffffff20;
-}
-.launch .instant:hover {
-  background: #ff7859;
-  color: #141414;
 }
 .menu-main > .menu-panel,
 .room-popover,
@@ -214,6 +205,9 @@ select {
 .menu-panel h1 {
   font-size: 56px;
   margin: 15px 0 24px;
+}
+.entry-modes button {
+  padding: 10px 20px;
 }
 .room-button,
 .room-button.compact,
@@ -235,6 +229,19 @@ select {
   background: #fff5df;
   color: #101717;
 }
+.room-screen :is(.room-tools, .pool-actions) .compact,
+.air-hockey-actions button {
+  padding: 10px 16px;
+}
+.showcase button:hover,
+.club-header button:hover {
+  color: white;
+  background-color: #ffffff20;
+}
+.launch .instant:hover {
+  background: #ff7859;
+  color: #141414;
+}
 @media (max-width: 800px) {
   .club-header:has(button) .connection-status {
     font-size: 0;
@@ -247,12 +254,12 @@ select {
   .club-header strong {
     font-size: 21px;
   }
-  .showcase nav button {
+  .table-picker button {
     padding: 16px 2px;
     font-size: 18px;
     justify-content: center;
   }
-  .showcase nav :is(svg, small) {
+  .table-picker :is(svg, small) {
     display: none;
   }
   .launch button {
@@ -261,7 +268,7 @@ select {
     height: 50px;
   }
   .showcase h1,
-  .menu-screen:not([data-home-game="pool"]) .showcase h1 {
+  :where(.menu-screen:not([data-home-game="pool"])) .showcase h1 {
     font-size: 17vw;
   }
   .title-block {
@@ -301,10 +308,6 @@ select {
 .room-screen .room-details {
   color: #d2dad8;
   margin-top: 6px;
-}
-.room-screen :is(.room-tools, .pool-actions) .compact,
-.air-hockey-actions button {
-  padding: 10px 16px;
 }
 .room-screen
   :is(
@@ -468,6 +471,9 @@ select {
     grid-template-columns: 240px 270px;
     column-gap: 20px;
   }
+  .pool-controls > .pool-hint {
+    max-width: 120px;
+  }
   #pool-shot .pool-hint {
     grid-column: 1 / -1;
   }
@@ -476,9 +482,6 @@ select {
   }
   .pool-actions .room-button.primary {
     min-width: 92px;
-  }
-  .pool-controls > .pool-hint {
-    max-width: 120px;
   }
   .room-screen .pool-controls[data-summary="true"] {
     max-width: 540px;
@@ -521,9 +524,6 @@ select {
 }
 .room-screen .start-blackjack {
   padding: 16px 22px;
-}
-.entry-modes button {
-  padding: 10px 20px;
 }
 .room-identity h1:focus {
   outline: none;
