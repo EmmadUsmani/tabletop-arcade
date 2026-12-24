@@ -7,7 +7,9 @@ import {
   soloCpuCounts,
   soloSettingsSchema,
 } from "@tabletop-arcade/shared";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
+import { PieceIcon } from "./design/Icons";
+import { pieceColor } from "./design/palette";
 import {
   AutoStandField,
   BlackjackHandsField,
@@ -34,6 +36,7 @@ export function SoloEntry({
   notice,
   game,
   onGameChange,
+  onGuests,
   onBack,
 }: {
   act: (intent: RoomAction) => void;
@@ -41,12 +44,15 @@ export function SoloEntry({
   notice: string;
   game: RoomGame;
   onGameChange: (game: RoomGame) => void;
+  /** Seats the opponents around the table in the background. */
+  onGuests: (count: number) => void;
   onBack: () => void;
 }) {
   const [cpuCount, setCpuCount] = useState(1);
   const [error, setError] = useState("");
   const [savedNickname] = useState(readNickname);
   const { min, max } = soloCpuCounts[game];
+  useEffect(() => onGuests(cpuCount), [cpuCount, onGuests]);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -84,7 +90,7 @@ export function SoloEntry({
   }
 
   return (
-    <div className="menu-panel">
+    <div className="menu-panel solo-panel">
       <MenuBack onClick={onBack} />
       <h1>Single player</h1>
       <form className="room-form" onSubmit={submit}>
@@ -146,6 +152,29 @@ export function SoloEntry({
             )}
           </div>
         )}
+        {game !== "air_hockey" && (
+          // A direct way to pick the same number. The menu above is the
+          // accessible control.
+          <div className="piece-strip" aria-hidden="true">
+            {Array.from({ length: max + 1 }, (_, index) => index).map(
+              (index) => (
+                <button
+                  key={index}
+                  type="button"
+                  tabIndex={-1}
+                  data-seated={index <= cpuCount}
+                  onClick={() =>
+                    setCpuCount(
+                      Math.max(min, index === cpuCount ? index - 1 : index),
+                    )
+                  }
+                >
+                  <PieceIcon color={pieceColor(index)} />
+                </button>
+              ),
+            )}
+          </div>
+        )}
         {game === "blackjack" && <AutoStandField />}
         {(error || notice) && (
           <p className="room-error" role="alert">
@@ -153,7 +182,7 @@ export function SoloEntry({
           </p>
         )}
         <button
-          className="room-button primary"
+          className="room-button primary large"
           type="submit"
           disabled={disabled}
         >

@@ -29,8 +29,8 @@ export function BlackjackCardPile({
     const mesh = layers.current;
     if (!mesh) return;
     const card = new Object3D();
-    const paper = new Color("#fff5dc");
-    const edge = new Color("#e2ceae");
+    const paper = new Color("#ffffff");
+    const edge = new Color("#d9d0ee");
     for (let index = 0; index < blackjackShoeSize; index++) {
       const { position, angle } = pileCardPose(pile, index);
       card.position.set(...position);
@@ -88,9 +88,6 @@ export function BlackjackCardPile({
       <group ref={top}>
         <Card
           position={[0, 0, 0]}
-          rank=""
-          suit=""
-          color="#dfcfab"
           scale={pileCardScale}
           thickness={roomCardThickness}
         />

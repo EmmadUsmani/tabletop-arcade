@@ -133,9 +133,12 @@ export function HomeTableControls({
     if (!interactive || !tablePieces || !shoe) return;
 
     const canvas = gl.domElement;
-    const orbit = new Spherical().setFromVector3(camera.position);
+    const parked = homeTablePose("blackjack");
+    const orbit = new Spherical().setFromVector3(
+      camera.position.clone().sub(parked.target),
+    );
     const initialPhi = new Spherical().setFromVector3(
-      homeTablePose("blackjack").position,
+      parked.position.clone().sub(parked.target),
     ).phi;
     const raycaster = new Raycaster();
     const pointer = new Vector2();
@@ -253,8 +256,8 @@ export function HomeTableControls({
           initialPhi - maxElevationChange,
           initialPhi + maxElevationChange,
         );
-        camera.position.setFromSpherical(orbit);
-        camera.lookAt(0, 0, 0);
+        camera.position.setFromSpherical(orbit).add(parked.target);
+        camera.lookAt(parked.target);
         camera.updateMatrixWorld();
       }
       gesture.dragged = true;

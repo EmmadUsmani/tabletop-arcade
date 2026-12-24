@@ -11,7 +11,7 @@ export const shoePosition: Point = [1.29, 0.035, -2.54];
 export const trayPosition: Point = [-1.24, 0.08, -2.56];
 export const discardPosition: Point = [2.1, 0.071, -2.11];
 export const dealerPosition: Point = [0, 0, -2.05];
-export const stackPosition: Point = [0.91, 0, 0.23];
+export const stackPosition: Point = [0.94, 0, 0.26];
 export const seatAngles = [0, 38, -38, 76, -76, 112, -112].map(
   MathUtils.degToRad,
 );
@@ -26,14 +26,14 @@ export function positionBlackjackCamera(
   const halfWidth = MathUtils.degToRad(aspect < 1 ? 30 : 26.5);
   const fitHeight = 2 * Math.atan(Math.tan(halfWidth) / aspect);
   const side = Math.sin(angle);
-  camera.position.set(side * 9.4, 6.65, Math.cos(angle) * 8.45);
+  camera.position.set(side * 9.4, 6.05, Math.cos(angle) * 8.75);
   camera.lookAt(0, 0, 0);
   // The long axis extends toward the camera at the end seats.
   camera.fov = Math.max(37 + 9 * side ** 2, MathUtils.radToDeg(fitHeight));
   camera.setViewOffset(width, height, 0, height * 0.052, width, height);
 }
 
-export const pileCardScale = 0.35;
+export const pileCardScale = 0.42;
 export const roomCardThickness = 0.085;
 const cardLayerSpacing = 0.00155;
 
@@ -82,7 +82,7 @@ export function handOffset(index: number, handCount: number) {
 
 export function wagerPosition(index: number, handCount: number): Point {
   return handCount === 1
-    ? [0.46, 0, -0.62]
+    ? [0.79, 0, -0.42]
     : [handOffset(index, handCount), 0, -0.6];
 }
 
@@ -125,10 +125,10 @@ export function cardLayout(view: BlackjackView): CardPose[] {
     handX: number,
     seatAngle: number,
     doubled = false,
-    maxSpread = 0.67,
+    maxSpread = 0.78,
   ) {
     const spacing = Math.min(
-      scale * 0.33,
+      scale * 0.36,
       maxSpread / Math.max(1, cards.length - 1),
     );
     for (const [index, card] of cards.entries()) {
@@ -157,7 +157,7 @@ export function cardLayout(view: BlackjackView): CardPose[] {
   }
 
   for (const [index, { id, hands }] of view.players.entries()) {
-    const scale = hands.length <= 2 ? 0.42 : 1.04 / hands.length;
+    const scale = hands.length === 1 ? 0.6 : hands.length === 2 ? 0.52 : 1.3 / hands.length;
     for (const [handIndex, hand] of hands.entries()) {
       fan(
         { playerId: id, handIndex },
@@ -166,11 +166,11 @@ export function cardLayout(view: BlackjackView): CardPose[] {
         handOffset(handIndex, hands.length),
         seatAngles[index] ?? 0,
         hand.doubled,
-        hands.length === 1 ? 0.67 : scale * 0.9,
+        hands.length === 1 ? 0.62 : scale * 0.9,
       );
     }
   }
-  fan("dealer", view.dealer, 0.47, 0, 0);
+  fan("dealer", view.dealer, 0.62, 0, 0);
   return layout;
 }
 
@@ -193,4 +193,15 @@ export function sourceCardKey(card: CardPose, step: TableStep) {
     );
   }
   return card.key;
+}
+
+/** Where the seated pieces stand, just outside the rail. */
+export function pawnPosition(angle: number): Point {
+  // The two nearest neighbors step aside so nobody blocks your view.
+  const near = Math.abs(angle) < 1 ? Math.sign(angle) * 0.2 : 0;
+  return [
+    6.75 * Math.sin(angle + near),
+    -1.42,
+    4.85 * Math.cos(angle + near),
+  ];
 }

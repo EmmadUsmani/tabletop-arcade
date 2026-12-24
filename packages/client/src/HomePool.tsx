@@ -20,9 +20,11 @@ import {
 } from "./homePoolMotion";
 import { homeTableStations } from "./homeTableFlight";
 import { dragVelocity, stopped, type TablePoint } from "./homeTableMotion";
-import { PoolBallModel, PoolCueModel, poolKeyLight } from "./PoolPieces";
+import { PoolBallModel, PoolCueModel } from "./PoolPieces";
 import { cuePullback } from "./PoolPointer";
-import PoolTable from "./PoolTable";
+import PoolTable, { PoolLight, poolFloor } from "./PoolTable";
+import { type Hat, Pawn } from "./design/Pawn";
+import { PoolSet } from "./design/SetPieces";
 
 const { ballRadius, length, width } = poolTable;
 const neutral = { x: 0, y: 0 };
@@ -46,11 +48,26 @@ function ballAt(balls: readonly PoolBall[], point: PoolVector) {
   );
 }
 
+const homeStanding: readonly {
+  at: readonly [number, number];
+  color: string;
+  hat: Hat;
+  hatColor: string;
+}[] = [
+  { at: [1.78, -0.3], color: "#16c2ac", hat: "party", hatColor: "#ffffff" },
+  { at: [-1.8, -0.15], color: "#8f6bff", hat: "phones", hatColor: "#1f1140" },
+  { at: [1.98, 0.72], color: "#ff8ac4", hat: "bobble", hatColor: "#1f1140" },
+  { at: [-2.02, 0.8], color: "#2f95ff", hat: "bow", hatColor: "#ffffff" },
+  { at: [0.95, -1.2], color: "#ffffff", hat: "top", hatColor: "#1f1140" },
+];
+
 export function HomePool({
+  guests = 2,
   interactive,
   action,
   onDraw,
 }: {
+  guests?: number;
   interactive: boolean;
   action: RefObject<(() => void) | null>;
   onDraw?: () => void;
@@ -240,19 +257,30 @@ export function HomePool({
 
   return (
     <>
-      <hemisphereLight args={["#fff4d9", "#61594a", 1.58]} />
-      <directionalLight
-        color="#fff0d4"
-        intensity={2.15}
-        position={[poolKeyLight.x, poolKeyLight.y, poolKeyLight.z]}
-      />
+      <PoolLight />
+      <group position={homeTableStations.pool} scale={2.8}>
+        <group position={[-length / 2, 0, width / 2]}>
+          <PoolSet floor={poolFloor} spread={1.45} />
+          {homeStanding.slice(0, guests).map(({ at: [x, z], ...look }, index) => (
+            <Pawn
+              key={look.color}
+              {...look}
+              position={[length / 2 + x, poolFloor, -width / 2 + z]}
+              facing={Math.atan2(-x, -z)}
+              scale={1.32}
+              phase={index + 1}
+              shadow="#a55300"
+            />
+          ))}
+        </group>
+      </group>
       <group
         position={homeTableStations.pool}
-        rotation={[0, -0.24, 0]}
+        rotation={[0, -0.12, 0]}
         scale={2.8}
       >
         <group ref={table} position={[-length / 2, 0, width / 2]}>
-          <PoolTable onDraw={onDraw} showFloor={false} />
+          <PoolTable onDraw={onDraw} />
           {homePoolRack.map((ball) => (
             <PoolBallModel
               key={ball.number}

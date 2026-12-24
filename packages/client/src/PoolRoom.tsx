@@ -8,7 +8,9 @@ import {
   poolTable,
 } from "@tabletop-arcade/shared";
 import {
+  type CSSProperties,
   lazy,
+  type PointerEvent,
   useEffect,
   useEffectEvent,
   useLayoutEffect,
@@ -16,9 +18,11 @@ import {
   useRef,
   useState,
 } from "react";
+import { Glyph } from "./design/Icons";
+import type { Mood } from "./design/Pawn";
 import type { PoolHudInsets } from "./PoolCamera";
 import { PoolCameraMenu } from "./PoolCameraMenu";
-import { PoolScoreboard, PoolSummaryCard } from "./PoolScoreboard";
+import { BallIcon, PoolScoreboard, PoolSummaryCard } from "./PoolScoreboard";
 import {
   choosePoolCamera,
   type PoolCameraSituation,
@@ -158,6 +162,51 @@ function PoolTableText({
         </tbody>
       </table>
     </section>
+  );
+}
+
+/** The cue ball, big enough to touch. Click or drag to place the tip. */
+function SpinDial({
+  tip,
+  disabled,
+  onTip,
+}: {
+  tip: PoolVector;
+  disabled: boolean;
+  onTip: (tip: PoolVector) => void;
+}) {
+  function place(event: PointerEvent<HTMLElement>) {
+    const box = event.currentTarget.getBoundingClientRect();
+    let x = ((event.clientX - box.left) / box.width - 0.5) * 2.5;
+    let y = (0.5 - (event.clientY - box.top) / box.height) * 2.5;
+    const reach = Math.hypot(x, y);
+    if (reach > 1) {
+      x /= reach;
+      y /= reach;
+    }
+    // Snap back to dead center, which is what most shots want.
+    if (reach < 0.12) x = y = 0;
+    onTip({ x: Math.round(x * 99), y: Math.round(y * 99) });
+  }
+  return (
+    <div
+      className="pool-spin-ball"
+      aria-hidden="true"
+      onPointerDown={(event) => {
+        if (disabled) return;
+        event.currentTarget.setPointerCapture(event.pointerId);
+        place(event);
+      }}
+      onPointerMove={(event) => {
+        if (event.currentTarget.hasPointerCapture(event.pointerId)) place(event);
+      }}
+    >
+      <span
+        className="pool-spin-contact"
+        style={{ left: `${50 + tip.x * 0.4}%`, top: `${50 - tip.y * 0.4}%` }}
+      />
+      <small>Spin</small>
+    </div>
   );
 }
 
@@ -435,9 +484,28 @@ export function PoolRoom({
   }
 
   const target = ownTurn && state ? firstContactText(state) : "";
+  const pieces = (state?.playerIds ?? room.players.map(({ id }) => id)).map(
+    (id, seat) => {
+      const shooter = summary?.shooter ===
+        room.players.find((player) => player.id === id)?.nickname;
+      const mood: Mood =
+        state?.winnerId === id
+          ? "happy"
+          : summary && shooter
+            ? summary.fouls.length
+              ? "sad"
+              : summary.pocketed.length
+                ? "happy"
+                : "idle"
+            : state?.turnId === id && !playback
+              ? "think"
+              : "idle";
+      return { id, seat, mood, own: id === playerId };
+    },
+  );
 
   return (
-    <main ref={screen} className="room-screen pool-screen">
+    <main ref={screen} className="room-screen pool-screen" data-world="pool">
       <figure
         className="room-scene"
         aria-label="Pool table"
@@ -486,6 +554,7 @@ export function PoolRoom({
                     : undefined
               }
               revision={revision}
+              pieces={pieces}
               placement={
                 view === "place"
                   ? { position, legal: legalPosition }
@@ -505,6 +574,7 @@ export function PoolRoom({
               className="room-button compact pool-camera-button"
               popoverTarget="pool-camera-menu"
             >
+              <Glyph name="camera" />
               Camera
             </button>
           )
@@ -532,12 +602,27 @@ export function PoolRoom({
                   {summary && <PoolSummaryCard summary={summary} />}
                 </div>
                 {!summary && (
-                  <div className="pool-control-top">
+                  <div className="pool-turn-tile" data-own={ownTurn}>
                     <p className="pool-turn" aria-live="polite">
                       {shotPhase === "flight" || shotPhase === "hold"
                         ? "Shot about to roll"
                         : poolTurnText(room, playerId, state, !!playback)}
                     </p>
+                    {target && (
+                      <p className="pool-hint pool-target">
+                        <span className="unseen">First contact · {target}</span>
+                        <span aria-hidden="true">Hit</span>
+                        {targets.length <= 7 && !state.isBreak ? (
+                          targets.map((number) => (
+                            <span key={number} aria-hidden="true">
+                              <BallIcon number={number} />
+                            </span>
+                          ))
+                        ) : (
+                          <span aria-hidden="true">{target} first</span>
+                        )}
+                      </p>
+                    )}
                     {canAim && (
                       <button
                         type="button"
@@ -550,9 +635,6 @@ export function PoolRoom({
                       </button>
                     )}
                   </div>
-                )}
-                {target && (
-                  <p className="pool-hint">First contact · {target}</p>
                 )}
                 {view === "place" ? (
                   <form
@@ -618,36 +700,55 @@ export function PoolRoom({
                       shoot(power);
                     }}
                   >
-                    <p className="pool-hint">
-                      Drag the cloth to aim, the dot for spin, or pull and
-                      release the cue. V switches view.
-                    </p>
-                    <div className="pool-range-grid">
+                    <SpinDial
+                      tip={tip}
+                      disabled={disabled}
+                      onTip={(next) => setTip(next)}
+                    />
+                    <div className="pool-spin-sliders">
                       <label>
-                        <span>
-                          Aim{" "}
-                          <span className="pool-value" aria-hidden="true">
-                            {aim}°
-                          </span>
-                        </span>
+                        Side spin
                         <input
                           type="range"
-                          min="0"
-                          max="359.95"
-                          step="0.05"
-                          value={aim}
-                          aria-valuetext={`${aim} degrees`}
+                          min="-100"
+                          max="100"
+                          value={tip.x}
+                          aria-valuetext={
+                            tip.x === 0
+                              ? "Center"
+                              : `${Math.abs(tip.x)} percent ${tip.x > 0 ? "right" : "left"}`
+                          }
                           disabled={disabled}
                           onChange={(event) =>
-                            changeAim(event.currentTarget.valueAsNumber)
+                            updateTip("x", event.currentTarget.valueAsNumber)
                           }
                         />
                       </label>
                       <label>
+                        Top / back spin
+                        <input
+                          type="range"
+                          min="-100"
+                          max="100"
+                          value={tip.y}
+                          aria-valuetext={
+                            tip.y === 0
+                              ? "Center"
+                              : `${Math.abs(tip.y)} percent ${tip.y > 0 ? "top" : "back"}`
+                          }
+                          disabled={disabled}
+                          onChange={(event) =>
+                            updateTip("y", event.currentTarget.valueAsNumber)
+                          }
+                        />
+                      </label>
+                    </div>
+                    <div className="pool-meters">
+                      <label className="pool-power">
                         <span>
                           Power{" "}
                           <span className="pool-value" aria-hidden="true">
-                            {power}%
+                            {power}
                           </span>
                         </span>
                         <input
@@ -655,6 +756,7 @@ export function PoolRoom({
                           min="1"
                           max="100"
                           value={power}
+                          style={{ "--fill": `${power}%` } as CSSProperties}
                           aria-valuetext={`${power} percent`}
                           disabled={disabled}
                           onChange={(event) =>
@@ -662,54 +764,43 @@ export function PoolRoom({
                           }
                         />
                       </label>
-                    </div>
-                    <div className="pool-spin">
-                      <span className="pool-spin-ball" aria-hidden="true">
-                        <span
-                          className="pool-spin-contact"
-                          style={{
-                            left: `${50 + tip.x * 0.4}%`,
-                            top: `${50 - tip.y * 0.4}%`,
-                          }}
-                        />
-                      </span>
-                      <div className="pool-range-grid">
+                      <div className="pool-aim">
+                        <button
+                          type="button"
+                          aria-label="Aim a little left"
+                          disabled={disabled}
+                          onClick={() => changeAim(aim + 0.25)}
+                        >
+                          ‹
+                        </button>
                         <label>
-                          Side spin
+                          <span>
+                            Aim{" "}
+                            <span className="pool-value" aria-hidden="true">
+                              {aim}°
+                            </span>
+                          </span>
                           <input
                             type="range"
-                            min="-100"
-                            max="100"
-                            value={tip.x}
-                            aria-valuetext={
-                              tip.x === 0
-                                ? "Center"
-                                : `${Math.abs(tip.x)} percent ${tip.x > 0 ? "right" : "left"}`
-                            }
+                            min="0"
+                            max="359.95"
+                            step="0.05"
+                            value={aim}
+                            aria-valuetext={`${aim} degrees`}
                             disabled={disabled}
                             onChange={(event) =>
-                              updateTip("x", event.currentTarget.valueAsNumber)
+                              changeAim(event.currentTarget.valueAsNumber)
                             }
                           />
                         </label>
-                        <label>
-                          Top / back spin
-                          <input
-                            type="range"
-                            min="-100"
-                            max="100"
-                            value={tip.y}
-                            aria-valuetext={
-                              tip.y === 0
-                                ? "Center"
-                                : `${Math.abs(tip.y)} percent ${tip.y > 0 ? "top" : "back"}`
-                            }
-                            disabled={disabled}
-                            onChange={(event) =>
-                              updateTip("y", event.currentTarget.valueAsNumber)
-                            }
-                          />
-                        </label>
+                        <button
+                          type="button"
+                          aria-label="Aim a little right"
+                          disabled={disabled}
+                          onClick={() => changeAim(aim - 0.25)}
+                        >
+                          ›
+                        </button>
                       </div>
                     </div>
                   </form>
@@ -742,7 +833,7 @@ export function PoolRoom({
                       <button
                         type="submit"
                         form="pool-shot"
-                        className="room-button primary compact"
+                        className="room-button primary large"
                         disabled={!canShoot}
                       >
                         Shoot
@@ -764,6 +855,7 @@ export function PoolRoom({
                     className="room-button compact"
                     popoverTarget="pool-table-text"
                   >
+                    <Glyph name="text" />
                     Table text
                   </button>
                 </div>

@@ -27,6 +27,8 @@ import {
 import { BlackjackHud } from "./BlackjackHud";
 import { BlackjackScoreboard } from "./BlackjackScoreboard";
 import { DebugControls } from "./DebugControls";
+import { Glyph, PieceIcon } from "./design/Icons";
+import { pieceColor, poolPieceColors, seatPair } from "./design/palette";
 import { SoundSettings } from "./SoundSettings";
 import type { RoomIntent } from "./transport";
 import type { BlackjackControls } from "./useBlackjackControls";
@@ -96,6 +98,14 @@ export function RoomGameField({
       </select>
     </label>
   );
+}
+
+/** The color of a player's piece, matching the scene for each game. */
+export function seatColor(game: RoomGame, index: number) {
+  if (game === "air_hockey") return seatPair[index === 1 ? 1 : 0];
+  if (game === "pool")
+    return poolPieceColors[index % poolPieceColors.length] ?? "#ffffff";
+  return pieceColor(index);
 }
 
 export function MenuBack({ onClick }: { onClick: () => void }) {
@@ -471,7 +481,13 @@ function ShareRoom({ code }: { code: string }) {
       <div className="share-heading">
         <h2 id="share-heading">Share room</h2>
         <span className="share-code">
-          Code <code className="room-code">{code}</code>
+          <span className="unseen">Code </span>
+          <code className="room-code room-code-tiles">
+            {Array.from(code, (letter, index) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: A code can repeat a letter, and its order never changes.
+              <span key={index}>{letter}</span>
+            ))}
+          </code>
         </span>
       </div>
       <div className="share-link">
@@ -590,6 +606,7 @@ export function RoomView({
             disabled={disabled}
             onClick={() => void act({ type: "leave_room" })}
           >
+            <Glyph name="leave" />
             {room.solo ? "Exit game" : "Leave room"}
           </button>
           {debugRoom && (
@@ -598,6 +615,7 @@ export function RoomView({
               type="button"
               popoverTarget="debug-tools"
             >
+              <Glyph name="tools" />
               {debugHost ? "Debug tools" : "Share room"}
             </button>
           )}
@@ -667,9 +685,10 @@ export function RoomView({
                   </button>
                 )}
               </div>
-              <ul className="seat-list">
-                {room.players.map((player) => (
+              <ul className="seat-list seat-roster">
+                {room.players.map((player, index) => (
                   <li key={player.id}>
+                    <PieceIcon color={seatColor(room.game, index)} />
                     <span className="seat-name">
                       {player.nickname}
                       {player.id === playerId && (
@@ -715,7 +734,7 @@ export function RoomView({
           {canManage && (
             <div className="start-blackjack">
               <button
-                className="room-button primary"
+                className="room-button primary large"
                 type="button"
                 disabled={disabled || !!startBlock}
                 aria-describedby={startBlock ? "start-block" : undefined}

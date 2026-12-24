@@ -2,7 +2,8 @@ import {
   type BlackjackView,
   rankBlackjackPlayers,
 } from "@tabletop-arcade/shared";
-import { useLayoutEffect, useRef } from "react";
+import { type CSSProperties, useLayoutEffect, useRef } from "react";
+import { pieceColor } from "./design/palette";
 
 export function BlackjackScoreboard({
   game,
@@ -67,6 +68,16 @@ export function BlackjackScoreboard({
               <tr key={player.id} data-own={player.id === playerId}>
                 <td>{place}</td>
                 <th scope="row">
+                  <i
+                    className="piece-dot"
+                    style={
+                      {
+                        "--piece": pieceColor(
+                          game.players.findIndex(({ id }) => id === player.id),
+                        ),
+                      } as CSSProperties
+                    }
+                  />
                   {player.nickname}
                   {player.id === playerId && (
                     <span className="seat-you"> (you)</span>

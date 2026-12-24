@@ -6,6 +6,7 @@ import {
 import { lazy, useEffect, useState } from "react";
 import { AirHockeyRoom } from "./AirHockeyRoom";
 import { DebugGameList } from "./DebugGameList";
+import { PieceIcon } from "./design/Icons";
 import { HomePlayMenu } from "./HomePlayMenu";
 import { PoolRoom } from "./PoolRoom";
 import { RoomEntry, RoomView } from "./Rooms";
@@ -28,6 +29,7 @@ const connectionLabels: Record<ConnectionStatus, string> = {
 export function App() {
   const [mode, setMode] = useState<"solo" | "multiplayer">();
   const [game, setGame] = useState<RoomGame>("blackjack");
+  const [guests, setGuests] = useState(1);
   useEffect(() => {
     document.addEventListener("click", enableSoundOnClick, true);
     return () =>
@@ -94,7 +96,7 @@ export function App() {
         />
       );
     return (
-      <main className="room-screen">
+      <main className="room-screen" data-world="blackjack">
         <figure className="room-scene" aria-label="Blackjack table">
           <ScenePreview>
             <TablePreview
@@ -116,11 +118,14 @@ export function App() {
   const backdropGame = invite ? "blackjack" : game;
 
   return (
-    <div className="menu-screen" data-home-game={home ? game : undefined}>
+    <div
+      className="menu-screen"
+      data-home-game={home ? game : undefined}
+      data-world={debug ? "blackjack" : backdropGame}
+      data-panel={!home || !!mode || undefined}
+    >
       <header className="masthead">
-        <span aria-hidden="true" className="arcade-mark">
-          ◆
-        </span>
+        <PieceIcon color="#ffffff" />
         <span>Tabletop Arcade</span>
         {connectionStatus}
       </header>
@@ -150,6 +155,7 @@ export function App() {
             notice={notice}
             game={game}
             onGameChange={setGame}
+            onGuests={setGuests}
             onBack={() => setMode(undefined)}
           />
         ) : (
@@ -173,7 +179,12 @@ export function App() {
               {debug ? (
                 <TablePreview />
               ) : (
-                <HomePreview game={backdropGame} interactive={!restoring} />
+                <HomePreview
+                  game={backdropGame}
+                  interactive={!restoring}
+                  aside={!home || !!mode}
+                  guests={mode === "solo" ? guests : undefined}
+                />
               )}
             </ScenePreview>
           </div>

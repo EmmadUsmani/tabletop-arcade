@@ -3,8 +3,8 @@ import { MathUtils, type PerspectiveCamera } from "three";
 
 const halfWidth = airHockeyTable.width / 2;
 const halfLength = airHockeyTable.length / 2;
-export const airHockeyRailWidth = 0.028;
-export const airHockeyGoalDepth = 0.08;
+export const airHockeyRailWidth = 0.075;
+export const airHockeyGoalDepth = 0.11;
 
 export function positionAirHockeyCamera(
   camera: PerspectiveCamera,
@@ -18,8 +18,8 @@ export function positionAirHockeyCamera(
   const firstFocus = 0.35;
   const firstDepth = halfLength + (portrait ? 0.68 : 0.92) - firstFocus;
   const firstFov = Math.max(
-    portrait ? 0.46 : 0.35,
-    (portrait ? 0.52 : 0.57) / aspect,
+    portrait ? 0.5 : 0.42,
+    (portrait ? 0.6 : 0.66) / aspect,
   );
   const overheadFov = 0.38;
   const overheadDistance =

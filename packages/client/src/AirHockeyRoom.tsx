@@ -3,6 +3,7 @@ import {
   airHockeyPushCooldownSteps,
   airHockeyStepMs,
   airHockeyTable,
+  airHockeyWinningScore,
   clampAirHockeyMallet,
   otherAirHockeySeat,
   type Vector2,
@@ -195,7 +196,9 @@ export function AirHockeyRoom({
   }
 
   return (
-    <main className="room-screen air-hockey-screen">
+    <main className="room-screen air-hockey-screen"
+      data-world="air_hockey"
+    >
       <figure className="room-scene" aria-label="Air hockey table">
         <div className="air-hockey-stage">
           <section
@@ -255,6 +258,9 @@ export function AirHockeyRoom({
                 pushedAt={pushedAt}
                 active={active}
                 overhead={overhead}
+                waiting={!game}
+                lastGoal={serving && frame ? frame.lastGoal : null}
+                winner={frame?.winner ?? null}
               />
             </ScenePreview>
           </section>
@@ -279,7 +285,22 @@ export function AirHockeyRoom({
                     <dt className="air-hockey-score-name">
                       {index === seat ? "You" : game.seats[index].nickname}
                     </dt>
-                    <dd>{game.frame.score[index]}</dd>
+                    <dd>
+                      <span key={game.frame.score[index]}>
+                        {game.frame.score[index]}
+                      </span>
+                    </dd>
+                    <span className="score-pips" aria-hidden="true">
+                      {Array.from(
+                        { length: airHockeyWinningScore },
+                        (_, pip) => pip,
+                      ).map((pip) => (
+                        <i
+                          key={pip}
+                          data-lit={pip < game.frame.score[index] || undefined}
+                        />
+                      ))}
+                    </span>
                   </div>
                 ))}
               </dl>
@@ -289,8 +310,18 @@ export function AirHockeyRoom({
         gameControls={
           game && (
             <>
-              <p className="air-hockey-status" role="status">
-                {status}
+              <p
+                className="air-hockey-status"
+                role="status"
+                data-tone={
+                  frame?.winner != null || (serving && frame?.lastGoal != null)
+                    ? (frame.winner ?? frame.lastGoal) === seat
+                      ? "ours"
+                      : "theirs"
+                    : undefined
+                }
+              >
+                {status && <span key={status}>{status}</span>}
               </p>
               <div className="air-hockey-controls">
                 {playerControls && (

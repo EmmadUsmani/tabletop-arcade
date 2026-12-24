@@ -1,12 +1,50 @@
 import { Canvas } from "@react-three/fiber";
 import type { RoomPlayer } from "@tabletop-arcade/shared";
 import { useRef, useState } from "react";
+import { NeutralToneMapping } from "three";
 import { BlackjackPreviewPieces } from "./BlackjackPreviewPieces";
-import { BlackjackSurface } from "./BlackjackSurface";
-import { BlackjackTable, SeatCamera } from "./BlackjackTable";
+import { BlackjackSurface, blackjackFloor } from "./BlackjackSurface";
+import { BlackjackTable, SeatedPawn } from "./BlackjackTable";
 import type { BlackjackUpdates } from "./blackjackUpdates";
+import { Pawn, useLife } from "./design/Pawn";
+import { BlackjackSet } from "./design/SetPieces";
+import { StagedCamera } from "./design/StagedCamera";
+import { World } from "./design/World";
+import { seatAngles } from "./blackjackLayout";
 import { MenuTableCamera } from "./MenuTableCamera";
 import { useBlackjackLabelLayout } from "./useBlackjackLabelLayout";
+
+/** Before the first deal, the pieces already sit where their players will. */
+function WaitingSeats({
+  players,
+  playerId,
+}: {
+  players: RoomPlayer[];
+  playerId?: string;
+}) {
+  useLife(true);
+  return (
+    <>
+      <Pawn
+        color="#ffffff"
+        hat="dealer"
+        hatColor="#1f1140"
+        position={[0, blackjackFloor + 0.4, -4.7]}
+        scale={2.7}
+        phase={5}
+        shadow="#a01528"
+      />
+      {players.map(({ id }, index) => (
+        <SeatedPawn
+          key={id}
+          seat={index}
+          angle={seatAngles[index] ?? 0}
+          mood={id === playerId ? "think" : "idle"}
+        />
+      ))}
+    </>
+  );
+}
 
 export default function TablePreview({
   blackjack,
@@ -38,15 +76,27 @@ export default function TablePreview({
       )}
       <Canvas
         aria-hidden="true"
-        camera={{ position: [0, 5.5, 5.8], fov: inRoom ? 40 : 50 }}
+        camera={{ position: [0, 6.6, 13], fov: 40, far: 160 }}
+        gl={{ toneMapping: NeutralToneMapping }}
         shadows="percentage"
         frameloop="demand"
         dpr={[1, 1.5]}
         style={inRoom ? { pointerEvents: "inherit" } : undefined}
       >
         {!inRoom && <MenuTableCamera />}
-        {inRoom && !blackjack && <SeatCamera angle={0} />}
+        {inRoom && !blackjack && (
+          <StagedCamera
+            position={[0, 9.4, 15.6]}
+            target={[0, -0.2, -0.6]}
+            fov={34}
+          />
+        )}
+        <World game="blackjack" floor={blackjackFloor} />
+        <BlackjackSet floor={blackjackFloor} />
         <BlackjackSurface onDraw={blackjack ? onDraw : undefined} />
+        {inRoom && !blackjack && (
+          <WaitingSeats players={roomPlayers} playerId={playerId} />
+        )}
         {blackjack ? (
           <BlackjackTable
             updates={blackjack}

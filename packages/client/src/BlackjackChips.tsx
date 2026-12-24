@@ -15,16 +15,7 @@ import { Chip, chipStackSpacing } from "./TablePieces";
 
 const origin: Point = [0, 0, 0];
 
-const chipColors: Record<ChipValue, { color: string; accent: string }> = {
-  5000: { color: "#402f49", accent: "#e9c6fb" },
-  1000: { color: "#49765c", accent: "#f5d0a3" },
-  500: { color: "#744b79", accent: "#f5d0a3" },
-  100: { color: "#537a91", accent: "#f5d0a3" },
-  25: { color: "#ce5b4b", accent: "#f5d0a3" },
-  5: { color: "#dab075", accent: "#524941" },
-  1: { color: "#e8e0cf", accent: "#375869" },
-};
-const chipScale = 0.48;
+const chipScale = 0.6;
 export function trayChips(game: BlackjackView): ChipValue[] {
   const collected = game.players.reduce(
     (total, player) =>
@@ -67,7 +58,7 @@ export function Chips({
         rotation={[0, pose.angle, 0]}
         scale={pose.scale}
       >
-        <Chip {...chipColors[value]} />
+        <Chip value={value} />
       </group>
     );
   });
@@ -195,10 +186,10 @@ export function Wagers({
           delay={delay}
           from={from}
           to={to}
-          lift={0.095}
-          spin={0.8}
+          lift={0.34}
+          spin={1.6}
         >
-          <Chip {...chipColors[value]} />
+          <Chip value={value} />
         </MovingPiece>
       ))}
     </>

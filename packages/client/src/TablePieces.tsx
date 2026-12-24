@@ -1,7 +1,21 @@
-import { RoundedBox } from "@react-three/drei";
-import { useEffect, useState } from "react";
-import { CanvasTexture, CylinderGeometry, SRGBColorSpace } from "three";
+import type { BlackjackCard, ChipValue } from "@tabletop-arcade/shared";
+import {
+  CanvasTexture,
+  CircleGeometry,
+  CylinderGeometry,
+  ExtrudeGeometry,
+  LatheGeometry,
+  MeshStandardMaterial,
+  Shape,
+  ShapeGeometry,
+  SRGBColorSpace,
+  Vector2,
+} from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { cardTexture } from "./design/cardArt";
+import { chipStyles } from "./design/chipStyles";
+import { vinyl } from "./design/Pawn";
+import { display } from "./design/palette";
 import {
   cardLength,
   cardWidth,
@@ -12,72 +26,60 @@ import {
 
 export { chipStackSpacing } from "./homeTableMotion";
 
-function createCardFace(rank: string, suit: string, color: string) {
-  const canvas = document.createElement("canvas");
-  canvas.width = 256;
-  canvas.height = 384;
+function roundedCard(inset: number) {
+  const x = cardWidth / 2 - inset;
+  const y = cardLength / 2 - inset;
+  const r = 0.13 - inset;
+  const shape = new Shape();
+  shape.moveTo(-x + r, -y);
+  shape.absarc(x - r, -y + r, r, -Math.PI / 2, 0);
+  shape.absarc(x - r, y - r, r, 0, Math.PI / 2);
+  shape.absarc(-x + r, y - r, r, Math.PI / 2, Math.PI);
+  shape.absarc(-x + r, -y + r, r, Math.PI, 1.5 * Math.PI);
+  return shape;
+}
 
-  const ink = canvas.getContext("2d");
-  if (!ink) {
-    throw new Error("A 2D canvas is required to draw the preview cards.");
+const cardBody = new ExtrudeGeometry(roundedCard(0), {
+  depth: 0.045,
+  bevelEnabled: false,
+  curveSegments: 6,
+});
+cardBody.translate(0, 0, -0.0225);
+cardBody.rotateX(-Math.PI / 2);
+
+const cardFace = new ShapeGeometry(roundedCard(0.006), 6);
+{
+  const position = cardFace.getAttribute("position");
+  const uv = cardFace.getAttribute("uv");
+  for (let index = 0; index < position.count; index++)
+    uv.setXY(
+      index,
+      position.getX(index) / cardWidth + 0.5,
+      position.getY(index) / cardLength + 0.5,
+    );
+}
+
+const cardPaper = vinyl("#fbf8ff", 0.6);
+const faceMaterials = new Map<string, MeshStandardMaterial>();
+function faceMaterial(rank: string, suit?: BlackjackCard["suit"]) {
+  const key = suit ? rank + suit : "back";
+  let material = faceMaterials.get(key);
+  if (!material) {
+    material = new MeshStandardMaterial({
+      map: cardTexture(rank, suit),
+      roughness: 0.55,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -2,
+    });
+    faceMaterials.set(key, material);
   }
-
-  ink.fillStyle = rank ? "#fff5dc" : "#502c27";
-  ink.fillRect(0, 0, canvas.width, canvas.height);
-  ink.strokeStyle = "#dfcfab";
-  ink.lineWidth = 2;
-  ink.strokeRect(10, 10, 236, 364);
-  ink.fillStyle = color;
-  ink.textBaseline = "middle";
-  ink.textAlign = "center";
-  ink.font = "140px Georgia, serif";
-  if (rank) {
-    ink.fillText(suit, 128, 201);
-  } else {
-    ink.strokeStyle = "#d3a977";
-    ink.strokeRect(19, 19, 218, 346);
-    ink.lineWidth = 3;
-    for (const [x, y] of [
-      [128, 192],
-      [128, 93],
-      [128, 291],
-      [59, 192],
-      [197, 192],
-    ] as const) {
-      ink.beginPath();
-      ink.moveTo(x, y - 26);
-      ink.quadraticCurveTo(x + 7, y - 6, x + 24, y);
-      ink.quadraticCurveTo(x + 7, y + 6, x, y + 26);
-      ink.quadraticCurveTo(x - 7, y + 6, x - 24, y);
-      ink.quadraticCurveTo(x - 7, y - 6, x, y - 26);
-      ink.stroke();
-    }
-  }
-
-  const drawCorner = () => {
-    ink.font = "bold 48px Georgia, serif";
-    ink.fillText(rank, 39, 47);
-    ink.font = "38px Georgia, serif";
-    ink.fillText(suit, 39, 88);
-  };
-
-  if (rank) {
-    drawCorner();
-    ink.translate(canvas.width, canvas.height);
-    ink.rotate(Math.PI);
-    drawCorner();
-  }
-
-  const texture = new CanvasTexture(canvas);
-  texture.colorSpace = SRGBColorSpace;
-  texture.anisotropy = 4;
-  return texture;
+  return material;
 }
 
 export function Card({
-  rank,
+  rank = "",
   suit,
-  color,
   position,
   angle = 0,
   scale = 1,
@@ -85,9 +87,8 @@ export function Card({
   flippable = false,
   onDraw,
 }: {
-  rank: string;
-  suit: string;
-  color: string;
+  rank?: string;
+  suit?: BlackjackCard["suit"];
   position: [number, number, number];
   angle?: number;
   scale?: number;
@@ -95,21 +96,6 @@ export function Card({
   flippable?: boolean;
   onDraw?: () => void;
 }) {
-  const [textures, setTextures] = useState<{
-    face: CanvasTexture;
-    back?: CanvasTexture;
-  } | null>(null);
-
-  useEffect(() => {
-    const face = createCardFace(rank, suit, color);
-    const back = flippable ? createCardFace("", "◆", "#dfcfab") : undefined;
-    setTextures({ face, back });
-    return () => {
-      face.dispose();
-      back?.dispose();
-    };
-  }, [rank, suit, color, flippable]);
-
   return (
     <group
       position={position}
@@ -117,82 +103,123 @@ export function Card({
       scale={[scale, scale * thickness, scale]}
       userData={{ flippable }}
     >
-      <RoundedBox
-        args={[cardWidth, 0.045, cardLength]}
-        radius={0.021}
-        castShadow
+      <mesh geometry={cardBody} material={cardPaper} castShadow receiveShadow />
+      <mesh
+        geometry={cardFace}
+        material={faceMaterial(rank, suit)}
+        position={[0, 0.024, 0]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        onAfterRender={onDraw}
         receiveShadow
-      >
-        <meshStandardMaterial color="#fff5dc" roughness={0.8} />
-      </RoundedBox>
-      {textures?.face && (
+      />
+      {flippable && (
         <mesh
-          position={[0, 0.024, 0]}
-          rotation={[-Math.PI / 2, 0, 0]}
-          onAfterRender={onDraw}
-          receiveShadow
-        >
-          <planeGeometry args={[1.09, 1.65]} />
-          <meshStandardMaterial
-            map={textures.face}
-            roughness={0.8}
-            polygonOffset={thickness < 1}
-            polygonOffsetFactor={-1}
-            polygonOffsetUnits={-2}
-          />
-        </mesh>
-      )}
-      {textures?.back && (
-        <mesh
+          geometry={cardFace}
+          material={faceMaterial("")}
           position={[0, -0.024, 0]}
           rotation={[Math.PI / 2, 0, 0]}
           receiveShadow
-        >
-          <planeGeometry args={[1.09, 1.65]} />
-          <meshStandardMaterial
-            map={textures.back}
-            roughness={0.8}
-            polygonOffset={thickness < 1}
-            polygonOffsetFactor={-1}
-            polygonOffsetUnits={-2}
-          />
-        </mesh>
+        />
       )}
     </group>
   );
 }
 
-const chipEdgeStripes = mergeGeometries(
+const chipBody = new LatheGeometry(
+  [
+    [0, -0.0375],
+    [chipRadius - 0.022, -0.0375],
+    [chipRadius - 0.006, -0.032],
+    [chipRadius, -0.019],
+    [chipRadius, 0.019],
+    [chipRadius - 0.006, 0.032],
+    [chipRadius - 0.022, 0.0375],
+    [0, 0.0375],
+  ].map(([x = 0, y = 0]) => new Vector2(x, y)),
+  44,
+);
+const chipStripes = mergeGeometries(
   Array.from(
     { length: 6 },
     (_, stripe) =>
       new CylinderGeometry(
-        0.291,
-        0.291,
-        0.077,
-        4,
+        chipRadius + 0.0015,
+        chipRadius + 0.0015,
+        0.041,
+        5,
         1,
         true,
-        (stripe * Math.PI) / 3,
-        0.22,
+        (stripe * Math.PI) / 3 - 0.17,
+        0.34,
       ),
   ),
 );
+const chipTop = new CircleGeometry(chipRadius - 0.02, 40);
+const chipPrints = new Map<ChipValue, MeshStandardMaterial>();
 
-export function Chip({ color, accent }: { color: string; accent: string }) {
+function chipPrint(value: ChipValue) {
+  const cached = chipPrints.get(value);
+  if (cached) return cached;
+  const { color, accent, label } = chipStyles[value];
+  const canvas = document.createElement("canvas");
+  canvas.width = 256;
+  canvas.height = 256;
+  const pen = canvas.getContext("2d");
+  let map: CanvasTexture | null = null;
+  if (pen) {
+    pen.fillStyle = color;
+    pen.fillRect(0, 0, 256, 256);
+    pen.translate(128, 128);
+    pen.fillStyle = accent;
+    for (let stripe = 0; stripe < 6; stripe++) {
+      pen.save();
+      pen.rotate((stripe * Math.PI) / 3 + Math.PI / 2);
+      pen.beginPath();
+      pen.moveTo(0, 0);
+      pen.arc(0, 0, 140, -0.18, 0.18);
+      pen.fill();
+      pen.restore();
+    }
+    pen.fillStyle = color;
+    pen.beginPath();
+    pen.arc(0, 0, 96, 0, 2 * Math.PI);
+    pen.fill();
+    pen.fillStyle = accent;
+    pen.beginPath();
+    pen.arc(0, 0, 80, 0, 2 * Math.PI);
+    pen.fill();
+    pen.fillStyle = color === "#ffffff" ? "#ffffff" : color;
+    pen.textAlign = "center";
+    pen.textBaseline = "middle";
+    pen.font = `${label.length > 2 ? 72 : label.length > 1 ? 96 : 118}px ${display}`;
+    pen.fillText(label, 0, 6);
+    map = new CanvasTexture(canvas);
+    map.colorSpace = SRGBColorSpace;
+    map.anisotropy = 8;
+  }
+  const material = new MeshStandardMaterial({ map, roughness: 0.42 });
+  chipPrints.set(value, material);
+  return material;
+}
+
+export function Chip({ value }: { value: ChipValue }) {
+  const { color, accent } = chipStyles[value];
   return (
     <>
-      <mesh castShadow receiveShadow>
-        <cylinderGeometry args={[chipRadius, chipRadius, 0.075, 40]} />
-        <meshStandardMaterial color={color} roughness={0.62} />
-      </mesh>
-      <mesh position={[0, 0.038, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[0.19, 0.205, 40]} />
-        <meshStandardMaterial color={accent} />
-      </mesh>
-      <mesh geometry={chipEdgeStripes}>
-        <meshStandardMaterial color={accent} />
-      </mesh>
+      <mesh
+        geometry={chipBody}
+        material={vinyl(color, 0.42)}
+        castShadow
+        receiveShadow
+      />
+      <mesh geometry={chipStripes} material={vinyl(accent, 0.42)} />
+      <mesh
+        geometry={chipTop}
+        material={chipPrint(value)}
+        position={[0, 0.0382, 0]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        receiveShadow
+      />
     </>
   );
 }
@@ -200,14 +227,12 @@ export function Chip({ color, accent }: { color: string; accent: string }) {
 export function ChipStack({
   position,
   count,
-  color,
-  accent,
+  value,
   scale = 1,
 }: {
   position: [number, number, number];
   count: number;
-  color: string;
-  accent: string;
+  value: ChipValue;
   scale?: number;
 }) {
   return (
@@ -221,7 +246,7 @@ export function ChipStack({
           position={[0, height, 0]}
           rotation={[0, index * 0.31, 0]}
         >
-          <Chip color={color} accent={accent} />
+          <Chip value={value} />
         </group>
       ))}
     </group>

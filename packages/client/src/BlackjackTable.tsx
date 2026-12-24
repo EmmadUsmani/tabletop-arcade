@@ -1,5 +1,5 @@
 import { Html, RoundedBox, useCursor } from "@react-three/drei";
-import { useThree } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import {
   type BlackjackOutcome,
   type BlackjackView,
@@ -12,13 +12,20 @@ import {
   type TableStep,
 } from "@tabletop-arcade/shared";
 import {
+  type CSSProperties,
   type ReactNode,
   type RefObject,
   useLayoutEffect,
   useRef,
   useState,
 } from "react";
-import { type Object3D, PerspectiveCamera } from "three";
+import {
+  CylinderGeometry,
+  MathUtils,
+  type Object3D,
+  PerspectiveCamera,
+  Vector3,
+} from "three";
 import { BlackjackCardPile } from "./BlackjackCardPile";
 import { Chips, trayChips, Wagers } from "./BlackjackChips";
 import { MovingPiece } from "./BlackjackPiece";
@@ -28,8 +35,10 @@ import {
   discardCardDelay,
   discardCardFlightMs,
   discardPosition,
+  atSeat,
   handOffset,
   type Point,
+  pawnPosition,
   pileCardPose,
   positionBlackjackCamera,
   roomCardThickness,
@@ -41,7 +50,12 @@ import {
   trayPosition,
 } from "./blackjackLayout";
 import type { BlackjackUpdates } from "./blackjackUpdates";
-import { cardSymbols } from "./cardSymbols";
+import { blackjackFloor } from "./BlackjackSurface";
+import { Burst, type BurstHandle } from "./design/Burst";
+import { hats, type Mood, Pawn, useLife, vinyl } from "./design/Pawn";
+import { pieceColor, pieceColors } from "./design/palette";
+import { useArrival } from "./design/StagedCamera";
+import { SoftShadow } from "./design/World";
 import { Card } from "./TablePieces";
 import { useBlackjackPlayback } from "./useBlackjackPlayback";
 
@@ -52,13 +66,101 @@ const outcomeLabels: Record<BlackjackOutcome, string> = {
   loss: "Loss",
 };
 
-export function SeatCamera({ angle }: { angle: number }) {
-  const camera = useThree(({ camera }) => camera);
+export type SeatFocus = "table" | "hand" | "dealer";
+
+// How far each beat leans in from the seat's framing, and where it looks.
+const focusPoses: Record<
+  SeatFocus,
+  { lean: number; seat: number; dealer: number; look: number }
+> = {
+  table: { lean: 0, seat: 0, dealer: 0, look: 0 },
+  hand: { lean: 0.09, seat: 0.7, dealer: 0, look: 0.05 },
+  dealer: { lean: 0.15, seat: 0, dealer: 0.5, look: 0.13 },
+};
+
+/** Sits you down at your seat, then leans toward whatever matters. */
+export function SeatCamera({
+  angle,
+  focus = "table",
+}: {
+  angle: number;
+  focus?: SeatFocus;
+}) {
+  const { camera, invalidate } = useThree();
   const { width, height } = useThree(({ size }) => size);
+  const [still] = useState(
+    () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
+  const [base] = useState(() => ({
+    position: new Vector3(),
+    look: new Vector3(),
+    point: new Vector3(),
+    target: new Vector3(),
+    fov: 37,
+    offset: 0,
+  }));
+  const arrival = useArrival(1.4);
+  const pose = useRef({
+    lean: 0,
+    seat: 0,
+    dealer: 0,
+    look: 0,
+  });
+
+  function apply() {
+    if (!(camera instanceof PerspectiveCamera)) return;
+    const { lean, seat, dealer, look } = pose.current;
+    const [seatX, , seatZ] = seatPosition(angle);
+    const [dealerX, , dealerZ] = dealerPosition;
+    base.point.set(
+      seatX * seat + dealerX * dealer,
+      0,
+      seatZ * seat + dealerZ * dealer,
+    );
+    camera.position.copy(base.position).lerp(base.point, lean);
+    base.target.set(0, 0, 0).lerp(base.point, look * 1.6);
+    camera.lookAt(base.target);
+    camera.updateMatrixWorld();
+  }
+
   useLayoutEffect(() => {
     if (!(camera instanceof PerspectiveCamera) || !width || !height) return;
+    arrival.begin((camera) => {
+      camera.position.set(9, 11, 17);
+      camera.lookAt(0, 0, 0);
+      camera.fov = 34;
+      camera.clearViewOffset();
+    });
     positionBlackjackCamera(camera, angle, width, height);
+    base.position.copy(camera.position);
+    base.fov = camera.fov;
+    base.offset = camera.view?.offsetY ?? 0;
+    apply();
+    arrival.blend(0);
+    invalidate();
+    // biome-ignore lint/correctness/useExhaustiveDependencies: The arrival helper reads refs only.
   }, [angle, camera, height, width]);
+
+  useFrame((_, delta) => {
+    if (still) return;
+    const goal = focusPoses[focus];
+    const current = pose.current;
+    const step = Math.min(delta, 0.05);
+    camera.position.copy(base.position);
+    if (camera instanceof PerspectiveCamera) {
+      camera.fov = base.fov;
+      camera.setViewOffset(width, height, 0, base.offset, width, height);
+    }
+    const gap =
+      Math.abs(goal.lean - current.lean) +
+      Math.abs(goal.seat - current.seat) * 0.1 +
+      Math.abs(goal.dealer - current.dealer) * 0.1;
+    const settled = gap < 0.0006;
+    for (const key of ["lean", "seat", "dealer", "look"] as const)
+      current[key] = MathUtils.damp(current[key], goal[key], 3.4, step);
+    apply();
+    if (arrival.blend(delta) || !settled) invalidate();
+  });
   return null;
 }
 
@@ -69,6 +171,7 @@ function TableLabel({
   active = false,
   className = "",
   cue,
+  result,
 }: {
   children: ReactNode;
   position: Point;
@@ -76,6 +179,7 @@ function TableLabel({
   active?: boolean;
   className?: string;
   cue?: string;
+  result?: string;
 }) {
   return (
     <Html
@@ -90,6 +194,7 @@ function TableLabel({
         className={`table-label ${className}`}
         data-active={active}
         data-cue={!!cue}
+        data-result={result}
       >
         {children}
       </div>
@@ -174,7 +279,6 @@ function TableCards({
     const earlier = step && previous.get(sourceCardKey(pose, step));
     const dealt = !!step && !earlier;
     const revealed = earlier?.card === null && !!pose.card;
-    const red = pose.card?.suit === "hearts" || pose.card?.suit === "diamonds";
     const moving = step?.duration ?? 1;
     const duration = discarding
       ? discardCardFlightMs
@@ -212,7 +316,7 @@ function TableCards({
         duration={duration}
         delay={delay}
         elapsed={elapsed}
-        lift={discarding ? 0.09 : dealt ? 0.37 : revealed ? 0.17 : 0}
+        lift={discarding ? 0.3 : dealt ? 0.85 : revealed ? 0.55 : 0}
         deal={dealt}
         hideOnArrival={discarding}
         hitTarget={
@@ -223,9 +327,8 @@ function TableCards({
         }
       >
         <Card
-          rank={pose.card?.rank ?? ""}
-          suit={pose.card ? cardSymbols[pose.card.suit] : ""}
-          color={red ? "#a73832" : "#20231e"}
+          rank={pose.card?.rank}
+          suit={pose.card?.suit}
           position={origin}
           thickness={roomCardThickness}
           flippable
@@ -248,13 +351,13 @@ function BetStack({ amount, onBet }: { amount: number; onBet?: () => void }) {
         <Chips values={chipPieces(amount)} position={origin} />
         {onBet && (
           <group position={[0, 0.008, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-            <mesh scale={[1, 1.18, 1]}>
-              <circleGeometry args={[0.29, 40]} />
-              <meshBasicMaterial color="#2a644c" />
+            <mesh>
+              <circleGeometry args={[0.36, 40]} />
+              <meshBasicMaterial color="#5a42bf" />
             </mesh>
-            <mesh position={[0, 0, 0.001]} scale={[1, 1.18, 1]}>
-              <ringGeometry args={[0.266, 0.29, 40]} />
-              <meshBasicMaterial color="#f2c68a" />
+            <mesh position={[0, 0, 0.001]}>
+              <ringGeometry args={[0.29, 0.36, 40]} />
+              <meshBasicMaterial color="#ffd23f" toneMapped={false} />
             </mesh>
           </group>
         )}
@@ -304,24 +407,29 @@ function DealerPieces({
     <>
       <group position={shoePosition} rotation={[0, -0.2, 0]}>
         <RoundedBox
-          position={[0, -0.017, 0]}
-          args={[0.53, 0.033, 0.68]}
-          radius={0.012}
+          position={[0, 0.01, 0]}
+          args={[0.74, 0.09, 0.94]}
+          radius={0.04}
+          material={vinyl("#ffd23f", 0.4)}
           castShadow
-        >
-          <meshStandardMaterial color="#482f27" roughness={0.62} />
-        </RoundedBox>
-        {[-0.238, 0.238].map((x) => (
+        />
+        {[-0.32, 0.32].map((x) => (
           <RoundedBox
             key={x}
-            position={[x, 0.056, -0.025]}
-            args={[0.039, 0.114, 0.63]}
-            radius={0.014}
+            position={[x, 0.2, -0.05]}
+            args={[0.1, 0.42, 0.84]}
+            radius={0.045}
+            material={vinyl("#ffd23f", 0.4)}
             castShadow
-          >
-            <meshStandardMaterial color="#482f27" roughness={0.62} />
-          </RoundedBox>
+          />
         ))}
+        <RoundedBox
+          position={[0, 0.27, -0.44]}
+          args={[0.74, 0.56, 0.1]}
+          radius={0.045}
+          material={vinyl("#ffb31f", 0.4)}
+          castShadow
+        />
       </group>
       <BlackjackCardPile
         pile="shoe"
@@ -330,24 +438,26 @@ function DealerPieces({
         labelLayer={labelLayer}
       />
       <group position={[trayPosition[0], 0.03, trayPosition[2]]}>
-        <RoundedBox args={[0.96, 0.07, 0.43]} radius={0.035} castShadow>
-          <meshStandardMaterial color="#382c23" />
-        </RoundedBox>
-        <Chips values={[100, 25, 25]} position={[-0.3, 0.034, 0]} />
+        <RoundedBox
+          args={[1.4, 0.09, 0.52]}
+          radius={0.042}
+          material={vinyl("#ff8ac4", 0.4)}
+          castShadow
+        />
+        <Chips values={[100, 25, 25]} position={[-0.44, 0.04, 0]} />
         <Chips
           values={trayChips(step?.before ?? view)}
           position={[0, trayPosition[1] - 0.03, 0]}
         />
-        <Chips values={[5, 1, 1, 1]} position={[0.3, 0.034, 0]} />
+        <Chips values={[5, 1, 1, 1]} position={[0.44, 0.04, 0]} />
       </group>
       <RoundedBox
         position={[discardPosition[0], 0.034, discardPosition[2]]}
-        args={[0.47, 0.068, 0.65]}
+        args={[0.7, 0.068, 0.92]}
         radius={0.033}
+        material={vinyl("#ff8ac4", 0.4)}
         castShadow
-      >
-        <meshStandardMaterial color="#3b2b21" roughness={0.75} />
-      </RoundedBox>
+      />
       <BlackjackCardPile
         pile="discard"
         countAt={discardCount}
@@ -355,6 +465,49 @@ function DealerPieces({
         labelLayer={labelLayer}
       />
     </>
+  );
+}
+
+const stool = new CylinderGeometry(0.98, 1.12, 0.62, 48);
+
+/** A player's piece on its stool, just outside the rail. */
+export function SeatedPawn({
+  seat,
+  angle,
+  mood = "idle",
+  gaze,
+}: {
+  seat: number;
+  angle: number;
+  mood?: Mood;
+  gaze?: RefObject<Vector3>;
+}) {
+  const [x, , z] = pawnPosition(angle);
+  return (
+    <group position={[x, blackjackFloor, z]}>
+      <SoftShadow
+        position={[0.15, 0.04, 0.1]}
+        size={[3.6, 3.4]}
+        color="#a01528"
+        opacity={0.5}
+      />
+      <mesh
+        geometry={stool}
+        material={vinyl("#fff3ea", 0.4)}
+        position={[0, 0.31, 0]}
+      />
+      <Pawn
+        color={pieceColor(seat)}
+        hat={hats[seat % hats.length]}
+        hatColor={seat % 2 ? "#ffffff" : "#1f1140"}
+        mood={mood}
+        gaze={gaze}
+        position={[0, 0.62, 0]}
+        facing={Math.atan2(-x, -z)}
+        scale={2.55}
+        phase={seat}
+      />
+    </group>
   );
 }
 
@@ -388,6 +541,94 @@ export function BlackjackTable({
   const dealerScore = marks.length ? blackjackTotal(marks).total : null;
   const dealerCue = step?.cues.find(({ hand }) => hand === "dealer")?.label;
   const stepNumber = useRef(0);
+  const burst = useRef<BurstHandle>(null);
+  const gaze = useRef(new Vector3());
+  const activeIndex = players.findIndex(({ id }) => id === turn?.playerId);
+  const dealerActing =
+    step?.kind.startsWith("dealer") ||
+    step?.kind === "reveal" ||
+    shown.phase === "dealer";
+  useLife(true);
+
+  useLayoutEffect(() => {
+    if (dealerActing || activeIndex < 0)
+      gaze.current.set(dealerPosition[0], 0.3, dealerPosition[2]);
+    else gaze.current.set(...atSeat([0, 0.2, -0.2], seatAngles[activeIndex] ?? 0));
+  }, [activeIndex, dealerActing]);
+
+  // Throw something for the moments people cheer or groan at.
+  useLayoutEffect(() => {
+    for (const { hand, label } of step?.cues ?? []) {
+      if (hand === "dealer") {
+        if (label === "Bust")
+          burst.current?.ring([0, 0.05, dealerPosition[2]], "#ff5d47", 2.4, 0.7);
+        continue;
+      }
+      const index = step?.after.players.findIndex(
+        ({ id }) => id === hand.playerId,
+      );
+      const seatAngle = seatAngles[index ?? 0] ?? 0;
+      const at = atSeat([0, 0.12, -0.2], seatAngle);
+      const own = hand.playerId === playerId;
+      if (label === "Blackjack") {
+        burst.current?.pop(at, pieceColors, {
+          count: own ? 90 : 36,
+          speed: own ? 1.35 : 0.9,
+        });
+        burst.current?.ring([at[0], 0.05, at[2]], "#ffd23f", own ? 3.4 : 1.7, 0.8);
+      } else if (label === "Win") {
+        burst.current?.pop(at, ["#ffd23f", "#ffffff", pieceColor(index ?? 0)], {
+          count: own ? 46 : 14,
+          speed: own ? 1.05 : 0.65,
+        });
+        burst.current?.ring([at[0], 0.05, at[2]], "#ffffff", own ? 2.2 : 1.2, 0.6);
+      } else if (label === "Bust" && own) {
+        burst.current?.ring([at[0], 0.05, at[2]], "#ff5d47", 1.9, 0.6);
+      }
+    }
+  }, [playerId, step]);
+
+  const focus: SeatFocus =
+    dealerActing || step?.cues.some(({ hand }) => hand === "dealer")
+      ? "dealer"
+      : turn?.playerId === playerId
+        ? "hand"
+        : "table";
+
+  function moodOf(id: string): Mood {
+    const outcomes = view.players
+      .find((player) => player.id === id)
+      ?.hands.map(({ cards, outcome }) =>
+        outcome === "win" || outcome === "blackjack"
+          ? 1
+          : outcome === "loss" || (cards.length && blackjackTotal(cards).total > 21)
+            ? -1
+            : 0,
+      );
+    const score = outcomes?.reduce<number>((sum, value) => sum + value, 0) ?? 0;
+    if (standings.length)
+      return standings.some(({ playerId: winner, place }) => winner === id && place === 1)
+        ? "happy"
+        : "idle";
+    if (score > 0) return "happy";
+    if (score < 0) return "sad";
+    return turn?.playerId === id || shown.bettingPlayerId === id
+      ? "think"
+      : "idle";
+  }
+  const dealerTotal = dealer.every((card) => card !== null) && dealerScore;
+  const dealerMood: Mood =
+    dealerTotal && dealerTotal > 21
+      ? "sad"
+      : dealerActing
+        ? "think"
+        : "idle";
+  const ownCue = step?.cues.find(
+    ({ hand, label }) =>
+      hand !== "dealer" &&
+      hand.playerId === playerId &&
+      ["Blackjack", "Win", "Bust", "Push", "Loss"].includes(label),
+  )?.label;
 
   useLayoutEffect(() => {
     const layer = labelLayer.current;
@@ -398,7 +639,48 @@ export function BlackjackTable({
 
   return (
     <>
-      <SeatCamera angle={seatAngles[ownIndex] ?? 0} />
+      <SeatCamera angle={seatAngles[ownIndex] ?? 0} focus={focus} />
+      <Burst ref={burst} />
+      <Pawn
+        color="#ffffff"
+        hat="dealer"
+        hatColor="#1f1140"
+        mood={dealerMood}
+        gaze={gaze}
+        position={[0, blackjackFloor + 0.4, -4.7]}
+        scale={2.7}
+        phase={5}
+        shadow="#a01528"
+      />
+      {players.map(({ id }, index) =>
+        id === playerId ? null : (
+          <SeatedPawn
+            key={id}
+            seat={index}
+            angle={seatAngles[index] ?? 0}
+            mood={moodOf(id)}
+            gaze={gaze}
+          />
+        ),
+      )}
+      {ownCue && ownIndex >= 0 && (
+        <Html
+          portal={labelLayer as RefObject<HTMLDivElement>}
+          position={atSeat([0, 0.5, -1.15], seatAngles[ownIndex] ?? 0)}
+          center
+          zIndexRange={[3, 2]}
+        >
+          <div className="table-callout" data-cue={ownCue} aria-hidden="true">
+            {ownCue === "Win"
+              ? "Winner!"
+              : ownCue === "Loss"
+                ? "Dealer wins"
+                : ownCue === "Blackjack"
+                  ? "Blackjack!"
+                  : ownCue}
+          </div>
+        </Html>
+      )}
       <DealerPieces
         view={view}
         step={step}
@@ -415,7 +697,7 @@ export function BlackjackTable({
       <group position={dealerPosition}>
         <TableLabel
           portal={labelLayer}
-          position={[0, 0.55, -0.72]}
+          position={[0, 0.1, -0.86]}
           className="table-dealer-label"
           cue={dealerCue}
         >
@@ -456,10 +738,14 @@ export function BlackjackTable({
             )}
             <TableLabel
               portal={labelLayer}
-              position={[0, 0.1, 0.59]}
+              position={id === playerId ? [0, 0.05, 0.66] : [0, 0.1, 0.98]}
               active={active || shown.bettingPlayerId === id}
               className="table-seat-label"
             >
+              <i
+                className="piece-dot"
+                style={{ "--piece": pieceColor(index) } as CSSProperties}
+              />
               <div className="table-seat-name">
                 <strong title={nickname}>{nickname}</strong>
                 {id === playerId && <span>{" (you)"}</span>}
@@ -467,8 +753,8 @@ export function BlackjackTable({
                   <span>{cpuPersonalityLabels[seat.personality]}</span>
                 )}
               </div>
-              <span>
-                {chips} chips{bet > 0 && ` · ${bet} bet`}
+              <span className="table-seat-chips">
+                <b>{chips}</b> chips{bet > 0 && ` · ${bet} bet`}
               </span>
             </TableLabel>
             {hands.map(({ cards, outcome }, handIndex) => {
@@ -496,7 +782,7 @@ export function BlackjackTable({
                   // biome-ignore lint/suspicious/noArrayIndexKey: Labels follow each hand's slot on the felt.
                   key={handIndex}
                   portal={labelLayer}
-                  position={[handOffset(handIndex, hands.length), 0.055, -0.66]}
+                  position={[handOffset(handIndex, hands.length), 0.055, -0.82]}
                   active={currentHand}
                   className={
                     hands.length > 1
@@ -504,6 +790,7 @@ export function BlackjackTable({
                       : "table-hand-label"
                   }
                   cue={cue}
+                  result={result?.toLowerCase()}
                 >
                   <strong>{total}</strong>
                   {cue ? (

@@ -1,13 +1,13 @@
 const ballColors = [
-  "#f8f4de",
-  "#e7b42e",
-  "#27579a",
-  "#b63329",
-  "#60367a",
-  "#db7f28",
-  "#23794e",
-  "#7a302e",
-  "#252524",
+  "#fffaf2",
+  "#ffcb1f",
+  "#2b63f5",
+  "#ee3a2c",
+  "#8b46e0",
+  "#ff8420",
+  "#0f8a43",
+  "#a02a50",
+  "#1f1140",
 ] as const;
 
 export function poolBallColor(number: number) {

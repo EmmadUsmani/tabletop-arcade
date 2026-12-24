@@ -11,7 +11,10 @@ import {
 import { useEffect, useRef } from "react";
 import type { Group, Mesh } from "three";
 import { AirHockeyMallet, AirHockeyPuck } from "./AirHockeyPieces";
-import { AirHockeyRink } from "./AirHockeyRink";
+import { AirHockeyLight, AirHockeyRink, airHockeyFloor } from "./AirHockeyRink";
+import { Pawn } from "./design/Pawn";
+import { seatPair } from "./design/palette";
+import { AirHockeySet } from "./design/SetPieces";
 import { trackHomePointer } from "./homePlaygroundPointer";
 import { homeTableStations } from "./homeTableFlight";
 
@@ -124,12 +127,34 @@ export function HomeAirHockey({
 
   return (
     <>
-      <ambientLight intensity={1.5} />
-      <directionalLight position={[-2, 4, 3]} intensity={2} />
+      <group position={homeTableStations.air_hockey} scale={3.25}>
+        <AirHockeyLight />
+        <AirHockeySet floor={airHockeyFloor} spread={1.75} />
+        <Pawn
+          color={seatPair[1]}
+          hat="phones"
+          hatColor="#1f1140"
+          position={[-1.68, airHockeyFloor, -0.12]}
+          facing={1.45}
+          scale={1.22}
+          phase={1}
+          shadow="#26108f"
+        />
+        <Pawn
+          color={seatPair[0]}
+          hat="cap"
+          hatColor="#ffffff"
+          position={[1.68, airHockeyFloor, 0.1]}
+          facing={-1.35}
+          scale={1.22}
+          phase={2}
+          shadow="#26108f"
+        />
+      </group>
       <group
         ref={table}
         position={homeTableStations.air_hockey}
-        rotation={[0, 1.21, 0]}
+        rotation={[0, 1.44, 0]}
         scale={3.25}
       >
         <AirHockeyRink onDraw={onDraw} />

@@ -6,6 +6,8 @@ import {
   poolShotTargets,
 } from "@tabletop-arcade/shared";
 import type { CSSProperties } from "react";
+import { PieceIcon } from "./design/Icons";
+import { poolPieceColors } from "./design/palette";
 import { poolBallColor } from "./poolBallColors";
 
 const foulText: Record<PoolFoul, string> = {
@@ -17,11 +19,18 @@ const foulText: Record<PoolFoul, string> = {
   "ball-off-table": "Ball off the table",
 };
 
-function BallIcon({ number }: { number: number }) {
+export function BallIcon({
+  number,
+  empty = false,
+}: {
+  number: number;
+  empty?: boolean;
+}) {
   return (
     <span
       className="scoreboard-ball"
       data-stripe={number > 8}
+      data-empty={empty || undefined}
       style={{ "--ball-color": poolBallColor(number) } as CSSProperties}
       role="img"
       aria-label={number === 0 ? "Cue ball" : `Ball ${number}`}
@@ -34,7 +43,11 @@ function BallIcon({ number }: { number: number }) {
 export function PoolSummaryCard({ summary }: { summary: PoolShotSummary }) {
   const { shooter, firstContact, pocketed, fouls, groups, next } = summary;
   return (
-    <section className="pool-summary" aria-label="Shot summary">
+    <section
+      className="pool-summary"
+      aria-label="Shot summary"
+      data-tone={fouls.length ? "foul" : pocketed.length ? "pot" : "miss"}
+    >
       <h2>{shooter}’s shot</h2>
       <dl>
         <div>
@@ -105,10 +118,12 @@ export function PoolScoreboard({
   return (
     <section
       className="scoreboard pool-scoreboard"
+      data-players={state.playerIds.length}
+      data-grouped={!!state.solidsPlayerId || undefined}
       aria-label="Pool scoreboard"
     >
       <ul className="pool-scoreboard-players" aria-label="Players">
-        {state.playerIds.map((id) => {
+        {state.playerIds.map((id, index) => {
           const seat = players.find((candidate) => candidate.id === id);
           if (!seat) return null;
           const shooting = !showingSummary && id === state.turnId;
@@ -123,15 +138,36 @@ export function PoolScoreboard({
             !!state.solidsPlayerId &&
             firstTarget === 8;
           return (
-            <li key={id} aria-current={shooting || undefined}>
+            <li
+              key={id}
+              aria-current={shooting || undefined}
+              data-winner={id === state.winnerId || undefined}
+            >
+              <PieceIcon
+                color={poolPieceColors[index % poolPieceColors.length]}
+              />
               <span className="scoreboard-name">
                 {seat.nickname}
                 {id === playerId && <span className="seat-you"> (you)</span>}
               </span>
               {eightBall && (
-                <span>
+                <span className="pool-scoreboard-group">
                   {group}
                   {onEight && " · 8"}
+                </span>
+              )}
+              {eightBall && state.solidsPlayerId && (
+                <span className="rack-slots" aria-hidden="true">
+                  {[1, 2, 3, 4, 5, 6, 7].map((slot) => {
+                    const number = group === "Solids" ? slot : slot + 8;
+                    return (
+                      <BallIcon
+                        key={number}
+                        number={number}
+                        empty={!pocketed.includes(number)}
+                      />
+                    );
+                  })}
                 </span>
               )}
               <span className="pool-scoreboard-turn">

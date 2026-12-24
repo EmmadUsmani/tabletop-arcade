@@ -1,8 +1,7 @@
 import { useThree } from "@react-three/fiber";
-import { cardRanks, cardSuits } from "@tabletop-arcade/shared";
+import { type ChipValue, cardRanks, cardSuits } from "@tabletop-arcade/shared";
 import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 import { Color, type Group, type InstancedMesh, Object3D } from "three";
-import { cardSymbols } from "./cardSymbols";
 import { HomeTableControls } from "./HomeTableControls";
 import {
   cardLength,
@@ -32,8 +31,8 @@ const deckCards = Array.from(
 const deckScale = 0.69;
 const layerHeight = 0.007;
 const deckAngle = -0.18;
-const deckX = 0.15;
-const deckZ = -1.51;
+const deckX = 0.1;
+const deckZ = -2;
 const dealFrom = (remaining: number): [number, number, number] => [
   deckX,
   layerHeight * (remaining + 1),
@@ -52,8 +51,8 @@ function Deck({
     const mesh = paper.current;
     if (!mesh) return;
     const layer = new Object3D();
-    const edge = new Color("#d1b98e");
-    const face = new Color("#fff5dc");
+    const edge = new Color("#d9d0ee");
+    const face = new Color("#ffffff");
     for (let index = 0; index < deckCards.length - 1; index += 1) {
       layer.position.y = layerHeight * (index + 1);
       layer.position.x = 0.004 * Math.sin(index * 4.7);
@@ -81,9 +80,6 @@ function Deck({
       </instancedMesh>
       {count > 0 && (
         <Card
-          rank=""
-          suit=""
-          color="#dfcfab"
           position={[0, count * layerHeight, 0]}
           scale={deckScale}
           thickness={0.2}
@@ -94,11 +90,16 @@ function Deck({
 }
 
 const chipStacks = [
-  { x: 1.1, z: -0.02, count: 4, color: "#c35442", accent: "#f2d0a0" },
-  { x: 1.75, z: -0.22, count: 7, color: "#c35442", accent: "#f2d0a0" },
-  { x: 1.56, z: 0.55, count: 1, color: "#dab075", accent: "#4d493c" },
-  { x: 2.13, z: 0.6, count: 1, color: "#dab075", accent: "#4d493c" },
-];
+  { x: 1.32, z: -0.42, count: 4, value: 5 },
+  { x: 1.97, z: -0.62, count: 7, value: 25 },
+  { x: 1.62, z: 0.28, count: 1, value: 100 },
+  { x: 2.28, z: 0.16, count: 2, value: 500 },
+] as const satisfies readonly {
+  x: number;
+  z: number;
+  count: number;
+  value: ChipValue;
+}[];
 
 export function BlackjackPreviewPieces({
   interactive,
@@ -133,23 +134,21 @@ export function BlackjackPreviewPieces({
       <group ref={pieces}>
         <Card
           rank="A"
-          suit="♠"
-          color="#20231e"
+          suit="spades"
           position={[-0.89, 0.042, 0.14]}
           angle={0.22}
           flippable={Boolean(action)}
         />
         <Card
           rank="K"
-          suit="♥"
-          color="#af3b39"
+          suit="hearts"
           position={[-0.02, 0.077, 0.28]}
           angle={-0.15}
           flippable={Boolean(action)}
           onDraw={onDraw}
         />
         {action
-          ? chipStacks.flatMap(({ x, z, count, color, accent }) =>
+          ? chipStacks.flatMap(({ x, z, count, value }) =>
               Array.from({ length: count }, (_, index) => ({
                 height: chipRestHeight + index * chipStackSpacing,
                 angle: index * 0.31,
@@ -159,19 +158,18 @@ export function BlackjackPreviewPieces({
                   position={[x, height, z]}
                   rotation={[0, angle, 0]}
                 >
-                  <Chip color={color} accent={accent} />
+                  <Chip value={value} />
                 </group>
               )),
             )
           : chipStacks
               .slice(0, 3)
-              .map(({ x, z, count, color, accent }) => (
+              .map(({ x, z, count, value }) => (
                 <ChipStack
                   key={x}
                   position={[x, 0, z]}
                   count={Math.max(count, 2)}
-                  color={color}
-                  accent={accent}
+                  value={value}
                 />
               ))}
         {deckCards.slice(0, dealt).map(({ rank, suit }, index) => (
@@ -191,10 +189,7 @@ export function BlackjackPreviewPieces({
           >
             <Card
               rank={rank}
-              suit={cardSymbols[suit]}
-              color={
-                suit === "hearts" || suit === "diamonds" ? "#af3b39" : "#20231e"
-              }
+              suit={suit}
               position={[0, 0, 0]}
               scale={deckScale}
               thickness={0.22}

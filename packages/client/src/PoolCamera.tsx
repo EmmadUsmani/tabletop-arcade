@@ -301,7 +301,19 @@ export function PoolCamera({
       setTarget(target, targetFocus, size, cue, direction, hudInsets);
     }
 
-    if (reducedMotion || !last) {
+    if (!last && !reducedMotion) {
+      // Walk up to the table: start wide, then settle into the first view.
+      focus.set(length / 2, 0, -width / 2);
+      if (!camera.userData.staged) {
+        camera.position.set(length / 2 - 3.1, 2.2, -width / 2 + 2.7);
+        camera.lookAt(focus);
+        camera.fov = 40;
+        camera.clearViewOffset();
+      }
+      camera.userData.staged = false;
+      camera.updateMatrixWorld();
+    }
+    if (reducedMotion) {
       flight.current = undefined;
     } else if (changed) {
       const distance = camera.position.distanceTo(focus);
@@ -311,7 +323,7 @@ export function PoolCamera({
         endsAt:
           shotTiming && shotTiming.cameraSettlesAt > now
             ? shotTiming.cameraSettlesAt
-            : now + viewFlightMs,
+            : now + (last ? viewFlightMs : 1500),
         focus: camera.position.clone().addScaledVector(backward, -distance),
         distance,
         rotation: camera.quaternion.clone(),

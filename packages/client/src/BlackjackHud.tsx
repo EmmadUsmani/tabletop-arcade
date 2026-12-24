@@ -8,9 +8,11 @@ import {
   blackjackTotal,
   cpuPersonalityLabels,
 } from "@tabletop-arcade/shared";
-import { useEffect, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { cardSymbols } from "./cardSymbols";
+import { Glyph } from "./design/Icons";
 import { sound } from "./sound";
+import { chipStyles } from "./design/chipStyles";
 import {
   type BlackjackControls,
   betShortcut,
@@ -139,6 +141,15 @@ export function BlackjackHud({
     dealer.filter((card) => card !== null),
   ).total;
 
+  function changeBet(next: (bet: number) => number) {
+    const input = betForm.current?.elements.namedItem("bet");
+    if (!(input instanceof HTMLInputElement)) return;
+    const bet = next(input.valueAsNumber || 0);
+    input.value = String(
+      Math.min(blackjackMaxBet, Math.max(blackjackMinBet, bet)),
+    );
+  }
+
   return (
     <section className="blackjack-hud" aria-labelledby="blackjack-hand-heading">
       <div className="blackjack-controls">
@@ -188,8 +199,17 @@ export function BlackjackHud({
             ref={betForm}
             onSubmit={submitBet}
           >
+            <button
+              type="button"
+              className="bet-step"
+              aria-label="Bet less"
+              disabled={disabled}
+              onClick={() => changeBet((bet) => bet - 1)}
+            >
+              −
+            </button>
             <label>
-              Bet (chips)
+              <span className="unseen">Bet (chips)</span>
               <input
                 type="number"
                 inputMode="numeric"
@@ -203,7 +223,38 @@ export function BlackjackHud({
               />
             </label>
             <button
-              className="room-button primary"
+              type="button"
+              className="bet-step"
+              aria-label="Bet more"
+              disabled={disabled}
+              onClick={() => changeBet((bet) => bet + 1)}
+            >
+              +
+            </button>
+            <div className="bet-chips">
+              {([5, 25, 100] as const).map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-label={`Add ${value} chips`}
+                  disabled={disabled}
+                  style={
+                    {
+                      "--chip": chipStyles[value].color,
+                      "--chip-accent": chipStyles[value].accent,
+                    } as CSSProperties
+                  }
+                  onClick={() => {
+                    changeBet((bet) => bet + value);
+                    sound.play("stack");
+                  }}
+                >
+                  {value}
+                </button>
+              ))}
+            </div>
+            <button
+              className="room-button primary large"
               type="submit"
               disabled={disabled}
               aria-keyshortcuts={betShortcut}
@@ -218,7 +269,9 @@ export function BlackjackHud({
               <button
                 key={action}
                 className={
-                  action === "hit" ? "room-button primary" : "room-button"
+                  action === "hit"
+                    ? "room-button large primary"
+                    : "room-button large"
                 }
                 type="button"
                 disabled={disabled}
@@ -234,7 +287,7 @@ export function BlackjackHud({
           !autoplay &&
           (room.hostId === playerId ? (
             <button
-              className="room-button primary blackjack-next"
+              className="room-button primary large blackjack-next"
               type="button"
               disabled={disabled}
               onClick={() => act({ type: "blackjack_next_round", round })}
@@ -254,6 +307,7 @@ export function BlackjackHud({
             aria-pressed={showTableText}
             onClick={() => setShowTableText(!showTableText)}
           >
+            <Glyph name="text" />
             Table text
           </button>
           {(canBet || canHit) && (

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import soundCredits from "../../../docs/sound-credits.md?url&no-inline";
+import { Glyph } from "./design/Icons";
 import { type SoundPreferences, sound } from "./sound";
 
 export function SoundSettings() {
@@ -19,6 +20,7 @@ export function SoundSettings() {
         type="button"
         popoverTarget="sound-settings"
       >
+        <Glyph name="sound" />
         Sound
       </button>
       <section
