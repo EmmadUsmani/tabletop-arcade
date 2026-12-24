@@ -429,7 +429,7 @@ Do these next, before the remaining tasks: pacing first, then sound.
    over, and button clicks. Sounds follow game events and line up with
    what's on screen.
    - Use free-to-use recorded sound effects. Prefer CC0; CC-BY is fine with
-     credit. Nothing marked non-commercial, personal use only or no
+     credit, and so are non-commercial licenses. Nothing marked no
      redistribution, and nothing taken from commercial games. Trim,
      normalize and compress them into small files.
    - Commit the sound files and list each one's source, author and license

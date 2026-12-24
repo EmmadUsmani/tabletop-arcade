@@ -20,10 +20,16 @@ tested state before starting the next.
 3. **Air hockey** (real-time)
 
 Inspiration for feel, pacing and camera work: Nintendo's *Clubhouse Games*
-and *Wii Play*. Use them as a reference point, never a copy. All models,
-art, names and layouts are original. Sound effects may come from
-free-to-use sound libraries, but never from Nintendo's or other commercial
-games.
+and *Wii Play*. Use them as a reference point, never a copy, and never use
+assets taken from Nintendo's or other commercial games.
+
+The project is non-commercial, and not everything has to be made from
+scratch. Models, textures, environment maps, fonts, sounds, code and any
+other material may come from outside sources under a free-to-use license,
+including licenses that allow only non-commercial use. This repository is
+public, so the license must also allow redistributing the files. Follow
+each license's terms, such as credit, and list the source, author and
+license in `docs/credits.md` (sounds in `docs/sound-credits.md`).
 
 Controls: keyboard and mouse (standard web pointer controls). Controller
 and touch support are out of scope for now.
