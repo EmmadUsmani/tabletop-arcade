@@ -63,6 +63,7 @@ export function App() {
     </span>
   );
 
+  useEffect(()=>{if(membership)setMode(undefined)},[membership]);
   if (membership) {
     const { room, playerId, blackjack } = membership;
     const viewProps = {
@@ -119,7 +120,7 @@ export function App() {
     <div className="menu-screen" data-home-game={home ? game : undefined}>
       <header className="masthead">
         <span aria-hidden="true" className="arcade-mark">
-          ◆
+          ✦
         </span>
         <span>Tabletop Arcade</span>
         {connectionStatus}
@@ -156,6 +157,8 @@ export function App() {
           <HomePlayMenu
             game={game}
             selectGame={setGame}
+            disabled={disabled}
+            play={()=>void act({type:"create_solo_room",nickname:"Me",settings:game==="blackjack"?{game,cpuCount:1,hands:5,autoStand:false}:{game,cpuCount:1}})}
             selectMode={setMode}
             notice={notice}
           />
@@ -173,7 +176,7 @@ export function App() {
               {debug ? (
                 <TablePreview />
               ) : (
-                <HomePreview game={backdropGame} interactive={!restoring} />
+                <HomePreview game={backdropGame}  />
               )}
             </ScenePreview>
           </div>

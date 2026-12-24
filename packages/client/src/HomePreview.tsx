@@ -1,194 +1,40 @@
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import type { RoomGame } from "@tabletop-arcade/shared";
-import { useLayoutEffect, useRef, useState } from "react";
-import { BlackjackPreviewPieces } from "./BlackjackPreviewPieces";
-import { BlackjackSurface } from "./BlackjackSurface";
-import { HomeAirHockey } from "./HomeAirHockey";
-import { HomePool } from "./HomePool";
-import {
-  type HomeTablePose,
-  homeTableFlightMs,
-  homeTablePose,
-  sampleHomeTableFlight,
-} from "./homeTableFlight";
-import { MenuTableCamera } from "./MenuTableCamera";
+import {Canvas,useFrame} from '@react-three/fiber'
+import {type RoomGame,poolTable} from '@tabletop-arcade/shared'
+import {useRef,useState} from 'react'
+import type {Group} from 'three'
+import {Carrier,Sky} from './Flight'
+import {BlackjackSurface} from './BlackjackSurface'
+import {BlackjackPreviewPieces} from './BlackjackPreviewPieces'
+import PoolTable from './PoolTable'
+import {PoolBallModel} from './PoolPieces'
+import {homePoolRack} from './homePoolMotion'
+import {AirHockeyRink} from './AirHockeyRink'
+import {AirHockeyMallet,AirHockeyPuck} from './AirHockeyPieces'
 
-const playgroundControls = {
-  blackjack: {
-    hint: "Click deck to deal · Click cards to flip · Drag cards or chips · Drag felt to orbit",
-    action: "Deal card",
-    reset: "Reset table",
-  },
-  pool: {
-    hint: "Pull back and release to shoot · Drag balls to toss",
-    action: "Shoot cue",
-    reset: "Rack balls",
-  },
-  air_hockey: {
-    hint: "Drag a mallet to hit the puck",
-    action: undefined,
-    reset: "Reset rink",
-  },
-} satisfies Record<RoomGame, { hint: string; action?: string; reset: string }>;
-
-interface TableFlight {
-  from: HomeTablePose;
-  to: HomeTablePose;
-  game: RoomGame;
-  startedAt: number | undefined;
+function Flight({game}:{game:RoomGame}){
+ const ref=useRef<Group>(null),start=useRef<number>(undefined),flip=useRef(-10)
+ const [cheer,setCheer]=useState(false)
+ useFrame(({clock,pointer,size})=>{
+ const t=clock.elapsedTime
+ start.current??=t
+ const enter=Math.max(0,1-(t-start.current)*1.25)**3
+ const roll=Math.min(1,(performance.now()/1000-flip.current)/1.1)
+ if(roll>=1&&cheer)setCheer(false)
+ if(!ref.current)return
+ const compact=size.width/size.height<1.22
+ ref.current.position.set((compact?0:1.69)+enter*7,(compact?1.35:.38)+Math.sin(t*1.9)*.095+Math.sin(roll*Math.PI)*.7,0)
+ ref.current.rotation.set(.32+pointer.y*.09,-.98+pointer.x*.24+Math.sin(t*.66)*.08+Math.PI*2*roll*roll*(3-2*roll),-.09+.045*Math.sin(t*1.5))
+ ref.current.scale.setScalar(compact?Math.min(.65,size.width/size.height*1.1):Math.min(1,size.width/size.height*.65))
+ })
+ return <group ref={ref} onClick={()=>{flip.current=performance.now()/1000;setCheer(true)}}>
+ <Carrier game={game} cheer={cheer}>
+ <group position={[0,.01,-.57]}>
+ {game==='blackjack'?<group rotation={[0,Math.PI/2,0]} scale={.35}><BlackjackSurface miniature/><BlackjackPreviewPieces interactive={false}/></group>:game==='pool'?<group rotation={[0,Math.PI/2,0]} scale={1.27}><group position={[-poolTable.length/2,0,poolTable.width/2]}><PoolTable showFloor={false}/>{homePoolRack.map(b=><PoolBallModel key={b.number} {...b}/>)}</group></group>:<group scale={1.62}><AirHockeyRink/><AirHockeyMallet seat={0} position={{x:.1,y:.53}}/><AirHockeyMallet seat={1} position={{x:-.1,y:-.53}}/><AirHockeyPuck position={{x:.1,y:-.1}}/></group>}
+ </group></Carrier></group>
 }
-
-function HomeTableCamera({
-  game,
-  showTable,
-  parkAt,
-}: {
-  game: RoomGame;
-  showTable: (game: RoomGame) => void;
-  parkAt: (game: RoomGame | undefined) => void;
-}) {
-  const { camera, invalidate } = useThree();
-  const [pose] = useState(() => homeTablePose(game));
-  const [motion] = useState(() =>
-    window.matchMedia("(prefers-reduced-motion: reduce)"),
-  );
-  const requested = useRef<RoomGame>(undefined);
-  const visible = useRef(game);
-  const flight = useRef<TableFlight>(undefined);
-
-  useLayoutEffect(() => {
-    const previous = requested.current;
-    if (previous === game) return;
-    requested.current = game;
-    const destination = homeTablePose(game);
-    if (!previous || motion.matches) {
-      camera.position.copy(destination.position);
-      pose.target.copy(destination.target);
-      camera.lookAt(pose.target);
-      flight.current = undefined;
-      visible.current = game;
-      showTable(game);
-      parkAt(game);
-    } else {
-      flight.current = {
-        from: {
-          position: camera.position.clone(),
-          target: pose.target.clone(),
-        },
-        to: destination,
-        game,
-        startedAt: undefined,
-      };
-      parkAt(undefined);
-    }
-    invalidate();
-  }, [camera, game, invalidate, motion, parkAt, pose, showTable]);
-
-  useFrame(() => {
-    const current = flight.current;
-    if (!current) return;
-    const now = performance.now();
-    current.startedAt ??= now;
-    const progress = motion.matches
-      ? 1
-      : Math.min(1, (now - current.startedAt) / homeTableFlightMs);
-    sampleHomeTableFlight(current.from, current.to, progress, pose);
-    camera.position.copy(pose.position);
-    camera.lookAt(pose.target);
-
-    // The outgoing table leaves first. Only one set of models is ever mounted.
-    if (progress >= 0.5 && visible.current !== current.game) {
-      visible.current = current.game;
-      showTable(current.game);
-    }
-    if (progress === 1) {
-      flight.current = undefined;
-      parkAt(current.game);
-    } else {
-      invalidate();
-    }
-  });
-
-  return <MenuTableCamera />;
-}
-
-export default function HomePreview({
-  game,
-  interactive,
-}: {
-  game: RoomGame;
-  interactive: boolean;
-}) {
-  const [drawn, setDrawn] = useState<RoomGame>();
-  const [shown, showTable] = useState(game);
-  const [parked, parkAt] = useState<RoomGame | undefined>(game);
-  const cameraSettled = game === parked && game === shown;
-  const [reset, setReset] = useState(0);
-  const action = useRef<(() => void) | null>(null);
-  const canPlay = interactive && cameraSettled;
-  const controls = playgroundControls[shown];
-  const onDraw = drawn === shown ? undefined : () => setDrawn(shown);
-
-  return (
-    <>
-      <Canvas
-        aria-hidden="true"
-        camera={{ fov: 50, far: 70 }}
-        shadows="percentage"
-        frameloop="demand"
-        dpr={[1, 1.5]}
-        data-table={drawn === shown ? shown : undefined}
-        data-camera={cameraSettled ? "settled" : "flying"}
-        data-interactive={canPlay || undefined}
-      >
-        <HomeTableCamera game={game} showTable={showTable} parkAt={parkAt} />
-        {shown === "blackjack" && (
-          <>
-            <BlackjackSurface />
-            <BlackjackPreviewPieces
-              key={reset}
-              interactive={canPlay}
-              action={action}
-              onDraw={onDraw}
-            />
-          </>
-        )}
-        {shown === "pool" && (
-          <HomePool
-            key={reset}
-            interactive={canPlay}
-            action={action}
-            onDraw={onDraw}
-          />
-        )}
-        {shown === "air_hockey" && (
-          <HomeAirHockey key={reset} interactive={canPlay} onDraw={onDraw} />
-        )}
-      </Canvas>
-      {!drawn && <p className="preview-status">Loading 3D preview…</p>}
-      {drawn === shown && canPlay && (
-        <fieldset className="preview-controls" aria-label="Table playground">
-          <p>{controls.hint}</p>
-          <div>
-            {controls.action && (
-              <button
-                type="button"
-                className="room-button compact"
-                onClick={() => action.current?.()}
-              >
-                {controls.action}
-              </button>
-            )}
-            <button
-              type="button"
-              className="room-button compact"
-              onClick={() => setReset((value) => value + 1)}
-            >
-              {controls.reset}
-            </button>
-          </div>
-        </fieldset>
-      )}
-    </>
-  );
+export default function HomePreview({game}:{game:RoomGame}){
+ return <Canvas camera={{position:[0,0,11],fov:38,far:70}} dpr={[1,1.5]}>
+ <hemisphereLight args={['#fffbf5','#e3b2ff',1.72]}/><directionalLight position={[-4,8,4]} intensity={2.05} color="#fff3df"/><directionalLight position={[3,4,-5]} intensity={2.4} color="#fff7ad"/>
+ <Sky home game={game}/><Flight key={game} game={game}/>
+ </Canvas>
 }

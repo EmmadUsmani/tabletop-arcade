@@ -1,0 +1,54 @@
+:root{--navy:#262047;--paper:#fff9e9;--sun:#ffce39;--display:"Lilita One",sans-serif;font-family:"Nunito Variable",sans-serif;font-weight:750;background:#85dafa;color:var(--paper)}
+.menu-screen .masthead{background:none;box-shadow:none;border:0;color:var(--navy);font-weight:1000;letter-spacing:.14em;font-size:15px;padding:0 2vw}
+.menu-screen .masthead .arcade-mark{color:var(--paper);font-size:30px;text-shadow:0 2px var(--navy)}
+.menu-screen .masthead .connection-status{color:var(--navy)}
+.connection-status[data-status=connected]:before{background:#25df9b;box-shadow:0 0 0 2px #247073}
+.menu-screen[data-home-game] .menu-scene,.menu-screen,.room-screen{background:#88d8ff}
+.departures{position:absolute;inset:0;pointer-events:none;z-index:1;color:var(--navy)}
+.departures button{cursor:pointer;pointer-events:auto;font:inherit;color:inherit;border:0}
+.flight-title{position:absolute;left:7vw;top:45%;transform:translateY(-50%);text-align:center;width:29vw;display:flex;flex-direction:column;align-items:center}
+.flight-title h1{margin:0 0 5vh;transform:rotate(-8deg);font:400 min(12.7vw,20vh)/.76 var(--display);text-transform:uppercase;letter-spacing:-.048em;color:var(--paper);-webkit-text-stroke:.068em var(--navy);paint-order:stroke fill;text-shadow:0 .054em var(--navy),0 .09em #26204726}
+.flight-title h1 span{color:var(--sun)}
+.departures .launch,.departures .together{font:400 clamp(20px,2.1vw,34px) var(--display);border:4px solid var(--navy);background:var(--sun);box-shadow:0 6px var(--navy);padding:.43em 1em;border-radius:2em;min-width:85%;transition:transform .15s}
+.launch span{font-family:sans-serif;margin-left:.35em}
+.departures .tune{font-size:16px;margin:16px 0 19px;background:none;font-weight:900}
+.tune strong{text-decoration:underline;text-underline-offset:4px;margin-left:8px}
+.departures .together{background:var(--paper);font-size:23px;border-width:3px;box-shadow:0 4px var(--navy)}
+.departures nav{position:absolute;bottom:5.2vh;left:50%;transform:translateX(-50%);display:flex;gap:1.5vw}
+.departures nav button{display:flex;align-items:center;gap:16px;text-align:left;font:400 clamp(20px,2.2vw,33px)/1 var(--display);background:var(--paper);border:3px solid var(--navy);border-radius:24px;box-shadow:0 5px var(--navy);padding:16px 28px;min-width:19vw;white-space:nowrap;transition:transform .22s}
+.departures nav small{display:block;font:1000 12px "Nunito Variable",sans-serif;letter-spacing:2px;text-transform:uppercase;margin-bottom:3px}
+.departures nav button[aria-pressed=true]{background:var(--navy);color:white;box-shadow:0 5px var(--sun);transform:translateY(-9px) rotate(-2deg)}
+.departures button:hover{transform:translateY(-5px) rotate(2deg)}
+.departures nav i{display:block;width:49px;height:46px;border-radius:56% 56% 46% 46%;background:#ffbd19;position:relative}
+.departures i[data-bird=pool]{background:#ff808c}
+.departures i[data-bird=air_hockey]{background:#6498ff}
+.departures i:before,.departures i:after{content:"";position:absolute;width:5px;height:8px;top:19px;left:12px;background:var(--navy);border-radius:50%;box-shadow:20px 0 var(--navy)}
+.departures i:after{width:20px;height:9px;left:15px;top:26px;background:#ff7621;box-shadow:0 3px #cf3e30}
+.departures i b{position:absolute;left:19px;top:-5px;width:8px;height:12px;background:inherit;border-radius:50%;transform:rotate(-30deg)}
+.menu-main>.menu-panel,.room-screen,.room-popover{--room-panel:#28234b;--game-accent:var(--sun);--game-highlight:#ffe789}
+.menu-main>.menu-panel,.room-screen :is(.room-identity,.room-tools,.room-popover,.room-notice,.waiting-panel,.blackjack-controls,.blackjack-details,.scoreboard,.pool-controls,.table-label){background:var(--room-panel);border:0;border-radius:21px;box-shadow:0 5px #15133638;color:var(--paper)}
+.menu-main>.menu-panel{align-self:center;padding:28px;width:min(440px,94vw);margin-left:4vw;--room-panel:#28234b}
+.menu-panel h1,.room-identity h1,.pool-turn,.pool-summary h2,.blackjack-status h2,.room-screen h2,.room-screen .room-button,.menu-screen .room-button{font-family:var(--display);font-weight:400}
+.room-screen .room-button,.menu-screen .room-button{border:none;background:#504878;color:var(--paper);font-size:18px;border-radius:16px}
+.room-screen .room-button.primary,.menu-screen .room-button.primary{background:var(--sun);color:var(--navy);margin:0}
+:is(.menu-screen,.room-screen) .room-button:enabled:hover{background:#fff1b1;color:var(--navy)}
+:is(.menu-screen,.room-screen) .room-button.compact{font-size:16px}
+:is(.menu-screen,.room-screen) :is(.room-form select,.room-form input:not([type=checkbox]),.share-link input,.pool-camera-menu select){background:#403964;color:white;border:1px solid #776f99;border-radius:12px}
+:is(.menu-screen,.room-screen) :is(.room-form label,.room-mode,.back-link,.pool-hint,.blackjack-phase,.solo-rules,.listing-details,.seat-you){color:#efeafd}
+.room-screen .table-label{border-radius:13px;padding:5px 11px}
+.room-screen .table-label[data-active=true]{background:var(--sun);color:var(--navy)}
+.room-screen .blackjack-scoreboard thead th,.room-screen .blackjack-scoreboard tbody tr,.menu-panel .public-list li,.waiting-panel .seat-list li{background:#403964}
+.room-screen .scoreboard{border-radius:14px}
+.room-screen .room-tools{background:none;box-shadow:none}
+.room-tools .connection-status[data-status=connected]{display:none}
+.room-screen .room-tools button{background:var(--navy);box-shadow:0 4px #17143344}
+.room-screen .room-identity{transform:rotate(-3deg);padding:10px 20px}
+.room-screen .room-identity h1{color:var(--sun)}
+@media(max-aspect-ratio:1.22){
+.flight-title{left:50%;top:64%;width:86vw;transform:translate(-50%,-50%)}
+.flight-title h1{font-size:10vw;margin:0 0 15px;transform:rotate(-4deg)}
+.flight-title br{display:none}
+.departures nav button{padding:10px;font-size:4vw;min-width:27vw;justify-content:center}
+.departures nav i,.departures nav small{display:none}
+.departures .together{font-size:17px}
+}

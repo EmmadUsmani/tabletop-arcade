@@ -17,8 +17,8 @@ function createFelt() {
   ink.scale(canvas.width / (2 * radiusX), canvas.height / (2 * radiusZ));
 
   const dye = ink.createRadialGradient(-1.8, -0.8, 0.3, 0, 0, 5.2);
-  dye.addColorStop(0, "#2b6350");
-  dye.addColorStop(1, "#17372e");
+  dye.addColorStop(0, "#18a9a1");
+  dye.addColorStop(1, "#115279");
   ink.fillStyle = dye;
   ink.fillRect(-radiusX, -radiusZ, 2 * radiusX, 2 * radiusZ);
 
@@ -27,7 +27,7 @@ function createFelt() {
   ink.beginPath();
   ink.ellipse(0, 0, radiusX - 0.25, radiusZ - 0.22, 0, 0, 2 * Math.PI);
   ink.stroke();
-  ink.strokeStyle = "#6c8b6d";
+  ink.strokeStyle = "#67d8c9";
   ink.lineWidth = 0.012;
   ink.beginPath();
   ink.ellipse(0, 0, radiusX - 0.34, radiusZ - 0.31, 0, 0, 2 * Math.PI);
@@ -39,7 +39,7 @@ function createFelt() {
     ink.save();
     ink.translate(x, z);
     ink.rotate(-angle);
-    ink.fillStyle = "#1c473a";
+    ink.fillStyle = "#15647b";
     ink.strokeStyle = "#c6b17c";
     ink.lineWidth = 0.015;
     ink.beginPath();
@@ -63,11 +63,11 @@ function createFelt() {
     ink.save();
     ink.translate(x, -0.57);
     ink.rotate(Math.PI / 4);
-    ink.strokeStyle = "#779276";
+    ink.strokeStyle = "#94eece";
     ink.lineWidth = 0.012;
     ink.strokeRect(-0.165, -0.165, 0.33, 0.33);
     ink.restore();
-    ink.fillStyle = "#bea97e";
+    ink.fillStyle = "#ffdb8a";
     ink.fillText(cardSymbols[suit], x, -0.54);
   }
 
@@ -77,13 +77,13 @@ function createFelt() {
   return map;
 }
 
-export function BlackjackSurface({ onDraw }: { onDraw?: () => void }) {
+export function BlackjackSurface({ onDraw,miniature }: { onDraw?: () => void;miniature?:boolean }) {
   const felt = useMemo(createFelt, []);
   useEffect(() => () => felt?.dispose(), [felt]);
 
   return (
     <>
-      <ambientLight intensity={0.65} />
+      {!miniature&&<><hemisphereLight args={["#ffffff","#c7a3fa",1.32]}/>
       <directionalLight
         castShadow
         position={[-3, 6, 3]}
@@ -94,7 +94,8 @@ export function BlackjackSurface({ onDraw }: { onDraw?: () => void }) {
         shadow-camera-right={6}
         shadow-normalBias={0.015}
       />
-      {[-2.18, 2.18].map((x) => (
+</>}
+      {false&&[-2.18, 2.18].map((x) => (
         <group key={x} position={[x, 0, 0]}>
           <mesh position={[0, -0.78, 0]}>
             <cylinderGeometry args={[0.46, 0.32, 0.92, 32]} />
@@ -109,12 +110,12 @@ export function BlackjackSurface({ onDraw }: { onDraw?: () => void }) {
       <group scale={[tableScale.x, 1, tableScale.z]}>
         <mesh position={[0, -0.23, 0]} receiveShadow>
           <cylinderGeometry args={[3.65, 3.46, 0.31, 96]} />
-          <meshStandardMaterial color="#523326" roughness={0.52} />
+          <meshStandardMaterial color="#352355" roughness={0.52} />
         </mesh>
         <mesh position={[0, -0.101, 0]}>
           <cylinderGeometry args={[3.652, 3.633, 0.036, 96]} />
           <meshStandardMaterial
-            color="#bf9357"
+            color="#ffb92b"
             metalness={0.38}
             roughness={0.44}
           />
@@ -133,11 +134,11 @@ export function BlackjackSurface({ onDraw }: { onDraw?: () => void }) {
         </mesh>
         <mesh position={[0, -0.055, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <torusGeometry args={[3.505, 0.15, 16, 96]} />
-          <meshStandardMaterial color="#493025" roughness={0.68} />
+          <meshStandardMaterial color="#ef483e" roughness={0.68} />
         </mesh>
         <mesh position={[0, 0.009, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <torusGeometry args={[3.376, 0.012, 8, 96]} />
-          <meshStandardMaterial color="#c6a478" roughness={0.59} />
+          <meshStandardMaterial color="#ffe16b" roughness={0.59} />
         </mesh>
       </group>
     </>

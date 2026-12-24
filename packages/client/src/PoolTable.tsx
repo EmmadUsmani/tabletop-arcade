@@ -101,55 +101,55 @@ export default function PoolTable({
           <meshStandardMaterial color="#312b23" roughness={0.94} />
         </mesh>
       )}
-      <CabinetBase />
+      {showFloor&&<CabinetBase />}
       <group rotation={[-Math.PI / 2, 0, 0]}>
         <mesh position={[0, 0, -0.134]}>
           <extrudeGeometry args={[cabinet, cabinetDepth]} />
           <meshStandardMaterial
             attach="material-0"
-            color="#433329"
+            color="#282448"
             roughness={0.86}
           />
           <meshStandardMaterial
             attach="material-1"
-            color="#492b20"
+            color="#25224b"
             roughness={0.62}
           />
         </mesh>
         <mesh onAfterRender={onDraw}>
           <shapeGeometry args={[cloth, 16]} />
-          <meshStandardMaterial color="#165e47" roughness={0.98} />
+          <meshStandardMaterial color="#39399f" roughness={0.98} />
         </mesh>
         <mesh position={[0, 0, -0.053]}>
           <extrudeGeometry args={[rail, railDepth]} />
           <meshStandardMaterial
             attach="material-0"
-            color="#774530"
+            color="#f56a74"
             roughness={0.48}
           />
           <meshStandardMaterial
             attach="material-1"
-            color="#694431"
+            color="#d9385e"
             roughness={0.68}
           />
         </mesh>
         <mesh position={[0, 0, 0.0525]}>
           <shapeGeometry args={[trim, 16]} />
           <meshStandardMaterial
-            color="#bc8959"
+            color="#ffd546"
             metalness={0.27}
             roughness={0.44}
           />
         </mesh>
         <mesh position={[0, 0, 0.004]}>
           <extrudeGeometry args={[cushionFaces, cushionDepth]} />
-          <meshStandardMaterial color="#245c47" roughness={0.86} />
+          <meshStandardMaterial color="#25245e" roughness={0.86} />
         </mesh>
         {poolPocketCaps.map(({ id, cap }) => (
           <mesh key={id} position={[0, 0, 0.051]}>
             <extrudeGeometry args={[cap, pocketCapDepth]} />
             <meshStandardMaterial
-              color="#ad7d52"
+              color="#ffae26"
               metalness={0.45}
               roughness={0.34}
             />
