@@ -597,6 +597,7 @@ async function expectPoolPocketHousings(page: Page) {
           let last = -1;
           for (let i = 0; i < pixels.length; i += 4) {
             if (
+              (pixels[i + 1] ?? 0) > (pixels[i + 2] ?? 0) &&
               (pixels[i + 1] ?? 0) - (pixels[i] ?? 0) > 18 &&
               (pixels[i + 2] ?? 0) > (pixels[i] ?? 0) + 10
             ) {
@@ -631,13 +632,15 @@ async function expectPoolPocketHousings(page: Page) {
                 1,
               ).data;
             const [openingRed = 255, openingGreen = 255] = read(0.057, 0.097);
-            const [railRed = 0, railGreen = 0] = read(
-              0.023,
-              side === 0 ? 0.017 : 0.032,
+            // Look across the rim. The polished teak includes dark grain and
+            // individual fasteners that can occupy a single sample point.
+            const rim = [0.011, 0.017, 0.023, 0.029, 0.035, 0.041].map((y) =>
+              read(0.023, y),
             );
             return {
               darkOpening: openingRed < 45 && openingGreen < 35,
-              woodBehind: isWood(railRed, railGreen),
+              woodBehind:
+                rim.filter(([r = 0, g = 0]) => isWood(r, g)).length >= 2,
             };
           }),
         );

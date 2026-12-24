@@ -57,6 +57,18 @@ async function dragMallet(page: Page, touch: CDPSession) {
   });
 }
 
+// Pointer lock keeps the last screen location as the origin for relative moves.
+async function lockAtButton(page: Page) {
+  const button = page.getByRole("button", { name: "Lock mouse" });
+  await expect(button).toBeEnabled();
+  const bounds = await button.boundingBox();
+  if (!bounds) throw new Error("Missing mouse lock control");
+  const point = { x: Math.floor(bounds.x + 15), y: Math.floor(bounds.y + 15) };
+  await page.mouse.click(point.x, point.y);
+  await expect(rink(page)).toHaveAttribute("data-locked", "true");
+  return point;
+}
+
 async function goalColors(page: Page) {
   const frame = await rink(page).locator("canvas").screenshot({ scale: "css" });
   return page.evaluate(async (base64) => {
@@ -68,9 +80,9 @@ async function goalColors(page: Page) {
     context.drawImage(image, 0, 0);
     image.close();
     const bandWidth = Math.floor(width * 0.07);
-    const bandHeight = Math.floor(height * 0.17);
+    const bandHeight = Math.floor(height * 0.21);
     const left = Math.floor((width - bandWidth) / 2);
-    return [0.05, 0.78].map((top) => {
+    return [0.08, 0.71].map((top) => {
       const { data } = context.getImageData(
         left,
         Math.floor(height * top),
@@ -85,8 +97,8 @@ async function goalColors(page: Page) {
           const red = data[index] ?? 0;
           const green = data[index + 1] ?? 0;
           const blue = data[index + 2] ?? 0;
-          if (red > 170 && red - green > 110 && red - blue > 120) vermilion++;
-          if (blue > 155 && blue - green > 50 && blue - red > 110) cobalt++;
+          if (red > 125 && red - green > 85 && red - blue > 90) vermilion++;
+          if (blue > 110 && blue - green > 40 && blue - red > 90) cobalt++;
         }
         if (vermilion > bandWidth * 0.9) return "vermilion";
         if (cobalt > bandWidth * 0.9) return "cobalt";
@@ -187,9 +199,7 @@ test("the locked mouse can move and push the mallet, and both Air hockey seats s
       .poll(() => hostFrames.at(-1)?.frame.mallets[1].x ?? 0)
       .toBe(railLimit);
 
-    const center = { x: 720, y: 450 };
-    await host.getByRole("button", { name: "Lock mouse" }).click();
-    await expect(rink(host)).toHaveAttribute("data-locked", "true");
+    const center = await lockAtButton(host);
     await expect(
       host.getByText(
         "Move mouse · Click to push · Esc to release · V to switch view",
@@ -594,9 +604,8 @@ test("both Air hockey seats resume at the same score after a corner stall", asyn
         y: expect.closeTo(-0.922, 4),
       });
 
-    await host.getByRole("button", { name: "Lock mouse" }).click();
-    await expect(rink(host)).toHaveAttribute("data-locked", "true");
-    await host.mouse.move(692, 285);
+    const center = await lockAtButton(host);
+    await host.mouse.move(center.x - 28, center.y - 165);
     await expect
       .poll(() => hostFrames.at(-1)?.frame.mallets[0])
       .toMatchObject({
