@@ -6,7 +6,7 @@ import { HomePlayMenu } from "./HomePlayMenu";
 import { PoolRoom } from "./PoolRoom";
 import { RoomEntry, RoomView } from "./Rooms";
 import { ScenePreview } from "./ScenePreview";
-import { SoloEntry } from "./SoloEntry";
+import { readNickname, SoloEntry } from "./SoloEntry";
 import { enableSoundOnClick } from "./sound";
 import type { ConnectionStatus } from "./transport";
 import { useBlackjackControls } from "./useBlackjackControls";
@@ -179,7 +179,7 @@ export function App() {
               setGame(choice);
               void act({
                 type: "create_solo_room",
-                nickname: "Me",
+                nickname: readNickname() || "Me",
                 settings:
                   choice === "blackjack"
                     ? { game: choice, cpuCount: 1, hands: 5, autoStand: false }

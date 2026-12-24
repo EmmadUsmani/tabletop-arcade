@@ -5,6 +5,7 @@ import { BlackjackPreviewPieces } from "./BlackjackPreviewPieces";
 import { BlackjackSurface } from "./BlackjackSurface";
 import { BlackjackTable, SeatCamera } from "./BlackjackTable";
 import type { BlackjackUpdates } from "./blackjackUpdates";
+import { Club } from "./Club";
 import { MenuTableCamera } from "./MenuTableCamera";
 import { useBlackjackLabelLayout } from "./useBlackjackLabelLayout";
 
@@ -44,6 +45,7 @@ export default function TablePreview({
         dpr={[1, 1.5]}
         style={inRoom ? { pointerEvents: "inherit" } : undefined}
       >
+        <Club />
         {!inRoom && <MenuTableCamera />}
         {inRoom && !blackjack && <SeatCamera angle={0} />}
         <BlackjackSurface onDraw={blackjack ? onDraw : undefined} />

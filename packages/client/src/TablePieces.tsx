@@ -22,7 +22,7 @@ function createCardFace(rank: string, suit: string, color: string) {
     throw new Error("A 2D canvas is required to draw the preview cards.");
   }
 
-  ink.fillStyle = rank ? "#fff5dc" : "#502c27";
+  ink.fillStyle = rank ? "#fffdf6" : "#132744";
   ink.fillRect(0, 0, canvas.width, canvas.height);
   ink.strokeStyle = "#dfcfab";
   ink.lineWidth = 2;
@@ -32,10 +32,45 @@ function createCardFace(rank: string, suit: string, color: string) {
   ink.textAlign = "center";
   ink.font = "140px Georgia, serif";
   if (rank) {
-    ink.fillText(suit, 128, 201);
+    const count = Number(rank);
+    if (count >= 2 && count <= 10) {
+      ink.font = "56px Georgia, serif";
+      const rows = count <= 3 ? count : count <= 8 ? Math.floor(count / 2) : 4;
+      for (let i = 0; i < rows; i++) {
+        const y = 88 + (208 * i) / (rows - 1);
+        for (const x of count <= 3 ? [128] : [83, 173]) {
+          ink.save();
+          ink.translate(x, y);
+          if (y > 192) ink.rotate(Math.PI);
+          ink.fillText(suit, 0, 0);
+          ink.restore();
+        }
+      }
+      if (count > 3 && count % 2) ink.fillText(suit, 128, 192);
+      if (count === 10) {
+        ink.fillText(suit, 128, 125);
+        ink.fillText(suit, 128, 259);
+      }
+    } else {
+      ink.fillText(suit, 128, 201);
+    }
   } else {
     ink.strokeStyle = "#d3a977";
     ink.strokeRect(19, 19, 218, 346);
+    ink.save();
+    ink.beginPath();
+    ink.rect(23, 23, 210, 338);
+    ink.clip();
+    ink.globalAlpha = 0.48;
+    for (let i = -360; i < 580; i += 13) {
+      ink.beginPath();
+      ink.moveTo(i, 0);
+      ink.lineTo(i + 384, 384);
+      ink.moveTo(i, 0);
+      ink.lineTo(i - 384, 384);
+      ink.stroke();
+    }
+    ink.restore();
     ink.lineWidth = 3;
     for (const [x, y] of [
       [128, 192],
@@ -123,7 +158,7 @@ export function Card({
         castShadow
         receiveShadow
       >
-        <meshStandardMaterial color="#fff5dc" roughness={0.8} />
+        <meshStandardMaterial color="#fffdf6" roughness={0.8} />
       </RoundedBox>
       {textures?.face && (
         <mesh

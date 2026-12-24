@@ -294,3 +294,274 @@ select option {
     transition: none;
   }
 }
+.room-screen {
+  --room-panel: #111412ed;
+  background: #100e0d;
+}
+.room-scene:after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(#050503c9, transparent 19%, transparent 77%, #060705c9),
+    radial-gradient(ellipse at center, transparent 56%, #03030166);
+}
+.room-identity,
+.room-tools,
+.room-popover,
+.waiting-panel,
+.blackjack-controls,
+.pool-controls,
+.scoreboard,
+.blackjack-details {
+  border: 1px solid #fff2;
+  border-radius: 13px;
+  color: var(--paper);
+  box-shadow: 0 9px 30px #0003;
+}
+.room-identity,
+.room-tools {
+  border: 0;
+  background: none;
+  box-shadow: none;
+  padding: 0;
+  text-shadow: 0 1px 7px black;
+}
+.room-identity h1 {
+  font-size: clamp(24px, 3vw, 48px);
+}
+.room-details {
+  color: #dedbd4;
+  margin: 2px 0;
+  font-weight: 500;
+}
+.room-tools .room-button,
+.air-hockey-actions .room-button {
+  background: #131414d6;
+  border-radius: 40px;
+  padding: 10px 18px;
+}
+.room-tools .connection-status[data-status="connected"] {
+  display: none;
+}
+.room-screen:has(.waiting-panel) .room-scene {
+  filter: blur(5px) brightness(0.55);
+  transform: scale(1.025);
+}
+.waiting-panel {
+  place-self: center;
+  width: min(100%, 32rem);
+  max-block-size: 100%;
+  padding: 12px;
+}
+.share-room {
+  background: #ffffff0a;
+  border: 0;
+  border-radius: 12px;
+}
+.share-code code {
+  font-size: 24px;
+  color: var(--acid);
+}
+.start-blackjack button {
+  min-height: 48px;
+}
+.table-label {
+  background: #110e0def;
+  border-color: #fff3;
+  border-radius: 8px;
+  padding: 5px 10px;
+  box-shadow: 0 3px 10px #0004;
+}
+.table-label[data-active="true"] {
+  background: var(--acid);
+  border-color: transparent;
+  box-shadow: 0 3px 12px #0004;
+}
+.table-hand-label {
+  font-size: 17px;
+}
+.wagers {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.wagers button {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: #235c8c;
+  outline: 1px solid #ffffff80;
+  outline-offset: -7px;
+  border: 4px dashed #fff;
+  color: white;
+  font:
+    bold 16px "DM Sans Variable",
+    sans-serif;
+  cursor: pointer;
+  box-shadow: 0 3px #0009;
+}
+.wagers button:nth-child(2) {
+  background: #b52336;
+}
+.wagers button:nth-child(3) {
+  background: #117150;
+}
+.wagers button:nth-child(4) {
+  background: #793f86;
+}
+.wagers button:nth-child(5) {
+  background: #aa5711;
+}
+.wagers button:nth-child(6) {
+  background: black;
+}
+.wagers button:hover,
+.wagers button:focus-visible {
+  transform: translateY(-5px);
+  outline: 2px solid var(--acid);
+  outline-offset: 3px;
+}
+.pool-range-grid input {
+  accent-color: var(--acid);
+}
+.pool-value {
+  color: var(--acid);
+}
+.pool-turn,
+.blackjack-status h2 {
+  font:
+    26px "Bebas Neue",
+    sans-serif;
+  letter-spacing: 0.025em;
+  color: var(--paper);
+}
+.air-hockey-screen .air-hockey-stage {
+  inset: 0;
+}
+.air-hockey-score {
+  --seat-color: #ff5658;
+}
+.air-hockey-score[data-seat="1"] {
+  --seat-color: #64abff;
+}
+.air-hockey-board dd {
+  font:
+    44px / 1 "Bebas Neue",
+    sans-serif;
+}
+.air-hockey-status:empty {
+  display: none;
+}
+.air-hockey-status {
+  font:
+    40px "Bebas Neue",
+    sans-serif;
+  border: none;
+  background: var(--acid);
+  color: var(--ink);
+  transform: translateY(-50%);
+}
+.air-hockey-controls {
+  font-weight: 600;
+  text-shadow: 0 1px 4px black;
+}
+@media (min-width: 1000px) and (min-height: 600px) {
+  .air-hockey-board {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 370px;
+    font-size: 16px;
+  }
+  .air-hockey-score {
+    padding: 8px 20px;
+  }
+  .blackjack-hud {
+    display: flex;
+    justify-content: center;
+    position: relative;
+  }
+  .blackjack-details[data-visible="true"] {
+    position: absolute;
+    right: 0;
+    bottom: 92px;
+    width: 320px;
+  }
+  .blackjack-controls {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    padding: 12px 22px;
+  }
+  .blackjack-actions,
+  .blackjack-bet,
+  .blackjack-control-footer {
+    margin: 0;
+    align-items: center;
+  }
+  .blackjack-control-footer .blackjack-control-hint {
+    display: none;
+  }
+  .blackjack-bet input {
+    width: 74px;
+  }
+  .blackjack-bet label {
+    font-size: 11px;
+  }
+  .blackjack-bet .room-button,
+  .blackjack-actions button,
+  .blackjack-next {
+    min-width: 110px;
+    min-height: 46px;
+  }
+  .wagers {
+    margin-right: 14px;
+  }
+  .pool-controls {
+    width: auto;
+    justify-self: center;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 14px 20px;
+    max-width: 100%;
+  }
+  .pool-controls > [role="status"]:empty {
+    display: none;
+  }
+  .pool-control-top,
+  .pool-actions {
+    flex-direction: column;
+    align-items: stretch;
+    margin: 0;
+  }
+  .pool-actions {
+    display: grid;
+    grid-template-columns: auto auto;
+  }
+  .pool-actions .primary {
+    grid-column: 1 / -1;
+  }
+  .pool-controls > .pool-hint {
+    max-width: 108px;
+  }
+  #pool-shot {
+    display: grid;
+    grid-template-columns: 205px 240px;
+    align-items: center;
+    gap: 0 20px;
+  }
+  #pool-shot > .pool-hint {
+    grid-column: 1 / -1;
+    margin-top: 0;
+  }
+  .pool-spin {
+    margin: 0;
+  }
+  .pool-actions .primary {
+    font-size: 16px;
+  }
+}

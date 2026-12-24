@@ -13,6 +13,7 @@ import {
 } from "@tabletop-arcade/shared";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Group } from "three";
+import { Club } from "./Club";
 import {
   PoolCamera,
   type PoolHudInsets,
@@ -223,11 +224,11 @@ export default function PoolScene({
         frameloop="demand"
         dpr={[1, 1.5]}
       >
-        <fog attach="fog" args={["#272921", 3.8, 12]} />
-        <hemisphereLight args={["#fff4d9", "#61594a", 1.58]} />
+        <Club />
+        <hemisphereLight args={["#fff4d9", "#61594a", 0.86]} />
         <directionalLight
           color="#fff0d4"
-          intensity={2.15}
+          intensity={1.68}
           position={[poolKeyLight.x, poolKeyLight.y, poolKeyLight.z]}
         />
         <PoolCamera
@@ -239,7 +240,10 @@ export default function PoolScene({
           shotTiming={shotTiming}
           reducedMotion={reducedMotion}
         />
-        <PoolTable onDraw={ready ? undefined : () => setReady(true)} />
+        <PoolTable
+          showFloor={false}
+          onDraw={ready ? undefined : () => setReady(true)}
+        />
         <PoolBalls
           balls={balls}
           playback={playback}

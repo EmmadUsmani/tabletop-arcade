@@ -81,9 +81,9 @@ export function PoolBallModel({
       >
         <circleGeometry args={[ballRadius, 18]} />
         <meshBasicMaterial
-          color="#0a2119"
+          color="#03130c"
           transparent
-          opacity={0.38}
+          opacity={0.58}
           depthWrite={false}
         />
       </mesh>
@@ -94,7 +94,8 @@ export function PoolBallModel({
           <meshStandardMaterial
             map={texture}
             color={texture ? "#fff" : poolBallColor(number)}
-            roughness={0.36}
+            roughness={0.13}
+            envMapIntensity={2.4}
           />
         </mesh>
       </group>

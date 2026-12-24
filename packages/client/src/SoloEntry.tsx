@@ -19,7 +19,7 @@ import type { RoomAction } from "./useRooms";
 const defaultNickname = "Me";
 const nicknameKey = "tabletop-arcade:solo-nickname";
 
-function readNickname() {
+export function readNickname() {
   try {
     const saved = nicknameSchema.safeParse(localStorage.getItem(nicknameKey));
     return saved.success ? saved.data : "";

@@ -13,6 +13,7 @@ const dragThreshold = 5;
 export type PoolControls =
   | {
       mode: "aim";
+      survey: boolean;
       aim: number;
       onAim: (angle: number) => void;
       onPower: (power: number) => void;
@@ -119,6 +120,36 @@ export function PoolPointer(setup: Setup) {
       if (!cue || !shot) return;
       const { direction, tipOffset, power } = shot;
       const { x: cueX, y: cueY } = cue;
+      if (controls.survey) {
+        const plane = new Plane(new Vector3(0, 1, 0), -ballRadius);
+        raycaster.setFromCamera(
+          new Vector2(
+            (2 * (start.x - rect.left)) / rect.width - 1,
+            1 - (2 * (start.y - rect.top)) / rect.height,
+          ),
+          camera,
+        );
+        const point = raycaster.ray.intersectPlane(plane, hit);
+        if (
+          !point ||
+          point.x < -0.14 ||
+          point.x > length + 0.14 ||
+          -point.z < -0.14 ||
+          -point.z > width + 0.14
+        )
+          return;
+        const origin = project(new Vector3(cueX, ballRadius, -cueY), rect);
+        if (start.distanceTo(origin) < 10) return;
+        controls.onAim(
+          MathUtils.radToDeg(Math.atan2(-point.z - cueY, point.x - cueX)),
+        );
+        return {
+          ...pointer,
+          kind: "cue",
+          backward: origin.sub(start).normalize(),
+          initial: Math.round(power * 100),
+        };
+      }
       function local(x: number, y: number, right: number) {
         return new Vector3(
           cueX + x * direction.x + right * direction.y,
@@ -213,6 +244,13 @@ export function PoolPointer(setup: Setup) {
 
     function move(event: PointerEvent) {
       if (!gesture) {
+        if (
+          latest.current.controls.mode === "aim" &&
+          latest.current.controls.survey
+        ) {
+          canvas.style.cursor = "crosshair";
+          return;
+        }
         const kind = pick(event)?.kind;
         canvas.style.cursor = kind && kind !== "aim" ? "grab" : "";
         return;

@@ -154,7 +154,7 @@ export function BlackjackHud({
             >
               {phase === "betting" &&
                 (canBet
-                  ? "Place your bet."
+                  ? "Choose a chip"
                   : cpuBettor
                     ? cpuBettor.id === playerId
                       ? "CPU betting for your seat"
@@ -188,6 +188,26 @@ export function BlackjackHud({
             ref={betForm}
             onSubmit={submitBet}
           >
+            <div className="wagers">
+              {[1, 5, 10, 25, 50, 100].map((value) => (
+                <button
+                  type="button"
+                  key={value}
+                  aria-label={`Bet ${value} chips now`}
+                  disabled={disabled}
+                  onClick={() => {
+                    const form = betForm.current;
+                    const field = form?.elements.namedItem("bet");
+                    if (form && field instanceof HTMLInputElement) {
+                      field.value = String(value);
+                      form.requestSubmit();
+                    }
+                  }}
+                >
+                  {value}
+                </button>
+              ))}
+            </div>
             <label>
               Bet (chips)
               <input

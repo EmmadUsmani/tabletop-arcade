@@ -17,7 +17,7 @@ export function AirHockeyPuck({
   meshRef?: Ref<Mesh>;
 }) {
   return (
-    <mesh ref={meshRef} position={[position.x, 0.01, position.y]}>
+    <mesh castShadow ref={meshRef} position={[position.x, 0.01, position.y]}>
       <cylinderGeometry args={[puckRadius, puckRadius, 0.014, 40]} />
       <meshStandardMaterial color="#172339" roughness={0.38} />
     </mesh>
@@ -36,20 +36,32 @@ export function AirHockeyMallet({
   const color = seatColors[seat];
   return (
     <group ref={groupRef} position={[position.x, 0, position.y]}>
-      <mesh position={[0, 0.012, 0]}>
+      <mesh castShadow position={[0, 0.012, 0]}>
         <cylinderGeometry
           args={[malletRadius * 0.96, malletRadius, 0.02, 48]}
         />
-        <meshStandardMaterial color={color} roughness={0.46} />
+        <meshStandardMaterial color={color} roughness={0.19} />
       </mesh>
-      <mesh position={[0, 0.031, 0]}>
+      <mesh castShadow position={[0, 0.031, 0]}>
         <cylinderGeometry
           args={[malletRadius * 0.52, malletRadius * 0.42, 0.035, 40]}
         />
-        <meshStandardMaterial color={color} roughness={0.42} />
+        <meshStandardMaterial color={color} roughness={0.14} />
       </mesh>
-      <mesh position={[0, 0.05, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[malletRadius * 0.33, malletRadius * 0.39, 40]} />
+      <mesh castShadow position={[0, 0.049, 0]}>
+        <sphereGeometry args={[malletRadius * 0.47, 40, 24]} />
+        <meshStandardMaterial
+          color={color}
+          roughness={0.13}
+          envMapIntensity={2}
+        />
+      </mesh>
+      <mesh position={[0, 0.023, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[malletRadius * 0.9, 0.006, 12, 48]} />
+        <meshStandardMaterial color={color} roughness={0.16} />
+      </mesh>
+      <mesh castShadow position={[0, 0.024, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[malletRadius * 0.7, malletRadius * 0.72, 40]} />
         <meshBasicMaterial color={seat === 0 ? "#a24c38" : "#217383"} />
       </mesh>
     </group>

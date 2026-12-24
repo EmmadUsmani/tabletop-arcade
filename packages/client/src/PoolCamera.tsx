@@ -51,15 +51,15 @@ function setTarget(
     const heading = Math.atan2(direction.y, direction.x);
     const x = Math.cos(heading);
     const y = Math.sin(heading);
-    camera.fov = portrait ? 54 : 42;
+    camera.fov = portrait ? 54 : 38;
     const behindCue = distanceToEdge(cue, { x: -x, y: -y }, 0);
     camera.position.set(
       cue.x - x * 0.42,
-      0.137 + Math.max(0, 0.24 - behindCue) * 0.9,
+      0.18 + Math.max(0, 0.24 - behindCue) * 0.9,
       -cue.y + y * 0.42,
     );
     camera.up.set(0, 1, 0);
-    focus.set(cue.x + x * 0.84, ballRadius, -cue.y - y * 0.84);
+    focus.set(cue.x + x * 0.49, ballRadius, -cue.y - y * 0.49);
     camera.lookAt(focus);
     const offset = portrait
       ? size.height < 760
@@ -117,7 +117,11 @@ function setTarget(
         (onScreenHeight + 2 * poolRailWidth) / tableHeight,
       ) /
       (2 * Math.tan((Math.PI * camera.fov) / 360));
-    camera.position.set(tableCenter.x, height, -tableCenter.y);
+    camera.position.set(
+      tableCenter.x,
+      height * (portrait ? 1 : 0.81),
+      -tableCenter.y + (portrait ? 0 : height * 0.55),
+    );
     camera.up.set(portrait ? 1 : 0, 0, portrait ? 0 : -1);
     focus.set(tableCenter.x, 0, -tableCenter.y);
     camera.lookAt(focus);

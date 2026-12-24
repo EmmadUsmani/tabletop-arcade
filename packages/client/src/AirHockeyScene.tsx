@@ -14,6 +14,7 @@ import { AirHockeyMallet, AirHockeyPuck } from "./AirHockeyPieces";
 import { AirHockeyRink } from "./AirHockeyRink";
 import { positionAirHockeyCamera } from "./airHockeyCamera";
 import type { AirHockeyUpdates } from "./airHockeyUpdates";
+import { Club } from "./Club";
 
 const initial = createAirHockey();
 const cameraFlightSeconds = 0.6;
@@ -44,7 +45,13 @@ function Camera({
       Number.isFinite(aspect) &&
       aspect > 0
     )
-      positionAirHockeyCamera(camera, seat, aspect, flight.current.position);
+      positionAirHockeyCamera(
+        camera,
+        seat,
+        aspect,
+        flight.current.position,
+        true,
+      );
   }, [camera, aspect, seat]);
 
   useFrame((_, delta) => {
@@ -71,7 +78,7 @@ function Camera({
     current.position = motionPreference.matches
       ? destination
       : MathUtils.lerp(current.from, current.to, progress);
-    positionAirHockeyCamera(camera, seat, aspect, current.position);
+    positionAirHockeyCamera(camera, seat, aspect, current.position, true);
   });
   return null;
 }
@@ -135,10 +142,32 @@ export default function AirHockeyScene({
   ...props
 }: Parameters<typeof Pieces>[0] & { overhead: boolean }) {
   return (
-    <Canvas camera={{ near: 0.1, far: 12 }} dpr={[1, 1.5]}>
+    <Canvas shadows="percentage" camera={{ near: 0.1, far: 12 }} dpr={[1, 1.5]}>
       <Camera seat={props.seat} overhead={overhead} />
-      <ambientLight intensity={1.5} />
-      <directionalLight position={[-2, 4, 3]} intensity={2} />
+      <Club intensity={0.31} />
+      <ambientLight intensity={0.76} />
+      <directionalLight
+        castShadow
+        position={[-2, 4, 2]}
+        color="#d9efff"
+        intensity={1.9}
+        shadow-mapSize={[1024, 1024]}
+        shadow-camera-left={-1.6}
+        shadow-camera-right={1.6}
+        shadow-camera-top={1.6}
+        shadow-camera-bottom={-1.6}
+        shadow-bias={-0.0002}
+      />
+      <pointLight
+        position={[-0.2, 0.5, -0.95]}
+        color="#4297ff"
+        intensity={0.55}
+      />
+      <pointLight
+        position={[-0.2, 0.5, 0.95]}
+        color="#ff5342"
+        intensity={0.36}
+      />
       <AirHockeyRink />
       <Pieces {...props} />
     </Canvas>

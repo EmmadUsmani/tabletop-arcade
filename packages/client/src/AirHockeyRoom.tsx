@@ -71,7 +71,9 @@ export function AirHockeyRoom({
       if (event.key === "Escape" && hasLock) {
         document.exitPointerLock();
       } else if (
-        (hasLock || document.activeElement === element) &&
+        (hasLock ||
+          document.activeElement === element ||
+          !document.querySelector(":popover-open")) &&
         event.key.toLowerCase() === "v" &&
         !event.altKey &&
         !event.ctrlKey &&
@@ -123,6 +125,8 @@ export function AirHockeyRoom({
   }, [active, rally, moveMallet, updates]);
 
   function nudge(x: number, y: number) {
+    if (rink.current && rink.current.clientWidth >= rink.current.clientHeight)
+      [x, y] = [y, -x];
     if (!active || !updates) return;
     const from = target.current ?? updates.latest.mallets[seat];
     target.current = clampAirHockeyMallet(seat, {
@@ -153,6 +157,30 @@ export function AirHockeyRoom({
   }
 
   function dragMallet(event: PointerEvent<HTMLElement>) {
+    if (active && event.pointerType === "mouse" && !locked && !dragWithMouse) {
+      const bounds = event.currentTarget.getBoundingClientRect();
+      if (bounds.width >= bounds.height) {
+        const aspect = bounds.width / bounds.height;
+        const pitch = overhead ? Math.PI / 2 : 1;
+        const distance = Math.max(2.32, 3.61 / aspect);
+        const unit = Math.tan((39 * Math.PI) / 360);
+        const v =
+          (1 - (2 * (event.clientY - bounds.top)) / bounds.height) * unit;
+        const depth =
+          (distance * Math.sin(pitch)) /
+          (Math.sin(pitch) - v * Math.cos(pitch));
+        target.current = clampAirHockeyMallet(seat, {
+          x: (-direction * depth * v) / Math.sin(pitch),
+          y:
+            (-direction *
+              depth *
+              unit *
+              (2 * (event.clientX - bounds.left) - bounds.width)) /
+            bounds.height,
+        });
+        return;
+      }
+    }
     const from = dragFrom.current;
     if (
       !active ||
@@ -216,7 +244,13 @@ export function AirHockeyRoom({
               }
               if (event.pointerType === "mouse" && !dragWithMouse) {
                 event.preventDefault();
-                lockMouse();
+                if (
+                  event.currentTarget.clientWidth >=
+                  event.currentTarget.clientHeight
+                ) {
+                  event.currentTarget.focus({ preventScroll: true });
+                  pushShot();
+                } else lockMouse();
                 return;
               }
               event.currentTarget.focus({ preventScroll: true });
@@ -302,7 +336,7 @@ export function AirHockeyRoom({
                         <span className="air-hockey-key-hint">
                           {dragWithMouse
                             ? "Drag or use arrow keys"
-                            : "Arrow keys to move"}{" "}
+                            : "Move over your half · Click to strike"}{" "}
                           · Space to push
                         </span>
                         <span className="air-hockey-touch-hint">

@@ -11,9 +11,24 @@ export function positionAirHockeyCamera(
   seat: AirHockeySeat,
   aspect: number,
   overhead: number,
+  sideline = false,
 ) {
   const side = seat === 0 ? 1 : -1;
   const portrait = aspect < 1;
+  if (sideline && !portrait) {
+    const pitch = MathUtils.lerp(1.0, Math.PI / 2, overhead);
+    const distance = Math.max(2.32, 3.61 / aspect);
+    camera.position.set(
+      side * distance * Math.cos(pitch),
+      distance * Math.sin(pitch),
+      0,
+    );
+    camera.rotation.set(-pitch, (side * Math.PI) / 2, 0, "YXZ");
+    camera.fov = 39;
+    camera.aspect = aspect;
+    camera.updateProjectionMatrix();
+    return;
+  }
   const firstHeight = portrait ? 1.28 : 0.92;
   const firstFocus = 0.35;
   const firstDepth = halfLength + (portrait ? 0.68 : 0.92) - firstFocus;

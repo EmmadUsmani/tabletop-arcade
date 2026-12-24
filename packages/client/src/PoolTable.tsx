@@ -1,6 +1,8 @@
 import { RoundedBox } from "@react-three/drei";
 import { poolTable } from "@tabletop-arcade/shared";
-import { BackSide, Vector2 } from "three";
+import { useEffect, useMemo } from "react";
+import { BackSide, CanvasTexture, SRGBColorSpace, Vector2 } from "three";
+import { weave } from "./Club";
 import {
   poolPocketCaps,
   poolRailWidth,
@@ -86,6 +88,30 @@ function CabinetBase() {
   );
 }
 
+function createBaize() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 2048;
+  canvas.height = 1024;
+  const c = canvas.getContext("2d");
+  if (!c) return;
+  c.scale(2, 1);
+  const pool = c.createRadialGradient(500, 455, 48, 512, 512, 670);
+  pool.addColorStop(0, "#208766");
+  pool.addColorStop(0.68, "#126b53");
+  pool.addColorStop(1, "#073e31");
+  c.fillStyle = pool;
+  c.fillRect(0, 0, 1024, 1024);
+  c.shadowColor = "#001d13";
+  c.shadowBlur = 42;
+  c.lineWidth = 8;
+  c.strokeRect(0, 0, 1024, 1024);
+  weave(c, 36);
+  const map = new CanvasTexture(canvas);
+  map.colorSpace = SRGBColorSpace;
+  map.repeat.set(1 / length, 1 / width);
+  map.anisotropy = 8;
+  return map;
+}
 export default function PoolTable({
   onDraw,
   showFloor = true,
@@ -93,6 +119,8 @@ export default function PoolTable({
   onDraw?: () => void;
   showFloor?: boolean;
 }) {
+  const felt = useMemo(createBaize, []);
+  useEffect(() => () => felt?.dispose(), [felt]);
   return (
     <>
       {showFloor && (
@@ -118,14 +146,18 @@ export default function PoolTable({
         </mesh>
         <mesh onAfterRender={onDraw}>
           <shapeGeometry args={[cloth, 16]} />
-          <meshStandardMaterial color="#165e47" roughness={0.98} />
+          <meshStandardMaterial
+            map={felt}
+            color={felt ? "white" : "#165e47"}
+            roughness={0.98}
+          />
         </mesh>
         <mesh position={[0, 0, -0.053]}>
           <extrudeGeometry args={[rail, railDepth]} />
           <meshStandardMaterial
             attach="material-0"
-            color="#774530"
-            roughness={0.48}
+            color="#502a17"
+            roughness={0.21}
           />
           <meshStandardMaterial
             attach="material-1"
@@ -149,7 +181,7 @@ export default function PoolTable({
           <mesh key={id} position={[0, 0, 0.051]}>
             <extrudeGeometry args={[cap, pocketCapDepth]} />
             <meshStandardMaterial
-              color="#ad7d52"
+              color="#e3b970"
               metalness={0.45}
               roughness={0.34}
             />
