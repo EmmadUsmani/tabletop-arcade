@@ -9,6 +9,7 @@ import {
   cpuPersonalityLabels,
 } from "@tabletop-arcade/shared";
 import { useEffect, useRef, useState } from "react";
+import {Signals,ChipRack} from "./FeltGestures"
 import { cardSymbols } from "./cardSymbols";
 import { sound } from "./sound";
 import {
@@ -154,7 +155,7 @@ export function BlackjackHud({
             >
               {phase === "betting" &&
                 (canBet
-                  ? "Place your bet."
+                  ? "Choose a chip"
                   : cpuBettor
                     ? cpuBettor.id === playerId
                       ? "CPU betting for your seat"
@@ -188,8 +189,9 @@ export function BlackjackHud({
             ref={betForm}
             onSubmit={submitBet}
           >
+            <ChipRack controls={controls}/>
             <label>
-              Bet (chips)
+              Custom bet
               <input
                 type="number"
                 inputMode="numeric"
@@ -214,6 +216,7 @@ export function BlackjackHud({
         )}
         {actions.length > 0 && (
           <div className="blackjack-actions">
+            <Signals controls={controls}/>
             {actions.map((action) => (
               <button
                 key={action}

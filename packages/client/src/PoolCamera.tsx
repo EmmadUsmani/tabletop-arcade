@@ -54,12 +54,12 @@ function setTarget(
     camera.fov = portrait ? 54 : 42;
     const behindCue = distanceToEdge(cue, { x: -x, y: -y }, 0);
     camera.position.set(
-      cue.x - x * 0.42,
-      0.137 + Math.max(0, 0.24 - behindCue) * 0.9,
-      -cue.y + y * 0.42,
+      cue.x - x * 0.49,
+      0.205 + Math.max(0, 0.24 - behindCue) * 0.9,
+      -cue.y + y * 0.49,
     );
     camera.up.set(0, 1, 0);
-    focus.set(cue.x + x * 0.84, ballRadius, -cue.y - y * 0.84);
+    focus.set(cue.x + x * 0.47, ballRadius, -cue.y - y * 0.47);
     camera.lookAt(focus);
     const offset = portrait
       ? size.height < 760
@@ -67,7 +67,7 @@ function setTarget(
         : 0.12
       : size.height < 480
         ? 0.1
-        : 0.035;
+        : 0.09;
     camera.setViewOffset(
       size.width,
       size.height,
@@ -101,10 +101,10 @@ function setTarget(
     const onScreenWidth = portrait ? width : length;
     const onScreenHeight = portrait ? length : width;
     // Short landscape layouts leave space beside the table for controls.
-    const insets = portrait || size.height > 480 ? hudInsets : undefined;
+    const insets = portrait ? hudInsets : undefined;
     const defaultHeight = portrait
       ? Math.min(0.62, Math.max(0.42, 1 - 300 / size.height))
-      : Math.min(0.73, Math.max(0.38, 1 - 215 / size.height));
+      : 0.77;
     const tableHeight = insets
       ? Math.min(
           portrait ? 0.62 : 0.73,
@@ -113,11 +113,11 @@ function setTarget(
       : defaultHeight;
     const height =
       Math.max(
-        (onScreenWidth + 2 * poolRailWidth) / (aspect * 0.86),
+        (onScreenWidth + 2 * poolRailWidth) / (aspect * 0.85),
         (onScreenHeight + 2 * poolRailWidth) / tableHeight,
       ) /
       (2 * Math.tan((Math.PI * camera.fov) / 360));
-    camera.position.set(tableCenter.x, height, -tableCenter.y);
+    camera.position.set(tableCenter.x, height*(portrait?1:.94), -tableCenter.y+(portrait?0:height*.36));
     camera.up.set(portrait ? 1 : 0, 0, portrait ? 0 : -1);
     focus.set(tableCenter.x, 0, -tableCenter.y);
     camera.lookAt(focus);

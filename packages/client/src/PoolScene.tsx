@@ -1,3 +1,4 @@
+import {Studio} from "./Studio";
 import { Billboard, Line } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
@@ -223,11 +224,11 @@ export default function PoolScene({
         frameloop="demand"
         dpr={[1, 1.5]}
       >
-        <fog attach="fog" args={["#272921", 3.8, 12]} />
-        <hemisphereLight args={["#fff4d9", "#61594a", 1.58]} />
+        <Studio/>
+        <hemisphereLight args={["#fff4d9", "#61594a", 1.19]} />
         <directionalLight
           color="#fff0d4"
-          intensity={2.15}
+          intensity={1.55}
           position={[poolKeyLight.x, poolKeyLight.y, poolKeyLight.z]}
         />
         <PoolCamera
@@ -254,6 +255,7 @@ export default function PoolScene({
             showSpin={cameraView === "aim"}
           />
         )}
+        {cue && shot && !preview && <Line points={[[cue.x,.004,-cue.y],[cue.x+shot.direction.x*.46,.004,-cue.y-shot.direction.y*.46]]} color="#fff9da" transparent opacity={.5} lineWidth={1.5}/>}
         {cue && preview && (
           <AimGuide
             cue={cue}

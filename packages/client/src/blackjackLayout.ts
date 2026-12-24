@@ -128,7 +128,7 @@ export function cardLayout(view: BlackjackView): CardPose[] {
     maxSpread = 0.67,
   ) {
     const spacing = Math.min(
-      scale * 0.33,
+      scale * 0.41,
       maxSpread / Math.max(1, cards.length - 1),
     );
     for (const [index, card] of cards.entries()) {
@@ -157,7 +157,7 @@ export function cardLayout(view: BlackjackView): CardPose[] {
   }
 
   for (const [index, { id, hands }] of view.players.entries()) {
-    const scale = hands.length <= 2 ? 0.42 : 1.04 / hands.length;
+    const scale = hands.length === 1 ? .565 : hands.length <= 2 ? 0.42 : 1.04 / hands.length;
     for (const [handIndex, hand] of hands.entries()) {
       fan(
         { playerId: id, handIndex },
@@ -170,7 +170,7 @@ export function cardLayout(view: BlackjackView): CardPose[] {
       );
     }
   }
-  fan("dealer", view.dealer, 0.47, 0, 0);
+  fan("dealer", view.dealer, 0.64, 0, 0);
   return layout;
 }
 

@@ -1,3 +1,6 @@
+import {Studio} from "./Studio"
+import {Plane,Raycaster,Vector3,Vector2 as Screen} from "three"
+import {clampAirHockeyMallet} from "@tabletop-arcade/shared"
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
   type AirHockeySeat,
@@ -89,6 +92,21 @@ function Pieces({
   pushedAt: RefObject<number>;
   active: boolean;
 }) {
+  const {gl,camera}=useThree()
+  useLayoutEffect(()=>{
+   const el=gl.domElement
+   const ray=new Raycaster(),point=new Vector3(),surface=new Plane(new Vector3(0,1,0))
+   function move(e:PointerEvent){
+    if(!active||document.pointerLockElement||!e.isPrimary)return
+    const r=el.getBoundingClientRect()
+    ray.setFromCamera(new Screen(2*(e.clientX-r.left)/r.width-1,1-2*(e.clientY-r.top)/r.height),camera)
+    if(ray.ray.intersectPlane(surface,point)){
+     target.current=clampAirHockeyMallet(seat,{x:point.x,y:point.z})
+    }
+   }
+   el.addEventListener('pointermove',move)
+   return ()=>el.removeEventListener('pointermove',move)
+  },[gl,camera,active,seat,target])
   const puck = useRef<Mesh>(null);
   const first = useRef<Group>(null);
   const second = useRef<Group>(null);
@@ -137,8 +155,8 @@ export default function AirHockeyScene({
   return (
     <Canvas camera={{ near: 0.1, far: 12 }} dpr={[1, 1.5]}>
       <Camera seat={props.seat} overhead={overhead} />
-      <ambientLight intensity={1.5} />
-      <directionalLight position={[-2, 4, 3]} intensity={2} />
+      <Studio/><ambientLight intensity={1.0} />
+      <directionalLight position={[-2, 4, 3]} intensity={1.5} />
       <AirHockeyRink />
       <Pieces {...props} />
     </Canvas>

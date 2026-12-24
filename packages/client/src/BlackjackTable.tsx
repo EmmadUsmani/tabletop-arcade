@@ -52,13 +52,19 @@ const outcomeLabels: Record<BlackjackOutcome, string> = {
   loss: "Loss",
 };
 
-export function SeatCamera({ angle }: { angle: number }) {
+export function SeatCamera({ angle, intimate=false }: { angle: number; intimate?:boolean }) {
   const camera = useThree(({ camera }) => camera);
   const { width, height } = useThree(({ size }) => size);
   useLayoutEffect(() => {
     if (!(camera instanceof PerspectiveCamera) || !width || !height) return;
     positionBlackjackCamera(camera, angle, width, height);
-  }, [angle, camera, height, width]);
+    if(intimate && width/height>=1.36){
+      camera.position.set(0,4.5,5.85)
+      camera.lookAt(0,0,.72)
+      camera.fov=39
+      camera.setViewOffset(width,height,0,height*.036,width,height)
+    }
+  }, [angle, camera, height, width,intimate]);
   return null;
 }
 
@@ -398,7 +404,7 @@ export function BlackjackTable({
 
   return (
     <>
-      <SeatCamera angle={seatAngles[ownIndex] ?? 0} />
+      <SeatCamera angle={seatAngles[ownIndex] ?? 0} intimate={ownIndex===0 && players.length<=3}/>
       <DealerPieces
         view={view}
         step={step}
@@ -456,7 +462,7 @@ export function BlackjackTable({
             )}
             <TableLabel
               portal={labelLayer}
-              position={[0, 0.1, 0.59]}
+              position={[0, 0.1, 0.63]}
               active={active || shown.bettingPlayerId === id}
               className="table-seat-label"
             >

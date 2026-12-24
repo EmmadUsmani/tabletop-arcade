@@ -34,3 +34,69 @@ article:hover .poster{transform:scale(1.055)}
 .club .room-form :is(input,select),.room-screen .room-form :is(input,select){background:#212329;border-color:#ffffff3d;color:white;border-radius:7px}
 .club .back-link,.club label,.club .room-form p{color:#dbdce0}
 @media(max-width:960px){.floor{flex-direction:column}.floor article{padding:12px 5vw}.poster{background-size:300% auto}.cover h1{margin:4px 0 10px;font-size:5vh}.playline button{height:40px}.clubhead{height:65px;gap:10px}.clubhead strong{font-size:18px}.clubhead button{margin-left:auto;font-size:13px;padding:5px}.clubhead .connection-status{display:none}.cover small{display:none}}
+.room-screen{--room-panel:#0c0e12e8;background:#090a0d;--room-inset:22px}
+.room-screen:before,.room-screen:after{content:"";pointer-events:none;position:absolute;inset:0}
+.room-screen:before{background:url(/hall.jpg) center/cover;filter:blur(4px) brightness(.62);transform:scale(1.04)}
+.room-screen:after{background:linear-gradient(#050506bc,transparent 17%,transparent 78%,#040508cc),radial-gradient(ellipse at center,transparent 55%,#0005);z-index:0}
+.room-view{z-index:2}
+.room-screen :is(.room-tools,.room-identity,.scoreboard,.blackjack-controls,.pool-controls){border:0;box-shadow:none;background:transparent;padding:0;text-shadow:0 2px 7px #000}
+.room-screen .room-identity h1{font-size:27px;letter-spacing:.02em;transform:skew(-5deg);color:white}
+.room-screen .room-details{font-size:13px;color:#fff9;margin-top:5px}
+.room-screen .room-button,.room-screen .room-button.compact{font:700 14px "DM Sans Variable",sans-serif;background:#101116bb;border:1px solid #fff4;color:#fff;border-radius:8px;padding:9px 15px;min-height:40px}
+.room-screen .room-button.primary{background:var(--acid);border-color:transparent;color:#121314}
+.room-screen .room-button:hover{border-color:var(--acid);filter:brightness(1.2)}
+.room-screen .connection-status[data-status=connected]{display:none}
+.room-screen .waiting-panel{justify-self:center;align-self:center;width:min(460px,94vw)}
+.room-screen:has(.waiting-panel) .room-scene{filter:blur(6px) brightness(.48)}
+.pool-screen .pool-stage{inset:0}
+@media(min-width:960px){
+.room-screen .pool-controls{display:flex;align-items:center;gap:20px;justify-self:center;width:auto;overflow:visible;padding:10px 16px;background:#090a0dfa;border-radius:14px;box-shadow:0 10px 40px #0009}
+.pool-controls :is(.pool-actions,.pool-hint,#pool-shot){margin:0}
+.pool-control-top{gap:16px}
+.pool-turn,.room-screen .blackjack-phase{font:22px var(--display);text-transform:uppercase;color:white}
+.pool-controls>div:empty{display:none}
+#pool-shot{display:flex;gap:14px;align-items:center}
+#pool-shot .pool-hint{font-size:15px;color:white}
+.fine{position:relative;font-size:14px;color:#ddd;cursor:pointer}
+.fine[open]{position:absolute;bottom:55px;right:14px;padding:20px;background:#121319;border-radius:15px;width:340px}
+.force{font:bold 16px "DM Sans Variable",sans-serif;min-width:78px;text-align:center;padding:9px;border-radius:6px;color:var(--acid)}
+.pool-screen .room-status-bar,.air-hockey-screen .room-status-bar{position:absolute;inset:auto 0 auto;top:0;display:flex;justify-content:center}
+.pool-screen .pool-scoreboard{width:auto;display:flex;align-items:center;gap:18px;background:#0a0c0fe6;border-radius:12px;padding:9px 15px}
+.pool-scoreboard .pool-scoreboard-players{display:flex;gap:14px}
+.pool-scoreboard .pool-scoreboard-players li{display:flex;align-items:center;gap:10px;border:0;font-size:15px}
+.pool-scoreboard .pool-scoreboard-players li[aria-current=true]{color:var(--acid);background:none}
+.pool-scoreboard .pool-scoreboard-balls{margin:0}
+.pool-controls[data-summary=true]{padding:20px 30px}
+}
+.room-identity h1:focus{outline:none}
+.room-screen .blackjack-scoreboard{display:none}
+.room-screen .table-label{color:#fff;border:1px solid #ffffff38;border-radius:8px;background:#130a10cc;box-shadow:0 4px 12px #0003;font-size:15px;line-height:1.3;padding:5px 10px}
+.room-screen .table-hand-label{font:bold 19px "DM Sans Variable",sans-serif;border-radius:18px}
+.room-screen .table-label[data-active=true]{background:var(--acid);color:#111;border-color:transparent}
+@media(min-width:960px){
+.blackjack-hud{display:flex;justify-content:center;align-items:center}
+.blackjack-hud .blackjack-controls{display:flex;align-items:center;gap:32px;padding:14px 22px;background:#0a0a0deb;border-radius:16px;overflow:visible}
+.blackjack-controls :is(.blackjack-actions,.blackjack-bet,.blackjack-control-footer,.blackjack-next){margin:0;align-items:center}
+.blackjack-controls .blackjack-actions .room-button{min-width:94px;font-size:17px}
+.blackjack-controls .blackjack-control-hint{display:none}
+.blackjack-controls .blackjack-bet input{width:78px;min-height:34px}
+.blackjack-status .blackjack-phase[data-playing=true]{position:static;clip-path:none;width:auto;height:auto}
+.blackjack-bet .rack{display:flex;gap:14px;margin-right:15px}
+.token{--chip:#e14436;touch-action:none;cursor:grab;border:5px dashed #fffbe6;background:radial-gradient(circle,#15111a 54%,#eedab7 55% 59%,var(--chip) 60%);box-shadow:0 0 0 2px var(--chip),0 5px 0 2px #262127,0 9px 10px #000;color:#fff;border-radius:100%;height:56px;width:56px;font:bold 17px "DM Sans Variable",sans-serif;transition:translate .18s}
+.token:hover{translate:0 -7px}
+.token:active{z-index:4;cursor:grabbing}
+.token:nth-child(2){--chip:#1972d3}.token:nth-child(3){--chip:#049b70}.token:nth-child(4){--chip:#9b51c4}.token:nth-child(5){--chip:#f59e16}.token:nth-child(6){--chip:#30323c}
+}
+.signal{position:fixed;transform:translate(-50%,-135%);background:var(--acid);color:#161414;font:26px var(--display);padding:8px 24px;border-radius:24px;pointer-events:none;text-transform:uppercase}
+.signal-help{color:#fff;font-size:15px;margin-right:16px}
+.air-hockey-screen:before{filter:blur(7px) brightness(.36) hue-rotate(170deg)}
+.air-hockey-screen .air-hockey-stage{inset:0}
+.air-hockey-screen .air-hockey-rink{outline:none;cursor:crosshair}
+.air-hockey-screen .air-hockey-board{width:auto;background:#080b13e6;border-radius:12px}
+.air-hockey-board .air-hockey-score{min-width:140px;padding:4px 20px;gap:24px;border:0}
+.air-hockey-board .air-hockey-score dd{font:40px var(--display);color:#ff4262}
+.air-hockey-board .air-hockey-score[data-seat="1"] dd{color:#44cdff}
+.air-hockey-board .air-hockey-score dt{font-size:16px;font-weight:700}
+.air-hockey-screen .air-hockey-controls{display:flex;justify-content:center;gap:24px;align-items:center}
+.air-hockey-screen .air-hockey-status:not(:empty){position:fixed;inset:44% auto auto 50%;transform:translateX(-50%) skew(-6deg);background:#0a0c10;color:var(--acid);font:46px var(--display);text-transform:uppercase;padding:8px 36px;border:0;animation:goal .24s ease-out}
+@keyframes goal{from{scale:1.35;opacity:0}}

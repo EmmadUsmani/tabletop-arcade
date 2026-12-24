@@ -12,7 +12,7 @@ const dragThreshold = 5;
 
 export type PoolControls =
   | {
-      mode: "aim";
+      mode: "aim"; overview:boolean;
       aim: number;
       onAim: (angle: number) => void;
       onPower: (power: number) => void;
@@ -36,7 +36,7 @@ type Gesture = { id: number; start: Vector2 } & (
 );
 
 export function cuePullback(power: number) {
-  return 0.046 + power * 0.071;
+  return 0.046 + power * 0.132;
 }
 
 export function cueSpinPoint(tip: PoolVector): [number, number, number] {
@@ -118,6 +118,13 @@ export function PoolPointer(setup: Setup) {
       }
       if (!cue || !shot) return;
       const { direction, tipOffset, power } = shot;
+      if(controls.overview){
+       const point=onCloth(event,rect)
+       if(!point)return
+       const x=point.x-cue.x,y=-point.z-cue.y
+       if(Math.hypot(x,y)>ballRadius && !event.shiftKey)controls.onAim(Math.atan2(y,x)*180/Math.PI)
+       return {...pointer,kind:"cue",backward:new Vector2(0,1),initial:Math.round(power*100)}
+      }
       const { x: cueX, y: cueY } = cue;
       function local(x: number, y: number, right: number) {
         return new Vector3(
@@ -157,7 +164,7 @@ export function PoolPointer(setup: Setup) {
         0,
         reach,
       );
-      if (start.distanceTo(tip.addScaledVector(backward, along)) <= tolerance)
+      if (Math.abs(start.x-rect.left-rect.width/2)<65 && start.y>center.y+radius || start.distanceTo(tip.addScaledVector(backward, along)) <= tolerance)
         return {
           ...pointer,
           kind: "cue",
@@ -184,7 +191,7 @@ export function PoolPointer(setup: Setup) {
     ) {
       const delta = new Vector2(event.clientX, event.clientY).sub(action.start);
       const distance = delta.dot(action.backward);
-      const travel = canvas.clientWidth < canvas.clientHeight ? 62 : 110;
+      const travel = canvas.clientWidth < canvas.clientHeight ? 85 : 150;
       return distance <= dragThreshold
         ? 0
         : MathUtils.clamp(
@@ -213,6 +220,8 @@ export function PoolPointer(setup: Setup) {
 
     function move(event: PointerEvent) {
       if (!gesture) {
+        const {controls}=latest.current
+        if(controls.mode==="aim" && controls.overview){canvas.style.cursor="crosshair";return}
         const kind = pick(event)?.kind;
         canvas.style.cursor = kind && kind !== "aim" ? "grab" : "";
         return;

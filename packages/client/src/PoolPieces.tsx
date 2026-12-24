@@ -6,6 +6,7 @@ import {
 } from "@tabletop-arcade/shared";
 import { type Ref, useEffect, useMemo } from "react";
 import { CanvasTexture, type Group, SRGBColorSpace } from "three";
+import {Contact} from "./Studio";
 import { cuePullback, cueSpinPoint } from "./PoolPointer";
 import { poolBallColor } from "./poolBallColors";
 
@@ -34,7 +35,7 @@ function ballTexture(number: number) {
     context.fillRect(0, 33, canvas.width, 62);
   }
   if (number) {
-    for (const x of [0, 64, 128, 192, 256]) {
+    for (const x of [64, 192]) {
       context.fillStyle = "#fff6df";
       context.beginPath();
       context.arc(x, 64, 20, 0, 2 * Math.PI);
@@ -74,6 +75,7 @@ export function PoolBallModel({
 
   return (
     <group ref={groupRef} position={[position.x, 0, -position.y]}>
+      <group position={[0,.001,0]}><Contact radius={ballRadius}/></group>
       <mesh
         rotation={[-Math.PI / 2, 0, shadowAngle]}
         position={[shadowX, 0.0014, shadowZ]}
@@ -83,18 +85,18 @@ export function PoolBallModel({
         <meshBasicMaterial
           color="#0a2119"
           transparent
-          opacity={0.38}
+          opacity={0.17}
           depthWrite={false}
         />
       </mesh>
       <group ref={sphereRef} position={[0, ballRadius, 0]}>
         {/* The cue emblem starts just to the side of the break's strike point. */}
         <mesh rotation={number ? [0.64, 0.28, 0.47] : [0, Math.PI - 0.38, 0]}>
-          <sphereGeometry args={[ballRadius, 32, 24]} />
+          <sphereGeometry args={[ballRadius, 48, 32]} />
           <meshStandardMaterial
             map={texture}
             color={texture ? "#fff" : poolBallColor(number)}
-            roughness={0.36}
+            roughness={0.08} envMapIntensity={9}
           />
         </mesh>
       </group>

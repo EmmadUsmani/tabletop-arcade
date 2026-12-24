@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from "react";
 import { CanvasTexture, SRGBColorSpace } from "three";
 import { atSeat, seatAngles, wagerPosition } from "./blackjackLayout";
+import {Studio,wool} from "./Studio"
 import { cardSymbols } from "./cardSymbols";
 import { feltRadius, tableScale } from "./homeTableMotion";
 
@@ -17,8 +18,8 @@ function createFelt() {
   ink.scale(canvas.width / (2 * radiusX), canvas.height / (2 * radiusZ));
 
   const dye = ink.createRadialGradient(-1.8, -0.8, 0.3, 0, 0, 5.2);
-  dye.addColorStop(0, "#2b6350");
-  dye.addColorStop(1, "#17372e");
+  dye.addColorStop(0, "#af3250");
+  dye.addColorStop(1, "#390e24");
   ink.fillStyle = dye;
   ink.fillRect(-radiusX, -radiusZ, 2 * radiusX, 2 * radiusZ);
 
@@ -27,7 +28,7 @@ function createFelt() {
   ink.beginPath();
   ink.ellipse(0, 0, radiusX - 0.25, radiusZ - 0.22, 0, 0, 2 * Math.PI);
   ink.stroke();
-  ink.strokeStyle = "#6c8b6d";
+  ink.strokeStyle = "#b7656d";
   ink.lineWidth = 0.012;
   ink.beginPath();
   ink.ellipse(0, 0, radiusX - 0.34, radiusZ - 0.31, 0, 0, 2 * Math.PI);
@@ -39,14 +40,14 @@ function createFelt() {
     ink.save();
     ink.translate(x, z);
     ink.rotate(-angle);
-    ink.fillStyle = "#1c473a";
+    ink.fillStyle = "#68132c";
     ink.strokeStyle = "#c6b17c";
     ink.lineWidth = 0.015;
     ink.beginPath();
     ink.ellipse(0, 0, 0.32, 0.24, 0, 0, 2 * Math.PI);
     ink.fill();
     ink.stroke();
-    ink.strokeStyle = "#879665";
+    ink.strokeStyle = "#cb8066";
     ink.lineWidth = 0.008;
     ink.beginPath();
     ink.ellipse(0, 0, 0.27, 0.19, 0, 0, 2 * Math.PI);
@@ -63,7 +64,7 @@ function createFelt() {
     ink.save();
     ink.translate(x, -0.57);
     ink.rotate(Math.PI / 4);
-    ink.strokeStyle = "#779276";
+    ink.strokeStyle = "#cc8171";
     ink.lineWidth = 0.012;
     ink.strokeRect(-0.165, -0.165, 0.33, 0.33);
     ink.restore();
@@ -71,6 +72,17 @@ function createFelt() {
     ink.fillText(cardSymbols[suit], x, -0.54);
   }
 
+  ink.fillStyle="#edc699"
+  ink.font="bold 0.34px Georgia,serif"
+  ink.fillText("B L A C K J A C K",0,.03)
+  ink.font="bold 0.135px Arial,sans-serif"
+  ink.fillText("P A Y S    3   T O   2",0,.39)
+  ink.lineWidth=.012
+  ink.strokeStyle="#dfa779"
+  for(const side of [-1,1]){
+   ink.beginPath();ink.moveTo(.89*side,.39);ink.lineTo(1.55*side,.39);ink.stroke()
+  }
+  wool(ink)
   const map = new CanvasTexture(canvas);
   map.colorSpace = SRGBColorSpace;
   map.anisotropy = 4;
@@ -83,11 +95,12 @@ export function BlackjackSurface({ onDraw }: { onDraw?: () => void }) {
 
   return (
     <>
+      <Studio/>
       <ambientLight intensity={0.65} />
       <directionalLight
         castShadow
         position={[-3, 6, 3]}
-        intensity={2.3}
+        intensity={2.05}
         color="#fff0cd"
         shadow-mapSize={[1024, 1024]}
         shadow-camera-left={-6}
@@ -133,7 +146,7 @@ export function BlackjackSurface({ onDraw }: { onDraw?: () => void }) {
         </mesh>
         <mesh position={[0, -0.055, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <torusGeometry args={[3.505, 0.15, 16, 96]} />
-          <meshStandardMaterial color="#493025" roughness={0.68} />
+          <meshStandardMaterial color="#25131a" roughness={0.68} />
         </mesh>
         <mesh position={[0, 0.009, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <torusGeometry args={[3.376, 0.012, 8, 96]} />

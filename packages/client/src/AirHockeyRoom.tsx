@@ -51,9 +51,10 @@ export function AirHockeyRoom({
   const pushQueuedAt = useRef(-Infinity);
   const pushedAt = useRef(-Infinity);
   const [locked, setLocked] = useState(false);
-  const [dragWithMouse, setDragWithMouse] = useState(false);
+  const [, setDragWithMouse] = useState(false);
   const [overhead, setOverhead] = useState(false);
   const direction = seat === 0 ? 1 : -1;
+ const sideways=!overhead && window.innerWidth>=window.innerHeight;
 
   useEffect(() => {
     const element = rink.current;
@@ -71,7 +72,7 @@ export function AirHockeyRoom({
       if (event.key === "Escape" && hasLock) {
         document.exitPointerLock();
       } else if (
-        (hasLock || document.activeElement === element) &&
+        !document.querySelector(":popover-open") &&
         event.key.toLowerCase() === "v" &&
         !event.altKey &&
         !event.ctrlKey &&
@@ -126,8 +127,8 @@ export function AirHockeyRoom({
     if (!active || !updates) return;
     const from = target.current ?? updates.latest.mallets[seat];
     target.current = clampAirHockeyMallet(seat, {
-      x: from.x + x * direction,
-      y: from.y + y * direction,
+      x: from.x + (sideways?y:x) * direction,
+      y: from.y + (sideways?-x:y) * direction,
     });
   }
 
@@ -184,7 +185,7 @@ export function AirHockeyRoom({
   } else if (serving && frame) {
     status =
       frame.lastGoal === null
-        ? room.debugAutoplay !== undefined
+        ? frame.rally===0 ? "Get ready" : room.debugAutoplay !== undefined
           ? "Face-off at center."
           : "Puck stuck. Face-off at center."
         : frame.lastGoal === seat
@@ -214,9 +215,8 @@ export function AirHockeyRoom({
                 pushShot();
                 return;
               }
-              if (event.pointerType === "mouse" && !dragWithMouse) {
-                event.preventDefault();
-                lockMouse();
+              if (event.pointerType === "mouse") {
+                event.currentTarget.focus({preventScroll:true});pushShot();
                 return;
               }
               event.currentTarget.focus({ preventScroll: true });
@@ -289,7 +289,7 @@ export function AirHockeyRoom({
         gameControls={
           game && (
             <>
-              <p className="air-hockey-status" role="status">
+              <p key={status} className="air-hockey-status" role="status">
                 {status}
               </p>
               <div className="air-hockey-controls">
@@ -300,9 +300,7 @@ export function AirHockeyRoom({
                     ) : (
                       <>
                         <span className="air-hockey-key-hint">
-                          {dragWithMouse
-                            ? "Drag or use arrow keys"
-                            : "Arrow keys to move"}{" "}
+                          Move mouse to glide · Click to strike{" "}
                           · Space to push
                         </span>
                         <span className="air-hockey-touch-hint">

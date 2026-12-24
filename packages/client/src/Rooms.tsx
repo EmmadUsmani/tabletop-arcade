@@ -584,7 +584,7 @@ export function RoomView({
         </div>
         <div className="room-tools">
           {connectionStatus}
-          {room.game === "blackjack" && <SoundSettings />}
+          <SoundSettings />
           {gameTools}
           <button
             className="room-button compact"

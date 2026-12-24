@@ -264,7 +264,7 @@ export function PoolRoom({
   const [selectedAim, setSelectedAim] = useState<RevisionValue<number>>();
   const [selectedPosition, setSelectedPosition] =
     useState<RevisionValue<PoolVector>>();
-  const [power, setPower] = useState(80);
+  const [power, setPower] = useState(35);
   const [tip, setTip] = useState<PoolVector>({ x: 0, y: 0 });
   const aim =
     selectedAim?.revision === revision
@@ -280,7 +280,7 @@ export function PoolRoom({
         ? "place"
         : requestedView?.revision === revision
           ? requestedView.value
-          : "aim";
+          : "overhead";
   const shot = useMemo(
     () => ({
       direction: aimDirection(aim),
@@ -299,7 +299,7 @@ export function PoolRoom({
     !!state &&
     !!placePoolCueBall(state, playerId, position);
   const canAim = ownTurn && cue !== undefined && view !== "place";
-  const showShotControls = view === "aim" && canAim;
+  const showShotControls = canAim;
   const canShoot = showShotControls && !disabled;
   const shownShot = playback
     ? undefined
@@ -463,6 +463,7 @@ export function PoolRoom({
                 canShoot
                   ? {
                       mode: "aim",
+ overview:view==="overhead",
                       aim,
                       onAim: changeAim,
                       onPower: setPower,
@@ -546,7 +547,7 @@ export function PoolRoom({
                         disabled={disabled}
                         onClick={togglePlanningView}
                       >
-                        {view === "aim" ? "Overhead view (V)" : "Aim view (V)"}
+                        {view === "aim" ? "Overhead view (V)" : "Cue view (V)"}
                       </button>
                     )}
                   </div>
@@ -618,11 +619,10 @@ export function PoolRoom({
                       shoot(power);
                     }}
                   >
-                    <p className="pool-hint">
-                      Drag the cloth to aim, the dot for spin, or pull and
-                      release the cue. V switches view.
+                    <output className="force" style={{background:"linear-gradient(90deg,#def95b44 "+power+"%,#ffffff0c 0)"}}>{power}%</output><p className="pool-hint">
+                      {view==="overhead"?"Point at the target · Pull down & release to strike":"Drag sideways to aim · Pull the cue down to strike"}
                     </p>
-                    <div className="pool-range-grid">
+                    <details className="fine"><summary>Fine aim & spin</summary><div className="pool-range-grid">
                       <label>
                         <span>
                           Aim{" "}
@@ -712,7 +712,7 @@ export function PoolRoom({
                         </label>
                       </div>
                     </div>
-                  </form>
+                  </details></form>
                 ) : null}
                 <div className="pool-actions">
                   {view === "place" && (
