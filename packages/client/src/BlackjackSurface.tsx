@@ -1,3 +1,4 @@
+import {grain} from "./Light";
 import { useEffect, useMemo } from "react";
 import { CanvasTexture, SRGBColorSpace } from "three";
 import { atSeat, seatAngles, wagerPosition } from "./blackjackLayout";
@@ -17,8 +18,8 @@ function createFelt() {
   ink.scale(canvas.width / (2 * radiusX), canvas.height / (2 * radiusZ));
 
   const dye = ink.createRadialGradient(-1.8, -0.8, 0.3, 0, 0, 5.2);
-  dye.addColorStop(0, "#2b6350");
-  dye.addColorStop(1, "#17372e");
+  dye.addColorStop(0, "#167c76");
+  dye.addColorStop(1, "#05273a");
   ink.fillStyle = dye;
   ink.fillRect(-radiusX, -radiusZ, 2 * radiusX, 2 * radiusZ);
 
@@ -39,7 +40,7 @@ function createFelt() {
     ink.save();
     ink.translate(x, z);
     ink.rotate(-angle);
-    ink.fillStyle = "#1c473a";
+    ink.fillStyle = "#0d4249";
     ink.strokeStyle = "#c6b17c";
     ink.lineWidth = 0.015;
     ink.beginPath();
@@ -71,6 +72,7 @@ function createFelt() {
     ink.fillText(cardSymbols[suit], x, -0.54);
   }
 
+  grain(ink,23);
   const map = new CanvasTexture(canvas);
   map.colorSpace = SRGBColorSpace;
   map.anisotropy = 4;
@@ -83,11 +85,11 @@ export function BlackjackSurface({ onDraw }: { onDraw?: () => void }) {
 
   return (
     <>
-      <ambientLight intensity={0.65} />
+      
       <directionalLight
         castShadow
         position={[-3, 6, 3]}
-        intensity={2.3}
+        intensity={1.48}
         color="#fff0cd"
         shadow-mapSize={[1024, 1024]}
         shadow-camera-left={-6}
@@ -133,7 +135,7 @@ export function BlackjackSurface({ onDraw }: { onDraw?: () => void }) {
         </mesh>
         <mesh position={[0, -0.055, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <torusGeometry args={[3.505, 0.15, 16, 96]} />
-          <meshStandardMaterial color="#493025" roughness={0.68} />
+          <meshStandardMaterial color="#4b1e26" roughness={0.32} />
         </mesh>
         <mesh position={[0, 0.009, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <torusGeometry args={[3.376, 0.012, 8, 96]} />

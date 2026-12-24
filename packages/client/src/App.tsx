@@ -17,7 +17,7 @@ import { useBlackjackControls } from "./useBlackjackControls";
 import { useRooms } from "./useRooms";
 
 const TablePreview = lazy(() => import("./TablePreview"));
-const HomePreview = lazy(() => import("./HomePreview"));
+const Hall = lazy(() => import("./Hall"));
 
 const connectionLabels: Record<ConnectionStatus, string> = {
   connecting: "Connecting…",
@@ -154,6 +154,7 @@ export function App() {
           />
         ) : (
           <HomePlayMenu
+            act={act} disabled={disabled}
             game={game}
             selectGame={setGame}
             selectMode={setMode}
@@ -173,7 +174,7 @@ export function App() {
               {debug ? (
                 <TablePreview />
               ) : (
-                <HomePreview game={backdropGame} interactive={!restoring} />
+                <Hall game={backdropGame} />
               )}
             </ScenePreview>
           </div>

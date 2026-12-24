@@ -1,75 +1,42 @@
-import {
-  airHockeyWinningScore,
-  type RoomGame,
-  roomGameLabels,
-  roomGameSchema,
-} from "@tabletop-arcade/shared";
+import {type RoomGame,roomGameLabels,roomGameSchema} from "@tabletop-arcade/shared";
+import {useEffect} from "react";
+import type {RoomAction} from "./useRooms";
+import {readNickname} from "./SoloEntry";
 
-const gameDetails = {
-  blackjack: { icon: "♠", detail: "Beat the dealer" },
-  pool: { icon: "8", detail: "8-ball and 9-ball" },
-  air_hockey: { icon: "", detail: `First to ${airHockeyWinningScore}` },
-} satisfies Record<RoomGame, { icon: string; detail: string }>;
-
-export function HomePlayMenu({
-  game,
-  selectGame,
-  selectMode,
-  notice,
-}: {
-  game: RoomGame;
-  selectGame: (game: RoomGame) => void;
-  selectMode: (mode: "solo" | "multiplayer") => void;
-  notice: string;
-}) {
-  return (
-    <section className="menu-panel home-play" aria-labelledby="play-heading">
-      <h1 id="play-heading">Play</h1>
-      <div className="play-modes">
-        <button
-          className="room-button primary"
-          type="button"
-          onClick={() => selectMode("solo")}
-        >
-          Single player
-        </button>
-        <button
-          className="room-button primary"
-          type="button"
-          onClick={() => selectMode("multiplayer")}
-        >
-          Multiplayer
-        </button>
-      </div>
-      <fieldset className="game-picker" aria-label="Choose a game">
-        {roomGameSchema.options.map((option) => (
-          <button
-            key={option}
-            className="game-pick"
-            data-game={option}
-            aria-pressed={option === game}
-            aria-label={roomGameLabels[option]}
-            aria-describedby={`picker-detail-${option}`}
-            type="button"
-            onClick={() => selectGame(option)}
-          >
-            <span className="game-pick-icon" aria-hidden="true">
-              {gameDetails[option].icon}
-            </span>
-            <span className="game-pick-label">
-              <strong>{roomGameLabels[option]}</strong>
-              <small id={`picker-detail-${option}`}>
-                {gameDetails[option].detail}
-              </small>
-            </span>
-          </button>
-        ))}
-      </fieldset>
-      {notice && (
-        <p className="room-error" role="alert">
-          {notice}
-        </p>
-      )}
-    </section>
-  );
+export function HomePlayMenu({game,selectGame,selectMode,notice,act,disabled}:{
+ game:RoomGame;selectGame:(game:RoomGame)=>void;selectMode:(mode:"solo"|"multiplayer")=>void;notice:string;act:(intent:RoomAction)=>void;disabled:boolean;
+}){
+ const games=roomGameSchema.options;
+ function start(option:RoomGame){
+ selectGame(option);
+ if(disabled)return;
+ act({type:"create_solo_room",nickname:readNickname()||"Me",settings:option==="blackjack"?{game:option,cpuCount:1,hands:5,autoStand:false}:{game:option,cpuCount:1}})
+ }
+ useEffect(()=>{
+ function choose(e:KeyboardEvent){
+ if(e.altKey||e.metaKey||e.ctrlKey)return;
+ if(e.key==="ArrowRight"||e.key==="ArrowLeft"){
+ e.preventDefault();
+ const next=games[(games.indexOf(game)+(e.key==="ArrowLeft"?2:1))%3]!;
+ selectGame(next);document.getElementById(next)?.focus();
+ }
+ if(e.key==="Enter"&&e.target===document.body)start(game)
+ }
+ window.addEventListener("keydown",choose);
+ return ()=>window.removeEventListener("keydown",choose)
+ });
+ return <section className="hall" aria-label="Choose a game">
+ <h1>TABLETOP<span>ARCADE</span></h1>
+ <div className="stations">
+ {games.map(option=><button key={option} id={option} type="button" aria-label={roomGameLabels[option]} onFocus={()=>selectGame(option)} onMouseEnter={()=>selectGame(option)} onClick={()=>start(option)} data-active={game===option}>
+ <span>{roomGameLabels[option]}</span>
+ </button>)}
+ </div>
+ <div className="hall-footer">
+ <p>{notice||"Choose a table to play against CPU"}</p>
+ <div>
+ <button className="room-button" aria-label="Single player" type="button" onClick={()=>selectMode("solo")}>Solo settings</button>
+ <button className="room-button primary" aria-label="Multiplayer" type="button" onClick={()=>selectMode("multiplayer")}>Play with friends</button>
+ </div></div>
+ </section>
 }

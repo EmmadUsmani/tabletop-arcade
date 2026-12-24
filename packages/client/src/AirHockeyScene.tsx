@@ -1,3 +1,4 @@
+import {Inn} from "./Inn";import {Light} from "./Light";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
   type AirHockeySeat,
@@ -137,8 +138,8 @@ export default function AirHockeyScene({
   return (
     <Canvas camera={{ near: 0.1, far: 12 }} dpr={[1, 1.5]}>
       <Camera seat={props.seat} overhead={overhead} />
-      <ambientLight intensity={1.5} />
-      <directionalLight position={[-2, 4, 3]} intensity={2} />
+      <Inn view="ice"/><Light/>
+      <directionalLight position={[-2, 4, 3]} intensity={.95} />
       <AirHockeyRink />
       <Pieces {...props} />
     </Canvas>

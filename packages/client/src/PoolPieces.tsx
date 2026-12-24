@@ -1,3 +1,4 @@
+import {Shade} from "./Light";
 import {
   type PoolBall,
   type PoolShot,
@@ -74,6 +75,7 @@ export function PoolBallModel({
 
   return (
     <group ref={groupRef} position={[position.x, 0, -position.y]}>
+      <Shade w={ballRadius*3.4} d={ballRadius*3.4} y={.0015}/>
       <mesh
         rotation={[-Math.PI / 2, 0, shadowAngle]}
         position={[shadowX, 0.0014, shadowZ]}
@@ -83,7 +85,7 @@ export function PoolBallModel({
         <meshBasicMaterial
           color="#0a2119"
           transparent
-          opacity={0.38}
+          opacity={0.16}
           depthWrite={false}
         />
       </mesh>
@@ -94,7 +96,7 @@ export function PoolBallModel({
           <meshStandardMaterial
             map={texture}
             color={texture ? "#fff" : poolBallColor(number)}
-            roughness={0.36}
+            roughness={0.135}
           />
         </mesh>
       </group>

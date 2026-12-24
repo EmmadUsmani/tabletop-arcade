@@ -1,0 +1,18 @@
+:root{--paper:#fff0c8;--night:#26182c;--gold:#ffca55;--pixel:"Jersey 10",monospace;background:var(--night);color:var(--paper)}
+.menu-main{place-items:center;padding:3vh}
+.menu-screen .masthead{display:none}
+.hall{position:absolute;inset:0;z-index:2;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:space-between;font-family:var(--pixel)}
+.hall button{pointer-events:auto;cursor:pointer;font-family:var(--pixel)}
+.hall h1{margin:5.4vh 0 0;font-size:min(10.6vw,16vh);line-height:.71;text-align:center;font-weight:400;color:#fff4cd;filter:drop-shadow(0 6px 0 #28162b) drop-shadow(0 10px 12px #6c153955);-webkit-text-stroke:.073em #32162a;paint-order:stroke fill;text-shadow:0 .046em #d26332,0 .08em #331729}
+.hall h1 span{display:block;color:var(--gold);font-size:.85em;letter-spacing:.045em;margin-top:.08em}
+.hall h1 span:before,.hall h1 span:after{content:"✦";font: .5em monospace;vertical-align:20%;margin:0 .33em}
+.stations{position:absolute;display:grid;grid-template-columns:repeat(3,1fr);width:97%;top:35%;height:43%}
+.stations button{display:flex;align-items:flex-end;justify-content:center;background:none;border:none;padding:0}
+.stations span,.hall-footer button.room-button{border:3px solid #ffb657;box-shadow:0 0 0 4px var(--night),0 6px 0 4px #180f23, inset 0 -5px 0 #39182c;background:#622637;color:var(--paper);font-weight:400;text-transform:uppercase;font-size:clamp(24px,3vw,52px);line-height:1;letter-spacing:.025em;min-width:17vw;padding:.18em .52em .27em;border-radius:2px}
+.stations button[data-active=true] span,.hall-footer button.room-button:hover{color:#321529;background:var(--gold);border-color:#fff1a1;box-shadow:0 0 0 4px var(--night),0 6px 0 4px #180f23,inset 0 -6px 0 #f58934}
+.stations button[data-active=true] span:before{content:"▶ ";font-size:.64em;vertical-align:9%}
+.hall-footer{text-align:center;margin-bottom:3.5vh}
+.hall-footer p{font-size:clamp(20px,2vw,34px);margin:0 0 1.5vh;text-shadow:2px 3px var(--night)}
+.hall-footer button.room-button{font-size:clamp(21px,1.9vw,36px);min-width:0;background:var(--night);padding:.28em .8em;margin:0 .44em;text-transform:none;border-width:2px}
+.menu-main:has(.menu-panel) .menu-scene{filter:brightness(.45) blur(4px)}
+.menu-main>.menu-panel{--menu-panel-width:32rem}

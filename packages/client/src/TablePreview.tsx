@@ -1,3 +1,4 @@
+import {Inn} from "./Inn";import {Light} from "./Light";
 import { Canvas } from "@react-three/fiber";
 import type { RoomPlayer } from "@tabletop-arcade/shared";
 import { useRef, useState } from "react";
@@ -44,6 +45,7 @@ export default function TablePreview({
         dpr={[1, 1.5]}
         style={inRoom ? { pointerEvents: "inherit" } : undefined}
       >
+        <Inn view="cards"/><Light/>
         {!inRoom && <MenuTableCamera />}
         {inRoom && !blackjack && <SeatCamera angle={0} />}
         <BlackjackSurface onDraw={blackjack ? onDraw : undefined} />
