@@ -26,11 +26,11 @@ export function positionBlackjackCamera(
   const halfWidth = MathUtils.degToRad(aspect < 1 ? 30 : 26.5);
   const fitHeight = 2 * Math.atan(Math.tan(halfWidth) / aspect);
   const side = Math.sin(angle);
-  camera.position.set(side * 9.4, 6.65, Math.cos(angle) * 8.45);
+  camera.position.set(side * 9.4, 5.2 + 1.45*side**2, Math.cos(angle) * 8.25);
   camera.lookAt(0, 0, 0);
   // The long axis extends toward the camera at the end seats.
   camera.fov = Math.max(37 + 9 * side ** 2, MathUtils.radToDeg(fitHeight));
-  camera.setViewOffset(width, height, 0, height * 0.052, width, height);
+  camera.setViewOffset(width, height, 0, height * 0.021, width, height);
 }
 
 export const pileCardScale = 0.35;

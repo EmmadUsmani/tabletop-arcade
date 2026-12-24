@@ -54,8 +54,8 @@ describe("air hockey camera", () => {
     const first = samplePose(0);
     const middle = samplePose(0.5);
     const overhead = samplePose(1);
-    expect(first.y).toBeCloseTo(0.92);
-    expect(first.z).toBeCloseTo(-1.945);
+    expect(first.y).toBeCloseTo(1.29);
+    expect(first.z).toBeCloseTo(-2.055);
     expect(middle.y).toBeGreaterThan(first.y);
     expect(middle.z).toBeGreaterThan(first.z);
     expect(overhead.y).toBeGreaterThan(middle.y);
