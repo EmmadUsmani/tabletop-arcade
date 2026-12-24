@@ -6,7 +6,7 @@ import {
 import { lazy, useEffect, useState } from "react";
 import { AirHockeyRoom } from "./AirHockeyRoom";
 import { DebugGameList } from "./DebugGameList";
-import { HomePlayMenu } from "./HomePlayMenu";
+import { HomePlayMenu, Mark } from "./HomePlayMenu";
 import { PoolRoom } from "./PoolRoom";
 import { RoomEntry, RoomView } from "./Rooms";
 import { ScenePreview } from "./ScenePreview";
@@ -17,7 +17,7 @@ import { useBlackjackControls } from "./useBlackjackControls";
 import { useRooms } from "./useRooms";
 
 const TablePreview = lazy(() => import("./TablePreview"));
-const HomePreview = lazy(() => import("./HomePreview"));
+const HomePreview = lazy(() => import("./Showroom"));
 
 const connectionLabels: Record<ConnectionStatus, string> = {
   connecting: "Connecting…",
@@ -26,8 +26,8 @@ const connectionLabels: Record<ConnectionStatus, string> = {
 };
 
 export function App() {
-  const [mode, setMode] = useState<"solo" | "multiplayer">();
-  const [game, setGame] = useState<RoomGame>("blackjack");
+  const [mode, setMode] = useState<"solo" | "multiplayer" | "join">();
+  const [game, setGame] = useState<RoomGame>("pool");
   useEffect(() => {
     document.addEventListener("click", enableSoundOnClick, true);
     return () =>
@@ -117,12 +117,9 @@ export function App() {
 
   return (
     <div className="menu-screen" data-home-game={home ? game : undefined}>
-      <header className="masthead">
-        <span aria-hidden="true" className="arcade-mark">
-          ◆
-        </span>
-        <span>Tabletop Arcade</span>
-        {connectionStatus}
+      <header className="club-header">
+      <Mark/><strong>Tabletop Arcade</strong>{connectionStatus}
+      {home && !mode && <button type="button" onClick={()=>setMode("join")}>Join room <span>↗</span></button>}
       </header>
 
       <main className="menu-main">
@@ -130,8 +127,8 @@ export function App() {
           <p className="seat-restoring">Rejoining your seat…</p>
         ) : debug && !invite ? (
           <DebugGameList disabled={disabled} notice={notice} act={act} />
-        ) : invite || mode === "multiplayer" ? (
-          <RoomEntry
+        ) : invite || mode === "multiplayer" || mode==="join" ? (
+          <RoomEntry initialJoin={mode==="join"}
             act={(intent) => void act(intent)}
             debug={debug}
             invite={invite}
@@ -153,7 +150,7 @@ export function App() {
             onBack={() => setMode(undefined)}
           />
         ) : (
-          <HomePlayMenu
+          <HomePlayMenu disabled={disabled} quick={()=>void act({type:"create_solo_room",nickname:"Me",settings:game==="blackjack"?{game,cpuCount:2,hands:5,autoStand:false}:{game,cpuCount:1}})}
             game={game}
             selectGame={setGame}
             selectMode={setMode}
@@ -173,7 +170,7 @@ export function App() {
               {debug ? (
                 <TablePreview />
               ) : (
-                <HomePreview game={backdropGame} interactive={!restoring} />
+                <HomePreview game={backdropGame}  />
               )}
             </ScenePreview>
           </div>

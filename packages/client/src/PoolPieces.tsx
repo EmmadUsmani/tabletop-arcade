@@ -6,44 +6,40 @@ import {
 } from "@tabletop-arcade/shared";
 import { type Ref, useEffect, useMemo } from "react";
 import { CanvasTexture, type Group, SRGBColorSpace } from "three";
+import { Contact } from "./Club";
 import { cuePullback, cueSpinPoint } from "./PoolPointer";
 import { poolBallColor } from "./poolBallColors";
 
 const { ballRadius } = poolTable;
 
-// Fixed scene coordinates shared by the key light and the cloth shadows.
 export const poolKeyLight = { x: 0.8, y: 3.5, z: 1.35 };
-const shadowX = (-poolKeyLight.x * ballRadius) / poolKeyLight.y;
-const shadowZ = (-poolKeyLight.z * ballRadius) / poolKeyLight.y;
-const shadowAngle = Math.atan2(-shadowZ, shadowX);
-const shadowStretch =
-  Math.hypot(poolKeyLight.x, poolKeyLight.y, poolKeyLight.z) / poolKeyLight.y;
 
 function ballTexture(number: number) {
   const canvas = document.createElement("canvas");
-  canvas.width = 256;
-  canvas.height = 128;
+  canvas.width = 1024;
+  canvas.height = 512;
   const context = canvas.getContext("2d");
   if (!context) return undefined;
+  context.scale(4,4);
   const stripe = number > 8;
   const color = poolBallColor(number);
   context.fillStyle = stripe ? "#f8f4de" : color;
-  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.fillRect(0, 0, 256,128);
   if (stripe) {
     context.fillStyle = color;
-    context.fillRect(0, 33, canvas.width, 62);
+    context.fillRect(0, 33, 256,62);
   }
   if (number) {
-    for (const x of [0, 64, 128, 192, 256]) {
+    for (const x of [64,192]) {
       context.fillStyle = "#fff6df";
       context.beginPath();
-      context.arc(x, 64, 20, 0, 2 * Math.PI);
+      context.arc(x, 64, 19, 0, 2 * Math.PI);
       context.fill();
       context.fillStyle = "#21211e";
-      context.font = "bold 24px Arial";
+      context.font = "bold 27px Arial";
       context.textAlign = "center";
       context.textBaseline = "middle";
-      context.fillText(String(number), x, 65);
+      context.fillText(String(number), x, 66);
     }
   } else {
     context.fillStyle = "#c8bea6";
@@ -74,27 +70,15 @@ export function PoolBallModel({
 
   return (
     <group ref={groupRef} position={[position.x, 0, -position.y]}>
-      <mesh
-        rotation={[-Math.PI / 2, 0, shadowAngle]}
-        position={[shadowX, 0.0014, shadowZ]}
-        scale={[shadowStretch, 1, 1]}
-      >
-        <circleGeometry args={[ballRadius, 18]} />
-        <meshBasicMaterial
-          color="#0a2119"
-          transparent
-          opacity={0.38}
-          depthWrite={false}
-        />
-      </mesh>
+<group position={[0,.0005,0]}><Contact size={ballRadius*3.6}/></group>
       <group ref={sphereRef} position={[0, ballRadius, 0]}>
         {/* The cue emblem starts just to the side of the break's strike point. */}
-        <mesh rotation={number ? [0.64, 0.28, 0.47] : [0, Math.PI - 0.38, 0]}>
-          <sphereGeometry args={[ballRadius, 32, 24]} />
-          <meshStandardMaterial
+        <mesh castShadow receiveShadow rotation={number ? [-.56,.18,-.21] : [0, Math.PI - 0.38, 0]}>
+          <sphereGeometry args={[ballRadius, 64, 48]} />
+          <meshPhysicalMaterial clearcoat={1} clearcoatRoughness={.1} envMapIntensity={1.1}
             map={texture}
             color={texture ? "#fff" : poolBallColor(number)}
-            roughness={0.36}
+            roughness={0.22}
           />
         </mesh>
       </group>

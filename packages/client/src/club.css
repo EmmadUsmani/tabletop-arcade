@@ -1,0 +1,42 @@
+:root{--orange:#ff603d;--plate:#141819;--white:#fffaf0;font-family:"DM Sans",sans-serif;color:var(--white);background:#090e10}
+button,input,select{font:inherit}
+.menu-screen{--edge:5.5vw;--menu-header:68px}
+.club-header,.showcase,.showcase nav,.launch,.launch button,.configure,.showcase nav button,.edition{display:flex;align-items:center}
+.club-header{position:absolute;z-index:3;inset:4.5vh var(--edge) auto;gap:14px}
+.club-header svg,.edition{color:var(--orange)}
+.club-header strong,.showcase h1,.showcase nav button,.room-screen h1,.menu-panel h1{font:700 30px/.95 "Barlow Condensed",sans-serif;letter-spacing:-.02em;text-transform:uppercase}
+.club-header .connection-status{color:#d3ddd9;font-size:13px;margin-right:14px}
+.club-header .connection-status[data-status=connected]:before{background:#73ddaa}
+.club-header button,.launch button,.configure,.showcase nav button{background:none;border:none;color:inherit;cursor:pointer;font-weight:700}
+.club-header button,.launch button{border:1px solid #fff6;border-radius:7px;padding:12px 22px}
+.club-header button span,.launch span{margin-left:14px;font-size:19px}
+.menu-main{align-items:center;padding:105px var(--edge) 32px}
+.menu-scene:after,.room-scene:after{content:"";pointer-events:none;position:absolute;inset:0;background:linear-gradient(90deg,#050b0ff5,#050b0fbb 25%,transparent 63%),linear-gradient(#020608ba,transparent 32%,transparent 60%,#030709ef)}
+.showcase{position:absolute;inset:0 var(--edge);z-index:1;pointer-events:none}
+.showcase button,.showcase nav{pointer-events:auto}
+.title-block{animation:appear .45s ease-out;transform:translateY(-4vh)}
+@keyframes appear{from{opacity:0;translate:0 16px}}
+.edition,.showcase small{font:700 14px "DM Sans";letter-spacing:.18em}
+.edition i{width:38px;height:3px;background:currentColor;margin-right:14px}
+.showcase h1{font-size:min(12.5vw,21vh);margin:6px 0 20px;letter-spacing:-.035em;line-height:.98}
+.menu-screen:not([data-home-game=pool]) .showcase h1{font-size:min(9vw,17vh)}
+.title-block p{font-size:19px;color:#e0e6e4;margin:0 0 38px}
+.title-block b{padding:0 9px;color:#ffffff66}
+.launch{gap:14px}
+.launch button{height:60px;justify-content:center;font-size:17px;min-width:175px}
+.launch .instant{background:var(--orange);border-color:transparent;color:#121414;gap:12px}
+.configure{font-size:14px;gap:10px;padding:19px 0;color:#c9d2d1}
+.showcase nav{position:absolute;bottom:6.5vh;width:100%;border-top:1px solid #fff4}
+.showcase nav button{width:33.33%;border-top:3px solid transparent;margin-top:-2px;padding:28px 24px 8px;font-size:27px;gap:18px;color:#afb9b9;transition:.25s}
+.showcase small{margin-left:auto;font-size:13px}
+.showcase nav button[aria-pressed=true]{color:var(--white);border-color:var(--orange);background:linear-gradient(#ffffff12,transparent)}
+.showcase nav button[aria-pressed=true] :is(svg,small){color:var(--orange)}
+.showcase button:hover,.club-header button:hover{color:white;background-color:#ffffff20}
+.launch .instant:hover{background:#ff7859;color:#141414}
+.menu-main>.menu-panel,.room-popover,.waiting-content{background:#101719ed;border:1px solid #fff2;border-radius:13px;padding:26px;box-shadow:0 22px 70px #0005}
+.menu-main>.menu-panel{inline-size:min(100%,450px)}
+.menu-panel h1{font-size:56px;margin:15px 0 24px}
+.room-button,.room-button.compact,.entry-modes button,.room-form :is(input,select){background:#243032;color:#faf7ee;border:1px solid #fff3;border-radius:6px}
+.room-button.primary,.room-button.primary.compact,.entry-modes button[aria-pressed=true]{background:var(--orange);color:#0c1011;border-color:transparent}
+.room-button:hover:enabled{background:#fff5df;color:#101717}
+@media(max-width:800px){.club-header .connection-status{display:none}.club-header button{margin-left:auto;padding:8px}.club-header strong{font-size:21px}.showcase nav button{padding:16px 2px;font-size:18px;justify-content:center}.showcase nav :is(svg,small){display:none}.launch button{min-width:0;padding:10px 15px;height:50px}.showcase h1,.menu-screen:not([data-home-game=pool]) .showcase h1{font-size:17vw}.title-block{transform:translateY(9vh)}.title-block p{font-size:16px;margin-bottom:18px}.menu-scene:after{background:linear-gradient(#050b0fcc,transparent 30%,#050b0fee 80%)}}
