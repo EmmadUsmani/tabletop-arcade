@@ -1,5 +1,4 @@
 import { Billboard, Line } from "@react-three/drei";
-import {PierLight} from "./PierLight";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
   type PoolAimPreview,
@@ -14,6 +13,7 @@ import {
 } from "@tabletop-arcade/shared";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Group } from "three";
+import { PierLight } from "./PierLight";
 import {
   PoolCamera,
   type PoolHudInsets,
@@ -122,9 +122,9 @@ function AimGuide({
       <Line
         points={[onCloth(cue), onCloth(ghost)]}
         color="#f2ebcc"
-        lineWidth={1.4}
+        lineWidth={1.9}
         transparent
-        opacity={0.55}
+        opacity={0.72}
         depthWrite={false}
       />
       <Line
@@ -240,7 +240,13 @@ export default function PoolScene({
           shotTiming={shotTiming}
           reducedMotion={reducedMotion}
         />
-        <group position={[poolTable.length/2,0,-poolTable.width/2]}><PierLight size={1.18}/></group><PoolTable showFloor={false} onDraw={ready ? undefined : () => setReady(true)} />
+        <group position={[poolTable.length / 2, 0, -poolTable.width / 2]}>
+          <PierLight size={1.18} />
+        </group>
+        <PoolTable
+          showFloor={false}
+          onDraw={ready ? undefined : () => setReady(true)}
+        />
         <PoolBalls
           balls={balls}
           playback={playback}

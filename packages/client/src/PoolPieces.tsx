@@ -19,6 +19,21 @@ const shadowAngle = Math.atan2(-shadowZ, shadowX);
 const shadowStretch =
   Math.hypot(poolKeyLight.x, poolKeyLight.y, poolKeyLight.z) / poolKeyLight.y;
 
+function softShadow() {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 96;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  const fade = ctx.createRadialGradient(48, 48, 0, 48, 48, 48);
+  fade.addColorStop(0, "#040219ff");
+  fade.addColorStop(0.24, "#02051bd4");
+  fade.addColorStop(0.57, "#01102080");
+  fade.addColorStop(1, "#04112000");
+  ctx.fillStyle = fade;
+  ctx.fillRect(0, 0, 96, 96);
+  return new CanvasTexture(canvas);
+}
+let shadow: CanvasTexture | undefined;
 function ballTexture(number: number) {
   const canvas = document.createElement("canvas");
   canvas.width = 256;
@@ -34,7 +49,7 @@ function ballTexture(number: number) {
     context.fillRect(0, 33, canvas.width, 62);
   }
   if (number) {
-    for (const x of [0, 64, 128, 192, 256]) {
+    for (const x of [64, 192]) {
       context.fillStyle = "#fff6df";
       context.beginPath();
       context.arc(x, 64, 20, 0, 2 * Math.PI);
@@ -69,6 +84,7 @@ export function PoolBallModel({
   groupRef?: Ref<Group>;
   sphereRef?: Ref<Group>;
 }) {
+  shadow ??= softShadow();
   const texture = useMemo(() => ballTexture(number), [number]);
   useEffect(() => () => texture?.dispose(), [texture]);
 
@@ -76,14 +92,14 @@ export function PoolBallModel({
     <group ref={groupRef} position={[position.x, 0, -position.y]}>
       <mesh
         rotation={[-Math.PI / 2, 0, shadowAngle]}
-        position={[shadowX, 0.0014, shadowZ]}
+        position={[shadowX * 0.5, 0.0014, shadowZ * 0.5]}
         scale={[shadowStretch, 1, 1]}
       >
-        <circleGeometry args={[ballRadius, 18]} />
+        <planeGeometry args={[ballRadius * 3, ballRadius * 3]} />
         <meshBasicMaterial
-          color="#0a2119"
+          map={shadow}
           transparent
-          opacity={0.38}
+          opacity={0.94}
           depthWrite={false}
         />
       </mesh>

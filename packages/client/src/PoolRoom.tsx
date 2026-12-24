@@ -371,10 +371,41 @@ export function PoolRoom({
   }
 
   const handleViewShortcut = useEffectEvent((event: KeyboardEvent) => {
-    if(canShoot && !event.altKey && !event.metaKey && !event.ctrlKey && !event.defaultPrevented && !(event.target instanceof HTMLElement && event.target.closest("input,button,select,textarea,[contenteditable]")) && !document.querySelector(":popover-open")){
-     if(event.code==="Space"){event.preventDefault();if(!event.repeat)shoot(power);return}
-     if(event.key==="ArrowLeft"||event.key==="ArrowRight"){event.preventDefault();changeAim(aim+(event.key==="ArrowLeft"?1:-1)*(event.shiftKey?1:0.05));return}
-     if(event.key==="ArrowUp"||event.key==="ArrowDown"){event.preventDefault();setPower(Math.min(100,Math.max(1,power+(event.key==="ArrowUp"?2:-2))));return}
+    if (
+      canShoot &&
+      !event.altKey &&
+      !event.metaKey &&
+      !event.ctrlKey &&
+      !event.defaultPrevented &&
+      !(
+        event.target instanceof HTMLElement &&
+        event.target.closest("input,button,select,textarea,[contenteditable]")
+      ) &&
+      !document.querySelector(":popover-open")
+    ) {
+      if (event.code === "Space") {
+        event.preventDefault();
+        if (!event.repeat) shoot(power);
+        return;
+      }
+      if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+        event.preventDefault();
+        changeAim(
+          aim +
+            (event.key === "ArrowLeft" ? 1 : -1) * (event.shiftKey ? 1 : 0.05),
+        );
+        return;
+      }
+      if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+        event.preventDefault();
+        setPower(
+          Math.min(
+            100,
+            Math.max(1, power + (event.key === "ArrowUp" ? 2 : -2)),
+          ),
+        );
+        return;
+      }
     }
     if (
       !canAim ||
@@ -467,7 +498,8 @@ export function PoolRoom({
               controls={
                 canAim && !disabled
                   ? {
-                      mode: "aim",plan:view==="overhead",
+                      mode: "aim",
+                      plan: view === "overhead",
                       aim,
                       onAim: changeAim,
                       onPower: setPower,
@@ -556,7 +588,11 @@ export function PoolRoom({
                     )}
                   </div>
                 )}
-                {canAim&&view==="overhead"&&<p className="pool-hint">Click the cloth to line up a shot · V to return</p>}
+                {canAim && view === "overhead" && (
+                  <p className="pool-hint">
+                    Click the cloth to line up a shot · V to return
+                  </p>
+                )}
                 {target && (
                   <p className="pool-hint">First contact · {target}</p>
                 )}
@@ -746,7 +782,10 @@ export function PoolRoom({
                     <>
                       <button
                         type="submit"
-                        form="pool-shot" aria-keyshortcuts="Space" title="Space to shoot · Left/right to fine aim · Up/down for power"
+                        form="pool-shot"
+                        aria-label="Shoot"
+                        aria-keyshortcuts="Space"
+                        title="Space to shoot · Left/right to fine aim · Up/down for power"
                         className="room-button primary compact"
                         disabled={!canShoot}
                       >

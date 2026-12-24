@@ -71,13 +71,16 @@ function createFelt() {
     ink.fillText(cardSymbols[suit], x, -0.54);
   }
 
-  ink.fillStyle="#efc597";ink.font="bold 0.145px Georgia";ink.fillText("B L A C K J A C K   •   3 : 2",0,-.16);
-  const grain=ink.getImageData(0,0,canvas.width,canvas.height);
-  for(let i=0;i<grain.data.length;i+=4){
-    const n=(Math.random()-.5)*17;
-    for(let j=0;j<3;j++) grain.data[i+j]=(grain.data[i+j]??0)+n
+  ink.fillStyle = "#efc597";
+  ink.font = "bold 0.145px Georgia";
+  ink.fillText("B L A C K J A C K   •   3 : 2", 0, -0.16);
+  const grain = ink.getImageData(0, 0, canvas.width, canvas.height);
+  for (let i = 0; i < grain.data.length; i += 4) {
+    const n = (Math.random() - 0.5) * 17;
+    for (let j = 0; j < 3; j++)
+      grain.data[i + j] = (grain.data[i + j] ?? 0) + n;
   }
-  ink.putImageData(grain,0,0);
+  ink.putImageData(grain, 0, 0);
   const map = new CanvasTexture(canvas);
   map.colorSpace = SRGBColorSpace;
   map.anisotropy = 4;

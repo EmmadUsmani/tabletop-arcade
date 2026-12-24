@@ -1,8 +1,4 @@
-import {
-  debugPath,
-  type RoomGame,
-
-} from "@tabletop-arcade/shared";
+import { debugPath, type RoomGame } from "@tabletop-arcade/shared";
 import { lazy, useEffect, useState } from "react";
 import { AirHockeyRoom } from "./AirHockeyRoom";
 import { DebugGameList } from "./DebugGameList";
@@ -17,7 +13,6 @@ import { useBlackjackControls } from "./useBlackjackControls";
 import { useRooms } from "./useRooms";
 
 const TablePreview = lazy(() => import("./TablePreview"));
-
 
 const connectionLabels: Record<ConnectionStatus, string> = {
   connecting: "Connecting…",
@@ -63,8 +58,14 @@ export function App() {
     </span>
   );
 
-  useEffect(()=>{if(membership)setMode(undefined)},[membership]);
-  useEffect(()=>{if(!mode)return; const close=(e:KeyboardEvent)=>{if(e.key==="Escape")setMode(undefined)};window.addEventListener("keydown",close);return()=>window.removeEventListener("keydown",close)},[mode]);
+  useEffect(() => {
+    if (!mode || membership) return;
+    const close = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMode(undefined);
+    };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [mode, membership]);
   if (membership) {
     const { room, playerId, blackjack } = membership;
     const viewProps = {
@@ -116,17 +117,17 @@ export function App() {
 
   const home = !debug && !invite;
 
-
   return (
     <div className="menu-screen" data-home-game={home ? game : undefined}>
-      {connection!=="connected"&&<div className="pier-network">{connectionStatus}</div>}
-      <main className={home&&!mode&&!restoring?"pier":"menu-main"}>
+      <div className="pier-network">{connectionStatus}</div>
+      <main className={home && !mode && !restoring ? "pier" : "menu-main"}>
         {restoring ? (
           <p className="seat-restoring">Rejoining your seat…</p>
         ) : debug && !invite ? (
           <DebugGameList disabled={disabled} notice={notice} act={act} />
-        ) : invite || mode === "multiplayer" || mode==="join" ? (
-          <RoomEntry initialJoin={mode==="join"}
+        ) : invite || mode === "multiplayer" || mode === "join" ? (
+          <RoomEntry
+            initialJoin={mode === "join"}
             act={(intent) => void act(intent)}
             debug={debug}
             invite={invite}
@@ -148,7 +149,9 @@ export function App() {
             onBack={() => setMode(undefined)}
           />
         ) : (
-          <HomePlayMenu act={act} disabled={disabled}
+          <HomePlayMenu
+            act={act}
+            disabled={disabled}
             game={game}
             selectGame={setGame}
             selectMode={setMode}

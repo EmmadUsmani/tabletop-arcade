@@ -1,20 +1,30 @@
-import {PierLight} from "./PierLight";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
   type AirHockeySeat,
-  airHockeyPushSteps,clampAirHockeyMallet,
+  airHockeyPushSteps,
   airHockeyPushTarget,
   airHockeyStepMs,
+  clampAirHockeyMallet,
   createAirHockey,
   moveAirHockeyMallet,
   type Vector2,
 } from "@tabletop-arcade/shared";
 import { type RefObject, useLayoutEffect, useRef, useState } from "react";
-import { Plane,Raycaster,Vector2 as ScreenPoint,Vector3,type Group, MathUtils, type Mesh, PerspectiveCamera } from "three";
+import {
+  type Group,
+  MathUtils,
+  type Mesh,
+  PerspectiveCamera,
+  Plane,
+  Raycaster,
+  Vector2 as ScreenPoint,
+  Vector3,
+} from "three";
 import { AirHockeyMallet, AirHockeyPuck } from "./AirHockeyPieces";
 import { AirHockeyRink } from "./AirHockeyRink";
 import { positionAirHockeyCamera } from "./airHockeyCamera";
 import type { AirHockeyUpdates } from "./airHockeyUpdates";
+import { PierLight } from "./PierLight";
 
 const initial = createAirHockey();
 const cameraFlightSeconds = 0.6;
@@ -90,21 +100,33 @@ function Pieces({
   pushedAt: RefObject<number>;
   active: boolean;
 }) {
-  const {camera,gl}=useThree();
-  useLayoutEffect(()=>{
-    if(!active)return;
-    const canvas=gl.domElement;
-    const ray=new Raycaster(), plane=new Plane(new Vector3(0,1,0),-.02),hit=new Vector3(),point=new ScreenPoint();
-    function track(event:PointerEvent){
-      if(document.pointerLockElement||event.pointerType!=="mouse"||event.buttons)return;
-      const rect=canvas.getBoundingClientRect();
-      point.set((event.clientX-rect.left)*2/rect.width-1,1-(event.clientY-rect.top)*2/rect.height);
-      ray.setFromCamera(point,camera);
-      if(ray.ray.intersectPlane(plane,hit))target.current=clampAirHockeyMallet(seat,{x:hit.x,y:hit.z})
+  const { camera, gl } = useThree();
+  useLayoutEffect(() => {
+    if (!active) return;
+    const canvas = gl.domElement;
+    const ray = new Raycaster(),
+      plane = new Plane(new Vector3(0, 1, 0), -0.02),
+      hit = new Vector3(),
+      point = new ScreenPoint();
+    function track(event: PointerEvent) {
+      if (
+        document.pointerLockElement ||
+        event.pointerType !== "mouse" ||
+        event.buttons
+      )
+        return;
+      const rect = canvas.getBoundingClientRect();
+      point.set(
+        ((event.clientX - rect.left) * 2) / rect.width - 1,
+        1 - ((event.clientY - rect.top) * 2) / rect.height,
+      );
+      ray.setFromCamera(point, camera);
+      if (ray.ray.intersectPlane(plane, hit))
+        target.current = clampAirHockeyMallet(seat, { x: hit.x, y: hit.z });
     }
-    canvas.addEventListener("pointermove",track);
-    return ()=>canvas.removeEventListener("pointermove",track)
-  },[active,camera,gl,seat,target]);
+    canvas.addEventListener("pointermove", track);
+    return () => canvas.removeEventListener("pointermove", track);
+  }, [active, camera, gl, seat, target]);
   const puck = useRef<Mesh>(null);
   const first = useRef<Group>(null);
   const second = useRef<Group>(null);
@@ -153,8 +175,19 @@ export default function AirHockeyScene({
   return (
     <Canvas shadows="percentage" camera={{ near: 0.1, far: 12 }} dpr={[1, 1.5]}>
       <Camera seat={props.seat} overhead={overhead} />
-      <PierLight/><ambientLight intensity={0.28} />
-      <directionalLight position={[-2, 4, 3]} intensity={0.65} castShadow shadow-mapSize={[1024,1024]} shadow-camera-left={-1.6} shadow-camera-right={1.6} shadow-camera-top={1.6} shadow-camera-bottom={-1.6} shadow-normalBias={0.001} />
+      <PierLight />
+      <ambientLight intensity={0.28} />
+      <directionalLight
+        position={[-2, 4, 3]}
+        intensity={0.65}
+        castShadow
+        shadow-mapSize={[1024, 1024]}
+        shadow-camera-left={-1.6}
+        shadow-camera-right={1.6}
+        shadow-camera-top={1.6}
+        shadow-camera-bottom={-1.6}
+        shadow-normalBias={0.001}
+      />
       <AirHockeyRink />
       <Pieces {...props} />
     </Canvas>

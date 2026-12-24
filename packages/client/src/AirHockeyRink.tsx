@@ -34,6 +34,22 @@ function createIce() {
     }
   }
   ink.fill();
+  // Curved parallel lines repeat the blue shop curtain's wave motif.
+  ink.strokeStyle = "#25497266";
+  ink.lineWidth = 3;
+  for (const y of [0, 896]) {
+    for (let x = 0; x <= 512; x += 64) {
+      for (let r = 14; r <= 32; r += 6) {
+        ink.beginPath();
+        ink.arc(x, y, r, 0, Math.PI * 2);
+        ink.stroke();
+      }
+    }
+  }
+  ink.fillStyle = "#315a8277";
+  ink.font = "bold 17px monospace";
+  ink.textAlign = "center";
+  ink.fillText("L A N T E R N   P I E R", 256, 565);
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
   texture.anisotropy = 8;
@@ -57,7 +73,11 @@ function Goal({ side }: { side: number }) {
           args={[endRail, 0.042, railWidth]}
           radius={0.006}
         >
-          <meshStandardMaterial color="#377699" metalness={0.52} roughness={0.24} />
+          <meshStandardMaterial
+            color="#377699"
+            metalness={0.52}
+            roughness={0.24}
+          />
         </RoundedBox>
       ))}
       <RoundedBox
@@ -147,7 +167,8 @@ export function AirHockeyRink({ onDraw }: { onDraw?: () => void }) {
       <mesh
         position={[0, 0.0012, 0]}
         rotation={[-Math.PI / 2, 0, 0]}
-        receiveShadow onAfterRender={onDraw}
+        receiveShadow
+        onAfterRender={onDraw}
       >
         <planeGeometry args={[width, length]} />
         <meshStandardMaterial
@@ -177,7 +198,11 @@ export function AirHockeyRink({ onDraw }: { onDraw?: () => void }) {
             args={[railWidth, 0.042, length + 2 * railWidth]}
             radius={0.007}
           >
-            <meshStandardMaterial color="#377699" metalness={0.52} roughness={0.24} />
+            <meshStandardMaterial
+              color="#377699"
+              metalness={0.52}
+              roughness={0.24}
+            />
           </RoundedBox>
           <mesh position={[side * (halfWidth + 0.012), -0.081, 0]}>
             <boxGeometry args={[0.033, 0.009, length - 0.06]} />
@@ -192,7 +217,7 @@ export function AirHockeyRink({ onDraw }: { onDraw?: () => void }) {
                 (seat === 0 ? 1 : -1) * halfLength * 0.58,
               ]}
             >
-              <boxGeometry args={[0.004, 0.002, length * 0.29]} />
+              <boxGeometry args={[0.009, 0.002, length * 0.35]} />
               <meshBasicMaterial color={color} />
             </mesh>
           ))}

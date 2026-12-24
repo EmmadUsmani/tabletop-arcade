@@ -34,12 +34,10 @@ for (const { width, height, suffix } of [
       page.getByRole("heading", { name: "Debug games" }),
     ).toBeInViewport();
     await expect(page.getByRole("status")).toHaveText("Connected");
-    const backdrop = page.getByRole("figure", { name: "Table backdrop" });
-    const canvas = backdrop.locator("canvas");
-    await expect(canvas).toBeVisible();
-    await expect
-      .poll(() => canvas.boundingBox())
-      .toEqual({ x: 0, y: 0, width, height });
+    await expect(page.locator(".menu-screen")).toHaveCSS(
+      "background-image",
+      /pier.png/,
+    );
     await expect(page.getByText("Loading 3D preview…")).toBeHidden();
     for (const game of ["blackjack", "pool", "air hockey"]) {
       const play = page.getByRole("button", { name: `Play ${game}` });
@@ -293,14 +291,10 @@ test("a copied debug link seats a second human in the same game", async ({
     await expect(
       guest.getByRole("heading", { name: "Join debug room" }),
     ).toBeInViewport();
-    await expect
-      .poll(() =>
-        guest
-          .getByRole("figure", { name: "Table backdrop" })
-          .locator("canvas")
-          .boundingBox(),
-      )
-      .toEqual({ x: 0, y: 0, width: 390, height: 844 });
+    await expect(guest.locator(".menu-screen")).toHaveCSS(
+      "background-image",
+      /pier.png/,
+    );
     await guest.getByLabel("Your nickname").fill("Lee");
     await guest.getByRole("button", { name: "Join room" }).click();
     const hostList = page.getByRole("list", { name: "Player hands" });

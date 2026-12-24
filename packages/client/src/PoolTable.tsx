@@ -1,6 +1,8 @@
-import {useMemo,useEffect} from "react";import {fabric} from "./PierLight";import { RoundedBox } from "@react-three/drei";
+import { RoundedBox } from "@react-three/drei";
 import { poolTable } from "@tabletop-arcade/shared";
+import { useEffect, useMemo } from "react";
 import { BackSide, Vector2 } from "three";
+import { fabric } from "./PierLight";
 import {
   poolPocketCaps,
   poolRailWidth,
@@ -93,7 +95,13 @@ export default function PoolTable({
   onDraw?: () => void;
   showFloor?: boolean;
 }) {
-  const clothMap=useMemo(()=>{const t=fabric(); t.repeat.set(1/length,1/width);return t},[]);useEffect(()=>()=>clothMap.dispose(),[clothMap]);return (
+  const clothMap = useMemo(() => {
+    const t = fabric();
+    t.repeat.set(1 / length, 1 / width);
+    return t;
+  }, []);
+  useEffect(() => () => clothMap.dispose(), [clothMap]);
+  return (
     <>
       {showFloor && (
         <mesh position={[length / 2, -0.76, -width / 2]}>
@@ -118,7 +126,11 @@ export default function PoolTable({
         </mesh>
         <mesh onAfterRender={onDraw}>
           <shapeGeometry args={[cloth, 16]} />
-          <meshStandardMaterial map={clothMap} color="#096456" roughness={0.98} />
+          <meshStandardMaterial
+            map={clothMap}
+            color="#096456"
+            roughness={0.98}
+          />
         </mesh>
         <mesh position={[0, 0, -0.053]}>
           <extrudeGeometry args={[rail, railDepth]} />

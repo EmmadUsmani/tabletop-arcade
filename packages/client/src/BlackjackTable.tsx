@@ -419,6 +419,9 @@ export function BlackjackTable({
           className="table-dealer-label"
           cue={dealerCue}
         >
+          {ownIndex === 0 && (
+            <img className="dealer-cat" src="/dealer.svg" alt="" />
+          )}
           <strong>Dealer</strong>
           {dealerCue && (
             <span key={dealerCue} className="table-action-cue">

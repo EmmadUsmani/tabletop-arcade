@@ -27,6 +27,7 @@ import {
 import { BlackjackHud } from "./BlackjackHud";
 import { BlackjackScoreboard } from "./BlackjackScoreboard";
 import { DebugControls } from "./DebugControls";
+import { quickPlay } from "./quickPlay";
 import { SoundSettings } from "./SoundSettings";
 import type { RoomIntent } from "./transport";
 import type { BlackjackControls } from "./useBlackjackControls";
@@ -148,7 +149,7 @@ function RoomSettingFields({
 }
 
 interface EntryProps {
-initialJoin?:boolean;
+  initialJoin?: boolean;
   act: (
     intent: Extract<RoomIntent, { type: "create_room" | "join_room" }>,
   ) => void;
@@ -164,7 +165,7 @@ initialJoin?:boolean;
 }
 
 export function RoomEntry({
-initialJoin,
+  initialJoin,
   act,
   debug,
   invite,
@@ -176,7 +177,9 @@ initialJoin,
   onGameChange,
   onBack,
 }: EntryProps) {
-  const [mode, setMode] = useState<"create" | "join">(initialJoin?"join":"create");
+  const [mode, setMode] = useState<"create" | "join">(
+    initialJoin ? "join" : "create",
+  );
   const [error, setError] = useState("");
   const nicknameInput = useRef<HTMLInputElement>(null);
   const joinMode = !!invite || mode === "join";
@@ -584,6 +587,46 @@ export function RoomView({
         </div>
         <div className="room-tools">
           {connectionStatus}
+          {room.solo && (
+            <>
+              <button
+                className="room-button compact"
+                type="button"
+                popoverTarget="walk"
+              >
+                Next shop
+              </button>
+              <section
+                className="room-popover"
+                id="walk"
+                popover="auto"
+                aria-label="Switch games"
+              >
+                <h2>Lantern Pier</h2>
+                <p>Leave this game and start a fresh solo game.</p>
+                {roomGameSchema.options.map((game) => (
+                  <button
+                    className="room-button"
+                    type="button"
+                    key={game}
+                    disabled={disabled}
+                    onClick={async () => {
+                      const nickname =
+                        room.players.find((player) => player.id === playerId)
+                          ?.nickname ?? "Me";
+                      if (
+                        (await act({ type: "leave_room" }))?.type ===
+                        "room_left"
+                      )
+                        await act(quickPlay(game, nickname));
+                    }}
+                  >
+                    {game === room.game ? "Restart" : roomGameLabels[game]}
+                  </button>
+                ))}
+              </section>
+            </>
+          )}
           {room.game === "blackjack" && <SoundSettings />}
           {gameTools}
           <button

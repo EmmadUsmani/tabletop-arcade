@@ -71,7 +71,11 @@ export function AirHockeyRoom({
       if (event.key === "Escape" && hasLock) {
         document.exitPointerLock();
       } else if (
-        (hasLock || document.activeElement === element || (canPlay && !document.querySelector(":popover-open") && !(event.target instanceof HTMLInputElement))) &&
+        (hasLock ||
+          document.activeElement === element ||
+          (canPlay &&
+            !document.querySelector(":popover-open") &&
+            !(event.target instanceof HTMLInputElement))) &&
         event.key.toLowerCase() === "v" &&
         !event.altKey &&
         !event.ctrlKey &&
@@ -195,7 +199,7 @@ export function AirHockeyRoom({
   }
 
   return (
-    <main className="room-screen air-hockey-screen">
+    <main className="room-screen air-hockey-screen" data-plan={overhead}>
       <figure className="room-scene" aria-label="Air hockey table">
         <div className="air-hockey-stage">
           <section
@@ -216,7 +220,8 @@ export function AirHockeyRoom({
               }
               if (event.pointerType === "mouse" && !dragWithMouse) {
                 event.preventDefault();
-                event.currentTarget.focus({preventScroll:true});pushShot();
+                event.currentTarget.focus({ preventScroll: true });
+                pushShot();
                 return;
               }
               event.currentTarget.focus({ preventScroll: true });
@@ -296,14 +301,13 @@ export function AirHockeyRoom({
                 {playerControls && (
                   <p id="air-hockey-instructions">
                     {locked ? (
-                      "Move mouse · Click to push · Esc to release"
+                      "Move mouse · Click or Space to push · Esc to release"
                     ) : (
                       <>
                         <span className="air-hockey-key-hint">
                           {dragWithMouse
-                            ? "Drag or use arrow keys"
-                            : "Move mouse · Click to push"}{" "}
-                          · Space to push
+                            ? "Drag or use arrow keys · Space to push"
+                            : "Move mouse · Click or Space to push"}
                         </span>
                         <span className="air-hockey-touch-hint">
                           Drag to move
