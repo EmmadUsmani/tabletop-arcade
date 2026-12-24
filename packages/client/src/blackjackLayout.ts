@@ -26,7 +26,11 @@ export function positionBlackjackCamera(
   const halfWidth = MathUtils.degToRad(aspect < 1 ? 30 : 26.5);
   const fitHeight = 2 * Math.atan(Math.tan(halfWidth) / aspect);
   const side = Math.sin(angle);
-  camera.position.set(side * 9.4, 5.2 + 1.45*side**2, Math.cos(angle) * 8.25);
+  camera.position.set(
+    side * 9.4,
+    5.2 + 1.45 * side ** 2,
+    Math.cos(angle) * 8.25,
+  );
   camera.lookAt(0, 0, 0);
   // The long axis extends toward the camera at the end seats.
   camera.fov = Math.max(37 + 9 * side ** 2, MathUtils.radToDeg(fitHeight));
@@ -128,7 +132,7 @@ export function cardLayout(view: BlackjackView): CardPose[] {
     maxSpread = 0.67,
   ) {
     const spacing = Math.min(
-      scale * 0.33,
+      scale * 0.54,
       maxSpread / Math.max(1, cards.length - 1),
     );
     for (const [index, card] of cards.entries()) {
@@ -157,7 +161,12 @@ export function cardLayout(view: BlackjackView): CardPose[] {
   }
 
   for (const [index, { id, hands }] of view.players.entries()) {
-    const scale = hands.length <= 2 ? 0.42 : 1.04 / hands.length;
+    const scale =
+      hands.length === 1
+        ? 0.51
+        : hands.length <= 2
+          ? 0.42
+          : 1.04 / hands.length;
     for (const [handIndex, hand] of hands.entries()) {
       fan(
         { playerId: id, handIndex },

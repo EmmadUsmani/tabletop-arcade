@@ -32,7 +32,33 @@ function createCardFace(rank: string, suit: string, color: string) {
   ink.textAlign = "center";
   ink.font = "140px Georgia, serif";
   if (rank) {
-    ink.fillText(suit, 128, 201);
+    const n = Number(rank);
+    if (n >= 2 && n <= 10) {
+      ink.font = "52px Georgia, serif";
+      const rows = n < 4 ? 2 : n < 6 ? 2 : n < 9 ? 3 : 4;
+      for (let row = 0; row < rows; row++) {
+        for (const x of n < 4 ? [128] : [83, 173]) {
+          ink.save();
+          ink.translate(x, 88 + (row * 214) / (rows - 1));
+          if (row * 2 >= rows) ink.rotate(Math.PI);
+          ink.fillText(suit, 0, 3);
+          ink.restore();
+        }
+      }
+      if (n === 7 || n === 8 || n === 10) {
+        ink.fillText(suit, 128, n === 10 ? 124 : 142);
+        if (n !== 7) ink.fillText(suit, 128, n === 10 ? 265 : 249);
+      } else if (n % 2) ink.fillText(suit, 128, 195);
+    } else {
+      ink.save();
+      ink.translate(128, 192);
+      ink.rotate(Math.PI / 4);
+      ink.strokeStyle = "#c89746";
+      ink.lineWidth = 5;
+      ink.strokeRect(-65, -65, 130, 130);
+      ink.restore();
+      ink.fillText(suit, 128, 199);
+    }
   } else {
     ink.strokeStyle = "#d3a977";
     ink.strokeRect(19, 19, 218, 346);

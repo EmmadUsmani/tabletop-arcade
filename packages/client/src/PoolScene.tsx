@@ -1,4 +1,3 @@
-import {Cabin} from "./Cabin"
 import { Billboard, Line } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
@@ -14,6 +13,7 @@ import {
 } from "@tabletop-arcade/shared";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Group } from "three";
+import { Cabin } from "./Cabin";
 import {
   PoolCamera,
   type PoolHudInsets,
@@ -225,7 +225,7 @@ export default function PoolScene({
         dpr={[1, 1.5]}
       >
         <fog attach="fog" args={["#272921", 3.8, 12]} />
-        <Cabin/>
+        <Cabin />
         <hemisphereLight args={["#fff4d9", "#61594a", 0.78]} />
         <directionalLight
           color="#fff0d4"
@@ -241,7 +241,10 @@ export default function PoolScene({
           shotTiming={shotTiming}
           reducedMotion={reducedMotion}
         />
-        <PoolTable showFloor={false} onDraw={ready ? undefined : () => setReady(true)} />
+        <PoolTable
+          showFloor={false}
+          onDraw={ready ? undefined : () => setReady(true)}
+        />
         <PoolBalls
           balls={balls}
           playback={playback}

@@ -1,4 +1,3 @@
-import {Coast} from "./Coast"
 import {
   type AirHockeyRoomSnapshot,
   airHockeyPushCooldownSteps,
@@ -10,6 +9,7 @@ import {
 } from "@tabletop-arcade/shared";
 import { lazy, type PointerEvent, useEffect, useRef, useState } from "react";
 import type { AirHockeyUpdates } from "./airHockeyUpdates";
+import { Coast } from "./Coast";
 import { RoomView, type RoomViewProps } from "./Rooms";
 import { ScenePreview } from "./ScenePreview";
 
@@ -52,7 +52,7 @@ export function AirHockeyRoom({
   const pushQueuedAt = useRef(-Infinity);
   const pushedAt = useRef(-Infinity);
   const [locked, setLocked] = useState(false);
-  const [dragWithMouse, setDragWithMouse] = useState(false);
+
   const [overhead, setOverhead] = useState(false);
   const direction = seat === 0 ? 1 : -1;
 
@@ -62,17 +62,18 @@ export function AirHockeyRoom({
     function lockChanged() {
       const hasLock = document.pointerLockElement === element;
       setLocked(hasLock);
-      if (hasLock) setDragWithMouse(false);
     }
     function lockFailed() {
-      setDragWithMouse(true);
+      element?.focus({ preventScroll: true });
     }
     function handleKeyDown(event: KeyboardEvent) {
       const hasLock = document.pointerLockElement === element;
       if (event.key === "Escape" && hasLock) {
         document.exitPointerLock();
       } else if (
-        (hasLock || document.activeElement === element) &&
+        (hasLock ||
+          document.activeElement === element ||
+          document.activeElement === document.body) &&
         event.key.toLowerCase() === "v" &&
         !event.altKey &&
         !event.ctrlKey &&
@@ -146,11 +147,13 @@ export function AirHockeyRoom({
     if (!active || !element) return;
     element.focus({ preventScroll: true });
     if (!element.requestPointerLock) {
-      setDragWithMouse(true);
+      element?.focus({ preventScroll: true });
       return;
     }
     // Older browsers report failure through pointerlockerror instead of a promise.
-    void element.requestPointerLock()?.catch(() => setDragWithMouse(true));
+    void element
+      .requestPointerLock()
+      ?.catch(() => element?.focus({ preventScroll: true }));
   }
 
   function dragMallet(event: PointerEvent<HTMLElement>) {
@@ -197,7 +200,7 @@ export function AirHockeyRoom({
 
   return (
     <main className="room-screen air-hockey-screen">
-        <Coast/>
+      <Coast />
       <figure className="room-scene" aria-label="Air hockey table">
         <div className="air-hockey-stage">
           <section
@@ -216,9 +219,10 @@ export function AirHockeyRoom({
                 pushShot();
                 return;
               }
-              if (event.pointerType === "mouse" && !dragWithMouse) {
+              if (event.pointerType === "mouse") {
                 event.preventDefault();
-                lockMouse();
+                event.currentTarget.focus({ preventScroll: true });
+                pushShot();
                 return;
               }
               event.currentTarget.focus({ preventScroll: true });
@@ -302,10 +306,8 @@ export function AirHockeyRoom({
                     ) : (
                       <>
                         <span className="air-hockey-key-hint">
-                          {dragWithMouse
-                            ? "Drag or use arrow keys"
-                            : "Arrow keys to move"}{" "}
-                          · Space to push
+                          Move mouse · Click to push or use arrows · Space to
+                          push
                         </span>
                         <span className="air-hockey-touch-hint">
                           Drag to move

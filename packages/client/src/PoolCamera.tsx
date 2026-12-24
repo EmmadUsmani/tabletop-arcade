@@ -67,7 +67,7 @@ function setTarget(
         : 0.12
       : size.height < 480
         ? 0.1
-        : 0.035;
+        : 0.098;
     camera.setViewOffset(
       size.width,
       size.height,

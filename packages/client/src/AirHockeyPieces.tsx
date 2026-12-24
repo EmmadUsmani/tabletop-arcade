@@ -5,10 +5,10 @@ import {
 } from "@tabletop-arcade/shared";
 import type { Ref } from "react";
 import type { Group, Mesh } from "three";
-import {contact} from "./Materials"
 import { seatColors } from "./AirHockeyRink";
+import { contact } from "./Materials";
 
-const smudge=contact()
+const smudge = contact();
 const { malletRadius, puckRadius } = airHockeyTable;
 
 export function AirHockeyPuck({
@@ -22,8 +22,14 @@ export function AirHockeyPuck({
     <mesh ref={meshRef} position={[position.x, 0.01, position.y]}>
       <cylinderGeometry args={[puckRadius, puckRadius, 0.014, 40]} />
       <meshStandardMaterial color="#172339" roughness={0.21} />
-      <mesh position={[0,-.0075,0]} rotation={[-Math.PI/2,0,0]}><planeGeometry args={[puckRadius*3,puckRadius*3]}/><meshBasicMaterial map={smudge} transparent depthWrite={false}/></mesh>
-      <mesh position={[0,.0072,0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[puckRadius*.68,puckRadius*.76,48]}/><meshBasicMaterial color="#f6cd64"/></mesh>
+      <mesh position={[0, -0.0075, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[puckRadius * 3, puckRadius * 3]} />
+        <meshBasicMaterial map={smudge} transparent depthWrite={false} />
+      </mesh>
+      <mesh position={[0, 0.0072, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[puckRadius * 0.68, puckRadius * 0.76, 48]} />
+        <meshBasicMaterial color="#f6cd64" />
+      </mesh>
     </mesh>
   );
 }
@@ -40,8 +46,14 @@ export function AirHockeyMallet({
   const color = seatColors[seat];
   return (
     <group ref={groupRef} position={[position.x, 0, position.y]}>
-      <mesh position={[.004,.0026,.008]} rotation={[-Math.PI/2,0,0]}><planeGeometry args={[malletRadius*3.15,malletRadius*3.15]}/><meshBasicMaterial map={smudge} transparent depthWrite={false}/></mesh>
-      <mesh position={[0,.014,0]} rotation={[-Math.PI/2,0,0]}><torusGeometry args={[malletRadius*.91,.008,12,48]}/><meshStandardMaterial color={color} roughness={.17}/></mesh>
+      <mesh position={[0.004, 0.0026, 0.008]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[malletRadius * 3.15, malletRadius * 3.15]} />
+        <meshBasicMaterial map={smudge} transparent depthWrite={false} />
+      </mesh>
+      <mesh position={[0, 0.014, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[malletRadius * 0.91, 0.008, 12, 48]} />
+        <meshStandardMaterial color={color} roughness={0.17} />
+      </mesh>
       <mesh position={[0, 0.012, 0]}>
         <cylinderGeometry
           args={[malletRadius * 0.96, malletRadius, 0.02, 48]}

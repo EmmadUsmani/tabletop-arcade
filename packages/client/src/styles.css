@@ -2052,51 +2052,577 @@ body {
 .air-hockey-status:empty {
   display: none;
 }
-@font-face {font-family:Jersey;src:url('/Jersey10.ttf')}
-.coast{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none;filter:blur(.45px)}
-.room-screen .coast{filter:brightness(.76) blur(1px)}
-.room-scene{filter:drop-shadow(0 24px 22px #100e24af)}
+@font-face {
+  font-family: Jersey;
+  src: url("/Jersey10.ttf");
+}
+.coast {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  pointer-events: none;
+  filter: blur(0.45px);
+}
+.room-screen .coast {
+  filter: brightness(0.76) blur(1px);
+}
+.room-scene {
+  filter: drop-shadow(0 24px 22px #100e24af);
+}
 
-.line-name,.station,.menu-panel h1,.room-identity h1,.room-button,.blackjack-status h2,.pool-turn,.room-popover h2,.waiting-panel h2,.air-hockey-score dd{
- font-family:Jersey,monospace;font-weight:400
+.line-name,
+.station,
+.menu-panel h1,
+.room-identity h1,
+.room-button,
+.blackjack-status h2,
+.pool-turn,
+.room-popover h2,
+.waiting-panel h2,
+.air-hockey-score dd {
+  font-family: Jersey, monospace;
+  font-weight: 400;
 }
-.line-name{position:absolute;top:0;left:0;right:0;height:5.2vh;display:flex;align-items:center;padding:0 3%;font-size:clamp(16px,2.3vh,28px);letter-spacing:2px;background:#19192f;border-bottom:3px solid #dd915b;color:#ffdc91}
-.line-name .connection-status{font-size:1em}
-.station{position:absolute;inset:0;text-align:center;color:#fff1bf}
-.station h1{position:absolute;top:11%;left:50%;transform:translateX(-50%) skew(-7deg);margin:0;font-size:min(14.8vh,14vw);line-height:.7;letter-spacing:.02em; font-weight:400;paint-order:stroke fill;-webkit-text-stroke:.084em #211931;text-shadow:0 .055em #b94e43,0 .095em #201930,0 .12em #201930}
-.station h1 span{display:block;color:#ffc458;font-size:1.21em}
-.tickets,.depart{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:min(2vw,3.3vh);width:min(91%,104vh)}
-.tickets{top:48%;height:31%}
-.station button{cursor:pointer;position:relative;font:inherit;color:inherit;background:#252340;border:3px solid #af7967;box-shadow:0 0 0 4px #161729,0 9px 0 3px #120f23;transition:transform .13s steps(3);text-shadow:0 3px #321730}
-.tickets button{width:32%;height:100%;padding:1vh 0;display:flex;flex-direction:column;align-items:center;justify-content:center;background-image:linear-gradient(155deg,#ffffff16,transparent 47%,#130c283d);outline-offset:6px}
-.tickets svg{height:54%;max-width:95%;filter:drop-shadow(0 4px #140a2833)}
-.tickets small{position:absolute;left:5%;top:3%;font-size:min(2.8vh,3vw)}
-.tickets strong{font-size:min(5.6vh,5.6vw);line-height:1;font-weight:400}
-.tickets span{font-size:min(2.9vh,3.4vw);color:#ffdfa6}
-.station button:hover{transform:translateY(-5px)}
-.tickets button[aria-pressed=true]{transform:translateY(-2vh);outline:4px solid #ffe38e;box-shadow:0 0 0 7px #211a32,0 12px 0 5px #150e24}
-.tickets button[aria-pressed=true]:before{content:"";position:absolute;top:-5vh;left:calc(50% - 1.5vh);width:3vh;height:1.9vh;background:#fff49a;clip-path:polygon(0 0,100% 0,100% 33%,80% 33%,80% 66%,60% 66%,60% 100%,40% 100%,40% 66%,20% 66%,20% 33%,0 33%);animation:hop 1s steps(3) infinite alternate}
-@keyframes hop{to{transform:translateY(-5px)}}
-.depart{top:85%}
-.depart button{font-size:min(3.4vh,4vw);height:6.5vh;width:28%}
-.depart button:nth-child(2){width:38%;height:8vh;background:#ffc453;border-color:#ffe599;color:#2b1d34;text-shadow:none;font-size:min(4.5vh,4.7vw)}
-.station p{position:absolute;bottom:0;left:50%;transform:translateX(-50%);background:#241b36;margin:0;font-size:21px}
-.menu-main:has(.menu-panel){place-items:center;background:#1b132952;padding-top:7vh}
-.menu-main>.menu-panel,.room-screen :is(.room-identity,.room-tools,.scoreboard,.room-popover,.room-notice,.waiting-panel,.blackjack-controls,.pool-controls,.blackjack-details){
- background:#201e36f7;border:2px solid #cc8460;box-shadow:0 0 0 3px #131426,0 6px #121021;border-radius:0;color:#fff1cd
+.line-name {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 5.2vh;
+  display: flex;
+  align-items: center;
+  padding: 0 3%;
+  font-size: clamp(16px, 2.3vh, 28px);
+  letter-spacing: 2px;
+  background: #19192f;
+  border-bottom: 3px solid #dd915b;
+  color: #ffdc91;
 }
-.menu-main>.menu-panel{width:min(100%,470px);padding:26px}
-.menu-panel h1{font-size:52px;line-height:.96;color:#ffd377}
-.room-button,.room-button.compact{font-size:23px;line-height:1;letter-spacing:.02em;color:#fff0bb;background:#38334f;border:2px solid #776284;border-radius:0}
-.room-button.primary,.room-button.primary:hover{background:#ffbe53;color:#2b1e34;border-color:#ffe299}
-.room-button:hover:not(:disabled){border-color:#ffdf85;filter:brightness(1.13)}
-.room-form :is(input,select),.entry-modes button,.pool-camera-menu label{background:#17172c;border-color:#79627a;color:#ffeac1;border-radius:0}
-.entry-modes button[aria-pressed=true]{background:#88404a;color:#fff0bd}
-.room-identity h1,.pool-turn,.blackjack-status h2{font-size:32px;line-height:1;color:#ffdb85}
-.room-identity p,.room-tools .connection-status,.pool-hint,.room-form label{color:#eedbbd}
-.room-screen .scoreboard{font-size:15px}
-.room-screen .table-label{background:#211d36eb;border-color:#d48364;border-radius:0;color:#ffeaca}
-.room-screen .table-label[data-active=true]{background:#ffc054;color:#19182c}
-.room-scene{animation:arrive .42s ease-out}
-@keyframes arrive{from{opacity:0;transform:translateY(4vh)}}
-@media(prefers-reduced-motion:reduce){.room-scene,.tickets button[aria-pressed=true]:before{animation:none}}
+.line-name .connection-status {
+  font-size: 1em;
+}
+.station {
+  position: absolute;
+  inset: 0;
+  text-align: center;
+  color: #fff1bf;
+}
+.station h1 {
+  position: absolute;
+  top: 11%;
+  left: 50%;
+  transform: translateX(-50%) skew(-7deg);
+  margin: 0;
+  font-size: min(14.8vh, 14vw);
+  line-height: 0.7;
+  letter-spacing: 0.02em;
+  font-weight: 400;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 0.084em #211931;
+  text-shadow:
+    0 0.055em #b94e43,
+    0 0.095em #201930,
+    0 0.12em #201930;
+}
+.station h1 span {
+  display: block;
+  color: #ffc458;
+  font-size: 1.21em;
+}
+.tickets,
+.depart {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: min(2vw, 3.3vh);
+  width: min(91%, 104vh);
+}
+.tickets {
+  top: 48%;
+  height: 31%;
+}
+.station button {
+  cursor: pointer;
+  position: relative;
+  font: inherit;
+  color: inherit;
+  background: #252340;
+  border: 3px solid #af7967;
+  box-shadow:
+    0 0 0 4px #161729,
+    0 9px 0 3px #120f23;
+  transition: transform 0.13s steps(3);
+  text-shadow: 0 3px #321730;
+}
+.tickets button {
+  width: 32%;
+  height: 100%;
+  padding: 1vh 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background-image: linear-gradient(
+    155deg,
+    #ffffff16,
+    transparent 47%,
+    #130c283d
+  );
+  outline-offset: 6px;
+}
+.tickets svg {
+  height: 54%;
+  max-width: 95%;
+  filter: drop-shadow(0 4px #140a2833);
+}
+.tickets small {
+  position: absolute;
+  left: 5%;
+  top: 3%;
+  font-size: min(2.8vh, 3vw);
+}
+.tickets strong {
+  font-size: min(5.6vh, 5.6vw);
+  line-height: 1;
+  font-weight: 400;
+}
+.tickets span {
+  font-size: min(2.9vh, 3.4vw);
+  color: #ffdfa6;
+}
+.station button:hover {
+  transform: translateY(-5px);
+}
+.tickets button[aria-pressed="true"] {
+  transform: translateY(-2vh);
+  outline: 4px solid #ffe38e;
+  box-shadow:
+    0 0 0 7px #211a32,
+    0 12px 0 5px #150e24;
+}
+.tickets button[aria-pressed="true"]:before {
+  content: "";
+  position: absolute;
+  top: -5vh;
+  left: calc(50% - 1.5vh);
+  width: 3vh;
+  height: 1.9vh;
+  background: #fff49a;
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% 33%,
+    80% 33%,
+    80% 66%,
+    60% 66%,
+    60% 100%,
+    40% 100%,
+    40% 66%,
+    20% 66%,
+    20% 33%,
+    0 33%
+  );
+  animation: hop 1s steps(3) infinite alternate;
+}
+@keyframes hop {
+  to {
+    transform: translateY(-5px);
+  }
+}
+.depart {
+  top: 85%;
+}
+.depart button {
+  font-size: min(3.4vh, 4vw);
+  height: 6.5vh;
+  width: 28%;
+}
+.depart button:nth-child(2) {
+  width: 38%;
+  height: 8vh;
+  background: #ffc453;
+  border-color: #ffe599;
+  color: #2b1d34;
+  text-shadow: none;
+  font-size: min(4.5vh, 4.7vw);
+}
+.station p {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #241b36;
+  margin: 0;
+  font-size: 21px;
+}
+.menu-main:has(.menu-panel) {
+  place-items: center;
+  background: #1b132952;
+  padding-top: 7vh;
+}
+.menu-main > .menu-panel,
+.room-screen
+  :is(
+    .room-identity,
+    .room-tools,
+    .scoreboard,
+    .room-popover,
+    .room-notice,
+    .waiting-panel,
+    .blackjack-controls,
+    .pool-controls,
+    .blackjack-details
+  ) {
+  background: #201e36f7;
+  border: 2px solid #cc8460;
+  box-shadow:
+    0 0 0 3px #131426,
+    0 6px #121021;
+  border-radius: 0;
+  color: #fff1cd;
+}
+.menu-main > .menu-panel {
+  width: min(100%, 470px);
+  padding: 26px;
+}
+.menu-panel h1 {
+  font-size: 52px;
+  line-height: 0.96;
+  color: #ffd377;
+}
+.room-button,
+.room-button.compact {
+  font-size: 23px;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: #fff0bb;
+  background: #38334f;
+  border: 2px solid #776284;
+  border-radius: 0;
+}
+.room-button.primary,
+.room-button.primary:hover {
+  background: #ffbe53;
+  color: #2b1e34;
+  border-color: #ffe299;
+}
+.room-button:hover:not(:disabled) {
+  border-color: #ffdf85;
+  filter: brightness(1.13);
+}
+.room-form :is(input, select),
+.entry-modes button,
+.pool-camera-menu label {
+  background: #17172c;
+  border-color: #79627a;
+  color: #ffeac1;
+  border-radius: 0;
+}
+.entry-modes button[aria-pressed="true"] {
+  background: #88404a;
+  color: #fff0bd;
+}
+.room-identity h1,
+.pool-turn,
+.blackjack-status h2 {
+  font-size: 32px;
+  line-height: 1;
+  color: #ffdb85;
+}
+.room-identity p,
+.room-tools .connection-status,
+.pool-hint,
+.room-form label {
+  color: #eedbbd;
+}
+.room-screen .scoreboard {
+  font-size: 15px;
+}
+.room-screen .table-label {
+  background: #211d36eb;
+  border-color: #d48364;
+  border-radius: 0;
+  color: #ffeaca;
+}
+.room-screen .table-label[data-active="true"] {
+  background: #ffc054;
+  color: #19182c;
+}
+.room-scene {
+  animation: arrive 0.42s ease-out;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(4vh);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .room-scene,
+  .tickets button[aria-pressed="true"]:before {
+    animation: none;
+  }
+}
+
+.room-screen .room-identity,
+.room-screen .room-tools {
+  background: #17162df2;
+}
+.room-screen .room-tools {
+  align-items: center;
+}
+.room-tools .room-button {
+  font-size: 21px;
+}
+.room-screen
+  :is(
+    .share-room,
+    .room-settings,
+    .seat-list li,
+    .blackjack-scoreboard thead th
+  ) {
+  background: #17172c;
+  border-color: #493852;
+  border-radius: 0;
+}
+.room-screen
+  :is(
+    .pool-scoreboard-players li[aria-current="true"],
+    .blackjack-scoreboard tbody tr[data-own="true"]
+  ) {
+  background: #633144;
+}
+.room-screen .waiting-panel {
+  align-self: center;
+  justify-self: center;
+  max-height: 100%;
+  width: min(530px, 96%);
+  margin-bottom: 7vh;
+}
+.waiting-content {
+  padding: 1.25rem;
+}
+.share-code .room-code {
+  font-size: 1.3rem;
+}
+.room-screen:has(.waiting-panel) .room-scene {
+  opacity: 0.56;
+}
+.room-screen .waiting-panel .room-button.primary {
+  font-size: 31px;
+}
+.chip-row {
+  display: flex;
+  gap: 8px;
+}
+.chip-row button {
+  width: 47px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #13587a;
+  color: #fff5c9;
+  font:
+    24px Jersey,
+    monospace;
+  box-shadow:
+    0 3px #120f21,
+    inset 0 0 0 2px #211b38;
+  border: 4px dashed #fff0bb;
+  cursor: pointer;
+  padding: 0;
+}
+.chip-row button:nth-child(2n) {
+  background: #bd3740;
+}
+.chip-row button:nth-child(3n) {
+  background: #267564;
+}
+.chip-row button:last-child {
+  background: #553571;
+}
+.chip-row button:hover {
+  transform: translateY(-4px);
+}
+.room-screen .air-hockey-score dd {
+  font:
+    46px / 0.96 Jersey,
+    monospace;
+}
+.air-hockey-score-name {
+  font:
+    26px Jersey,
+    monospace;
+}
+.room-screen .air-hockey-board {
+  width: min(430px, 65vw);
+}
+.air-hockey-stage {
+  inset: 14vh 0 10vh;
+}
+.air-hockey-rink[data-active="true"] {
+  cursor: crosshair;
+}
+.room-screen .air-hockey-status:not(:empty) {
+  background: #1c1831;
+  color: #ffdb75;
+  border: 3px solid #ffa776;
+  border-radius: 0;
+  font:
+    42px Jersey,
+    monospace;
+  animation: goal 0.25s steps(5);
+}
+@keyframes goal {
+  from {
+    transform: scale(0.74);
+  }
+}
+.air-hockey-controls p {
+  font-size: 15px;
+  text-shadow: 0 2px 1px #191631;
+}
+@media (min-width: 1050px) and (min-height: 680px) {
+  .room-screen .room-status-bar:has(.scoreboard):not(:has(.room-notice)) {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    display: block;
+  }
+  .room-screen .scoreboard {
+    font-size: 16px;
+  }
+  .room-screen .blackjack-hud {
+    display: flex;
+    justify-content: center;
+  }
+  .blackjack-controls,
+  .blackjack-controls .blackjack-bet,
+  .blackjack-actions {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    margin: 0;
+  }
+  .blackjack-controls .blackjack-bet {
+    flex-wrap: nowrap;
+  }
+  .blackjack-bet label {
+    font-size: 13px;
+  }
+  .blackjack-bet input {
+    width: 86px;
+  }
+  .blackjack-controls .blackjack-control-footer {
+    margin: 0;
+  }
+  .blackjack-control-footer .blackjack-control-hint {
+    display: none;
+  }
+  .blackjack-actions .room-button,
+  .blackjack-bet .room-button {
+    font-size: 30px;
+    min-width: 125px;
+  }
+  .blackjack-controls .blackjack-next {
+    margin: 0;
+  }
+  .blackjack-hud .blackjack-details[data-visible="true"] {
+    position: absolute;
+    bottom: 110px;
+    right: 0;
+  }
+  .pool-screen .pool-controls {
+    justify-self: center;
+    width: auto;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    min-height: 68px;
+    overflow: visible;
+    padding: 11px 18px;
+  }
+  .pool-controls .pool-actions,
+  .pool-control-top {
+    margin: 0;
+    display: grid;
+    grid-template-columns: auto auto;
+  }
+  .pool-control-top {
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+  }
+  .pool-controls .pool-actions .primary {
+    grid-row: 1 / 3;
+    align-self: stretch;
+    min-width: 94px;
+    font-size: 31px;
+  }
+  .pool-controls [role="status"]:empty {
+    display: none;
+  }
+  #pool-shot {
+    display: grid;
+    grid-template-columns: 280px 260px;
+    column-gap: 22px;
+    align-items: center;
+  }
+  #pool-shot > .pool-hint {
+    grid-column: 1 / -1;
+    font-size: 14px;
+    margin: 0 0 4px;
+  }
+  .pool-screen .room-view:has(.pool-controls) {
+    grid-template-rows: auto auto 1fr;
+  }
+  .pool-screen .room-scene[data-view="overhead"] canvas {
+    cursor: crosshair;
+  }
+  .pool-controls[data-summary="true"] {
+    max-width: 640px;
+  }
+}
+@media (min-width: 1050px) and (min-height: 680px) {
+  .room-screen .room-status-bar:has(.scoreboard):not(:has(.room-notice)) {
+    grid-row: 1;
+  }
+  .room-screen
+    .room-status-bar:has(.blackjack-scoreboard tbody tr:nth-child(4)):not(
+      :has(.room-notice)
+    ) {
+    left: auto;
+    right: 0;
+    top: 64px;
+    transform: none;
+  }
+  .blackjack-scoreboard table {
+    inline-size: 21rem;
+  }
+  .blackjack-scoreboard :is(td, th):not(:nth-child(2)) {
+    inline-size: 4rem;
+  }
+  .room-screen .pool-controls {
+    max-width: 100%;
+    gap: 16px;
+  }
+  .pool-actions .room-button,
+  .pool-control-top .room-button {
+    white-space: nowrap;
+  }
+  .pool-screen .pool-controls #pool-shot {
+    grid-template-columns: min(20vw, 280px) min(19vw, 260px);
+    column-gap: 16px;
+  }
+  .air-hockey-screen .room-view .air-hockey-board {
+    width: 385px;
+  }
+}
+.room-screen {
+  --room-panel: #201e36;
+}

@@ -189,7 +189,7 @@ test("two players aim and shoot 8-ball, then place the cue after a foul", async 
     await expectPoolScene(host, "overhead");
     await expect(
       controls(host).getByRole("button", { name: "Shoot" }),
-    ).toHaveCount(0);
+    ).toBeEnabled();
     await controls(host).getByRole("button", { name: "Aim view" }).click();
     await expect(aim).toHaveValue("6.05");
 
@@ -1032,7 +1032,7 @@ test("V switches the pool planning view and preserves saved camera settings", as
   await expect(table(page)).toHaveAttribute("data-camera", "overhead");
   await expect(
     hud.getByRole("button", { name: "Shoot", exact: true }),
-  ).toHaveCount(0);
+  ).toBeEnabled();
   await page.keyboard.press("v");
   await expect(overhead).toBeVisible();
   await expect(table(page)).toHaveAttribute("data-camera", "aim");

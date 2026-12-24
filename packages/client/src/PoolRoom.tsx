@@ -1,4 +1,3 @@
-import {Coast} from "./Coast"
 import {
   type PoolRoomSnapshot,
   type PoolShot,
@@ -17,6 +16,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { Coast } from "./Coast";
 import type { PoolHudInsets } from "./PoolCamera";
 import { PoolCameraMenu } from "./PoolCameraMenu";
 import { PoolScoreboard, PoolSummaryCard } from "./PoolScoreboard";
@@ -300,7 +300,7 @@ export function PoolRoom({
     !!state &&
     !!placePoolCueBall(state, playerId, position);
   const canAim = ownTurn && cue !== undefined && view !== "place";
-  const showShotControls = view === "aim" && canAim;
+  const showShotControls = canAim;
   const canShoot = showShotControls && !disabled;
   const shownShot = playback
     ? undefined
@@ -439,7 +439,7 @@ export function PoolRoom({
 
   return (
     <main ref={screen} className="room-screen pool-screen">
-        <Coast/>
+      <Coast />
       <figure
         className="room-scene"
         aria-label="Pool table"
@@ -465,6 +465,7 @@ export function PoolRoom({
                 canShoot
                   ? {
                       mode: "aim",
+                      overhead: view === "overhead",
                       aim,
                       onAim: changeAim,
                       onPower: setPower,
@@ -621,8 +622,9 @@ export function PoolRoom({
                     }}
                   >
                     <p className="pool-hint">
-                      Drag the cloth to aim, the dot for spin, or pull and
-                      release the cue. V switches view.
+                      {view === "overhead"
+                        ? "Point on the cloth to aim · Shoot from here or press V to line up"
+                        : "Drag to aim · Dot for spin · Pull cue to shoot · V switches view"}
                     </p>
                     <div className="pool-range-grid">
                       <label>

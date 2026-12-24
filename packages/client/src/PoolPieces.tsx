@@ -6,11 +6,11 @@ import {
 } from "@tabletop-arcade/shared";
 import { type Ref, useEffect, useMemo } from "react";
 import { CanvasTexture, type Group, SRGBColorSpace } from "three";
-import {contact} from "./Materials"
+import { contact } from "./Materials";
 import { cuePullback, cueSpinPoint } from "./PoolPointer";
 import { poolBallColor } from "./poolBallColors";
 
-const shadow=contact()
+const shadow = contact();
 const { ballRadius } = poolTable;
 
 // Fixed scene coordinates shared by the key light and the cloth shadows.
@@ -81,7 +81,7 @@ export function PoolBallModel({
         position={[shadowX, 0.0014, shadowZ]}
         scale={[shadowStretch, 1, 1]}
       >
-        <circleGeometry args={[ballRadius*1.7, 32]} />
+        <circleGeometry args={[ballRadius * 1.7, 32]} />
         <meshBasicMaterial
           map={shadow}
           transparent
@@ -96,7 +96,8 @@ export function PoolBallModel({
           <meshStandardMaterial
             map={texture}
             color={texture ? "#fff" : poolBallColor(number)}
-            roughness={0.14} envMapIntensity={2.4}
+            roughness={0.14}
+            envMapIntensity={2.4}
           />
         </mesh>
       </group>

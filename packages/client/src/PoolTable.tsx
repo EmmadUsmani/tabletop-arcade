@@ -1,7 +1,7 @@
-import {useSurface} from "./Materials"
 import { RoundedBox } from "@react-three/drei";
 import { poolTable } from "@tabletop-arcade/shared";
 import { BackSide, Vector2 } from "three";
+import { useSurface } from "./Materials";
 import {
   poolPocketCaps,
   poolRailWidth,
@@ -94,7 +94,8 @@ export default function PoolTable({
   onDraw?: () => void;
   showFloor?: boolean;
 }) {
-const felt=useSurface(); const wood=useSurface(true)
+  const felt = useSurface();
+  const wood = useSurface(true);
   return (
     <>
       {showFloor && (

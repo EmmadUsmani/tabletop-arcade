@@ -1,20 +1,30 @@
-import {Cabin} from "./Cabin"
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
   type AirHockeySeat,
   airHockeyPushSteps,
   airHockeyPushTarget,
   airHockeyStepMs,
+  clampAirHockeyMallet,
   createAirHockey,
   moveAirHockeyMallet,
   type Vector2,
 } from "@tabletop-arcade/shared";
 import { type RefObject, useLayoutEffect, useRef, useState } from "react";
-import { type Group, MathUtils, type Mesh, PerspectiveCamera } from "three";
+import {
+  type Group,
+  MathUtils,
+  type Mesh,
+  PerspectiveCamera,
+  Plane,
+  Vector2 as Pointer,
+  Raycaster,
+  Vector3,
+} from "three";
 import { AirHockeyMallet, AirHockeyPuck } from "./AirHockeyPieces";
 import { AirHockeyRink } from "./AirHockeyRink";
 import { positionAirHockeyCamera } from "./airHockeyCamera";
 import type { AirHockeyUpdates } from "./airHockeyUpdates";
+import { Cabin } from "./Cabin";
 
 const initial = createAirHockey();
 const cameraFlightSeconds = 0.6;
@@ -94,6 +104,28 @@ function Pieces({
   const first = useRef<Group>(null);
   const second = useRef<Group>(null);
   const local = useRef(initial.mallets[seat]);
+  const { gl, camera } = useThree();
+  useLayoutEffect(() => {
+    if (!active) return;
+    const canvas = gl.domElement;
+    const ray = new Raycaster(),
+      plane = new Plane(new Vector3(0, 1, 0)),
+      hit = new Vector3(),
+      cursor = new Pointer();
+    function aim(event: PointerEvent) {
+      if (document.pointerLockElement || event.pointerType !== "mouse") return;
+      const r = canvas.getBoundingClientRect();
+      cursor.set(
+        (2 * (event.clientX - r.left)) / r.width - 1,
+        1 - (2 * (event.clientY - r.top)) / r.height,
+      );
+      ray.setFromCamera(cursor, camera);
+      if (ray.ray.intersectPlane(plane, hit))
+        target.current = clampAirHockeyMallet(seat, { x: hit.x, y: hit.z });
+    }
+    canvas.addEventListener("pointermove", aim);
+    return () => canvas.removeEventListener("pointermove", aim);
+  }, [camera, gl, seat, active, target]);
 
   useFrame((_, delta) => {
     const now = performance.now();
@@ -138,7 +170,7 @@ export default function AirHockeyScene({
   return (
     <Canvas camera={{ near: 0.1, far: 12 }} dpr={[1, 1.5]}>
       <Camera seat={props.seat} overhead={overhead} />
-        <Cabin/>
+      <Cabin />
       <ambientLight intensity={0.8} />
       <directionalLight position={[-2, 4, 3]} intensity={1.6} />
       <AirHockeyRink />

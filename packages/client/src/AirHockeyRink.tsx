@@ -1,11 +1,11 @@
 import { RoundedBox } from "@react-three/drei";
 import { airHockeyTable } from "@tabletop-arcade/shared";
 import { useEffect, useMemo } from "react";
-import {finishSurface} from "./Materials"
 import {
   airHockeyGoalDepth,
   airHockeyRailWidth as railWidth,
 } from "./airHockeyCamera";
+import { finishSurface } from "./Materials";
 
 const { width, length, goalWidth } = airHockeyTable;
 const halfWidth = width / 2;
@@ -34,17 +34,21 @@ function createIce() {
     }
   }
   ink.fill();
-  ink.fillStyle="#30779666"
-  ink.textAlign="center";ink.font="bold italic 19px Arial"
-  for(const side of [1,-1]){
-  ink.save();ink.translate(256,448);ink.scale(side,side)
-  ink.fillText("SUNSET   ✦   LIMITED",0,116)
-  for(let j=0;j<3;j++)for(const x of [-1,1]){
-   ink.fillRect(x*109,98+j*6,x*(65-j*14),3)
+  ink.fillStyle = "#30779666";
+  ink.textAlign = "center";
+  ink.font = "bold italic 19px Arial";
+  for (const side of [1, -1]) {
+    ink.save();
+    ink.translate(256, 448);
+    ink.scale(side, side);
+    ink.fillText("SUNSET   ✦   LIMITED", 0, 116);
+    for (let j = 0; j < 3; j++)
+      for (const x of [-1, 1]) {
+        ink.fillRect(x * 109, 98 + j * 6, x * (65 - j * 14), 3);
+      }
+    ink.restore();
   }
-  ink.restore()
-  }
-  return finishSurface(ink,7)
+  return finishSurface(ink, 7);
 }
 
 function Goal({ side }: { side: number }) {
@@ -64,7 +68,11 @@ function Goal({ side }: { side: number }) {
           args={[endRail, 0.042, railWidth]}
           radius={0.006}
         >
-          <meshStandardMaterial color="#335779" metalness={0.56} roughness={0.22} />
+          <meshStandardMaterial
+            color="#335779"
+            metalness={0.56}
+            roughness={0.22}
+          />
         </RoundedBox>
       ))}
       <RoundedBox
@@ -184,7 +192,11 @@ export function AirHockeyRink({ onDraw }: { onDraw?: () => void }) {
             args={[railWidth, 0.042, length + 2 * railWidth]}
             radius={0.007}
           >
-            <meshStandardMaterial color="#335779" metalness={0.56} roughness={0.22} />
+            <meshStandardMaterial
+              color="#335779"
+              metalness={0.56}
+              roughness={0.22}
+            />
           </RoundedBox>
           <mesh position={[side * (halfWidth + 0.012), -0.081, 0]}>
             <boxGeometry args={[0.033, 0.009, length - 0.06]} />

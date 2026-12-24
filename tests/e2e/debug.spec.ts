@@ -6,7 +6,7 @@ import {
 } from "../../packages/shared/src";
 
 async function captureDebugRoom(page: Page, name: string, game = "blackjack") {
-  await expect(page.locator("canvas")).toBeVisible();
+  await expect(page.locator(".room-scene canvas")).toBeVisible();
   await expect(page.getByText("Loading 3D preview…")).not.toBeVisible();
   const invite = page.getByRole("textbox", { name: "Invite link" });
   if (await invite.isVisible()) {
@@ -34,7 +34,7 @@ for (const { width, height, suffix } of [
       page.getByRole("heading", { name: "Debug games" }),
     ).toBeInViewport();
     await expect(page.getByRole("status")).toHaveText("Connected");
-    const backdrop = page.getByRole("figure", { name: "Table backdrop" });
+    const backdrop = page.locator(".menu-screen");
     const canvas = backdrop.locator("canvas");
     await expect(canvas).toBeVisible();
     await expect
@@ -395,7 +395,7 @@ test("debug scenarios deal a pair, reveal dealer blackjack and jump to the final
     await page.getByRole("button", { name: "Split", exact: true }).click();
     await expect(ownSeat.getByRole("list", { name: "Cards" })).toHaveCount(2);
     await expect(ownSeat.getByText("80 chips")).toBeVisible();
-    await expect(page.locator("canvas")).toBeVisible();
+    await expect(page.locator(".room-scene canvas")).toBeVisible();
     if (process.env.UPDATE_SCREENSHOTS === "1") {
       await captureDebugRoom(page, "-split");
     }

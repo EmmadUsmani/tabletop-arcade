@@ -1,8 +1,8 @@
 import { useEffect, useMemo } from "react";
-import {finishSurface} from "./Materials"
 import { atSeat, seatAngles, wagerPosition } from "./blackjackLayout";
 import { cardSymbols } from "./cardSymbols";
 import { feltRadius, tableScale } from "./homeTableMotion";
+import { finishSurface } from "./Materials";
 
 function createFelt() {
   const canvas = document.createElement("canvas");
@@ -71,12 +71,12 @@ function createFelt() {
     ink.fillText(cardSymbols[suit], x, -0.54);
   }
 
-  ink.font="bold 0.29px Georgia,serif"
-  ink.fillStyle="#ffdfa0"
-  ink.fillText("S U N S E T    L I M I T E D",0,0.05)
-  ink.font="0.17px Georgia,serif"
-  ink.fillText("—    BLACKJACK   PAYS   3 : 2    —",0,.4)
-  return finishSurface(ink,28)
+  ink.font = "bold 0.29px Georgia,serif";
+  ink.fillStyle = "#ffdfa0";
+  ink.fillText("S U N S E T    L I M I T E D", 0, 0.05);
+  ink.font = "0.17px Georgia,serif";
+  ink.fillText("—    BLACKJACK   PAYS   3 : 2    —", 0, 0.4);
+  return finishSurface(ink, 28);
 }
 
 export function BlackjackSurface({ onDraw }: { onDraw?: () => void }) {
