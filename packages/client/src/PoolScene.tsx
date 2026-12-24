@@ -19,14 +19,58 @@ import {
   type PoolShotTiming,
 } from "./PoolCamera";
 import { PoolBallModel, PoolCueModel, poolKeyLight } from "./PoolPieces";
-import { type PoolControls, PoolPointer } from "./PoolPointer";
+import { cuePullback, type PoolControls, PoolPointer } from "./PoolPointer";
 import PoolTable from "./PoolTable";
 import type { PoolCameraView } from "./poolCameraPreferences";
-import { buildPoolFollow } from "./poolFollow";
+import { buildPoolFollow, poolReplayDirection } from "./poolFollow";
 import { Studio } from "./Studio";
 import { sound } from "./sound";
 
 const { ballRadius } = poolTable;
+// Retain the shaft through the camera move. The server's first frame,
+// rather than a local release event, determines the instant of contact.
+function Stroke({
+  cue,
+  playback,
+  startsAt,
+}: {
+  cue: PoolVector;
+  playback: PoolPlayback;
+  startsAt: number;
+}) {
+  const shaft = useRef<Group>(null);
+  const shot = useMemo(() => {
+    const a = playback.frames[0]?.[0],
+      b = playback.frames[1]?.[0];
+    const speed = a && b ? Math.hypot(a[0] - b[0], a[1] - b[1]) / 540 : 0;
+    return {
+      direction: poolReplayDirection(playback),
+      power: Math.min(1, speed),
+      tipOffset: { x: 0, y: 0 },
+    };
+  }, [playback]);
+  useFrame(({ invalidate }) => {
+    if (!shaft.current) return;
+    const time = performance.now() - startsAt;
+    shaft.current.visible = time < 90;
+    if (!shaft.current.visible) return;
+    const strike = Math.min(1, Math.max(0, 1 + time / 170));
+    shaft.current.position.x =
+      -cuePullback(shot.power) * (1 - strike ** 2) -
+      0.037 * strike ** 2 +
+      Math.max(time, 0) * 0.00046;
+    invalidate();
+  });
+  return (
+    <PoolCueModel
+      position={cue}
+      shot={shot}
+      showSpin={false}
+      shaftRef={shaft}
+    />
+  );
+}
+
 function PoolBalls({
   balls,
   playback,
@@ -288,6 +332,13 @@ export default function PoolScene({
           reducedMotion={reducedMotion}
           placing={!!placement}
         />
+        {cue && playback && shotTiming && !reducedMotion && (
+          <Stroke
+            cue={cue}
+            playback={playback}
+            startsAt={shotTiming.startsAt}
+          />
+        )}
         {cue && shot && (
           <PoolCueModel
             position={cue}

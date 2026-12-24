@@ -24,7 +24,7 @@ test("two blackjack players click or tap their own chips to wager whole amounts"
   try {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
-    await page.getByRole("button", { name: "Multiplayer" }).click();
+    await page.getByRole("button", { name: "Host room" }).first().click();
     await page.getByLabel("Your nickname").fill("Rae");
     await page.getByLabel("Room name").fill("Blackjack Night");
     await page.getByLabel("Visibility").selectOption("private");
@@ -44,7 +44,7 @@ test("two blackjack players click or tap their own chips to wager whole amounts"
     const hostStack = { x: 862, y: 655 };
     const guestStackFromHost = { x: 1173, y: 533 };
     const guestStack = { x: 252, y: 391 };
-    const bet = page.getByRole("spinbutton", { name: "Bet (chips)" });
+    const bet = page.getByRole("spinbutton", { name: "Custom bet" });
     await expect(bet).toHaveAttribute("min", "1");
     await expect(bet).toHaveAttribute("max", "100");
     await bet.fill("22");
@@ -62,7 +62,7 @@ test("two blackjack players click or tap their own chips to wager whole amounts"
     await expect(bet).toHaveValue("2");
     await bet.press("ArrowDown");
     await expect(bet).toHaveValue("1");
-    const guestBet = guest.getByRole("spinbutton", { name: "Bet (chips)" });
+    const guestBet = guest.getByRole("spinbutton", { name: "Custom bet" });
     await guestBet.fill("7");
     if (process.env.UPDATE_SCREENSHOTS === "1") {
       await bet.blur();

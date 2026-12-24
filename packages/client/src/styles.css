@@ -583,7 +583,7 @@ body {
   grid-area: 1 / 1;
 }
 
-.room-screen:has(.room-popover:popover-open) .room-scene {
+.room-screen:has(.room-popover:not(#ranking):popover-open) .room-scene {
   pointer-events: none;
 }
 

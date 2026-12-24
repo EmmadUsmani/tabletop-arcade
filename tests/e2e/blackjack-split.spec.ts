@@ -39,7 +39,7 @@ test("two regular-room players see splits, the four-hand limit and each payout",
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.goto("/");
-    await page.getByRole("button", { name: "Multiplayer" }).click();
+    await page.getByRole("button", { name: "Host room" }).first().click();
     await page.getByLabel("Your nickname").fill("Rae");
     await page.getByLabel("Room name").fill("Blackjack Night");
     await page.getByLabel("Visibility").selectOption("private");
@@ -52,9 +52,9 @@ test("two regular-room players see splits, the four-hand limit and each payout",
     await button(guest, "Join room").click();
     await expect(page.getByText("Lee", { exact: true })).toBeVisible();
     await button(page, "Start game").click();
-    await page.getByRole("spinbutton", { name: "Bet (chips)" }).fill("5");
+    await page.getByRole("spinbutton", { name: "Custom bet" }).fill("5");
     await button(page, "Place bet").click();
-    await guest.getByRole("spinbutton", { name: "Bet (chips)" }).fill("7");
+    await guest.getByRole("spinbutton", { name: "Custom bet" }).fill("7");
     await button(guest, "Place bet").click();
 
     const hostSeat = seat(page, "Rae (you)");
@@ -91,6 +91,7 @@ test("two regular-room players see splits, the four-hand limit and each payout",
       /5 bet · 16 total/,
     ]);
     await expect(guestViewOfHost).toContainText("75 chips");
+    for (const viewer of [page, guest]) await button(viewer, "Scores").click();
     const hostScores = [page, guest].map((viewer) =>
       viewer
         .getByRole("region", { name: "Blackjack scoreboard" })

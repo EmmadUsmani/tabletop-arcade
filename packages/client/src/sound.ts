@@ -101,10 +101,13 @@ class ArcadeSound {
         const source = context.createBufferSource();
         source.buffer = buffer;
         source.playbackRate.value = rate;
-        const gain = context.createGain();
-        gain.gain.value = level;
-        source.connect(gain);
-        gain.connect(output);
+        if (level === 1) source.connect(output);
+        else {
+          const gain = context.createGain();
+          gain.gain.value = level;
+          source.connect(gain);
+          gain.connect(output);
+        }
         source.start();
       } catch {
         // Audio may become unavailable while the page is running.

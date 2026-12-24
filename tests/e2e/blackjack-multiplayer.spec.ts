@@ -38,7 +38,7 @@ async function startGame(
 ) {
   await host.setViewportSize({ width: 1440, height: 900 });
   await host.goto("/");
-  await host.getByRole("button", { name: "Multiplayer" }).click();
+  await host.getByRole("button", { name: "Host room" }).first().click();
   await host.getByLabel("Your nickname").fill("Rae");
   await host.getByLabel("Room name").fill("Blackjack with Friends");
   await host.getByLabel("Visibility").selectOption("private");
@@ -113,7 +113,7 @@ test("both seats see cards leave the shoe and chips move through bet, win and lo
     [host, "9"],
     [guest, "7"],
   ] as const) {
-    await page.getByLabel("Bet (chips)").fill(bet);
+    await page.getByLabel("Custom bet").fill(bet);
     await button(page, "Place bet").click();
   }
   for (const page of [host, guest]) await button(page, "Stand").click();
@@ -182,6 +182,7 @@ test("both blackjack scoreboards rank live chip counts and respect reduced motio
 }) => {
   await host.emulateMedia({ reducedMotion: "no-preference" });
   await startGame(host, guest, []);
+  for (const viewer of [host, guest]) await button(viewer, "Scores").click();
   const boards = [host, guest].map((page) =>
     page.getByRole("region", { name: "Blackjack scoreboard" }),
   );
@@ -213,7 +214,7 @@ test("both blackjack scoreboards rank live chip counts and respect reduced motio
       observer.observe(body, { childList: true });
     });
   }
-  await host.getByLabel("Bet (chips)").fill("12");
+  await host.getByLabel("Custom bet").fill("12");
   await button(host, "Place bet").click();
   for (const [index, board] of boards.entries()) {
     await expect(board.locator("tbody tr")).toHaveText([
@@ -235,7 +236,7 @@ async function betAndHit(host: Page, guest: Page, round: number, hostBet = 5) {
     await expect(
       page.getByRole("heading", { name: `Hand ${round} of 5` }),
     ).toBeVisible();
-    await page.getByLabel("Bet (chips)").fill(bet);
+    await page.getByLabel("Custom bet").fill(bet);
     await button(page, "Place bet").click();
   }
   await button(host, "Hit").click();

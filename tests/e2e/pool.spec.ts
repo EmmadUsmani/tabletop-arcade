@@ -30,7 +30,7 @@ async function createPool(
   name = roomName,
 ) {
   await page.goto("/");
-  await page.getByRole("button", { name: "Multiplayer" }).click();
+  await page.getByRole("button", { name: "Host room" }).first().click();
   await page.getByLabel("Game").selectOption("pool");
   await page.getByLabel("Your nickname").fill("Rae");
   await page.getByLabel("Room name").fill(name);
@@ -132,7 +132,7 @@ test("two players aim and shoot 8-ball, then place the cue after a foul", async 
     await expect(host.getByRole("button", { name: "Add CPU" })).toBeEnabled();
 
     await guest.goto("/");
-    await guest.getByRole("button", { name: "Multiplayer" }).click();
+    await guest.getByRole("button", { name: "Host room" }).first().click();
     await guest.getByLabel("Your nickname").fill("Lee");
     const listing = guest.getByRole("listitem").filter({
       has: guest.getByText(name, { exact: true }),
@@ -590,7 +590,7 @@ test("single-player pool starts a 9-ball rack and plays to a winner", async ({
   const views = observePool(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
-  await page.getByRole("button", { name: "Single player" }).click();
+  await page.getByRole("button", { name: "Blackjack solo settings" }).click();
   await page.getByLabel("Your nickname").fill("Rae");
   await page.getByLabel("Game").selectOption("pool");
   const opponents = page.getByLabel("CPU opponents");

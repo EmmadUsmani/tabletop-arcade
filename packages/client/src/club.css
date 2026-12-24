@@ -68,6 +68,11 @@
   padding: 9px 20px;
   gap: 20px;
 }
+.plate span {
+  height: 1px;
+  width: 36px;
+  background: #fffa;
+}
 .clubhead button span {
   font-size: 19px;
   color: var(--acid);
@@ -132,11 +137,7 @@ article:hover .poster {
   gap: 14px;
   text-shadow: 0 1px 5px #000;
 }
-.plate span {
-  height: 1px;
-  width: 36px;
-  background: #fffa;
-}
+
 .cover small {
   color: var(--tone);
 }
@@ -165,10 +166,7 @@ article:hover .poster {
   color: #101114;
   border-color: transparent;
 }
-.playline button:first-child:hover {
-  background: white;
-  transform: translateY(-3px);
-}
+
 .playline button:last-child {
   flex: 0 0 52px;
 }
@@ -200,7 +198,7 @@ article:hover .poster {
   padding: 28px;
   box-shadow: 0 15px 80px #0008;
 }
-.club h1:not(.cover h1),
+.menu-main h1,
 .room-identity h1 {
   font: normal 40px / 1.15 var(--display);
   text-transform: uppercase;
@@ -341,6 +339,9 @@ article:hover .poster {
   align-self: center;
   width: min(460px, 94vw);
 }
+.room-screen .room-scene {
+  z-index: auto;
+}
 .room-screen:has(.waiting-panel) .room-scene {
   filter: blur(6px) brightness(0.48);
 }
@@ -450,9 +451,6 @@ article:hover .poster {
 }
 .room-identity h1:focus {
   outline: none;
-}
-.room-screen .blackjack-scoreboard {
-  display: none;
 }
 .room-screen .table-label {
   color: #fff;
@@ -610,6 +608,9 @@ article:hover .poster {
   font: 40px var(--display);
   color: #ff4262;
 }
+.air-hockey-screen .air-hockey-score dd {
+  font-size: 48px;
+}
 .air-hockey-board .air-hockey-score[data-seat="1"] dd {
   color: #44cdff;
 }
@@ -622,6 +623,9 @@ article:hover .poster {
   justify-content: center;
   gap: 24px;
   align-items: center;
+}
+.air-hockey-screen .air-hockey-status {
+  pointer-events: none;
 }
 .air-hockey-screen .air-hockey-status:not(:empty) {
   position: fixed;
@@ -708,7 +712,7 @@ article:hover .poster {
 }
 .waiting-content .share-code,
 .waiting-content .host-label,
-.room-code {
+.club .room-code {
   color: var(--acid);
 }
 .room-screen .waiting-content .share-code {
@@ -720,9 +724,7 @@ article:hover .poster {
 .room-screen .room-status-bar:has(.pool-scoreboard, .air-hockey-board) {
   grid-row: 1;
 }
-.room-screen .room-scene {
-  z-index: auto;
-}
+
 .room-screen .table-label-layer {
   z-index: 1;
 }
@@ -736,9 +738,7 @@ article:hover .poster {
 .air-hockey-screen .air-hockey-score {
   min-width: 160px;
 }
-.air-hockey-screen .air-hockey-score dd {
-  font-size: 48px;
-}
+
 .air-hockey-screen .air-hockey-controls {
   font-size: 16px;
   color: #fff;
@@ -759,6 +759,9 @@ article:hover .poster {
     right: 0;
     width: 330px;
   }
+  .room-screen .pool-controls {
+    max-width: 98vw;
+  }
   .pool-screen .pool-controls:has(#pool-placement) {
     width: 80vw;
     max-width: 950px;
@@ -769,13 +772,44 @@ article:hover .poster {
   .room-screen .pool-controls > .pool-hint {
     max-width: 122px;
   }
-  .room-screen .pool-controls {
-    max-width: 98vw;
-  }
+
   .pool-controls .pool-actions {
     flex-wrap: nowrap;
   }
   .pool-controls .room-button {
     white-space: nowrap;
+  }
+}
+.room-screen #ranking .blackjack-scoreboard {
+  background: #17171a;
+  display: block;
+}
+.room-screen #ranking {
+  padding: 12px;
+}
+.club .entry-modes button {
+  padding-inline: 14px;
+  border-radius: 7px 7px 0 0;
+}
+.room-screen .room-identity {
+  max-width: 29vw;
+}
+
+.air-hockey-screen .air-hockey-status:empty {
+  display: none;
+}
+.playline button:first-child:hover {
+  background: white;
+  transform: translateY(-3px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .poster,
+  .token,
+  .air-hockey-screen .air-hockey-status:not(:empty) {
+    animation: none;
+    transition: none;
+  }
+  article:hover .poster {
+    transform: none;
   }
 }

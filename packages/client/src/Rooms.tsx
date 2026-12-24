@@ -549,7 +549,9 @@ export function RoomView({
       : null;
   const scoreboard =
     room.game === "blackjack" && room.blackjack ? (
-      <BlackjackScoreboard game={room.blackjack} playerId={playerId} />
+      <section className="room-popover" id="ranking" popover="manual">
+        <BlackjackScoreboard game={room.blackjack} playerId={playerId} />
+      </section>
     ) : (
       gameScoreboard
     );
@@ -586,6 +588,15 @@ export function RoomView({
         </div>
         <div className="room-tools">
           {connectionStatus}
+          {room.game === "blackjack" && room.blackjack && (
+            <button
+              className="room-button compact"
+              type="button"
+              popoverTarget="ranking"
+            >
+              Scores
+            </button>
+          )}
           <SoundSettings />
           {gameTools}
           <button

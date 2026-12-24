@@ -50,7 +50,7 @@ export function useBlackjackControls(
       !event.shiftKey ||
       event.ctrlKey ||
       event.metaKey ||
-      document.querySelector(".room-popover:popover-open")
+      document.querySelector(".room-popover:not(#ranking):popover-open")
     )
       return;
     const key = event.key.toLowerCase();

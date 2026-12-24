@@ -51,7 +51,7 @@ export function AirHockeyRoom({
   const pushQueuedAt = useRef(-Infinity);
   const pushedAt = useRef(-Infinity);
   const [locked, setLocked] = useState(false);
-  const [, setDragWithMouse] = useState(false);
+  const [lockFailed, setLockFailed] = useState(false);
   const [overhead, setOverhead] = useState(false);
   const direction = seat === 0 ? 1 : -1;
   const sideways = !overhead && window.innerWidth >= window.innerHeight;
@@ -62,10 +62,10 @@ export function AirHockeyRoom({
     function lockChanged() {
       const hasLock = document.pointerLockElement === element;
       setLocked(hasLock);
-      if (hasLock) setDragWithMouse(false);
+      if (hasLock) setLockFailed(false);
     }
-    function lockFailed() {
-      setDragWithMouse(true);
+    function onLockFailure() {
+      setLockFailed(true);
     }
     function handleKeyDown(event: KeyboardEvent) {
       const hasLock = document.pointerLockElement === element;
@@ -73,6 +73,10 @@ export function AirHockeyRoom({
         document.exitPointerLock();
       } else if (
         !document.querySelector(":popover-open") &&
+        !(
+          event.target instanceof HTMLElement &&
+          event.target.matches("input,select,textarea,[contenteditable]")
+        ) &&
         event.key.toLowerCase() === "v" &&
         !event.altKey &&
         !event.ctrlKey &&
@@ -83,11 +87,11 @@ export function AirHockeyRoom({
       }
     }
     document.addEventListener("pointerlockchange", lockChanged);
-    document.addEventListener("pointerlockerror", lockFailed);
+    document.addEventListener("pointerlockerror", onLockFailure);
     document.addEventListener("keydown", handleKeyDown, true);
     return () => {
       document.removeEventListener("pointerlockchange", lockChanged);
-      document.removeEventListener("pointerlockerror", lockFailed);
+      document.removeEventListener("pointerlockerror", onLockFailure);
       document.removeEventListener("keydown", handleKeyDown, true);
       if (document.pointerLockElement === element) document.exitPointerLock();
     };
@@ -146,11 +150,11 @@ export function AirHockeyRoom({
     if (!active || !element) return;
     element.focus({ preventScroll: true });
     if (!element.requestPointerLock) {
-      setDragWithMouse(true);
+      setLockFailed(true);
       return;
     }
     // Older browsers report failure through pointerlockerror instead of a promise.
-    void element.requestPointerLock()?.catch(() => setDragWithMouse(true));
+    void element.requestPointerLock()?.catch(() => setLockFailed(true));
   }
 
   function dragMallet(event: PointerEvent<HTMLElement>) {
@@ -173,6 +177,18 @@ export function AirHockeyRoom({
     dragFrom.current = { x: event.clientX, y: event.clientY };
   }
 
+  const [count, setCount] = useState(3);
+  useEffect(() => {
+    if (!serving || rally !== 0 || !updates) return;
+    const id = setInterval(
+      () =>
+        setCount(
+          Math.ceil((updates.latest.serveTicks * airHockeyStepMs) / 1000),
+        ),
+      70,
+    );
+    return () => clearInterval(id);
+  }, [updates, serving, rally]);
   let status = "";
   if (frame?.winner != null) {
     status =
@@ -186,7 +202,7 @@ export function AirHockeyRoom({
     status =
       frame.lastGoal === null
         ? frame.rally === 0
-          ? "Get ready"
+          ? (sideways ? "← You  ·  " : "You ↓  ·  ") + Math.max(1, count)
           : room.debugAutoplay !== undefined
             ? "Face-off at center."
             : "Puck stuck. Face-off at center."
@@ -303,7 +319,7 @@ export function AirHockeyRoom({
                     ) : (
                       <>
                         <span className="air-hockey-key-hint">
-                          Move mouse to glide · Click to strike · Space to push
+                          Move mouse to glide · Click or Space to strike
                         </span>
                         <span className="air-hockey-touch-hint">
                           Drag to move
@@ -325,7 +341,7 @@ export function AirHockeyRoom({
                         onClick={lockMouse}
                         disabled={!active || !document.body.requestPointerLock}
                       >
-                        Lock mouse
+                        {lockFailed ? "Retry lock" : "Lock mouse"}
                       </button>
                       <button
                         className="room-button compact"
