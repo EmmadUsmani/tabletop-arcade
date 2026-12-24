@@ -1,40 +1,736 @@
-:root{--gold:#efbf78;--ink:#091c26;--ivory:#fff4db;--line:#edc58c61;font-family:"Avenir Next","Segoe UI",sans-serif}
-.voyage{isolation:isolate;position:relative;height:100dvh;overflow:hidden;background:var(--ink);color:var(--ivory)}
-.deck-photo,.voyage:after{position:absolute;content:"";inset:0;z-index:-1;pointer-events:none}
-.deck-photo{background:url(/lounge/deck.webp) center/100% 100%;transition:transform .85s cubic-bezier(.2,.75,.2,1),filter .6s}
-.voyage:after{background:linear-gradient(#050c14df,transparent 24%,transparent 64%,#040e18ed),radial-gradient(ellipse,#0000 54%,#04091455)}
-.voyage[data-entrance=false] .deck-photo{transform:scale(1.5);filter:blur(6px) brightness(.55)}
-[data-destination=blackjack] .deck-photo{transform-origin:14% 55%}
-[data-destination=air_hockey] .deck-photo{transform-origin:86% 55%}
-.ship-header,.promenade{display:flex;align-items:center;position:absolute;inset:4.2vh 4vw auto;gap:16px;z-index:2}
-.ship-header{font:clamp(26px,2.5vw,46px) Georgia,serif;letter-spacing:-.045em;text-shadow:0 2px 8px #000}
-.ship-header svg,.location small{color:var(--gold)}
-.ship-header button,.tune,.passage button{border:1px solid var(--line);border-radius:30px;background:#071822c4;color:inherit;font:600 15px system-ui;padding:13px 24px;cursor:pointer}
-.ship-header button span{color:var(--gold);margin-left:14px}
-.ship-header .connection-status{font:500 13px system-ui;margin-right:14px}
-.ship-header button:hover,.tune:hover,.passage button:hover{background:#35434a}
-.deck-main{height:100%;display:grid;place-items:center;padding:13vh 2vw 4vh}
-.deck-main>.menu-panel,.seat-restoring{width:min(450px,95vw);padding:32px;max-height:81vh;overflow:auto;background:linear-gradient(135deg,#17323cfa,#071622fa);border:1px solid var(--line);box-shadow:0 25px 90px #0009;border-radius:16px;animation:board .45s both}
-@keyframes board{from{opacity:0;translate:0 18px}}
-.moorings button{position:absolute;top:40%;left:0;width:32%;height:39%;background:none;border:0;cursor:pointer;color:inherit}
-.moorings [data-berth=pool]{left:32%;width:36%;top:47%}
-.moorings [data-berth=air_hockey]{left:68%}
-.placard{display:grid;grid-template-columns:1fr auto;text-align:left;align-items:center;position:absolute;left:50%;bottom:4%;transform:translateX(-50%);padding:14px 20px 16px 22px;background:linear-gradient(135deg,#112833f7,#07151cf5);border:1px solid #e8c991ba;border-radius:8px;box-shadow:0 12px 26px #0008,inset 0 0 0 4px #122028;transition:.28s;min-width:clamp(175px,16vw,250px)}
-.placard:before,.placard:after{content:"";position:absolute;bottom:100%;left:50%;height:7vh;width:1px;background:#ffe1a4;box-shadow:0 1px 5px #000}
-.placard:after{width:10px;height:10px;border-radius:50%;bottom:calc(100% + 7vh);transform:translate(-45%,50%);box-shadow:0 0 0 6px #ffdc9166,0 0 18px #ffc96b}
-.placard strong{font:clamp(24px,2.2vw,38px) Georgia,serif;letter-spacing:-.03em;white-space:nowrap}
-.placard small,.location small{font:700 11px system-ui;letter-spacing:.21em;color:var(--gold);display:block;margin-bottom:4px;text-transform:uppercase}
-.pointer{grid-column:2;grid-row:1/3;margin-left:18px;font-size:22px;color:var(--gold)}
-.moorings button:is(:hover,:focus-visible) .placard{background:var(--ivory);color:var(--ink);translate:0 -8px;box-shadow:0 16px 45px #000a}
-.moorings button:is(:hover,:focus-visible) :is(.pointer,small){color:#91521d}
-.promenade{top:auto;bottom:4vh;justify-content:space-between;font:500 15px system-ui}
-.location{font:24px Georgia,serif;text-shadow:0 1px 5px #000}
-.passage{position:absolute;left:50%;transform:translateX(-50%);display:flex;padding:5px;border-radius:50px;background:#041420dc;border:1px solid var(--line)}
-.passage button{border:none;background:transparent;white-space:nowrap}
-.passage [aria-pressed=true]{background:var(--ivory);color:var(--ink)}
-.tune{display:flex;align-items:center;gap:12px}
-.deck-alert{position:absolute;top:14%;background:#441c12;padding:12px}
-.voyage :is(input,select),.room-view :is(input,select){background-color:#091b24;border-color:#536067}
-.voyage .room-button.primary,.room-screen .room-button.primary{background:linear-gradient(#ffe1a3,#efbc70);color:#201708;border-color:#ffdda2}
-@media(max-width:800px){.location,.ship-header .connection-status{display:none}.ship-header{justify-content:space-between;gap:6px}.ship-header svg{width:32px}.ship-header button,.tune,.passage button{font-size:13px;padding:10px}.promenade{justify-content:center;flex-direction:column}.passage{position:static;transform:none}.deck-photo{background-size:auto 100%}.moorings{display:grid;gap:10px}.moorings button[data-berth]{position:static;height:auto;width:auto}.placard{position:static;transform:none;min-width:245px}.placard:before,.placard:after{display:none}}
-@media(prefers-reduced-motion:reduce){.voyage *{animation:none;transition:none}}
+:root {
+  --gold: #efbf78;
+  --ink: #091c26;
+  --ivory: #fff4db;
+  --line: #edc58c61;
+  font-family: "Avenir Next", "Segoe UI", sans-serif;
+}
+.voyage {
+  isolation: isolate;
+  position: relative;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--ink);
+  color: var(--ivory);
+}
+.deck-photo,
+.voyage:after {
+  position: absolute;
+  content: "";
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.deck-photo {
+  background: url(/lounge/deck.webp) center / 100% 100%;
+  transition:
+    transform 0.85s cubic-bezier(0.2, 0.75, 0.2, 1),
+    filter 0.6s;
+}
+.voyage:after {
+  background:
+    linear-gradient(#050c14df, transparent 24%, transparent 64%, #040e18ed),
+    radial-gradient(ellipse, #0000 54%, #04091455);
+}
+.voyage[data-entrance="false"] .deck-photo {
+  transform: scale(1.5);
+  filter: blur(6px) brightness(0.55);
+}
+[data-destination="blackjack"] .deck-photo {
+  transform-origin: 14% 55%;
+}
+[data-destination="air_hockey"] .deck-photo {
+  transform-origin: 86% 55%;
+}
+.ship-header,
+.promenade {
+  display: flex;
+  align-items: center;
+  position: absolute;
+  inset: 4.2vh 4vw auto;
+  gap: 16px;
+  z-index: 2;
+}
+.ship-header {
+  font:
+    clamp(26px, 2.5vw, 46px) Georgia,
+    serif;
+  letter-spacing: -0.045em;
+  text-shadow: 0 2px 8px #000;
+}
+.ship-header svg,
+.location small {
+  color: var(--gold);
+}
+.ship-header button,
+.tune,
+.passage button {
+  border: 1px solid var(--line);
+  border-radius: 30px;
+  background: #071822c4;
+  color: inherit;
+  font: 600 15px system-ui;
+  padding: 13px 24px;
+  cursor: pointer;
+}
+.ship-header button span {
+  color: var(--gold);
+  margin-left: 14px;
+}
+.ship-header .connection-status {
+  font: 500 13px system-ui;
+  margin-right: 14px;
+}
+.ship-header button:hover,
+.tune:hover,
+.passage button:hover {
+  background: #35434a;
+}
+.deck-main {
+  height: 100%;
+  display: grid;
+  place-items: center;
+  padding: 13vh 2vw 4vh;
+}
+.deck-main > .menu-panel,
+.seat-restoring {
+  width: min(450px, 95vw);
+  padding: 32px;
+  max-height: 81vh;
+  overflow: auto;
+  background: linear-gradient(135deg, #17323cfa, #071622fa);
+  border: 1px solid var(--line);
+  box-shadow: 0 25px 90px #0009;
+  border-radius: 16px;
+  animation: board 0.45s both;
+}
+@keyframes board {
+  from {
+    opacity: 0;
+    translate: 0 18px;
+  }
+}
+.moorings button {
+  position: absolute;
+  top: 40%;
+  left: 0;
+  width: 32%;
+  height: 39%;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  color: inherit;
+}
+.moorings [data-berth="pool"] {
+  left: 32%;
+  width: 36%;
+  top: 47%;
+}
+.moorings [data-berth="air_hockey"] {
+  left: 68%;
+}
+.placard {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  text-align: left;
+  align-items: center;
+  position: absolute;
+  left: 50%;
+  bottom: 4%;
+  transform: translateX(-50%);
+  padding: 14px 20px 16px 22px;
+  background: linear-gradient(135deg, #112833f7, #07151cf5);
+  border: 1px solid #e8c991ba;
+  border-radius: 8px;
+  box-shadow:
+    0 12px 26px #0008,
+    inset 0 0 0 4px #122028;
+  transition: 0.28s;
+  min-width: clamp(175px, 16vw, 250px);
+}
+.placard:before,
+.placard:after {
+  content: "";
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  height: 7vh;
+  width: 1px;
+  background: #ffe1a4;
+  box-shadow: 0 1px 5px #000;
+}
+.placard:after {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  bottom: calc(100% + 7vh);
+  transform: translate(-45%, 50%);
+  box-shadow:
+    0 0 0 6px #ffdc9166,
+    0 0 18px #ffc96b;
+}
+.placard strong {
+  font:
+    clamp(24px, 2.2vw, 38px) Georgia,
+    serif;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+.placard small,
+.location small {
+  font: 700 11px system-ui;
+  letter-spacing: 0.21em;
+  color: var(--gold);
+  display: block;
+  margin-bottom: 4px;
+  text-transform: uppercase;
+}
+.pointer {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  margin-left: 18px;
+  font-size: 22px;
+  color: var(--gold);
+}
+.moorings button:is(:hover, :focus-visible) .placard {
+  background: var(--ivory);
+  color: var(--ink);
+  translate: 0 -8px;
+  box-shadow: 0 16px 45px #000a;
+}
+.moorings button:is(:hover, :focus-visible) :is(.pointer, small) {
+  color: #91521d;
+}
+.promenade {
+  top: auto;
+  bottom: 4vh;
+  justify-content: space-between;
+  font: 500 15px system-ui;
+}
+.location {
+  font:
+    24px Georgia,
+    serif;
+  text-shadow: 0 1px 5px #000;
+}
+.passage {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  padding: 5px;
+  border-radius: 50px;
+  background: #041420dc;
+  border: 1px solid var(--line);
+}
+.passage button {
+  border: none;
+  background: transparent;
+  white-space: nowrap;
+}
+.passage [aria-pressed="true"] {
+  background: var(--ivory);
+  color: var(--ink);
+}
+.tune {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.deck-alert {
+  position: absolute;
+  top: 14%;
+  background: #441c12;
+  padding: 12px;
+}
+.voyage :is(input, select),
+.room-view :is(input, select) {
+  background-color: #091b24;
+  border-color: #536067;
+}
+.voyage .room-button.primary,
+.room-screen .room-button.primary {
+  background: linear-gradient(#ffe1a3, #efbc70);
+  color: #201708;
+  border-color: #ffdda2;
+}
+@media (max-width: 800px) {
+  .location,
+  .ship-header .connection-status {
+    display: none;
+  }
+  .ship-header {
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .ship-header svg {
+    width: 32px;
+  }
+  .ship-header button,
+  .tune,
+  .passage button {
+    font-size: 13px;
+    padding: 10px;
+  }
+  .promenade {
+    justify-content: center;
+    flex-direction: column;
+  }
+  .passage {
+    position: static;
+    transform: none;
+  }
+  .deck-photo {
+    background-size: auto 100%;
+  }
+  .moorings {
+    display: grid;
+    gap: 10px;
+  }
+  .moorings button[data-berth] {
+    position: static;
+    height: auto;
+    width: auto;
+  }
+  .placard {
+    position: static;
+    transform: none;
+    min-width: 245px;
+  }
+  .placard:before,
+  .placard:after {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .voyage * {
+    animation: none;
+    transition: none;
+  }
+}
+.room-screen {
+  --room-panel: #081d28f5;
+  background: #08131a;
+}
+.air-hockey-screen .air-hockey-stage,
+.air-hockey-screen:has(.waiting-panel) .air-hockey-stage,
+.pool-screen .pool-stage {
+  inset: 0;
+}
+.room-scene:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(#020911a8, transparent 19%, transparent 77%, #040a12aa),
+    radial-gradient(ellipse, #0000 59%, #090e146b);
+}
+.room-view :is(.room-identity, .room-tools) {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  text-shadow: 0 2px 6px black;
+}
+.room-identity h1 {
+  font:
+    normal 35px Georgia,
+    serif;
+  letter-spacing: -0.04em;
+}
+.room-tools .connection-status[data-status="connected"] {
+  display: none;
+}
+.room-identity:before {
+  content: "MERIDIAN    /    07";
+  font: 700 10px system-ui;
+  color: var(--gold);
+  letter-spacing: 0.25em;
+  display: block;
+  margin-bottom: 6px;
+}
+.room-view .room-button,
+.voyage .room-button {
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: #0b202cf2;
+  color: var(--ivory);
+  padding: 0.7em 1.2em;
+  font: 600 14px system-ui;
+}
+.room-view .room-button:hover,
+.voyage .room-button:hover {
+  background: #364d56;
+  color: #fff;
+}
+.room-view
+  :is(
+    .scoreboard,
+    .pool-controls,
+    .blackjack-controls,
+    .waiting-panel,
+    .room-popover,
+    .blackjack-details
+  ),
+.table-label-layer .table-label {
+  background: var(--room-panel, #081b26f2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 8px 25px #0004;
+}
+.room-view .waiting-panel {
+  justify-self: center;
+  align-self: center;
+  width: min(480px, 90vw);
+  padding: 18px;
+  max-height: 76vh;
+  animation: board 0.5s;
+}
+.room-screen:has(.waiting-panel) .room-scene {
+  filter: brightness(0.61) blur(3px);
+}
+.air-hockey-screen .air-hockey-board {
+  position: absolute;
+  left: 50%;
+  top: 1%;
+  transform: translateX(-50%);
+  overflow: hidden;
+}
+.air-hockey-score dd {
+  font: 600 38px monospace;
+}
+.air-hockey-score {
+  padding: 0.4rem 1rem;
+  --seat-color: #ff7055;
+}
+.air-hockey-score[data-seat="1"] {
+  --seat-color: #7cc9ff;
+}
+.air-hockey-controls {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 26px;
+  filter: drop-shadow(0 2px 3px #000);
+}
+@media (min-width: 960px) {
+  .blackjack-hud {
+    display: flex;
+    justify-content: center;
+  }
+  .blackjack-controls {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 14px 20px;
+    min-height: 84px;
+  }
+  .blackjack-controls
+    :is(.blackjack-actions, .blackjack-bet, .blackjack-control-footer) {
+    margin: 0;
+    align-items: center;
+  }
+  .blackjack-controls .blackjack-control-hint {
+    display: none;
+  }
+  .blackjack-controls .blackjack-phase[data-playing="true"] {
+    position: static;
+    clip-path: none;
+    width: auto;
+    height: auto;
+  }
+  .blackjack-details {
+    position: absolute;
+    bottom: 105px;
+    right: 0;
+  }
+  .blackjack-controls .blackjack-bet label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .blackjack-bet input {
+    width: 72px;
+  }
+  .pool-controls {
+    width: fit-content;
+    max-width: 94vw;
+    justify-self: center;
+    display: flex;
+    gap: 18px;
+    align-items: center;
+    padding: 14px 20px;
+  }
+  .pool-controls form {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+  }
+  .pool-control-top {
+    flex-direction: column;
+  }
+  .pool-controls .pool-hint {
+    max-width: 150px;
+  }
+  .pool-controls .pool-range-grid {
+    display: flex;
+    flex-direction: column;
+    width: 135px;
+    gap: 4px;
+  }
+  .pool-controls .pool-spin {
+    margin: 0;
+  }
+  .pool-actions {
+    flex-wrap: wrap;
+    max-width: 212px;
+  }
+  .pool-controls .pool-actions {
+    margin: 0;
+  }
+}
+.table-label-layer .table-label[data-active="true"] {
+  background: var(--gold);
+  color: #101c22;
+}
+.stakes {
+  display: flex;
+  gap: 6px;
+}
+.stakes button {
+  cursor: pointer;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 4px dashed #fce4ba;
+  box-shadow:
+    0 3px 0 #423326,
+    inset 0 0 0 2px #0005,
+    inset 0 0 0 3px #fff5;
+  color: white;
+  font:
+    bold 16px Georgia,
+    serif;
+  background: #746150;
+}
+.stakes button:nth-child(2) {
+  background: #b33c25;
+}
+.stakes button:nth-child(3) {
+  background: #22578c;
+}
+.stakes button:nth-child(4) {
+  background: #147253;
+}
+.stakes button:nth-child(5) {
+  background: #724178;
+}
+.stakes button:nth-child(6) {
+  background: #1b1c21;
+}
+.stakes button:hover {
+  translate: 0 -4px;
+}
+@media (min-width: 960px) {
+  .pool-controls:has(#pool-shot) {
+    justify-self: start;
+    flex-direction: column;
+    align-items: stretch;
+    width: 286px;
+    gap: 10px;
+  }
+  .pool-controls:has(#pool-shot) .pool-control-top {
+    flex-direction: row;
+  }
+  #pool-shot {
+    display: grid;
+    gap: 10px;
+  }
+  #pool-shot .pool-hint {
+    max-width: none;
+    margin: 0;
+  }
+  #pool-shot .pool-range-grid {
+    width: auto;
+    flex-direction: row;
+    gap: 12px;
+  }
+  #pool-shot .pool-range-grid label {
+    min-width: 0;
+    flex: 1;
+  }
+  .pool-controls:has(#pool-shot) .pool-actions {
+    max-width: none;
+  }
+  .pool-controls:has(#pool-shot) .pool-actions button {
+    font-size: 13px;
+    padding: 0.7em 0.8em;
+  }
+  .pool-controls:has(#pool-shot) .pool-spin {
+    position: fixed;
+    right: 4vw;
+    bottom: 6vh;
+    display: flex;
+    flex-direction: column;
+    width: 200px;
+    padding: 16px;
+    border-radius: 16px;
+    background: #071a22cf;
+  }
+  #pool-shot .pool-spin-ball {
+    width: 100px;
+    box-shadow:
+      inset -9px -9px 14px #0003,
+      0 8px 20px #0005;
+  }
+  .pool-spin-ball .pool-spin-contact {
+    width: 14px;
+    box-shadow: 0 1px 4px #0004;
+  }
+}
+.pool-spin-ball {
+  cursor: crosshair;
+  border: 0;
+  padding: 0;
+  touch-action: none;
+}
+.pool-spin-contact {
+  pointer-events: none;
+}
+.room-view .room-button.primary:hover:enabled,
+.voyage .room-button.primary:hover:enabled {
+  color: #22180c;
+  background: #ffedc6;
+}
+.room-view .room-identity h1:focus {
+  outline: none;
+}
+.pool-controls [role="status"]:empty {
+  display: none;
+}
+#pool-shot .pool-spin:before {
+  content: "SPIN";
+  letter-spacing: 0.23em;
+  color: var(--gold);
+  font: 600 11px system-ui;
+}
+.air-hockey-screen .air-hockey-rink[data-active="true"] {
+  cursor: crosshair;
+}
+.air-hockey-screen .air-hockey-rink:focus {
+  outline: none;
+}
+.air-hockey-controls p {
+  background: #081923cf;
+  padding: 10px 20px;
+  border-radius: 20px;
+}
+.room-screen .room-identity {
+  max-width: 32vw;
+}
+.room-view .room-identity h1 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.room-screen .room-status-bar:not(:has(.air-hockey-board)) .scoreboard {
+  font-size: 14px;
+}
+@media (min-width: 960px) {
+  .pool-controls:has(#pool-shot) {
+    width: 330px;
+  }
+  .pool-controls:has(#pool-shot) .pool-actions {
+    justify-content: space-between;
+    gap: 0;
+  }
+  .pool-actions .primary {
+    min-width: 80px;
+  }
+}
+.room-view .waiting-panel {
+  background: #081f2bf7;
+  border: 1px solid #f1d49f88;
+  padding: 10px;
+  width: min(520px, 94vw);
+}
+.waiting-panel .share-room {
+  background: #f5e8ca;
+  color: #102635;
+  border: 0;
+  border-radius: 10px;
+  padding: 20px;
+  margin-bottom: 16px;
+}
+.share-room .share-code,
+.share-room .share-code .room-code {
+  color: inherit;
+}
+.waiting-panel .room-code {
+  font: 700 28px monospace;
+  letter-spacing: 0.18em;
+}
+.waiting-panel .share-link input {
+  background: transparent;
+  color: #193545;
+  border: 1px solid #122d4366;
+  border-radius: 6px;
+}
+.waiting-panel .share-link {
+  margin-top: 12px;
+}
+.waiting-panel .share-feedback {
+  color: #1e5141;
+}
+.waiting-panel .room-settings,
+.waiting-panel .seat-list li {
+  background: #193442;
+  border-color: #627179;
+  border-radius: 8px;
+  padding: 14px;
+}
+.waiting-panel .seats-heading {
+  padding: 8px 0;
+}
+.waiting-panel .start-blackjack {
+  border-top: 1px dashed var(--line);
+  padding-top: 16px;
+}
+.waiting-panel .start-blackjack .primary {
+  font-size: 17px;
+  padding: 14px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .room-screen:before {
+    content: "";
+    position: absolute;
+    background:
+      linear-gradient(#020b1677, transparent),
+      url(/lounge/deck.webp) center / 100% 100%;
+    inset: 0;
+    z-index: 4;
+    pointer-events: none;
+    animation: approach 0.8s cubic-bezier(0.27, 0.6, 0.42, 1) forwards;
+    transform-origin: 16% 55%;
+  }
+  .pool-screen:before {
+    transform-origin: 50% 60%;
+  }
+  .air-hockey-screen:before {
+    transform-origin: 84% 55%;
+  }
+  @keyframes approach {
+    0% {
+      opacity: 1;
+      transform: scale(1);
+    }
+    32% {
+      opacity: 1;
+    }
+    100% {
+      transform: scale(2.25);
+      opacity: 0;
+      visibility: hidden;
+    }
+  }
+}

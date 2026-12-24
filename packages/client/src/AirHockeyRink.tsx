@@ -10,7 +10,7 @@ import {
 const { width, length, goalWidth } = airHockeyTable;
 const halfWidth = width / 2;
 const halfLength = length / 2;
-export const seatColors = ["#ff9966", "#65e4eb"] as const;
+export const seatColors = ["#d52012", "#055ebc"] as const;
 
 function createIce() {
   const canvas = document.createElement("canvas");
@@ -19,21 +19,43 @@ function createIce() {
   const ink = canvas.getContext("2d");
   if (!ink) return;
   const wash = ink.createLinearGradient(0, 0, canvas.width, 0);
-  wash.addColorStop(0, "#c4dae4");
-  wash.addColorStop(0.22, "#e1edf2");
-  wash.addColorStop(0.78, "#e1edf2");
-  wash.addColorStop(1, "#c4dae4");
+  wash.addColorStop(0, "#ac9987");
+  wash.addColorStop(0.22, "#f7ebd8");
+  wash.addColorStop(0.78, "#f7ebd8");
+  wash.addColorStop(1, "#ac9987");
   ink.fillStyle = wash;
   ink.fillRect(0, 0, canvas.width, canvas.height);
-  ink.fillStyle = "#91aab766";
+  ink.fillStyle = "#43281ea0";
   ink.beginPath();
-  for (let row = 12; row < canvas.height; row += 16) {
-    for (let column = 12; column < canvas.width; column += 16) {
+  for (let row = 12; row < canvas.height; row += 11) {
+    for (let column = 12; column < canvas.width; column += 11) {
       ink.moveTo(column + 1.35, row);
       ink.arc(column, row, 1.35, 0, 2 * Math.PI);
     }
   }
   ink.fill();
+  for (const end of [-1, 1]) {
+    ink.save();
+    ink.translate(256, 448);
+    ink.rotate(end === 1 ? 0 : Math.PI);
+    ink.fillStyle = end === 1 ? "#b83f2b" : "#245688";
+    ink.font = "bold 19px Arial";
+    ink.textAlign = "center";
+    ink.fillText("M E R I D I A N", 0, 105);
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < 3; i++)
+        ink.fillRect(side * (230 - 7 * i), 12, 4, 418);
+      ink.beginPath();
+      ink.arc(side * 147, 228, 43, 0, Math.PI * 2);
+      ink.strokeStyle = ink.fillStyle;
+      ink.lineWidth = 2;
+      ink.stroke();
+      ink.beginPath();
+      ink.arc(side * 147, 228, 5, 0, Math.PI * 2);
+      ink.fill();
+    }
+    ink.restore();
+  }
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
   texture.anisotropy = 8;
@@ -57,7 +79,7 @@ function Goal({ side }: { side: number }) {
           args={[endRail, 0.042, railWidth]}
           radius={0.006}
         >
-          <meshStandardMaterial color="#2a536d" metalness={0.33} />
+          <meshStandardMaterial color="#9a2f25" metalness={0.33} />
         </RoundedBox>
       ))}
       <RoundedBox
@@ -135,7 +157,7 @@ export function AirHockeyRink({ onDraw }: { onDraw?: () => void }) {
         radius={0.018}
       >
         <meshStandardMaterial
-          color="#142c45"
+          color="#f0d4ac"
           metalness={0.19}
           roughness={0.48}
         />
@@ -153,7 +175,7 @@ export function AirHockeyRink({ onDraw }: { onDraw?: () => void }) {
         <meshStandardMaterial
           color={ice ? "#ffffff" : "#e3eff5"}
           map={ice}
-          roughness={0.67}
+          roughness={0.28}
         />
       </mesh>
       <mesh position={[0, 0.0025, 0]}>
@@ -177,7 +199,7 @@ export function AirHockeyRink({ onDraw }: { onDraw?: () => void }) {
             args={[railWidth, 0.042, length + 2 * railWidth]}
             radius={0.007}
           >
-            <meshStandardMaterial color="#2a536d" metalness={0.33} />
+            <meshStandardMaterial color="#9a2f25" metalness={0.33} />
           </RoundedBox>
           <mesh position={[side * (halfWidth + 0.012), -0.081, 0]}>
             <boxGeometry args={[0.033, 0.009, length - 0.06]} />

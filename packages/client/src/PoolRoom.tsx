@@ -428,6 +428,16 @@ export function PoolRoom({
       void act({ type: "pool_place_cue", revision, position: next });
   }
 
+  function aimTip(event: React.PointerEvent<HTMLButtonElement>) {
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const x = (event.clientX - bounds.left) / bounds.width - 0.5;
+    const y = 0.5 - (event.clientY - bounds.top) / bounds.height;
+    const radius = Math.max(0.4, Math.hypot(x, y));
+    setTip({
+      x: Math.trunc((x * 100) / radius),
+      y: Math.trunc((y * 100) / radius),
+    });
+  }
   function updateTip(axis: "x" | "y", value: number) {
     const other = tip[axis === "x" ? "y" : "x"];
     const limit = Math.floor(Math.sqrt(100 * 100 - other * other));
@@ -448,6 +458,14 @@ export function PoolRoom({
         <div className="pool-stage">
           <ScenePreview>
             <PoolScene
+              pickLine={
+                canAim && view === "overhead" && !disabled
+                  ? (degrees) => {
+                      changeAim(degrees);
+                      setView("aim");
+                    }
+                  : undefined
+              }
               balls={state?.balls}
               playback={playback}
               shotTiming={shotTiming}
@@ -551,6 +569,11 @@ export function PoolRoom({
                     )}
                   </div>
                 )}
+                {canAim && view === "overhead" && (
+                  <p className="pool-hint">
+                    Click the cloth to line up your shot.
+                  </p>
+                )}
                 {target && (
                   <p className="pool-hint">First contact · {target}</p>
                 )}
@@ -619,8 +642,7 @@ export function PoolRoom({
                     }}
                   >
                     <p className="pool-hint">
-                      Drag the cloth to aim, the dot for spin, or pull and
-                      release the cue. V switches view.
+                      Drag to aim · Pull the cue to shoot
                     </p>
                     <div className="pool-range-grid">
                       <label>
@@ -664,7 +686,28 @@ export function PoolRoom({
                       </label>
                     </div>
                     <div className="pool-spin">
-                      <span className="pool-spin-ball" aria-hidden="true">
+                      <button
+                        type="button"
+                        className="pool-spin-ball"
+                        aria-label="Set spin on cue ball"
+                        onPointerDown={(event) => {
+                          event.currentTarget.setPointerCapture(
+                            event.pointerId,
+                          );
+                          aimTip(event);
+                        }}
+                        onPointerMove={(event) => {
+                          if (
+                            event.currentTarget.hasPointerCapture(
+                              event.pointerId,
+                            )
+                          )
+                            aimTip(event);
+                        }}
+                        onClick={(event) => {
+                          if (event.detail === 0) setTip({ x: 0, y: 0 });
+                        }}
+                      >
                         <span
                           className="pool-spin-contact"
                           style={{
@@ -672,7 +715,7 @@ export function PoolRoom({
                             top: `${50 - tip.y * 0.4}%`,
                           }}
                         />
-                      </span>
+                      </button>
                       <div className="pool-range-grid">
                         <label>
                           Side spin

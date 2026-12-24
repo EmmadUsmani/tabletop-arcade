@@ -122,7 +122,7 @@ function RoomSettingFields({
           name="name"
           required
           maxLength={40}
-          defaultValue={settings?.name ?? roomGameLabels[game]+" night"}
+          defaultValue={settings?.name ?? roomGameLabels[game] + " night"}
         />
       </label>
       <div className="room-fields">
@@ -148,7 +148,7 @@ function RoomSettingFields({
 }
 
 interface EntryProps {
- joining?:boolean;
+  joining?: boolean;
   act: (
     intent: Extract<RoomIntent, { type: "create_room" | "join_room" }>,
   ) => void;
@@ -164,7 +164,7 @@ interface EntryProps {
 }
 
 export function RoomEntry({
- joining,
+  joining,
   act,
   debug,
   invite,
@@ -176,7 +176,9 @@ export function RoomEntry({
   onGameChange,
   onBack,
 }: EntryProps) {
-  const [mode, setMode] = useState<"create" | "join">(joining?"join":"create");
+  const [mode, setMode] = useState<"create" | "join">(
+    joining ? "join" : "create",
+  );
   const [error, setError] = useState("");
   const nicknameInput = useRef<HTMLInputElement>(null);
   const joinMode = !!invite || mode === "join";

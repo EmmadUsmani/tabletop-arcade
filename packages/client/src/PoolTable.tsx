@@ -1,6 +1,7 @@
 import { RoundedBox } from "@react-three/drei";
 import { poolTable } from "@tabletop-arcade/shared";
 import { BackSide, Vector2 } from "three";
+import { useBaize, useTimber } from "./Lounge";
 import {
   poolPocketCaps,
   poolRailWidth,
@@ -93,6 +94,8 @@ export default function PoolTable({
   onDraw?: () => void;
   showFloor?: boolean;
 }) {
+  const clothMap = useBaize();
+  const timber = useTimber();
   return (
     <>
       {showFloor && (
@@ -118,14 +121,15 @@ export default function PoolTable({
         </mesh>
         <mesh onAfterRender={onDraw}>
           <shapeGeometry args={[cloth, 16]} />
-          <meshStandardMaterial color="#165e47" roughness={0.98} />
+          <meshStandardMaterial map={clothMap} roughness={0.98} />
         </mesh>
         <mesh position={[0, 0, -0.053]}>
           <extrudeGeometry args={[rail, railDepth]} />
           <meshStandardMaterial
             attach="material-0"
-            color="#774530"
-            roughness={0.48}
+            map={timber}
+            color="#dead87"
+            roughness={0.24}
           />
           <meshStandardMaterial
             attach="material-1"
@@ -143,14 +147,14 @@ export default function PoolTable({
         </mesh>
         <mesh position={[0, 0, 0.004]}>
           <extrudeGeometry args={[cushionFaces, cushionDepth]} />
-          <meshStandardMaterial color="#245c47" roughness={0.86} />
+          <meshStandardMaterial color="#155454" roughness={0.86} />
         </mesh>
         {poolPocketCaps.map(({ id, cap }) => (
           <mesh key={id} position={[0, 0, 0.051]}>
             <extrudeGeometry args={[cap, pocketCapDepth]} />
             <meshStandardMaterial
-              color="#ad7d52"
-              metalness={0.45}
+              color="#dda656"
+              metalness={0.76}
               roughness={0.34}
             />
           </mesh>

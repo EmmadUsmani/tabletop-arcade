@@ -14,4 +14,5 @@ createRoot(root).render(
     <App />
   </StrictMode>,
 );
+
 import "./voyage.css";

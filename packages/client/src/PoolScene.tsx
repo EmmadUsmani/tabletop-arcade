@@ -13,6 +13,7 @@ import {
 } from "@tabletop-arcade/shared";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Group } from "three";
+import { Lounge } from "./Lounge";
 import {
   PoolCamera,
   type PoolHudInsets,
@@ -164,6 +165,7 @@ function AimGuide({
 }
 
 export default function PoolScene({
+  pickLine,
   balls = [],
   playback,
   shotTiming,
@@ -179,6 +181,7 @@ export default function PoolScene({
   controls,
   revision,
 }: {
+  pickLine?: (angle: number) => void;
   balls?: readonly PoolBall[];
   playback?: PoolPlayback;
   shotTiming?: PoolShotTiming;
@@ -223,13 +226,30 @@ export default function PoolScene({
         frameloop="demand"
         dpr={[1, 1.5]}
       >
-        <fog attach="fog" args={["#272921", 3.8, 12]} />
-        <hemisphereLight args={["#fff4d9", "#61594a", 1.58]} />
+        <Lounge x={poolTable.length / 2} z={-poolTable.width / 2} sideways />
+        <hemisphereLight args={["#fff4d9", "#61594a", 1.1]} />
         <directionalLight
           color="#fff0d4"
           intensity={2.15}
           position={[poolKeyLight.x, poolKeyLight.y, poolKeyLight.z]}
         />
+        {pickLine && cue && (
+          // biome-ignore lint/a11y/noStaticElementInteractions: The projected cloth duplicates the keyboard aim slider.
+          <mesh
+            position={[poolTable.length / 2, 0.002, -poolTable.width / 2]}
+            rotation-x={-Math.PI / 2}
+            onClick={({ point }) => {
+              if (Math.hypot(point.x - cue.x, -point.z - cue.y) > ballRadius)
+                pickLine(
+                  (Math.atan2(-point.z - cue.y, point.x - cue.x) * 180) /
+                    Math.PI,
+                );
+            }}
+          >
+            <planeGeometry args={[poolTable.length, poolTable.width]} />
+            <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+          </mesh>
+        )}
         <PoolCamera
           view={cameraView}
           cue={cameraCue}
@@ -239,7 +259,10 @@ export default function PoolScene({
           shotTiming={shotTiming}
           reducedMotion={reducedMotion}
         />
-        <PoolTable onDraw={ready ? undefined : () => setReady(true)} />
+        <PoolTable
+          showFloor={false}
+          onDraw={ready ? undefined : () => setReady(true)}
+        />
         <PoolBalls
           balls={balls}
           playback={playback}

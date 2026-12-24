@@ -22,7 +22,7 @@ function createCardFace(rank: string, suit: string, color: string) {
     throw new Error("A 2D canvas is required to draw the preview cards.");
   }
 
-  ink.fillStyle = rank ? "#fff5dc" : "#502c27";
+  ink.fillStyle = rank ? "#fff5dc" : "#082c3a";
   ink.fillRect(0, 0, canvas.width, canvas.height);
   ink.strokeStyle = "#dfcfab";
   ink.lineWidth = 2;
@@ -32,8 +32,43 @@ function createCardFace(rank: string, suit: string, color: string) {
   ink.textAlign = "center";
   ink.font = "140px Georgia, serif";
   if (rank) {
-    ink.fillText(suit, 128, 201);
+    const count = Number(rank);
+    if (count >= 2 && count <= 10) {
+      ink.font = "60px Georgia,serif";
+      const rows = count <= 3 ? count : count < 6 ? 2 : count <= 8 ? 3 : 4;
+      for (let i = 0; i < rows; i++) {
+        const y = 66 + (i * 252) / (rows - 1);
+        for (const x of count <= 3 ? [128] : [82, 174]) {
+          ink.save();
+          ink.translate(x, y);
+          if (y > 192) ink.rotate(Math.PI);
+          ink.fillText(suit, 0, 0);
+          ink.restore();
+        }
+      }
+      if (count === 5 || count === 9) ink.fillText(suit, 128, 192);
+      if (count === 7 || count === 8 || count === 10)
+        ink.fillText(suit, 128, 120);
+      if (count === 8 || count === 10) ink.fillText(suit, 128, 264);
+    } else {
+      ink.strokeStyle = color;
+      ink.lineWidth = 3;
+      ink.strokeRect(54, 90, 148, 204);
+      ink.font = "112px Georgia,serif";
+      ink.fillText(suit, 128, 196);
+      ink.font = "bold 28px Georgia,serif";
+      ink.fillText(rank, 128, 122);
+      ink.fillText(rank, 128, 265);
+    }
   } else {
+    ink.strokeStyle = "#ac936d";
+    for (let x = 30; x < 234; x += 14)
+      for (let y = 30; y < 360; y += 14) ink.strokeRect(x, y, 5, 5);
+    ink.fillStyle = "#092335";
+    ink.beginPath();
+    ink.ellipse(128, 192, 95, 141, 0, 0, Math.PI * 2);
+    ink.fill();
+    ink.stroke();
     ink.strokeStyle = "#d3a977";
     ink.strokeRect(19, 19, 218, 346);
     ink.lineWidth = 3;
@@ -55,7 +90,7 @@ function createCardFace(rank: string, suit: string, color: string) {
   }
 
   const drawCorner = () => {
-    ink.font = "bold 48px Georgia, serif";
+    ink.font = "bold 60px Georgia, serif";
     ink.fillText(rank, 39, 47);
     ink.font = "38px Georgia, serif";
     ink.fillText(suit, 39, 88);

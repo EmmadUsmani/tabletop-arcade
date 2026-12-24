@@ -36,17 +36,29 @@ export function AirHockeyMallet({
   const color = seatColors[seat];
   return (
     <group ref={groupRef} position={[position.x, 0, position.y]}>
+      <mesh position={[0.004, 0.0037, 0.004]} rotation-x={-Math.PI / 2}>
+        <circleGeometry args={[malletRadius * 1.06, 48]} />
+        <meshBasicMaterial color="#321609" transparent opacity={0.38} />
+      </mesh>
+      <mesh position={[0, 0.02, 0]} rotation-x={-Math.PI / 2}>
+        <torusGeometry args={[malletRadius * 0.88, 0.009, 10, 48]} />
+        <meshStandardMaterial color={color} roughness={0.16} />
+      </mesh>
+      <mesh position={[0, 0.054, 0]} scale={[1, 0.5, 1]}>
+        <sphereGeometry args={[0.048, 32, 16]} />
+        <meshStandardMaterial color={color} roughness={0.15} />
+      </mesh>
       <mesh position={[0, 0.012, 0]}>
         <cylinderGeometry
           args={[malletRadius * 0.96, malletRadius, 0.02, 48]}
         />
-        <meshStandardMaterial color={color} roughness={0.46} />
+        <meshStandardMaterial color={color} roughness={0.18} />
       </mesh>
-      <mesh position={[0, 0.031, 0]}>
+      <mesh position={[0, 0.036, 0]}>
         <cylinderGeometry
-          args={[malletRadius * 0.52, malletRadius * 0.42, 0.035, 40]}
+          args={[malletRadius * 0.52, malletRadius * 0.42, 0.045, 40]}
         />
-        <meshStandardMaterial color={color} roughness={0.42} />
+        <meshStandardMaterial color={color} roughness={0.16} />
       </mesh>
       <mesh position={[0, 0.05, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <ringGeometry args={[malletRadius * 0.33, malletRadius * 0.39, 40]} />

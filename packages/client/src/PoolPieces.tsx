@@ -94,7 +94,9 @@ export function PoolBallModel({
           <meshStandardMaterial
             map={texture}
             color={texture ? "#fff" : poolBallColor(number)}
-            roughness={0.36}
+            roughness={0.13}
+            metalness={0.08}
+            envMapIntensity={2.4}
           />
         </mesh>
       </group>

@@ -1,5 +1,5 @@
 import { Html, RoundedBox, useCursor } from "@react-three/drei";
-import { useThree } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import {
   type BlackjackOutcome,
   type BlackjackView,
@@ -52,13 +52,44 @@ const outcomeLabels: Record<BlackjackOutcome, string> = {
   loss: "Loss",
 };
 
-export function SeatCamera({ angle }: { angle: number }) {
+export function SeatCamera({
+  angle,
+  close = false,
+  lean = false,
+}: {
+  angle: number;
+  close?: boolean;
+  lean?: boolean;
+}) {
+  const invalidate = useThree((state) => state.invalidate);
+  const blend = useRef(0);
   const camera = useThree(({ camera }) => camera);
   const { width, height } = useThree(({ size }) => size);
   useLayoutEffect(() => {
     if (!(camera instanceof PerspectiveCamera) || !width || !height) return;
     positionBlackjackCamera(camera, angle, width, height);
-  }, [angle, camera, height, width]);
+    invalidate();
+  }, [angle, camera, height, width, invalidate]);
+  useFrame((_, dt) => {
+    if (
+      !(camera instanceof PerspectiveCamera) ||
+      !close ||
+      width / height < 1.4
+    )
+      return;
+    const end = lean ? 1 : 0;
+    blend.current = window.matchMedia("(prefers-reduced-motion: reduce)")
+      .matches
+      ? end
+      : end + (blend.current - end) * Math.exp(-dt * 5);
+    const t = blend.current;
+    camera.position.set(0.23, 4.05 + t * 0.75, 6.65 - t * 1.2);
+    camera.lookAt(0.23, 0, 0.32 + t * 0.33);
+    camera.fov = 44;
+    camera.setViewOffset(width, height, 0, height * 0.046, width, height);
+    camera.updateMatrixWorld();
+    if (Math.abs(end - t) > 0.001) invalidate();
+  }, -1);
   return null;
 }
 
@@ -398,7 +429,11 @@ export function BlackjackTable({
 
   return (
     <>
-      <SeatCamera angle={seatAngles[ownIndex] ?? 0} />
+      <SeatCamera
+        angle={seatAngles[ownIndex] ?? 0}
+        close={ownIndex === 0 && players.length <= 3}
+        lean={!!hitAction}
+      />
       <DealerPieces
         view={view}
         step={step}

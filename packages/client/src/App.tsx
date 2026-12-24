@@ -1,8 +1,4 @@
-import {
-  debugPath,
-  type RoomGame,
-
-} from "@tabletop-arcade/shared";
+import { debugPath, type RoomGame } from "@tabletop-arcade/shared";
 import { lazy, useEffect, useState } from "react";
 import { AirHockeyRoom } from "./AirHockeyRoom";
 import { DebugGameList } from "./DebugGameList";
@@ -17,7 +13,6 @@ import { useBlackjackControls } from "./useBlackjackControls";
 import { useRooms } from "./useRooms";
 
 const TablePreview = lazy(() => import("./TablePreview"));
-
 
 const connectionLabels: Record<ConnectionStatus, string> = {
   connecting: "Connecting…",
@@ -50,12 +45,16 @@ export function App() {
     rooms,
     sendPoolAim,
   } = useRooms(debug);
-  useEffect(()=>{if(membership?.room.code)setMode(undefined)},[membership?.room.code])
-  useEffect(()=>{
-    const back=(e:KeyboardEvent)=>{if(e.key==="Escape")setMode(undefined)}
-    window.addEventListener("keydown",back)
-    return ()=>window.removeEventListener("keydown",back)
-  },[])
+  useEffect(() => {
+    if (membership?.room.code) setMode(undefined);
+  }, [membership?.room.code]);
+  useEffect(() => {
+    const back = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMode(undefined);
+    };
+    window.addEventListener("keydown", back);
+    return () => window.removeEventListener("keydown", back);
+  }, []);
   const disabled = connection !== "connected" || busy;
   const blackjackControls = useBlackjackControls(
     membership?.room.game === "blackjack" ? membership.room : undefined,
@@ -123,9 +122,18 @@ export function App() {
     <div className="voyage" data-entrance={entrance} data-destination={game}>
       <div className="deck-photo" />
       <header className="ship-header">
-        <Crest/><span>Tabletop Arcade</span>
+        <Crest />
+        <span>Tabletop Arcade</span>
         {connectionStatus}
-        {entrance && <button type="button" aria-label="Multiplayer" onClick={()=>setMode("join")}>Join a room <span aria-hidden="true">↗</span></button>}
+        {entrance && (
+          <button
+            type="button"
+            aria-label="Join a room"
+            onClick={() => setMode("join")}
+          >
+            Join a room <span aria-hidden="true">↗</span>
+          </button>
+        )}
       </header>
       <main className="deck-main">
         {restoring ? (
@@ -133,7 +141,8 @@ export function App() {
         ) : debug && !invite ? (
           <DebugGameList disabled={disabled} notice={notice} act={act} />
         ) : invite || mode === "join" || mode === "multiplayer" ? (
-          <RoomEntry joining={mode==="join"}
+          <RoomEntry
+            joining={mode === "join"}
             act={(intent) => void act(intent)}
             debug={debug}
             invite={invite}
@@ -155,7 +164,9 @@ export function App() {
             onBack={() => setMode(undefined)}
           />
         ) : (
-          <HomePlayMenu act={act} disabled={disabled}
+          <HomePlayMenu
+            act={act}
+            disabled={disabled}
             selectGame={setGame}
             selectMode={setMode}
             notice={notice}
