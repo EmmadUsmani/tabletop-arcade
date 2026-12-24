@@ -1,0 +1,36 @@
+:root{font-family:"DM Sans Variable",sans-serif;color:#faf8ef;background:#0a0b0c;--acid:#e0ff54;--display:"Anton",Impact,sans-serif}
+.club{height:100dvh;display:flex;flex-direction:column;background:#0b0c0e}
+.clubhead,.clubhead strong,.clubhead button,.playline,.plate{display:flex;align-items:center}
+.clubhead{padding:0 3vw;height:90px;gap:32px;flex:none;z-index:2;border-bottom:1px solid #ffffff24}
+.clubhead strong{font:26px var(--display);letter-spacing:.3px;transform:skew(-7deg);gap:5px}
+.clubhead em{color:var(--acid);font-style:normal}
+.clubhead i{color:#111;background:var(--acid);border-radius:5px;font:28px/39px Georgia;text-align:center;width:32px;margin-right:9px;box-shadow:-4px 3px #0b0c0e,-6px 5px var(--acid)}
+.clubhead button,.playline button{border:1px solid #fff6;border-radius:8px;cursor:pointer;background:#15161988;color:white;font:700 16px "DM Sans Variable",sans-serif;justify-content:center;transition:.2s}
+.clubhead button{padding:9px 20px;gap:20px}
+.clubhead button span{font-size:19px;color:var(--acid)}
+.floor{display:flex;flex:1;min-height:0;gap:2px}
+.floor article{flex:1;overflow:hidden;isolation:isolate;position:relative;display:flex;flex-direction:column;justify-content:space-between;padding:3vw 2.9vw 6.5vh;--x:0%;--tone:#ff806e}
+.floor article[data-id=pool]{--x:50%;--tone:#64efb5}
+.floor article[data-id=air_hockey]{--x:100%;--tone:#62dcff}
+.poster,.poster:after{position:absolute;inset:0;z-index:-1}
+.poster{background:url(/games.jpg) var(--x) center/300% 100%;transition:transform .7s cubic-bezier(.2,.7,.25,1)}
+.poster:after{content:"";background:linear-gradient(#08090bbf,transparent 23%,#09090b0a 40%,#090a0cdd 77%,#090a0c 100%)}
+article:hover .poster{transform:scale(1.055)}
+.plate,.cover small{font-size:13px;font-weight:800;letter-spacing:2px;text-transform:uppercase}
+.plate{gap:14px;text-shadow:0 1px 5px #000}
+.plate span{height:1px;width:36px;background:#fffa}
+.cover small{color:var(--tone)}
+.cover h1{font:normal clamp(46px,5.6vw,12vh)/1.11 var(--display);letter-spacing:-.02em;text-transform:uppercase;margin:12px 0 32px;transform:skew(-6deg);transform-origin:bottom left}
+.playline{gap:10px}
+.playline button{height:54px;flex:1;display:grid;place-items:center;background:#10111499}
+.playline button:first-child,.clubhead button:hover,.playline button:hover{background:var(--acid);color:#101114;border-color:transparent}
+.playline button:first-child:hover{background:white;transform:translateY(-3px)}
+.playline button:last-child{flex:0 0 52px}
+.clubnotice{position:absolute;top:10%;left:50%;transform:translateX(-50%);background:#511;padding:15px}
+.club .menu-main{position:relative;flex:1;min-height:0;place-items:center;padding:2vh;background:linear-gradient(#08090a55,#08090aa0),url(/hall.jpg) center/cover}
+.club .menu-panel,.room-screen .waiting-panel,.room-popover{--menu-panel-width:470px;background:#101115f5;border:1px solid #ffffff35;border-radius:18px;padding:28px;box-shadow:0 15px 80px #0008}
+.club h1:not(.cover h1),.room-identity h1{font:normal 40px/1.15 var(--display);text-transform:uppercase}
+.club .room-button.primary,.room-screen .room-button.primary,.club .entry-modes button[aria-pressed=true]{background:var(--acid);border-color:transparent;color:#101114;font-weight:800}
+.club .room-form :is(input,select),.room-screen .room-form :is(input,select){background:#212329;border-color:#ffffff3d;color:white;border-radius:7px}
+.club .back-link,.club label,.club .room-form p{color:#dbdce0}
+@media(max-width:960px){.floor{flex-direction:column}.floor article{padding:12px 5vw}.poster{background-size:300% auto}.cover h1{margin:4px 0 10px;font-size:5vh}.playline button{height:40px}.clubhead{height:65px;gap:10px}.clubhead strong{font-size:18px}.clubhead button{margin-left:auto;font-size:13px;padding:5px}.clubhead .connection-status{display:none}.cover small{display:none}}

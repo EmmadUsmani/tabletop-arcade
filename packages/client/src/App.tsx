@@ -6,7 +6,7 @@ import {
 import { lazy, useEffect, useState } from "react";
 import { AirHockeyRoom } from "./AirHockeyRoom";
 import { DebugGameList } from "./DebugGameList";
-import { HomePlayMenu } from "./HomePlayMenu";
+
 import { PoolRoom } from "./PoolRoom";
 import { RoomEntry, RoomView } from "./Rooms";
 import { ScenePreview } from "./ScenePreview";
@@ -17,7 +17,7 @@ import { useBlackjackControls } from "./useBlackjackControls";
 import { useRooms } from "./useRooms";
 
 const TablePreview = lazy(() => import("./TablePreview"));
-const HomePreview = lazy(() => import("./HomePreview"));
+
 
 const connectionLabels: Record<ConnectionStatus, string> = {
   connecting: "Connecting…",
@@ -26,7 +26,7 @@ const connectionLabels: Record<ConnectionStatus, string> = {
 };
 
 export function App() {
-  const [mode, setMode] = useState<"solo" | "multiplayer">();
+  const [mode, setMode] = useState<"solo" | "multiplayer" | "join">();
   const [game, setGame] = useState<RoomGame>("blackjack");
   useEffect(() => {
     document.addEventListener("click", enableSoundOnClick, true);
@@ -112,26 +112,37 @@ export function App() {
     );
   }
 
-  const home = !debug && !invite;
-  const backdropGame = invite ? "blackjack" : game;
-
+  const home = !debug && !invite && !mode && !restoring;
   return (
-    <div className="menu-screen" data-home-game={home ? game : undefined}>
-      <header className="masthead">
-        <span aria-hidden="true" className="arcade-mark">
-          ◆
-        </span>
-        <span>Tabletop Arcade</span>
+    <div className="club">
+      <header className="clubhead">
+        <strong><i aria-hidden="true">♠</i> TABLETOP <em>ARCADE</em></strong>
         {connectionStatus}
+        {home && <button type="button" onClick={()=>setMode("join")}>Join a room <span>↗</span></button>}
       </header>
-
-      <main className="menu-main">
+      {home ? <main className="floor">
+        {(["blackjack","pool","air_hockey"] as const).map((id,i)=>
+        <article key={id} data-id={id}>
+          <div className="poster"/>
+          <div className="plate">0{i+1} <span/> {["1–7 players","2–6 players","2 players"][i]}</div>
+          <div className="cover">
+            <small>{["Dealer stands on 17","8-ball  /  9-ball","First to seven"][i]}</small>
+            <h1>{roomGameLabels[id]}</h1>
+            <div className="playline">
+              <button disabled={disabled} type="button" aria-label={`Play ${roomGameLabels[id]} against CPU`} onClick={()=>{setGame(id);act({type:"create_solo_room",nickname:"Me",settings:id==="blackjack"?{game:id,hands:5,autoStand:false,cpuCount:1}:{game:id,cpuCount:1}})}}>▶ Play CPU</button>
+              <button type="button" onClick={()=>{setGame(id);setMode("multiplayer")}}>Host room</button>
+              <button type="button" title="Solo settings" aria-label={`${roomGameLabels[id]} solo settings`} onClick={()=>{setGame(id);setMode("solo")}}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M2 7h5m4 0h11M2 17h11m4 0h5"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg></button>
+            </div>
+          </div>
+        </article>)}
+        {notice && <p role="alert" className="clubnotice">{notice}</p>}
+      </main> : <main className="menu-main">
         {restoring ? (
           <p className="seat-restoring">Rejoining your seat…</p>
         ) : debug && !invite ? (
           <DebugGameList disabled={disabled} notice={notice} act={act} />
-        ) : invite || mode === "multiplayer" ? (
-          <RoomEntry
+        ) : invite || mode === "multiplayer" || mode === "join" ? (
+          <RoomEntry joinFirst={mode==="join"}
             act={(intent) => void act(intent)}
             debug={debug}
             invite={invite}
@@ -143,7 +154,7 @@ export function App() {
             onGameChange={setGame}
             onBack={() => setMode(undefined)}
           />
-        ) : mode === "solo" ? (
+        ) : (
           <SoloEntry
             act={act}
             disabled={disabled}
@@ -152,33 +163,8 @@ export function App() {
             onGameChange={setGame}
             onBack={() => setMode(undefined)}
           />
-        ) : (
-          <HomePlayMenu
-            game={game}
-            selectGame={setGame}
-            selectMode={setMode}
-            notice={notice}
-          />
-        )}
-        <figure
-          className="menu-scene"
-          aria-label={
-            debug
-              ? "Table backdrop"
-              : `${roomGameLabels[backdropGame]} table backdrop`
-          }
-        >
-          <div className="preview-scene">
-            <ScenePreview>
-              {debug ? (
-                <TablePreview />
-              ) : (
-                <HomePreview game={backdropGame} interactive={!restoring} />
-              )}
-            </ScenePreview>
-          </div>
-        </figure>
-      </main>
+        ) }
+      </main>}
     </div>
   );
 }
