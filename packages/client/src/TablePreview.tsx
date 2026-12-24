@@ -1,3 +1,4 @@
+import {PierLight} from "./PierLight";
 import { Canvas } from "@react-three/fiber";
 import type { RoomPlayer } from "@tabletop-arcade/shared";
 import { useRef, useState } from "react";
@@ -46,7 +47,7 @@ export default function TablePreview({
       >
         {!inRoom && <MenuTableCamera />}
         {inRoom && !blackjack && <SeatCamera angle={0} />}
-        <BlackjackSurface onDraw={blackjack ? onDraw : undefined} />
+        <PierLight size={3.65}/><BlackjackSurface onDraw={blackjack ? onDraw : undefined} />
         {blackjack ? (
           <BlackjackTable
             updates={blackjack}

@@ -1,0 +1,2 @@
+.room-screen.room-screen{background:#101428 url(/pavilion.png) center / 100% 100% no-repeat}
+.room-scene:before{content:"";position:absolute;inset:35% 3% -10%;background:radial-gradient(ellipse,#040415 20%,#040415bf 53%,transparent 71%);pointer-events:none}

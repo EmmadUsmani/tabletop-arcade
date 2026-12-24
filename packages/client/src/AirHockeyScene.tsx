@@ -1,3 +1,4 @@
+import {PierLight} from "./PierLight";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
   type AirHockeySeat,
@@ -135,10 +136,10 @@ export default function AirHockeyScene({
   ...props
 }: Parameters<typeof Pieces>[0] & { overhead: boolean }) {
   return (
-    <Canvas camera={{ near: 0.1, far: 12 }} dpr={[1, 1.5]}>
+    <Canvas shadows="percentage" camera={{ near: 0.1, far: 12 }} dpr={[1, 1.5]}>
       <Camera seat={props.seat} overhead={overhead} />
-      <ambientLight intensity={1.5} />
-      <directionalLight position={[-2, 4, 3]} intensity={2} />
+      <PierLight/><ambientLight intensity={0.28} />
+      <directionalLight position={[-2, 4, 3]} intensity={0.65} castShadow shadow-mapSize={[1024,1024]} shadow-camera-left={-1.6} shadow-camera-right={1.6} shadow-camera-top={1.6} shadow-camera-bottom={-1.6} shadow-normalBias={0.001} />
       <AirHockeyRink />
       <Pieces {...props} />
     </Canvas>

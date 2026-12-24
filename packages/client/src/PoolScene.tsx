@@ -1,4 +1,5 @@
 import { Billboard, Line } from "@react-three/drei";
+import {PierLight} from "./PierLight";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
   type PoolAimPreview,
@@ -224,10 +225,10 @@ export default function PoolScene({
         dpr={[1, 1.5]}
       >
         <fog attach="fog" args={["#272921", 3.8, 12]} />
-        <hemisphereLight args={["#fff4d9", "#61594a", 1.58]} />
+        <hemisphereLight args={["#d1dffa", "#61594a", 0.58]} />
         <directionalLight
           color="#fff0d4"
-          intensity={2.15}
+          intensity={1.12}
           position={[poolKeyLight.x, poolKeyLight.y, poolKeyLight.z]}
         />
         <PoolCamera
@@ -239,7 +240,7 @@ export default function PoolScene({
           shotTiming={shotTiming}
           reducedMotion={reducedMotion}
         />
-        <PoolTable onDraw={ready ? undefined : () => setReady(true)} />
+        <group position={[poolTable.length/2,0,-poolTable.width/2]}><PierLight size={1.18}/></group><PoolTable showFloor={false} onDraw={ready ? undefined : () => setReady(true)} />
         <PoolBalls
           balls={balls}
           playback={playback}
