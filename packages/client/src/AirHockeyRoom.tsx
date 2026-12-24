@@ -1,3 +1,4 @@
+import {Coast} from "./Coast"
 import {
   type AirHockeyRoomSnapshot,
   airHockeyPushCooldownSteps,
@@ -196,6 +197,7 @@ export function AirHockeyRoom({
 
   return (
     <main className="room-screen air-hockey-screen">
+        <Coast/>
       <figure className="room-scene" aria-label="Air hockey table">
         <div className="air-hockey-stage">
           <section

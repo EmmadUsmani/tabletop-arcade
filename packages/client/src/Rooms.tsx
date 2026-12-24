@@ -101,7 +101,7 @@ export function RoomGameField({
 export function MenuBack({ onClick }: { onClick: () => void }) {
   return (
     <button className="back-link menu-back" type="button" onClick={onClick}>
-      ‹ Play modes
+      ‹ Game selection
     </button>
   );
 }

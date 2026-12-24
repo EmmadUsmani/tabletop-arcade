@@ -1,3 +1,4 @@
+import {Coast} from "./Coast"
 import {
   type PoolRoomSnapshot,
   type PoolShot,
@@ -438,6 +439,7 @@ export function PoolRoom({
 
   return (
     <main ref={screen} className="room-screen pool-screen">
+        <Coast/>
       <figure
         className="room-scene"
         aria-label="Pool table"
