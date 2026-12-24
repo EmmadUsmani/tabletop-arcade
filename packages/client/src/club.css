@@ -97,7 +97,9 @@
   background: none;
   box-shadow: none;
   padding: 0;
-  font: italic 900 2rem / 0.95 Barlow;
+  font:
+    italic 900 2rem / 0.95 Barlow,
+    sans-serif;
   letter-spacing: -0.025em;
 }
 .masthead .arcade-mark {
@@ -114,7 +116,9 @@
 }
 .connection-status,
 .connection-status[data-status="connected"] {
-  font: 800 0.82rem DM;
+  font:
+    800 0.82rem DM,
+    sans-serif;
   color: var(--ink);
 }
 .connection-status:before {
@@ -167,7 +171,9 @@
 .pool-turn,
 .blackjack-phase,
 .air-hockey-status {
-  font: italic 900 3rem / 0.95 Barlow;
+  font:
+    italic 900 3rem / 0.95 Barlow,
+    sans-serif;
   letter-spacing: -0.02em;
   text-transform: uppercase;
   color: var(--ink);
@@ -192,7 +198,9 @@
   font-size: 0.88rem;
 }
 .edition b {
-  font: italic 900 1.4rem Barlow;
+  font:
+    italic 900 1.4rem Barlow,
+    sans-serif;
   letter-spacing: 0;
   background: var(--ink);
   color: white;
@@ -249,7 +257,9 @@
   display: none;
 }
 .game-pick-label strong {
-  font: 850 clamp(0.72rem, 1.06vw, 1rem) DM;
+  font:
+    850 clamp(0.72rem, 1.06vw, 1rem) DM,
+    sans-serif;
   letter-spacing: -0.03em;
 }
 .play-modes {
@@ -469,7 +479,9 @@
   --seat-color: #2456e7;
 }
 .air-hockey-score dd {
-  font: italic 900 2.65rem Barlow;
+  font:
+    italic 900 2.65rem Barlow,
+    sans-serif;
 }
 .air-hockey-status {
   background: var(--yellow);
@@ -519,4 +531,36 @@
 .pool-range-grid input,
 .auto-stand-field input {
   accent-color: var(--blue);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .air-hockey-score dd {
+    animation: score 0.52s cubic-bezier(0.2, 0.8, 0.3, 1.6);
+  }
+  .air-hockey-status:not(:empty) {
+    animation: goal 0.46s cubic-bezier(0.25, 0.75, 0.35, 1.45) both;
+  }
+}
+@keyframes score {
+  from {
+    transform: rotate(-20deg) scale(1.85);
+  }
+}
+@keyframes goal {
+  from {
+    transform: translateY(3rem) scale(0.25) rotate(10deg);
+  }
+  to {
+    transform: translateY(-50%) rotate(-5deg);
+  }
+}
+.air-hockey-stage {
+  inset: clamp(7rem, 15dvh, 9rem) 0 7.5rem;
+}
+.air-hockey-screen .room-scene:before {
+  transform: translateY(6%);
+}
+.air-hockey-controls p {
+  background: var(--milk);
+  border-radius: 12px;
+  padding: 3px 12px;
 }

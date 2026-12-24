@@ -124,8 +124,9 @@ export function HomeAirHockey({
 
   return (
     <>
-      <ambientLight intensity={1.5} />
-      <directionalLight position={[-2, 4, 3]} intensity={2} />
+      <hemisphereLight args={["#ffffff", "#94b5ff", 1.25]} />
+      <directionalLight position={[4, 2, -3]} intensity={0.8} color="#fff7de" />
+      <directionalLight position={[-3, 4, 2]} intensity={1.98} />
       <group
         ref={table}
         position={homeTableStations.air_hockey}

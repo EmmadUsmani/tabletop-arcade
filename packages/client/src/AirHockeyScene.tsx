@@ -4,6 +4,7 @@ import {
   airHockeyPushSteps,
   airHockeyPushTarget,
   airHockeyStepMs,
+  airHockeyTable,
   createAirHockey,
   moveAirHockeyMallet,
   type Vector2,
@@ -14,6 +15,7 @@ import { AirHockeyMallet, AirHockeyPuck } from "./AirHockeyPieces";
 import { AirHockeyRink } from "./AirHockeyRink";
 import { positionAirHockeyCamera } from "./airHockeyCamera";
 import type { AirHockeyUpdates } from "./airHockeyUpdates";
+import { Wake } from "./Wake";
 
 const initial = createAirHockey();
 const cameraFlightSeconds = 0.6;
@@ -115,6 +117,12 @@ function Pieces({
 
   return (
     <>
+      <Wake
+        track={() => puck.current}
+        radius={airHockeyTable.puckRadius}
+        color="#ff9812"
+        height={0.005}
+      />
       <AirHockeyPuck position={initial.puck} meshRef={puck} />
       <AirHockeyMallet
         position={initial.mallets[0]}
@@ -137,8 +145,9 @@ export default function AirHockeyScene({
   return (
     <Canvas camera={{ near: 0.1, far: 12 }} dpr={[1, 1.5]}>
       <Camera seat={props.seat} overhead={overhead} />
-      <ambientLight intensity={1.5} />
-      <directionalLight position={[-2, 4, 3]} intensity={2} />
+      <hemisphereLight args={["#ffffff", "#94b5ff", 1.25]} />
+      <directionalLight position={[4, 2, -3]} intensity={0.8} color="#fff7de" />
+      <directionalLight position={[-3, 4, 2]} intensity={1.98} />
       <AirHockeyRink />
       <Pieces {...props} />
     </Canvas>

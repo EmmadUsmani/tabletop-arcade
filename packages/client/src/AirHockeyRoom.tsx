@@ -279,7 +279,9 @@ export function AirHockeyRoom({
                     <dt className="air-hockey-score-name">
                       {index === seat ? "You" : game.seats[index].nickname}
                     </dt>
-                    <dd>{game.frame.score[index]}</dd>
+                    <dd key={game.frame.score[index]}>
+                      {game.frame.score[index]}
+                    </dd>
                   </div>
                 ))}
               </dl>
@@ -289,7 +291,7 @@ export function AirHockeyRoom({
         gameControls={
           game && (
             <>
-              <p className="air-hockey-status" role="status">
+              <p key={status} className="air-hockey-status" role="status">
                 {status}
               </p>
               <div className="air-hockey-controls">
