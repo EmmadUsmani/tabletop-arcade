@@ -202,6 +202,11 @@ export function BlackjackHud({
                 disabled={disabled}
               />
             </label>
+            <div className="chips-now">{[5,10,25,50].map(amount=><button key={amount} type="button" aria-label={`Bet ${amount} now`} disabled={disabled} onClick={()=>{
+              const form=betForm.current;
+              const field=form?.elements.namedItem("bet");
+              if(field instanceof HTMLInputElement){field.value=String(amount);form?.requestSubmit()}
+            }}>{amount}</button>)}</div>
             <button
               className="room-button primary"
               type="submit"

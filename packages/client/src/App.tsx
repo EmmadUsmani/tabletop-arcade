@@ -1,7 +1,7 @@
 import {
   debugPath,
   type RoomGame,
-  roomGameLabels,
+
 } from "@tabletop-arcade/shared";
 import { lazy, useEffect, useState } from "react";
 import { AirHockeyRoom } from "./AirHockeyRoom";
@@ -17,7 +17,7 @@ import { useBlackjackControls } from "./useBlackjackControls";
 import { useRooms } from "./useRooms";
 
 const TablePreview = lazy(() => import("./TablePreview"));
-const HomePreview = lazy(() => import("./HomePreview"));
+
 
 const connectionLabels: Record<ConnectionStatus, string> = {
   connecting: "Connecting…",
@@ -26,7 +26,7 @@ const connectionLabels: Record<ConnectionStatus, string> = {
 };
 
 export function App() {
-  const [mode, setMode] = useState<"solo" | "multiplayer">();
+  const [mode, setMode] = useState<"solo" | "multiplayer" | "join">();
   const [game, setGame] = useState<RoomGame>("blackjack");
   useEffect(() => {
     document.addEventListener("click", enableSoundOnClick, true);
@@ -63,6 +63,8 @@ export function App() {
     </span>
   );
 
+  useEffect(()=>{if(membership)setMode(undefined)},[membership]);
+  useEffect(()=>{if(!mode)return; const close=(e:KeyboardEvent)=>{if(e.key==="Escape")setMode(undefined)};window.addEventListener("keydown",close);return()=>window.removeEventListener("keydown",close)},[mode]);
   if (membership) {
     const { room, playerId, blackjack } = membership;
     const viewProps = {
@@ -113,25 +115,18 @@ export function App() {
   }
 
   const home = !debug && !invite;
-  const backdropGame = invite ? "blackjack" : game;
+
 
   return (
     <div className="menu-screen" data-home-game={home ? game : undefined}>
-      <header className="masthead">
-        <span aria-hidden="true" className="arcade-mark">
-          ◆
-        </span>
-        <span>Tabletop Arcade</span>
-        {connectionStatus}
-      </header>
-
-      <main className="menu-main">
+      {connection!=="connected"&&<div className="pier-network">{connectionStatus}</div>}
+      <main className={home&&!mode&&!restoring?"pier":"menu-main"}>
         {restoring ? (
           <p className="seat-restoring">Rejoining your seat…</p>
         ) : debug && !invite ? (
           <DebugGameList disabled={disabled} notice={notice} act={act} />
-        ) : invite || mode === "multiplayer" ? (
-          <RoomEntry
+        ) : invite || mode === "multiplayer" || mode==="join" ? (
+          <RoomEntry initialJoin={mode==="join"}
             act={(intent) => void act(intent)}
             debug={debug}
             invite={invite}
@@ -153,31 +148,13 @@ export function App() {
             onBack={() => setMode(undefined)}
           />
         ) : (
-          <HomePlayMenu
+          <HomePlayMenu act={act} disabled={disabled}
             game={game}
             selectGame={setGame}
             selectMode={setMode}
             notice={notice}
           />
         )}
-        <figure
-          className="menu-scene"
-          aria-label={
-            debug
-              ? "Table backdrop"
-              : `${roomGameLabels[backdropGame]} table backdrop`
-          }
-        >
-          <div className="preview-scene">
-            <ScenePreview>
-              {debug ? (
-                <TablePreview />
-              ) : (
-                <HomePreview game={backdropGame} interactive={!restoring} />
-              )}
-            </ScenePreview>
-          </div>
-        </figure>
       </main>
     </div>
   );

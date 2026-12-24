@@ -71,7 +71,7 @@ export function AirHockeyRoom({
       if (event.key === "Escape" && hasLock) {
         document.exitPointerLock();
       } else if (
-        (hasLock || document.activeElement === element) &&
+        (hasLock || document.activeElement === element || (canPlay && !document.querySelector(":popover-open") && !(event.target instanceof HTMLInputElement))) &&
         event.key.toLowerCase() === "v" &&
         !event.altKey &&
         !event.ctrlKey &&
@@ -90,7 +90,7 @@ export function AirHockeyRoom({
       document.removeEventListener("keydown", handleKeyDown, true);
       if (document.pointerLockElement === element) document.exitPointerLock();
     };
-  }, []);
+  }, [canPlay]);
 
   useEffect(() => {
     if (locked && !canPlay && document.pointerLockElement === rink.current)
@@ -216,7 +216,7 @@ export function AirHockeyRoom({
               }
               if (event.pointerType === "mouse" && !dragWithMouse) {
                 event.preventDefault();
-                lockMouse();
+                event.currentTarget.focus({preventScroll:true});pushShot();
                 return;
               }
               event.currentTarget.focus({ preventScroll: true });
@@ -302,7 +302,7 @@ export function AirHockeyRoom({
                         <span className="air-hockey-key-hint">
                           {dragWithMouse
                             ? "Drag or use arrow keys"
-                            : "Arrow keys to move"}{" "}
+                            : "Move mouse · Click to push"}{" "}
                           · Space to push
                         </span>
                         <span className="air-hockey-touch-hint">
