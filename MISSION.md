@@ -20,8 +20,11 @@ tested state before starting the next.
 3. **Air hockey** (real-time)
 
 Inspiration for feel, pacing and camera work: Nintendo's *Clubhouse Games*
-and *Wii Play*. Use them as a reference point, never a copy, and never use
-assets taken from Nintendo's or other commercial games.
+and *Wii Play*. The look may be openly inspired by these and other games:
+their mood, colors, materials, lighting, UI style and motion. Make it our
+own rather than a one-to-one recreation of a specific game's screens,
+models, characters or branding, and never use assets taken from
+Nintendo's or other commercial games.
 
 The project is non-commercial, and not everything has to be made from
 scratch. Models, textures, environment maps, fonts, sounds, code and any
