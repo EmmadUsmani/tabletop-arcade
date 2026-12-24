@@ -13,7 +13,7 @@ import { SoftShadow } from "./design/World";
 import { poolPocketCaps, poolTableShapes } from "./poolTableGeometry";
 
 const { length, width, cushions, pockets, ballRadius } = poolTable;
-const { cabinet, cloth, rail, trim, cushionFaces } = poolTableShapes;
+const { cabinet, cloth, rail, cushionFaces } = poolTableShapes;
 export const poolFloor = -0.75;
 
 const colors = {
@@ -81,7 +81,9 @@ const leg = new LatheGeometry(
     [0.12, -0.56],
     [0.105, -0.578],
     [0, -0.578],
-  ].map(([x = 0, y = 0]) => new Vector2(x, y)).reverse(),
+  ]
+    .map(([x = 0, y = 0]) => new Vector2(x, y))
+    .reverse(),
   36,
 );
 
@@ -183,7 +185,11 @@ export function PoolLight() {
   return (
     <>
       <hemisphereLight args={["#ffffff", "#ffd98a", 0.7]} />
-      <directionalLight color="#fffaf5" intensity={1.9} position={[0.8, 3.5, 1.35]} />
+      <directionalLight
+        color="#fffaf5"
+        intensity={1.9}
+        position={[0.8, 3.5, 1.35]}
+      />
     </>
   );
 }
@@ -222,6 +228,10 @@ export default function PoolTable({ onDraw }: { onDraw?: () => void }) {
         <mesh position={[0, 0, -0.166]} material={bodySkin}>
           <extrudeGeometry args={[cabinet, cabinetDepth]} />
         </mesh>
+        {/* Cloth wraps under the cushions, so no body color shows at the seam. */}
+        <mesh position={[0, 0, -0.0015]} material={cushionSkin}>
+          <shapeGeometry args={[cabinet, 24]} />
+        </mesh>
         <mesh onAfterRender={onDraw}>
           <shapeGeometry args={[cloth, 24]} />
           <meshStandardMaterial
@@ -233,9 +243,6 @@ export default function PoolTable({ onDraw }: { onDraw?: () => void }) {
         </mesh>
         <mesh position={[0, 0, -0.044]} material={railFront}>
           <extrudeGeometry args={[rail, railDepth]} />
-        </mesh>
-        <mesh position={[0, 0, 0.0528]} material={bodySkin} visible={false}>
-          <shapeGeometry args={[trim, 16]} />
         </mesh>
         <mesh position={[0, 0, 0.008]} material={cushionSkin}>
           <extrudeGeometry args={[cushionFaces, cushionDepth]} />
@@ -272,7 +279,9 @@ export default function PoolTable({ onDraw }: { onDraw?: () => void }) {
             />
           </mesh>
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.0012, 0]}>
-            <ringGeometry args={[captureRadius - 0.001, captureRadius + 0.007, 48]} />
+            <ringGeometry
+              args={[captureRadius - 0.001, captureRadius + 0.007, 48]}
+            />
             <meshStandardMaterial color={colors.cushion} roughness={0.8} />
           </mesh>
         </group>

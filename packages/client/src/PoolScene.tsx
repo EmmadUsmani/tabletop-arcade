@@ -1,5 +1,4 @@
 import { Billboard, Line } from "@react-three/drei";
-import { NeutralToneMapping, Vector3 } from "three";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
   type PoolAimPreview,
@@ -21,11 +20,7 @@ import {
   useState,
 } from "react";
 import type { Group } from "three";
-import {
-  PoolCamera,
-  type PoolHudInsets,
-  type PoolShotTiming,
-} from "./PoolCamera";
+import { NeutralToneMapping, Vector3 } from "three";
 import { Burst, type BurstHandle } from "./design/Burst";
 import { hats, type Mood, Pawn, useLife } from "./design/Pawn";
 import { poolPieceColors } from "./design/palette";
@@ -33,6 +28,11 @@ import { PoolSet } from "./design/SetPieces";
 import { StagedCamera } from "./design/StagedCamera";
 import { World } from "./design/World";
 import { homePoolRack } from "./homePoolMotion";
+import {
+  PoolCamera,
+  type PoolHudInsets,
+  type PoolShotTiming,
+} from "./PoolCamera";
 import { PoolBallModel, PoolCueModel } from "./PoolPieces";
 import { cuePullback, type PoolControls, PoolPointer } from "./PoolPointer";
 import PoolTable, { PoolLight, poolFloor } from "./PoolTable";
@@ -58,14 +58,16 @@ function Onlookers({
   pieces,
   gaze,
   hideOwn,
+  winner,
 }: {
+  winner?: string;
   pieces: readonly PoolPiece[];
   gaze: RefObject<Vector3>;
   hideOwn: boolean;
 }) {
   return pieces.map(({ id, seat, mood, own }) => {
     const [x, z] = standing[seat % standing.length] ?? [0, 1];
-    if (own && hideOwn) return null;
+    if (own && hideOwn && !winner) return null;
     return (
       <Pawn
         key={id}
@@ -82,6 +84,35 @@ function Onlookers({
       />
     );
   });
+}
+
+/** Confetti for whoever wins the rack. */
+function Finale({
+  at,
+  color,
+  burst,
+}: {
+  at: PoolVector;
+  color: string;
+  burst: RefObject<BurstHandle | null>;
+}) {
+  useEffect(() => {
+    const colors = [color, "#ffffff", "#ff5d47", "#2f95ff"];
+    const timers = [500, 1250, 2100, 3200].map((delay, round) =>
+      window.setTimeout(() => {
+        const side = round % 2 ? 0.55 : -0.55;
+        burst.current?.pop([at.x + side, 0.1, at.y], colors, {
+          count: 52,
+          speed: 1.55,
+          spread: 0.8,
+        });
+      }, delay),
+    );
+    return () => {
+      for (const timer of timers) window.clearTimeout(timer);
+    };
+  }, [at, burst, color]);
+  return null;
 }
 
 /** The replay begins with the cue really striking the ball. */
@@ -126,7 +157,12 @@ function StrikeCue({
   if (!cue) return null;
   return (
     <group ref={root}>
-      <PoolCueModel position={cue} shot={shot} showSpin={false} shaftRef={shaft} />
+      <PoolCueModel
+        position={cue}
+        shot={shot}
+        showSpin={false}
+        shaftRef={shaft}
+      />
     </group>
   );
 }
@@ -244,7 +280,8 @@ function PoolBalls({
       }
       group.visible = true;
       group.scale.setScalar(1);
-      if (poseAt) rolling.current.set(ball.number, { x: position.x, y: position.y });
+      if (poseAt)
+        rolling.current.set(ball.number, { x: position.x, y: position.y });
       if (ball.number === 0 && playback)
         gaze.current.set(position.x, 0, -position.y);
       group.position.set(position.x, 0, -position.y);
@@ -370,7 +407,9 @@ export default function PoolScene({
   controls,
   revision,
   pieces,
+  winner,
 }: {
+  winner?: string;
   balls?: readonly PoolBall[];
   playback?: PoolPlayback;
   shotTiming?: PoolShotTiming;
@@ -400,9 +439,19 @@ export default function PoolScene({
     return () => preference.removeEventListener("change", update);
   }, []);
   const preview = useMemo(
-    () => (shot && cue ? previewPoolAim(balls ?? rackedBalls, shot) : undefined),
+    () =>
+      shot && cue ? previewPoolAim(balls ?? rackedBalls, shot) : undefined,
     [balls, cue, shot],
   );
+  const champion = playback
+    ? undefined
+    : pieces.find(({ id }) => id === winner);
+  const championSeat = champion?.seat;
+  const championSpot = useMemo(() => {
+    if (championSeat === undefined) return;
+    const [x, y] = standing[championSeat % standing.length] ?? [0, 1];
+    return { x, y };
+  }, [championSeat]);
   const follow = useMemo(
     () =>
       playback && cameraView === "follow"
@@ -426,19 +475,28 @@ export default function PoolScene({
         <Onlookers
           pieces={pieces}
           gaze={gaze}
+          winner={champion?.id}
           hideOwn={!!balls && cameraView !== "overhead"}
         />
         <Burst ref={burst} unit={0.24} />
+        {champion && championSpot && !reducedMotion && (
+          <Finale
+            at={championSpot}
+            color={poolPieceColors[champion.seat % 6] ?? "#ffffff"}
+            burst={burst}
+          />
+        )}
         {balls ? (
-        <PoolCamera
-          view={cameraView}
-          cue={cameraCue}
-          direction={cameraDirection}
-          follow={follow}
-          hudInsets={hudInsets}
-          shotTiming={shotTiming}
-          reducedMotion={reducedMotion}
-        />
+          <PoolCamera
+            view={cameraView}
+            winner={championSpot}
+            cue={cameraCue}
+            direction={cameraDirection}
+            follow={follow}
+            hudInsets={hudInsets}
+            shotTiming={shotTiming}
+            reducedMotion={reducedMotion}
+          />
         ) : (
           <StagedCamera
             position={[length / 2, 2.75, -width / 2 + 5.1]}

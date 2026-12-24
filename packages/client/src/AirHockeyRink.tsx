@@ -116,7 +116,9 @@ const leg = new LatheGeometry(
     [0.105, -0.43],
     [0.09, -0.446],
     [0, -0.446],
-  ].map(([x = 0, y = 0]) => new Vector2(x, y)).reverse(),
+  ]
+    .map(([x = 0, y = 0]) => new Vector2(x, y))
+    .reverse(),
   32,
 );
 

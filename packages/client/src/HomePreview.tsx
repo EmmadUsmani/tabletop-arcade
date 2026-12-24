@@ -8,8 +8,8 @@ import { SeatedPawn } from "./BlackjackTable";
 import { seatAngles } from "./blackjackLayout";
 import { Letters } from "./design/Letters";
 import { Pawn, useLife } from "./design/Pawn";
-import { BlackjackSet } from "./design/SetPieces";
 import { worlds } from "./design/palette";
+import { BlackjackSet } from "./design/SetPieces";
 import { World } from "./design/World";
 import { HomeAirHockey } from "./HomeAirHockey";
 import { HomePool } from "./HomePool";
@@ -124,9 +124,19 @@ function HomeTableCamera({
 }
 
 const titles = {
-  blackjack: { text: "BLACKJACK", size: 3.3, side: "#ffd23f", shadow: "#a01528" },
-  pool: { text: "POOL", size: 4.5, side: "#ff5d47", shadow: "#a55300" },
-  air_hockey: { text: "AIR HOCKEY", size: 2.95, side: "#ffd23f", shadow: "#26108f" },
+  blackjack: {
+    text: "BLACKJACK",
+    size: 3.3,
+    side: "#ffd23f",
+    shadow: "#a01528",
+  },
+  pool: { text: "POOL", size: 4.1, side: "#ff5d47", shadow: "#a55300" },
+  air_hockey: {
+    text: "AIR HOCKEY",
+    size: 2.95,
+    side: "#ffd23f",
+    shadow: "#26108f",
+  },
 } satisfies Record<
   RoomGame,
   { text: string; size: number; side: string; shadow: string }
@@ -165,11 +175,7 @@ function HomeBlackjackSeats({ guests = 4 }: { guests?: number }) {
         shadow="#a01528"
       />
       {guestSeats.slice(0, guests).map((seat, index) => (
-        <SeatedPawn
-          key={seat}
-          seat={index + 1}
-          angle={seatAngles[seat] ?? 0}
-        />
+        <SeatedPawn key={seat} seat={index + 1} angle={seatAngles[seat] ?? 0} />
       ))}
     </>
   );

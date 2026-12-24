@@ -196,9 +196,7 @@ export function AirHockeyRoom({
   }
 
   return (
-    <main className="room-screen air-hockey-screen"
-      data-world="air_hockey"
-    >
+    <main className="room-screen air-hockey-screen" data-world="air_hockey">
       <figure className="room-scene" aria-label="Air hockey table">
         <div className="air-hockey-stage">
           <section

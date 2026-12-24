@@ -125,7 +125,7 @@ export function App() {
       data-panel={!home || !!mode || undefined}
     >
       <header className="masthead">
-        <PieceIcon color="#ffffff" />
+        <PieceIcon />
         <span>Tabletop Arcade</span>
         {connectionStatus}
       </header>

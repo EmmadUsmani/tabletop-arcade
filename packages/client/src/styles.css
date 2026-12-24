@@ -113,7 +113,7 @@ body {
   flex: none;
   border-radius: 50%;
   background: var(--piece);
-  box-shadow: inset 0 0 0 2px #1f114033;
+  box-shadow: inset 0 0 0 2px #1f114066;
 }
 
 /* ---------- Tiles ---------- */
@@ -218,12 +218,12 @@ body {
 
 /* Buttons that sit on a white tile need a face of their own. */
 :is(
-  .menu-panel,
-  .room-popover,
-  .waiting-panel,
-  .blackjack-controls,
-  .pool-turn-tile
-)
+    .menu-panel,
+    .room-popover,
+    .waiting-panel,
+    .blackjack-controls,
+    .pool-turn-tile
+  )
   .room-button:not(.primary) {
   --face: var(--paper-sunk);
   --edge: #d5cbe8;
@@ -253,6 +253,10 @@ body {
 
 [data-world="pool"] .masthead {
   color: var(--ink);
+}
+
+[data-world="pool"] .masthead .piece-eyes {
+  fill: var(--sky);
 }
 
 .connection-status {
@@ -327,28 +331,37 @@ body {
   text-align: center;
 }
 
+/* The playground hint fills the gap between the picker and the play buttons. */
 .preview-controls {
   position: absolute;
-  top: calc(var(--menu-header) + 1.6 * var(--menu-inset));
-  right: var(--menu-inset);
+  bottom: var(--menu-inset);
+  left: 50%;
   display: grid;
-  justify-items: end;
+  justify-items: center;
   gap: 0.6rem;
   min-inline-size: 0;
   margin: 0;
   padding: 0;
   border: 0;
   pointer-events: none;
+  transform: translateX(-46%);
+}
+
+[data-panel] .preview-controls {
+  right: var(--menu-inset);
+  left: auto;
+  transform: none;
 }
 
 .preview-controls p {
-  max-inline-size: 13rem;
+  max-inline-size: 19rem;
   margin: 0;
   color: var(--ink);
   font-size: 0.95rem;
   font-weight: 600;
   line-height: 1.35;
-  text-align: right;
+  text-align: center;
+  text-wrap: balance;
 }
 
 .preview-controls > div {
@@ -541,6 +554,10 @@ body {
 }
 
 .back-link {
+  position: relative;
+  z-index: 1;
+  display: inline-block;
+  margin-block-end: 0.35rem;
   color: var(--ink-soft);
   font-size: 1rem;
   font-weight: 700;
@@ -836,7 +853,7 @@ body {
 
 .room-identity {
   justify-self: start;
-  max-inline-size: 17rem;
+  max-inline-size: 22rem;
   color: #fff;
 }
 
@@ -876,10 +893,9 @@ body {
 
 /* A healthy connection only needs a dot. Trouble needs words. */
 .room-tools .connection-status[data-status="connected"] {
-  inline-size: 0.7rem;
-  overflow: hidden;
-  gap: 1rem;
-  white-space: nowrap;
+  gap: 0;
+  margin-inline-end: 0.35rem;
+  font-size: 0;
 }
 
 .room-popover {
@@ -896,6 +912,7 @@ body {
   overflow: auto;
   margin: 0;
   padding: 1.2rem;
+  pointer-events: auto;
 }
 
 .room-popover .debug-scenario {
@@ -1022,22 +1039,28 @@ body {
   letter-spacing: 0.06em;
 }
 
+/* Inline tiles, so selecting and copying the code gives one word. */
 .room-code-tiles {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 0.5rem;
+  display: block;
   letter-spacing: 0;
+  white-space: nowrap;
 }
 
 .room-code-tiles span {
-  display: grid;
-  place-items: center;
-  block-size: 4.3rem;
+  display: inline-block;
+  inline-size: calc((100% - 2rem) / 5);
+  margin-inline-end: 0.5rem;
+  padding-block: 0.75rem 0.85rem;
   border-radius: 1.05rem;
   background: var(--pop);
   box-shadow: 0 6px 0 var(--pop-edge);
   font-size: 2.6rem;
   line-height: 1;
+  text-align: center;
+}
+
+.room-code-tiles span:last-child {
+  margin-inline-end: 0;
 }
 
 .room-code-tiles span:nth-child(odd) {
@@ -1186,12 +1209,13 @@ body {
 }
 
 .blackjack-scoreboard tbody th {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
   max-inline-size: 9.5rem;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.blackjack-scoreboard .piece-dot {
+  margin-inline-end: 0.4rem;
 }
 
 .blackjack-scoreboard td:first-child {
@@ -1409,10 +1433,16 @@ body {
   display: none;
 }
 
-/* Your turn is already said by the buttons and the lit cards. */
+/* The server is ahead of the deal. The lit seat on the table says whose turn
+   it is, so the words wait until your buttons are ready. */
 .room-screen:where(:not(:has(.preview-unavailable)))
+  .blackjack-controls:not(:has(.blackjack-actions))
   .blackjack-phase[data-playing="true"] {
-  font-size: 1.35rem;
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 .blackjack-details {
@@ -1744,6 +1774,25 @@ body {
 
 /* ---------- Pool HUD ---------- */
 
+.pool-victory {
+  position: absolute;
+  inset: 11.5% 0 auto;
+  margin: 0;
+  color: #ffd23f;
+  font-family: var(--display);
+  font-size: clamp(3rem, 9vw, 8.5rem);
+  line-height: 0.95;
+  text-align: center;
+  -webkit-text-stroke: 0.15em var(--ink);
+  paint-order: stroke fill;
+  pointer-events: none;
+}
+
+.pool-victory[data-own="false"] {
+  color: #fff;
+  font-size: clamp(2.4rem, 6.5vw, 6rem);
+}
+
 .pool-stage {
   position: absolute;
   inset: 0;
@@ -1794,6 +1843,7 @@ body {
 
 /* The match-up sits top and center, like a title card. */
 .pool-screen .room-status-bar {
+  grid-area: 1 / 1 / -1 / -1;
   position: absolute;
   inset: 0 0 auto;
   display: grid;
@@ -1848,8 +1898,10 @@ body {
   grid-row: 1 / 4;
 }
 
-.pool-scoreboard-players li[aria-current="true"] .piece-icon {
-  animation: nod 1.2s ease-in-out infinite;
+@media (prefers-reduced-motion: no-preference) {
+  .pool-scoreboard-players li[aria-current="true"] .piece-icon {
+    animation: nod 1.2s ease-in-out infinite;
+  }
 }
 
 @keyframes nod {
@@ -1917,13 +1969,36 @@ body {
   margin: 0;
 }
 
+/* Finished turns shrink to a short log under the buttons. */
 .pool-recent-turns {
+  position: absolute;
+  inset: 4.4rem 0 auto auto;
+  max-inline-size: 17rem;
+  text-align: end;
+}
+
+.pool-recent-turns h2 {
   position: absolute;
   clip-path: inset(50%);
 }
 
+.pool-recent-turns ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pool-recent-turns li {
+  overflow: hidden;
+  padding-block: 0.12rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .scoreboard-ball {
-  --size: 1.45rem;
+  --size: 1.55rem;
   display: inline-grid;
   place-items: center;
   inline-size: var(--size);
@@ -1933,24 +2008,20 @@ body {
   background: var(--ball-color);
   color: var(--ink);
   font-family: var(--display);
-  font-size: calc(var(--size) * 0.46);
+  font-size: calc(var(--size) * 0.44);
   line-height: 1;
   box-shadow: inset 0 calc(var(--size) * -0.09) 0 #1f114033;
 }
 
 .scoreboard-ball[data-stripe="true"] {
-  background: linear-gradient(
-    #fff 22%,
-    var(--ball-color) 22% 78%,
-    #fff 78%
-  );
+  background: linear-gradient(#fff 22%, var(--ball-color) 22% 78%, #fff 78%);
 }
 
 .scoreboard-ball-number {
   display: grid;
   place-items: center;
-  inline-size: calc(var(--size) * 0.62);
-  block-size: calc(var(--size) * 0.62);
+  inline-size: calc(var(--size) * 0.56);
+  block-size: calc(var(--size) * 0.56);
   border-radius: 50%;
   background: #fff;
 }
@@ -2014,6 +2085,11 @@ body {
   margin: 0;
   color: var(--ink-soft);
   font-size: 1rem;
+}
+
+.pool-help {
+  max-inline-size: 13.5rem;
+  line-height: 1.3;
 }
 
 .pool-target {
@@ -2145,12 +2221,8 @@ body {
   overflow: hidden;
   border-radius: 1.05rem;
   background:
-    linear-gradient(
-        to right,
-        transparent var(--fill),
-        #e6def3 var(--fill)
-      )
-      no-repeat,
+    linear-gradient(to right, transparent var(--fill), #e6def3 var(--fill))
+    no-repeat,
     linear-gradient(to right, #ffd23f, #ff8a2b 55%, #f0301d);
   cursor: ew-resize;
 }
@@ -2261,11 +2333,11 @@ body {
   font-weight: 700;
 }
 
-.pool-summary-next {
+.pool-summary p.pool-summary-next {
+  font-weight: 400;
   order: -1;
   font-family: var(--display);
   font-size: 1.9rem;
-  font-weight: 400 !important;
   line-height: 1.05;
 }
 
@@ -2287,6 +2359,10 @@ body {
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .pool-victory {
+    animation: slam 620ms 350ms var(--spring) both;
+  }
+
   .pool-summary {
     animation: tile-up 460ms var(--spring) both;
   }
@@ -2341,6 +2417,7 @@ body {
 }
 
 .air-hockey-screen .room-status-bar {
+  grid-area: 1 / 1 / -1 / -1;
   position: absolute;
   inset: 0 0 auto;
   display: grid;
@@ -2354,9 +2431,10 @@ body {
   box-shadow: none;
 }
 
+/* The gap frames the opponent's face at the far end of the rink. */
 .air-hockey-board dl {
   display: flex;
-  gap: 0.5rem;
+  gap: clamp(0.5rem, 15.5vw, 15rem);
   margin: 0;
 }
 
@@ -2369,14 +2447,13 @@ body {
   gap: 0.1rem 1.1rem;
   min-inline-size: 12.5rem;
   padding: 0.55rem 0.7rem 0.6rem 1.1rem;
-  border-radius: 1.6rem 0.7rem 0.7rem 1.6rem;
+  border-radius: 1.6rem;
   background: var(--seat-color);
   box-shadow: 0 6px 0 var(--seat-edge);
 }
 
 .air-hockey-score + .air-hockey-score {
   grid-template-columns: auto 1fr;
-  border-radius: 0.7rem 1.6rem 1.6rem 0.7rem;
   padding: 0.55rem 1.1rem 0.6rem 0.7rem;
   text-align: end;
 }
@@ -2439,7 +2516,7 @@ body {
 
 .air-hockey-status {
   position: absolute;
-  inset: 36% 0 auto;
+  inset: auto 0 0.4rem;
   margin: 0;
   color: var(--ink);
   font-size: 1.15rem;
@@ -2456,7 +2533,7 @@ body {
 }
 
 .air-hockey-status[data-tone] {
-  inset-block-start: 30%;
+  inset: 32% 0 auto;
 }
 
 .air-hockey-status[data-tone] > span {
@@ -2543,9 +2620,14 @@ body {
    Usable, not designed. Phone layouts are future work. */
 
 @media (max-width: 1080px) {
+  .air-hockey-board dl {
+    gap: 0.5rem;
+  }
+
   .pool-screen .room-status-bar,
   .air-hockey-screen .room-status-bar {
     position: static;
+    grid-area: 2 / 1;
   }
 }
 

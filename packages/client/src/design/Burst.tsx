@@ -70,8 +70,12 @@ export function Burst({
       pop(at, colors, options = {}) {
         if (window.matchMedia("(prefers-reduced-motion: reduce)").matches)
           return;
-        const { count = 40, speed = 1, spread = 1, toward = [0, 0, 0] } =
-          options;
+        const {
+          count = 40,
+          speed = 1,
+          spread = 1,
+          toward = [0, 0, 0],
+        } = options;
         for (let index = 0; index < count; index++) {
           const slot = next.current++ % capacity;
           const angle = Math.random() * 2 * Math.PI;
@@ -151,7 +155,8 @@ export function Burst({
         dummy.updateMatrix();
         instances.setMatrixAt(slot, dummy.matrix);
       }
-      if (instances.visible || highest) instances.instanceMatrix.needsUpdate = true;
+      if (instances.visible || highest)
+        instances.instanceMatrix.needsUpdate = true;
       instances.count = highest;
       instances.visible = highest > 0;
     }
@@ -168,7 +173,8 @@ export function Burst({
       const eased = 1 - (1 - progress) ** 3;
       ring.visible = true;
       ring.scale.setScalar(Math.max(0.001, wave.size * eased));
-      (ring.material as MeshBasicMaterial).opacity = 0.9 * (1 - progress) ** 1.4;
+      (ring.material as MeshBasicMaterial).opacity =
+        0.9 * (1 - progress) ** 1.4;
     }
     if (alive) invalidate();
   });
@@ -196,7 +202,11 @@ export function Burst({
           raycast={() => null}
         >
           <ringGeometry args={[0.8, 1, 56]} />
-          <meshBasicMaterial transparent depthWrite={false} toneMapped={false} />
+          <meshBasicMaterial
+            transparent
+            depthWrite={false}
+            toneMapped={false}
+          />
         </mesh>
       ))}
     </>

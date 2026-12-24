@@ -23,7 +23,7 @@ export function positionBlackjackCamera(
   height: number,
 ) {
   const aspect = width / height;
-  const halfWidth = MathUtils.degToRad(aspect < 1 ? 30 : 26.5);
+  const halfWidth = MathUtils.degToRad(aspect < 1 ? 30 : 28.6);
   const fitHeight = 2 * Math.atan(Math.tan(halfWidth) / aspect);
   const side = Math.sin(angle);
   camera.position.set(side * 9.4, 6.05, Math.cos(angle) * 8.75);
@@ -83,7 +83,7 @@ export function handOffset(index: number, handCount: number) {
 export function wagerPosition(index: number, handCount: number): Point {
   return handCount === 1
     ? [0.79, 0, -0.42]
-    : [handOffset(index, handCount), 0, -0.6];
+    : [handOffset(index, handCount), 0, -0.8];
 }
 
 export function chipLocation(
@@ -157,7 +157,8 @@ export function cardLayout(view: BlackjackView): CardPose[] {
   }
 
   for (const [index, { id, hands }] of view.players.entries()) {
-    const scale = hands.length === 1 ? 0.6 : hands.length === 2 ? 0.52 : 1.3 / hands.length;
+    const scale =
+      hands.length === 1 ? 0.6 : hands.length === 2 ? 0.52 : 1.3 / hands.length;
     for (const [handIndex, hand] of hands.entries()) {
       fan(
         { playerId: id, handIndex },
@@ -197,11 +198,15 @@ export function sourceCardKey(card: CardPose, step: TableStep) {
 
 /** Where the seated pieces stand, just outside the rail. */
 export function pawnPosition(angle: number): Point {
-  // The two nearest neighbors step aside so nobody blocks your view.
-  const near = Math.abs(angle) < 1 ? Math.sign(angle) * 0.2 : 0;
-  return [
-    6.75 * Math.sin(angle + near),
-    -1.42,
-    4.85 * Math.cos(angle + near),
-  ];
+  // Side seats fan toward the far rail, where you can see their faces.
+  const turn = Math.abs(angle);
+  const shown = turn < 0.1 ? 0 : turn < 1 ? 1.02 : turn < 1.6 ? 1.5 : 1.98;
+  const bearing = Math.sign(angle) * shown;
+  return [6.6 * Math.sin(bearing), -1.42, 4.75 * Math.cos(bearing)];
+}
+
+/** A player's piece on the felt, in seat coordinates. */
+export function pieceSpot(angle: number, handCount: number): Point {
+  if (Math.abs(angle) > 1) return [0.1, 0, 0.98];
+  return [handCount > 1 ? -1.2 : -0.98, 0, handCount > 1 ? 0.3 : 0.12];
 }

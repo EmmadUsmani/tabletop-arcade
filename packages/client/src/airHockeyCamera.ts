@@ -18,7 +18,7 @@ export function positionAirHockeyCamera(
   const firstFocus = 0.35;
   const firstDepth = halfLength + (portrait ? 0.68 : 0.92) - firstFocus;
   const firstFov = Math.max(
-    portrait ? 0.5 : 0.42,
+    portrait ? 0.5 : 0.455,
     (portrait ? 0.6 : 0.66) / aspect,
   );
   const overheadFov = 0.38;

@@ -108,7 +108,7 @@ function studioLight(gl: WebGLRenderer, game: RoomGame) {
   box([-3, 7, 3], [5, 4], 7);
   box([5, 5, -4], [6, 1.2], 5);
   box([-7, 2, -3], [1.4, 5], 3);
-  box([0, -8, 0], [16, 16], 0.75, set[1]);
+  box([0, -8, 0], [16, 16], 0.5, set[1]);
   const generator = new PMREMGenerator(gl);
   const target = generator.fromScene(room, 0.025);
   generator.dispose();
@@ -138,6 +138,7 @@ export function World({
   const ground = useRef<Mesh>(null);
   const board = useMemo(() => drawBoard(game), [game]);
   useEffect(() => () => board?.dispose(), [board]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: see above
   const material = useMemo(
     () =>
       new ShaderMaterial({
@@ -152,7 +153,6 @@ export function World({
         },
       }),
     // The first game sets the starting color. Later ones glide in useFrame.
-    // biome-ignore lint/correctness/useExhaustiveDependencies: see above
     [],
   );
   const goal = useMemo(

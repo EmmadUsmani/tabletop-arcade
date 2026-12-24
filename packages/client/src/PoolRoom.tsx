@@ -198,7 +198,8 @@ function SpinDial({
         place(event);
       }}
       onPointerMove={(event) => {
-        if (event.currentTarget.hasPointerCapture(event.pointerId)) place(event);
+        if (event.currentTarget.hasPointerCapture(event.pointerId))
+          place(event);
       }}
     >
       <span
@@ -486,7 +487,8 @@ export function PoolRoom({
   const target = ownTurn && state ? firstContactText(state) : "";
   const pieces = (state?.playerIds ?? room.players.map(({ id }) => id)).map(
     (id, seat) => {
-      const shooter = summary?.shooter ===
+      const shooter =
+        summary?.shooter ===
         room.players.find((player) => player.id === id)?.nickname;
       const mood: Mood =
         state?.winnerId === id
@@ -555,6 +557,7 @@ export function PoolRoom({
               }
               revision={revision}
               pieces={pieces}
+              winner={state?.winnerId ?? undefined}
               placement={
                 view === "place"
                   ? { position, legal: legalPosition }
@@ -564,6 +567,17 @@ export function PoolRoom({
           </ScenePreview>
         </div>
       </figure>
+      {state?.winnerId && !playback && (
+        <p
+          className="pool-victory"
+          aria-hidden="true"
+          data-own={state.winnerId === playerId}
+        >
+          {state.winnerId === playerId
+            ? "You win!"
+            : `${room.players.find(({ id }) => id === state.winnerId)?.nickname ?? "Player"} wins!`}
+        </p>
+      )}
       <RoomView
         room={room}
         {...viewProps}
@@ -621,6 +635,12 @@ export function PoolRoom({
                         ) : (
                           <span aria-hidden="true">{target} first</span>
                         )}
+                      </p>
+                    )}
+                    {showShotControls && (
+                      <p className="pool-hint pool-help">
+                        Drag the cloth to aim. Pull the cue back and let go to
+                        shoot. V switches view.
                       </p>
                     )}
                     {canAim && (

@@ -6,10 +6,10 @@ import {
 } from "@tabletop-arcade/shared";
 import type { Ref } from "react";
 import { CanvasTexture, type Group, SRGBColorSpace } from "three";
-import { cuePullback, cueSpinPoint } from "./PoolPointer";
 import { vinyl } from "./design/Pawn";
 import { display, ink } from "./design/palette";
 import { SoftShadow } from "./design/World";
+import { cuePullback, cueSpinPoint } from "./PoolPointer";
 import { poolBallColor } from "./poolBallColors";
 
 const { ballRadius } = poolTable;

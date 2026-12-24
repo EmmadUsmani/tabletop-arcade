@@ -64,6 +64,7 @@ function Camera({
   const arrival = useArrival(1.4);
   const aspect = size.width / size.height;
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: The arrival helper reads refs only.
   useLayoutEffect(() => {
     if (
       camera instanceof PerspectiveCamera &&
@@ -78,7 +79,6 @@ function Camera({
       camera.clearViewOffset();
       positionAirHockeyCamera(camera, seat, aspect, flight.current.position);
     }
-    // biome-ignore lint/correctness/useExhaustiveDependencies: The arrival helper reads refs only.
   }, [camera, aspect, seat]);
 
   useFrame((_, delta) => {
@@ -135,12 +135,12 @@ const crowd: readonly {
   hat: Hat;
   hatColor: string;
 }[] = [
-  { at: [-1.28, -0.78], color: "#ffd23f", hat: "party", hatColor: "#ff5d47" },
-  { at: [-1.42, -0.2], color: "#ff8ac4", hat: "bobble", hatColor: "#1f1140" },
-  { at: [1.3, -0.86], color: "#2f95ff", hat: "bow", hatColor: "#ffffff" },
-  { at: [1.42, -0.26], color: "#ffffff", hat: "top", hatColor: "#1f1140" },
-  { at: [-1.55, 0.42], color: "#b4dc3a", hat: "band", hatColor: "#1f1140" },
-  { at: [1.55, 0.36], color: "#ff8420", hat: "phones", hatColor: "#ffffff" },
+  { at: [-1.24, -0.95], color: "#ffd23f", hat: "party", hatColor: "#ff5d47" },
+  { at: [-1.36, -0.42], color: "#ff8ac4", hat: "bobble", hatColor: "#1f1140" },
+  { at: [1.24, -0.98], color: "#2f95ff", hat: "bow", hatColor: "#ffffff" },
+  { at: [1.36, -0.46], color: "#ffffff", hat: "top", hatColor: "#1f1140" },
+  { at: [-1.72, 0.34], color: "#b4dc3a", hat: "band", hatColor: "#1f1140" },
+  { at: [1.72, 0.3], color: "#ff8420", hat: "phones", hatColor: "#ffffff" },
 ];
 const trailLength = 12;
 
@@ -198,12 +198,13 @@ function Pieces({
     const end = scorer === 0 ? -1 : 1;
     const color = seatColors[scorer];
     const z = end * (halfLength + 0.03);
-    burst.current?.pop(
-      [0, 0.07, z],
-      [color, "#ffd23f", "#ffffff", color],
-      { count: 90, speed: 1.25, spread: 1.4, toward: [0, 0.4, -end * 2.1] },
-    );
-    burst.current?.ring([0, 0.006, z], color, 1.15, 0.75);
+    burst.current?.pop([0, 0.07, z], [color, "#ffd23f", "#ffffff", color], {
+      count: 90,
+      speed: 1.25,
+      spread: 1.4,
+      toward: [0, 0.4, -end * 2.1],
+    });
+    burst.current?.ring([0, 0.006, z], color, 0.95, 0.75);
     burst.current?.ring([0, 0.007, z], "#ffffff", 0.7, 0.5);
     motion.current.glow[scorer === 0 ? 1 : 0] = 1;
     motion.current.encoreAt = performance.now() + 240;
@@ -219,7 +220,9 @@ function Pieces({
     const latest = updates?.latest;
     const state = motion.current;
     puck.current?.position.set(frame.puck.x, 0.01, frame.puck.y);
-    if (puck.current) puck.current.rotation.y += step * 3 * Math.hypot(state.heading.x, state.heading.y);
+    if (puck.current)
+      puck.current.rotation.y +=
+        step * 3 * Math.hypot(state.heading.x, state.heading.y);
     gaze.current.set(frame.puck.x, 0, frame.puck.y);
     const aim = active ? target.current : undefined;
     const moving =
@@ -254,7 +257,10 @@ function Pieces({
         x: (frame.puck.x - state.puck.x) / delta,
         y: (frame.puck.y - state.puck.y) / delta,
       };
-      const jump = Math.hypot(frame.puck.x - state.puck.x, frame.puck.y - state.puck.y);
+      const jump = Math.hypot(
+        frame.puck.x - state.puck.x,
+        frame.puck.y - state.puck.y,
+      );
       const change = Math.hypot(
         velocity.x - state.heading.x,
         velocity.y - state.heading.y,
@@ -318,7 +324,11 @@ function Pieces({
       if (mallet) {
         mallet.position.set(position.x, 0, position.y);
         const squash = state.squash[index];
-        mallet.scale.set(1 + squash * 0.13, 1 - squash * 0.24, 1 + squash * 0.13);
+        mallet.scale.set(
+          1 + squash * 0.13,
+          1 - squash * 0.24,
+          1 + squash * 0.13,
+        );
       }
       state.glow[index] = MathUtils.damp(state.glow[index], 0, 1.7, step);
       const bar = bars[index].current;
@@ -339,13 +349,13 @@ function Pieces({
       const at = frame.mallets[opponent];
       rival.current.position.x = MathUtils.damp(
         rival.current.position.x,
-        at.x * 0.85,
+        at.x * 0.45,
         7,
         step,
       );
       rival.current.rotation.z = MathUtils.damp(
         rival.current.rotation.z,
-        (at.x * 0.85 - rival.current.position.x) * -0.9,
+        (at.x * 0.45 - rival.current.position.x) * -0.9,
         8,
         step,
       );
@@ -359,7 +369,10 @@ function Pieces({
     <>
       <AirHockeyRink bars={bars} />
       <Burst ref={burst} unit={0.25} />
-      <group ref={rival} position={[0, airHockeyFloor, farSide * (halfLength + 0.62)]}>
+      <group
+        ref={rival}
+        position={[0, airHockeyFloor, farSide * (halfLength + 0.66)]}
+      >
         <Pawn
           color={seatColors[opponent]}
           hat={opponent === 1 ? "phones" : "cap"}
@@ -367,7 +380,7 @@ function Pieces({
           mood={rivalMood}
           gaze={gaze}
           facing={farSide === -1 ? 0 : Math.PI}
-          scale={1.36}
+          scale={1.2}
           phase={1}
           shadow="#26108f"
         />
@@ -382,7 +395,7 @@ function Pieces({
           gaze={gaze}
           position={[x, airHockeyFloor, z * -farSide]}
           facing={Math.atan2(-x, -z * -farSide)}
-          scale={0.96}
+          scale={0.88}
           phase={index + 2}
           shadow="#26108f"
         />
@@ -407,8 +420,16 @@ function Pieces({
         </mesh>
       ))}
       <AirHockeyPuck position={initial.puck} meshRef={puck} />
-      <AirHockeyMallet position={initial.mallets[0]} seat={0} groupRef={first} />
-      <AirHockeyMallet position={initial.mallets[1]} seat={1} groupRef={second} />
+      <AirHockeyMallet
+        position={initial.mallets[0]}
+        seat={0}
+        groupRef={first}
+      />
+      <AirHockeyMallet
+        position={initial.mallets[1]}
+        seat={1}
+        groupRef={second}
+      />
     </>
   );
 }

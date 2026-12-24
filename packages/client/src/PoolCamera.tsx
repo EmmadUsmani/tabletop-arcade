@@ -11,6 +11,8 @@ const tableCenter = { x: length / 2, y: width / 2 };
 const defaultDirection = { x: 1, y: 0 };
 const viewFlightMs = 650;
 
+/** Pool has one view of its own: a low pass at the winner. */
+type StageView = PoolCameraView | "finale";
 export type PoolHudInsets = { top: number; bottom: number };
 export type PoolShotTiming = { cameraSettlesAt: number; startsAt: number };
 type Viewport = { width: number; height: number };
@@ -44,10 +46,35 @@ function setTarget(
   cue: PoolVector | undefined,
   direction: PoolVector,
   hudInsets: PoolHudInsets | undefined,
+  winner: PoolVector | undefined,
 ) {
   const portrait = size.width < size.height;
   camera.clearViewOffset();
-  if (cue) {
+  if (winner) {
+    // Look across the table's edge at the champion, table still in frame.
+    const dx = tableCenter.x - winner.x;
+    const dz = -tableCenter.y - winner.y;
+    const reach = Math.hypot(dx, dz) || 1;
+    const x = dx / reach;
+    const z = dz / reach;
+    camera.fov = 40;
+    camera.up.set(0, 1, 0);
+    camera.position.set(
+      winner.x + x * 3.1 - z * 0.7,
+      1.05,
+      winner.y + z * 3.1 + x * 0.7,
+    );
+    focus.set(winner.x + x * 0.3, 0.5, winner.y + z * 0.3);
+    camera.lookAt(focus);
+    camera.setViewOffset(
+      size.width,
+      size.height,
+      0,
+      0,
+      size.width,
+      size.height,
+    );
+  } else if (cue) {
     const heading = Math.atan2(direction.y, direction.x);
     const x = Math.cos(heading);
     const y = Math.sin(heading);
@@ -201,7 +228,8 @@ function easeFollowPose(
 }
 
 export function PoolCamera({
-  view,
+  view: requestedView,
+  winner,
   cue,
   direction = defaultDirection,
   follow,
@@ -210,6 +238,8 @@ export function PoolCamera({
   reducedMotion,
 }: {
   view: PoolCameraView;
+  /** Where the winner stands, in scene x and z. */
+  winner?: PoolVector;
   cue?: PoolVector;
   direction?: PoolVector;
   follow?: (elapsedMs: number) => PoolFollowPose | undefined;
@@ -218,6 +248,7 @@ export function PoolCamera({
   reducedMotion: boolean;
 }) {
   const { camera, size, invalidate } = useThree();
+  const view: StageView = winner ? "finale" : requestedView;
   const { target, targetFocus, focus, backward } = useMemo(
     () => ({
       target: new PerspectiveCamera(),
@@ -228,7 +259,7 @@ export function PoolCamera({
     [],
   );
   const previous = useRef<{
-    view: PoolCameraView;
+    view: StageView;
     shotTiming?: PoolShotTiming;
     size: Viewport;
     reducedMotion: boolean;
@@ -298,7 +329,7 @@ export function PoolCamera({
       setFollowTarget(target, targetFocus, followPose.current);
     } else {
       followPose.current = undefined;
-      setTarget(target, targetFocus, size, cue, direction, hudInsets);
+      setTarget(target, targetFocus, size, cue, direction, hudInsets, winner);
     }
 
     if (!last && !reducedMotion) {
@@ -323,7 +354,7 @@ export function PoolCamera({
         endsAt:
           shotTiming && shotTiming.cameraSettlesAt > now
             ? shotTiming.cameraSettlesAt
-            : now + (last ? viewFlightMs : 1500),
+            : now + (!last || winner ? 1500 : viewFlightMs),
         focus: camera.position.clone().addScaledVector(backward, -distance),
         distance,
         rotation: camera.quaternion.clone(),
@@ -354,6 +385,7 @@ export function PoolCamera({
     target,
     targetFocus,
     view,
+    winner,
   ]);
 
   useFrame((_, delta) => {

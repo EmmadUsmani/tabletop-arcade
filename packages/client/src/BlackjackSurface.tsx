@@ -13,8 +13,8 @@ import {
   seatPosition,
   wagerPosition,
 } from "./blackjackLayout";
-import { pieceColor } from "./design/palette";
 import { vinyl } from "./design/Pawn";
+import { pieceColor } from "./design/palette";
 import { drawSuit } from "./design/suits";
 import { SoftShadow } from "./design/World";
 import { feltRadius, tableScale } from "./homeTableMotion";
@@ -77,7 +77,10 @@ function createFelt() {
   ).entries()) {
     const angle = ((index - 1.5) * 17 * Math.PI) / 180;
     pen.save();
-    pen.translate(Math.sin(angle) * 3.05, -radiusZ - 0.1 + Math.cos(angle) * 3.05);
+    pen.translate(
+      Math.sin(angle) * 3.05,
+      -radiusZ - 0.1 + Math.cos(angle) * 3.05,
+    );
     pen.scale(1, -1);
     pen.rotate(angle);
     pen.scale(1, -1);

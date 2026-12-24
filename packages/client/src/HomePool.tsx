@@ -10,6 +10,8 @@ import {
 } from "@tabletop-arcade/shared";
 import { type RefObject, useLayoutEffect, useRef } from "react";
 import type { Group } from "three";
+import { type Hat, Pawn } from "./design/Pawn";
+import { PoolSet } from "./design/SetPieces";
 import { trackHomePointer } from "./homePlaygroundPointer";
 import {
   homeCueSpot,
@@ -23,8 +25,6 @@ import { dragVelocity, stopped, type TablePoint } from "./homeTableMotion";
 import { PoolBallModel, PoolCueModel } from "./PoolPieces";
 import { cuePullback } from "./PoolPointer";
 import PoolTable, { PoolLight, poolFloor } from "./PoolTable";
-import { type Hat, Pawn } from "./design/Pawn";
-import { PoolSet } from "./design/SetPieces";
 
 const { ballRadius, length, width } = poolTable;
 const neutral = { x: 0, y: 0 };
@@ -54,11 +54,11 @@ const homeStanding: readonly {
   hat: Hat;
   hatColor: string;
 }[] = [
-  { at: [1.78, -0.3], color: "#16c2ac", hat: "party", hatColor: "#ffffff" },
-  { at: [-1.8, -0.15], color: "#8f6bff", hat: "phones", hatColor: "#1f1140" },
-  { at: [1.98, 0.72], color: "#ff8ac4", hat: "bobble", hatColor: "#1f1140" },
-  { at: [-2.02, 0.8], color: "#2f95ff", hat: "bow", hatColor: "#ffffff" },
-  { at: [0.95, -1.2], color: "#ffffff", hat: "top", hatColor: "#1f1140" },
+  { at: [1.78, -0.3], color: "#8f6bff", hat: "party", hatColor: "#ffffff" },
+  { at: [-1.8, -0.15], color: "#ff8ac4", hat: "phones", hatColor: "#1f1140" },
+  { at: [1.98, 0.72], color: "#2f95ff", hat: "bobble", hatColor: "#ffffff" },
+  { at: [-2.02, 0.8], color: "#ffffff", hat: "bow", hatColor: "#1f1140" },
+  { at: [0.95, -1.2], color: "#1f1140", hat: "band", hatColor: "#ffd23f" },
 ];
 
 export function HomePool({
@@ -261,17 +261,19 @@ export function HomePool({
       <group position={homeTableStations.pool} scale={2.8}>
         <group position={[-length / 2, 0, width / 2]}>
           <PoolSet floor={poolFloor} spread={1.45} />
-          {homeStanding.slice(0, guests).map(({ at: [x, z], ...look }, index) => (
-            <Pawn
-              key={look.color}
-              {...look}
-              position={[length / 2 + x, poolFloor, -width / 2 + z]}
-              facing={Math.atan2(-x, -z)}
-              scale={1.32}
-              phase={index + 1}
-              shadow="#a55300"
-            />
-          ))}
+          {homeStanding
+            .slice(0, guests)
+            .map(({ at: [x, z], ...look }, index) => (
+              <Pawn
+                key={look.color}
+                {...look}
+                position={[length / 2 + x, poolFloor, -width / 2 + z]}
+                facing={Math.atan2(-x, -z)}
+                scale={1.32}
+                phase={index + 1}
+                shadow="#a55300"
+              />
+            ))}
         </group>
       </group>
       <group

@@ -107,8 +107,9 @@ function HatModel({ hat, color }: { hat: Hat; color: string }) {
           <mesh
             geometry={brim}
             material={trim}
-            position={[0, 0.128, 0.16]}
-            scale={[1.15, 1, 1.35]}
+            position={[0, 0.118, 0.155]}
+            rotation={[0.16, 0, 0]}
+            scale={[1.2, 1, 1.02]}
           />
           <mesh geometry={ball} material={trim} position={[0, 0.28, 0]} />
         </group>
@@ -282,12 +283,12 @@ export function Pawn({
     let nod = 0;
     if (mood === "happy" && !still) {
       const beat = ((now - changedAt.current) * 2.5) % 1;
-      hop = 0.42 * 4 * beat * (1 - beat);
+      hop = 0.24 * 4 * beat * (1 - beat);
       squash = 0.17 * (Math.cos(beat * 2 * Math.PI) - 0.15);
       tip = 0.13 * Math.sin((now - changedAt.current) * 2.5 * Math.PI);
     } else if (mood === "sad") {
       squash = 0.1;
-      nod = 0.42;
+      nod = 0.2;
     } else if (mood === "think") {
       tip = 0.1 * Math.sin(time * 1.6);
       nod = -0.06;
@@ -323,6 +324,8 @@ export function Pawn({
         0.3,
       );
     }
+    // A visor would hide the dealer's eyes, so the dealer keeps their chin up.
+    pitch = Math.min(pitch, hat === "dealer" ? 0.02 : 0.42);
     looks.rotation.y = MathUtils.damp(looks.rotation.y, yaw, 8, step);
     looks.rotation.x = MathUtils.damp(looks.rotation.x, pitch, 8, step);
     if (open.current && shut.current) {

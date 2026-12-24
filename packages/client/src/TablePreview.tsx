@@ -5,12 +5,12 @@ import { NeutralToneMapping } from "three";
 import { BlackjackPreviewPieces } from "./BlackjackPreviewPieces";
 import { BlackjackSurface, blackjackFloor } from "./BlackjackSurface";
 import { BlackjackTable, SeatedPawn } from "./BlackjackTable";
+import { seatAngles } from "./blackjackLayout";
 import type { BlackjackUpdates } from "./blackjackUpdates";
 import { Pawn, useLife } from "./design/Pawn";
 import { BlackjackSet } from "./design/SetPieces";
 import { StagedCamera } from "./design/StagedCamera";
 import { World } from "./design/World";
-import { seatAngles } from "./blackjackLayout";
 import { MenuTableCamera } from "./MenuTableCamera";
 import { useBlackjackLabelLayout } from "./useBlackjackLabelLayout";
 

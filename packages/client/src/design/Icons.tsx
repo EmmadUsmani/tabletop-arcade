@@ -10,8 +10,10 @@ export function PieceIcon({ color = "currentColor" }: { color?: string }) {
         d="M14 26c-.6 6-2.5 9.300-5.700 12.200C5.600 39.300 4 41 4 43.300 4 46 5.800 47 8.200 47h23.600c2.400 0 4.200-1 4.200-3.700 0-2.300-1.600-4-4.300-5.100C28.500 35.300 26.600 32 26 26z"
       />
       <circle fill={color} cx="20" cy="14.500" r="13.500" />
-      <ellipse fill={ink} cx="15.300" cy="15" rx="2" ry="3.200" />
-      <ellipse fill={ink} cx="24.700" cy="15" rx="2" ry="3.200" />
+      <g className="piece-eyes" fill={ink}>
+        <ellipse cx="15.300" cy="15" rx="2" ry="3.200" />
+        <ellipse cx="24.700" cy="15" rx="2" ry="3.200" />
+      </g>
     </svg>
   );
 }
@@ -70,7 +72,8 @@ export function GameIcon({ game }: { game: RoomGame }) {
 const glyphs = {
   sound:
     "M4 9.500h3.500L12.500 5v14l-5-4.500H4zM15.500 8.500c2 1.700 2 5.300 0 7M18 6c3.700 3 3.700 9 0 12",
-  camera: "M4 8h3.500L9 5.500h6L16.500 8H20v10.500H4zM12 10a3.200 3.200 0 1 0 0 6.400 3.200 3.200 0 0 0 0-6.400z",
+  camera:
+    "M4 8h3.500L9 5.500h6L16.500 8H20v10.500H4zM12 10a3.200 3.200 0 1 0 0 6.400 3.200 3.200 0 0 0 0-6.400z",
   leave: "M10 4.500H5v15h5M14 8l4.500 4-4.500 4M18 12H9.500",
   tools: "M4 7h9M17 7h3M4 17h3M11 17h9M15 4.500v5M9 14.500v5",
   text: "M5 6h14M5 10.500h14M5 15h9M5 19.500h11",

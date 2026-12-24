@@ -8,8 +8,8 @@ import {
   type Group,
   LatheGeometry,
   type Mesh,
-  TorusGeometry,
   Vector2 as ProfilePoint,
+  TorusGeometry,
 } from "three";
 import { seatColors } from "./AirHockeyRink";
 import { vinyl } from "./design/Pawn";
@@ -63,7 +63,12 @@ const puckBody = lathe(
   ],
   puckRadius,
 );
-const puckRing = new TorusGeometry(puckRadius * 0.6, puckRadius * 0.085, 10, 40);
+const puckRing = new TorusGeometry(
+  puckRadius * 0.6,
+  puckRadius * 0.085,
+  10,
+  40,
+);
 
 export function AirHockeyPuck({
   position,

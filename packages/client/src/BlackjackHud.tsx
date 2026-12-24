@@ -10,9 +10,9 @@ import {
 } from "@tabletop-arcade/shared";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { cardSymbols } from "./cardSymbols";
+import { chipStyles } from "./design/chipStyles";
 import { Glyph } from "./design/Icons";
 import { sound } from "./sound";
-import { chipStyles } from "./design/chipStyles";
 import {
   type BlackjackControls,
   betShortcut,

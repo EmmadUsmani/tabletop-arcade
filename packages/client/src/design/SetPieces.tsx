@@ -58,9 +58,27 @@ export function BlackjackSet({ floor }: { floor: number }) {
     [suits],
   );
   const spots: (Spot & { suit: Suit })[] = [
-    { suit: "spades", position: [-11.5, 0, -10], size: 3.1, turn: 0.42, tone: 2 },
-    { suit: "hearts", position: [11.2, 0, -10.5], size: 3.3, turn: -0.4, tone: 0 },
-    { suit: "diamonds", position: [-17.5, 0, -5], size: 2.7, turn: 0.75, tone: 0 },
+    {
+      suit: "spades",
+      position: [-11.5, 0, -10],
+      size: 3.1,
+      turn: 0.42,
+      tone: 2,
+    },
+    {
+      suit: "hearts",
+      position: [11.2, 0, -10.5],
+      size: 3.3,
+      turn: -0.4,
+      tone: 0,
+    },
+    {
+      suit: "diamonds",
+      position: [-17.5, 0, -5],
+      size: 2.7,
+      turn: 0.75,
+      tone: 0,
+    },
     { suit: "clubs", position: [18, 0, -5.5], size: 2.8, turn: -0.8, tone: 2 },
     { suit: "clubs", position: [-5.5, 0, -17], size: 2.6, turn: 0.15, tone: 1 },
     { suit: "diamonds", position: [6, 0, -18], size: 2.9, turn: -0.2, tone: 2 },
@@ -68,7 +86,11 @@ export function BlackjackSet({ floor }: { floor: number }) {
   return (
     <>
       {spots.map(({ suit, position: [x, , z], size, turn = 0, tone = 1 }) => (
-        <group key={`${suit}${x}`} position={[x, floor, z]} rotation={[0, turn, 0]}>
+        <group
+          key={`${suit}${x}`}
+          position={[x, floor, z]}
+          rotation={[0, turn, 0]}
+        >
           <SoftShadow
             position={[0.5, 0.02, 0.4]}
             size={[size * 3, size * 1.9]}
@@ -162,7 +184,11 @@ export function PoolSet({
   return (
     <>
       {racks.map(({ position: [x, , z], size, turn = 0, tone = 1 }) => (
-        <group key={`${x}`} position={[x * spread, floor, z * spread]} rotation={[0, turn, 0]}>
+        <group
+          key={`${x}`}
+          position={[x * spread, floor, z * spread]}
+          rotation={[0, turn, 0]}
+        >
           <SoftShadow
             position={[0.1, 0.006, 0.1]}
             size={[size * 2.5, size * 1.1]}
@@ -200,7 +226,11 @@ export function PoolSet({
         </group>
       ))}
       {chalks.map(({ position: [x, , z], size, turn = 0, tone = 1 }) => (
-        <group key={`${x}`} position={[x * spread, floor, z * spread]} rotation={[0, turn, 0]}>
+        <group
+          key={`${x}`}
+          position={[x * spread, floor, z * spread]}
+          rotation={[0, turn, 0]}
+        >
           <SoftShadow
             position={[0.05, 0.007, 0.05]}
             size={[size * 1.9, size * 1.9]}
@@ -309,18 +339,18 @@ export function AirHockeySet({
         </group>
       ))}
       {arches.map(({ position: [x, , z], size, turn = 0, tone = 1 }) => (
-        <group key={`${x}`} position={[x * spread, floor, z * spread]} rotation={[0, turn, 0]}>
+        <group
+          key={`${x}`}
+          position={[x * spread, floor, z * spread]}
+          rotation={[0, turn, 0]}
+        >
           <SoftShadow
             position={[0, 0.005, 0]}
             size={[size * 2.8, size * 1.2]}
             color={shadow}
             opacity={0.45}
           />
-          <mesh
-            geometry={arch}
-            material={vinyl(set[tone], 0.6)}
-            scale={size}
-          />
+          <mesh geometry={arch} material={vinyl(set[tone], 0.6)} scale={size} />
         </group>
       ))}
     </>

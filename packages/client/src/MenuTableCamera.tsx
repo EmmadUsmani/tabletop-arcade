@@ -25,12 +25,12 @@ export function MenuTableCamera({ aside = false }: { aside?: boolean }) {
       // panel takes the left third, and the table slides out from under it.
       const fit = 2 * Math.atan(0.444 / (width / height));
       camera.fov =
-        Math.max(31, MathUtils.radToDeg(fit)) * (1 + 0.16 * slide.current);
+        Math.max(31, MathUtils.radToDeg(fit)) * (1 + 0.27 * slide.current);
       camera.setViewOffset(
         width,
         height,
-        -width * 0.145 * slide.current,
-        height * MathUtils.lerp(0.06, 0.015, slide.current),
+        -width * 0.15 * slide.current,
+        height * MathUtils.lerp(0.035, 0, slide.current),
         width,
         height,
       );
@@ -38,17 +38,22 @@ export function MenuTableCamera({ aside = false }: { aside?: boolean }) {
     camera.updateProjectionMatrix();
   }
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: frame reads the current size and slide.
   useLayoutEffect(() => {
     if (still) slide.current = aside ? 1 : 0;
     frame();
     invalidate();
-    // biome-ignore lint/correctness/useExhaustiveDependencies: frame reads the current size and slide.
   }, [aside, camera, height, invalidate, still, width]);
 
   useFrame((_, delta) => {
     const goal = aside ? 1 : 0;
     if (slide.current === goal) return;
-    slide.current = MathUtils.damp(slide.current, goal, 6, Math.min(delta, 0.05));
+    slide.current = MathUtils.damp(
+      slide.current,
+      goal,
+      6,
+      Math.min(delta, 0.05),
+    );
     if (Math.abs(slide.current - goal) < 0.001) slide.current = goal;
     frame();
     invalidate();

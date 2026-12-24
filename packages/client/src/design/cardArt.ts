@@ -137,7 +137,7 @@ function draw(rank: string, suit?: Suit) {
       crown(pen, rank);
       pen.restore();
       drawSuit(pen, suit, 236, 472, 126);
-    } else drawSuit(pen, suit, 236, 410, rank === "A" ? 272 : 236);
+    } else drawSuit(pen, suit, 252, 420, rank === "A" ? 236 : 214);
   }
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;

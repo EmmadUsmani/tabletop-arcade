@@ -46,7 +46,9 @@ export function HomePlayMenu({
             </span>
             <span className="game-pick-label">
               <strong>{roomGameLabels[option]}</strong>
-              <small id={`picker-detail-${option}`}>{gameDetails[option]}</small>
+              <small id={`picker-detail-${option}`}>
+                {gameDetails[option]}
+              </small>
             </span>
           </button>
         ))}

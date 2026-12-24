@@ -9,12 +9,12 @@ import {
 } from "@tabletop-arcade/shared";
 import { type FormEvent, useEffect, useState } from "react";
 import { PieceIcon } from "./design/Icons";
-import { pieceColor } from "./design/palette";
 import {
   AutoStandField,
   BlackjackHandsField,
   MenuBack,
   RoomGameField,
+  seatColor,
 } from "./Rooms";
 import type { RoomAction } from "./useRooms";
 
@@ -169,7 +169,7 @@ export function SoloEntry({
                     )
                   }
                 >
-                  <PieceIcon color={pieceColor(index)} />
+                  <PieceIcon color={seatColor(game, index)} />
                 </button>
               ),
             )}
