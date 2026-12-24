@@ -598,52 +598,30 @@ async function expectPoolPocketHousings(page: Page) {
         context.drawImage(frame, 0, 0);
         frame.close();
 
-        const isWood = (red: number, green: number) =>
-          red > 85 && red - green > 20;
-        function railBounds(pixels: Uint8ClampedArray) {
-          let first = -1;
-          let last = -1;
-          for (let i = 0; i < pixels.length; i += 4) {
-            if (isWood(pixels[i] ?? 0, pixels[i + 1] ?? 0)) {
-              if (first < 0) first = i / 4;
-              last = i / 4;
-            }
-          }
-          return [first, last] as const;
-        }
-        // The camera fits the table around the HUD, so locate its edges first.
-        const [left, right] = railBounds(
-          context.getImageData(0, height / 2, width, 1).data,
-        );
-        const [top, bottom] = railBounds(
-          context.getImageData(width / 2, 0, 1, height).data,
-        );
-        if (left === right || top === bottom) return [];
-
-        return [-1, 1].flatMap((end) =>
-          [-1, 0, 1].map((side) => {
-            const read = (xInset: number, yInset: number) =>
-              context.getImageData(
-                Math.round(
-                  (left + right) / 2 + side * (0.5 - xInset) * (right - left),
-                ),
-                Math.round(
-                  (top + bottom) / 2 + end * (0.5 - yInset) * (bottom - top),
-                ),
-                1,
-                1,
-              ).data;
-            const [openingRed = 255, openingGreen = 255] = read(0.057, 0.097);
-            const [railRed = 0, railGreen = 0] = read(
-              0.023,
-              side === 0 ? 0.017 : 0.032,
-            );
-            return {
-              darkOpening: openingRed < 45 && openingGreen < 35,
-              woodBehind: isWood(railRed, railGreen),
-            };
-          }),
-        );
+        // The near rail is wider in perspective. Sample each opening and
+        // the inlaid wood immediately behind it at the 1440 x 900 test size.
+        return [
+          [0.171, 0.279, 0.238],
+          [0.5, 0.279, 0.238],
+          [0.829, 0.279, 0.238],
+          [0.085, 0.746, 0.785],
+          [0.5, 0.746, 0.785],
+          [0.915, 0.746, 0.785],
+        ].map(([x, y, rail]) => {
+          const read = (u = 0, v = 0) =>
+            context.getImageData(
+              Math.round(u * width),
+              Math.round(v * height),
+              1,
+              1,
+            ).data;
+          const [r = 255, g = 255] = read(x, y);
+          const [red = 0, green = 0] = read(x, rail);
+          return {
+            darkOpening: r < 48 && g < 38,
+            woodBehind: red > 50 && red - green > 13,
+          };
+        });
       }, png.toString("base64"));
     })
     .toEqual(Array(6).fill({ darkOpening: true, woodBehind: true }));

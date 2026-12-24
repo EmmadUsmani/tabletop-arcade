@@ -236,8 +236,9 @@ select {
   color: #101717;
 }
 @media (max-width: 800px) {
-  .club-header .connection-status {
-    display: none;
+  .club-header:has(button) .connection-status {
+    font-size: 0;
+    margin-right: 0;
   }
   .club-header button {
     margin-left: auto;
@@ -598,4 +599,55 @@ select {
     700 18px "Barlow Condensed",
     sans-serif;
   text-transform: uppercase;
+}
+@media (max-width: 600px) {
+  .blackjack-controls {
+    padding: 8px 12px;
+  }
+  .blackjack-control-footer,
+  .blackjack-bet {
+    margin-top: 6px;
+  }
+  .blackjack-bet .wager {
+    height: 35px;
+    width: 35px;
+    border-width: 2px;
+    padding: 0;
+    font-size: 13px;
+  }
+  .blackjack-bet label {
+    flex: 1 1 47%;
+  }
+  .blackjack-bet input {
+    width: 100%;
+  }
+  .blackjack-bet .primary {
+    flex: 1;
+  }
+  .blackjack-bet {
+    gap: 5px;
+    justify-content: space-between;
+  }
+}
+@media (orientation: landscape) and (max-height: 440px) {
+  .pool-screen .pool-controls {
+    justify-self: start;
+    width: min(50vw, calc(100% - 15.75rem));
+    padding: 6px;
+  }
+  .pool-screen .room-identity h1 {
+    font-size: 22px;
+  }
+  .pool-screen .pool-turn {
+    font-size: 16px;
+  }
+  .pool-screen :is(.pool-actions, .room-tools) .compact {
+    padding: 5px 6px;
+  }
+  .pool-screen .pool-controls .pool-actions {
+    margin: 2px 0;
+  }
+  .room-screen .pool-spin {
+    margin: 0;
+  }
 }

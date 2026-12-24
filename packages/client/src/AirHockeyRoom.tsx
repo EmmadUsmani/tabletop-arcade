@@ -370,12 +370,12 @@ export function AirHockeyRoom({
                 {playerControls && (
                   <p id="air-hockey-instructions">
                     {locked ? (
-                      "Move mouse · Click · Esc to release"
+                      "Move mouse · Click to push · Esc to release"
                     ) : (
                       <>
                         <span className="air-hockey-key-hint">
                           {dragWithMouse
-                            ? "Drag or use arrow keys"
+                            ? "Drag or use arrow keys · Click"
                             : "Move mouse · Click"}{" "}
                           or Space to push
                         </span>

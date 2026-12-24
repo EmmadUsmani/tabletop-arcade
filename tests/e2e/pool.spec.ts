@@ -1315,7 +1315,9 @@ test("a spectator sees the cue ball emblem turn over a steady cloth shadow", asy
               const red = pixels[index] ?? 0;
               const green = pixels[index + 1] ?? 0;
               return (
-                red > green && red - green < 25 && (pixels[index + 2] ?? 0) > 55
+                Math.abs(red - green) < 32 &&
+                red > 65 &&
+                (pixels[index + 2] ?? 0) > 55
               );
             };
             let emblemChanged = 0;

@@ -14,12 +14,22 @@ export function positionAirHockeyCamera(
 ) {
   const side = seat === 0 ? 1 : -1;
   const portrait = aspect < 1;
+  // Reserve the ends for the score bar and controls in the overhead view.
+  const overheadFov = 0.38;
+  const overheadDistance =
+    Math.max(
+      halfLength + airHockeyGoalDepth,
+      (halfWidth + airHockeyRailWidth) / aspect,
+    ) /
+      (overheadFov * 0.72) +
+    0.05;
+
   if (!portrait && overhead < 1) {
     const yaw = ((1 - overhead) * Math.PI) / 2 + (seat === 0 ? 0 : Math.PI);
     const tilt = 0.82 + overhead * (Math.PI / 2 - 0.82);
     const radius = MathUtils.lerp(
       Math.max(2.62, 4.12 / aspect),
-      (halfLength + airHockeyGoalDepth) / (0.38 * 0.85) + 0.05,
+      overheadDistance,
       overhead,
     );
     camera.position.set(
@@ -29,7 +39,7 @@ export function positionAirHockeyCamera(
     );
     camera.rotation.set(-tilt, yaw, 0, "YXZ");
     camera.fov = MathUtils.radToDeg(
-      2 * Math.atan(MathUtils.lerp(0.335, 0.38, overhead)),
+      2 * Math.atan(MathUtils.lerp(0.335, overheadFov, overhead)),
     );
     camera.aspect = aspect;
     camera.updateProjectionMatrix();
@@ -42,15 +52,6 @@ export function positionAirHockeyCamera(
     portrait ? 0.46 : 0.35,
     (portrait ? 0.52 : 0.57) / aspect,
   );
-  const overheadFov = 0.38;
-  const overheadDistance =
-    Math.max(
-      halfLength + airHockeyGoalDepth,
-      (halfWidth + airHockeyRailWidth) / aspect,
-    ) /
-      (overheadFov * 0.85) +
-    0.05;
-
   // Lift around the rink while keeping the player's goal at the bottom.
   const pitch = MathUtils.lerp(
     Math.atan2(firstHeight, firstDepth),

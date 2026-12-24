@@ -21,8 +21,8 @@ describe("air hockey camera", () => {
         for (const x of [-width, width]) {
           for (const z of [-length, length]) {
             const corner = new Vector3(x, 0.053, z).project(camera);
-            expect(Math.abs(corner.x)).toBeLessThan(0.86);
-            expect(Math.abs(corner.y)).toBeLessThan(0.86);
+            expect(Math.abs(corner.x)).toBeLessThan(0.73);
+            expect(Math.abs(corner.y)).toBeLessThan(0.73);
             expect(corner.z).toBeLessThan(1);
           }
         }

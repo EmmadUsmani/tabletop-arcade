@@ -30,6 +30,16 @@ function rink(page: Page) {
   return page.getByRole("region", { name: "Mallet controls" });
 }
 
+async function lockMouse(page: Page) {
+  const button = page.getByRole("button", { name: "Lock mouse" });
+  const bounds = await button.boundingBox();
+  if (!bounds) throw new Error("Missing lock button");
+  const origin = { x: Math.floor(bounds.x + 9), y: Math.floor(bounds.y + 9) };
+  await page.mouse.click(origin.x, origin.y);
+  await expect(rink(page)).toHaveAttribute("data-locked", "true");
+  return origin;
+}
+
 function score(page: Page, name: string) {
   return page
     .getByRole("region", { name: "Air hockey score" })
@@ -185,8 +195,7 @@ test("the locked mouse can move and push the mallet, and both Air hockey seats s
       .poll(() => hostFrames.at(-1)?.frame.mallets[1].x ?? 0)
       .toBe(railLimit);
 
-    const center = { x: 720, y: 450 };
-    await host.getByRole("button", { name: "Lock mouse" }).click();
+    const center = await lockMouse(host);
     await expect(rink(host)).toHaveAttribute("data-locked", "true");
     await expect(
       host.getByText(
@@ -590,9 +599,10 @@ test("both Air hockey seats resume at the same score after a corner stall", asyn
         y: expect.closeTo(-0.922, 4),
       });
 
-    await host.mouse.click(720, 450);
+    const origin = await lockMouse(host);
+    await host.keyboard.press("v");
     await expect(rink(host)).toHaveAttribute("data-locked", "true");
-    await host.mouse.move(692, 285);
+    await host.mouse.move(origin.x - 28, origin.y - 165);
     await expect
       .poll(() => hostFrames.at(-1)?.frame.mallets[0])
       .toMatchObject({
