@@ -101,7 +101,7 @@ export function RoomGameField({
 export function MenuBack({ onClick }: { onClick: () => void }) {
   return (
     <button className="back-link menu-back" type="button" onClick={onClick}>
-      ‹ Play modes
+      ‹ Back to lounge
     </button>
   );
 }
@@ -122,7 +122,7 @@ function RoomSettingFields({
           name="name"
           required
           maxLength={40}
-          defaultValue={settings?.name}
+          defaultValue={settings?.name ?? roomGameLabels[game]+" night"}
         />
       </label>
       <div className="room-fields">
@@ -130,7 +130,7 @@ function RoomSettingFields({
           Visibility
           <select
             name="visibility"
-            defaultValue={settings?.visibility ?? "public"}
+            defaultValue={settings?.visibility ?? "private"}
           >
             <option value="public">Public</option>
             <option value="private">Private</option>
@@ -148,6 +148,7 @@ function RoomSettingFields({
 }
 
 interface EntryProps {
+ joining?:boolean;
   act: (
     intent: Extract<RoomIntent, { type: "create_room" | "join_room" }>,
   ) => void;
@@ -163,6 +164,7 @@ interface EntryProps {
 }
 
 export function RoomEntry({
+ joining,
   act,
   debug,
   invite,
@@ -174,7 +176,7 @@ export function RoomEntry({
   onGameChange,
   onBack,
 }: EntryProps) {
-  const [mode, setMode] = useState<"create" | "join">("create");
+  const [mode, setMode] = useState<"create" | "join">(joining?"join":"create");
   const [error, setError] = useState("");
   const nicknameInput = useRef<HTMLInputElement>(null);
   const joinMode = !!invite || mode === "join";

@@ -1,0 +1,40 @@
+:root{--gold:#efbf78;--ink:#091c26;--ivory:#fff4db;--line:#edc58c61;font-family:"Avenir Next","Segoe UI",sans-serif}
+.voyage{isolation:isolate;position:relative;height:100dvh;overflow:hidden;background:var(--ink);color:var(--ivory)}
+.deck-photo,.voyage:after{position:absolute;content:"";inset:0;z-index:-1;pointer-events:none}
+.deck-photo{background:url(/lounge/deck.webp) center/100% 100%;transition:transform .85s cubic-bezier(.2,.75,.2,1),filter .6s}
+.voyage:after{background:linear-gradient(#050c14df,transparent 24%,transparent 64%,#040e18ed),radial-gradient(ellipse,#0000 54%,#04091455)}
+.voyage[data-entrance=false] .deck-photo{transform:scale(1.5);filter:blur(6px) brightness(.55)}
+[data-destination=blackjack] .deck-photo{transform-origin:14% 55%}
+[data-destination=air_hockey] .deck-photo{transform-origin:86% 55%}
+.ship-header,.promenade{display:flex;align-items:center;position:absolute;inset:4.2vh 4vw auto;gap:16px;z-index:2}
+.ship-header{font:clamp(26px,2.5vw,46px) Georgia,serif;letter-spacing:-.045em;text-shadow:0 2px 8px #000}
+.ship-header svg,.location small{color:var(--gold)}
+.ship-header button,.tune,.passage button{border:1px solid var(--line);border-radius:30px;background:#071822c4;color:inherit;font:600 15px system-ui;padding:13px 24px;cursor:pointer}
+.ship-header button span{color:var(--gold);margin-left:14px}
+.ship-header .connection-status{font:500 13px system-ui;margin-right:14px}
+.ship-header button:hover,.tune:hover,.passage button:hover{background:#35434a}
+.deck-main{height:100%;display:grid;place-items:center;padding:13vh 2vw 4vh}
+.deck-main>.menu-panel,.seat-restoring{width:min(450px,95vw);padding:32px;max-height:81vh;overflow:auto;background:linear-gradient(135deg,#17323cfa,#071622fa);border:1px solid var(--line);box-shadow:0 25px 90px #0009;border-radius:16px;animation:board .45s both}
+@keyframes board{from{opacity:0;translate:0 18px}}
+.moorings button{position:absolute;top:40%;left:0;width:32%;height:39%;background:none;border:0;cursor:pointer;color:inherit}
+.moorings [data-berth=pool]{left:32%;width:36%;top:47%}
+.moorings [data-berth=air_hockey]{left:68%}
+.placard{display:grid;grid-template-columns:1fr auto;text-align:left;align-items:center;position:absolute;left:50%;bottom:4%;transform:translateX(-50%);padding:14px 20px 16px 22px;background:linear-gradient(135deg,#112833f7,#07151cf5);border:1px solid #e8c991ba;border-radius:8px;box-shadow:0 12px 26px #0008,inset 0 0 0 4px #122028;transition:.28s;min-width:clamp(175px,16vw,250px)}
+.placard:before,.placard:after{content:"";position:absolute;bottom:100%;left:50%;height:7vh;width:1px;background:#ffe1a4;box-shadow:0 1px 5px #000}
+.placard:after{width:10px;height:10px;border-radius:50%;bottom:calc(100% + 7vh);transform:translate(-45%,50%);box-shadow:0 0 0 6px #ffdc9166,0 0 18px #ffc96b}
+.placard strong{font:clamp(24px,2.2vw,38px) Georgia,serif;letter-spacing:-.03em;white-space:nowrap}
+.placard small,.location small{font:700 11px system-ui;letter-spacing:.21em;color:var(--gold);display:block;margin-bottom:4px;text-transform:uppercase}
+.pointer{grid-column:2;grid-row:1/3;margin-left:18px;font-size:22px;color:var(--gold)}
+.moorings button:is(:hover,:focus-visible) .placard{background:var(--ivory);color:var(--ink);translate:0 -8px;box-shadow:0 16px 45px #000a}
+.moorings button:is(:hover,:focus-visible) :is(.pointer,small){color:#91521d}
+.promenade{top:auto;bottom:4vh;justify-content:space-between;font:500 15px system-ui}
+.location{font:24px Georgia,serif;text-shadow:0 1px 5px #000}
+.passage{position:absolute;left:50%;transform:translateX(-50%);display:flex;padding:5px;border-radius:50px;background:#041420dc;border:1px solid var(--line)}
+.passage button{border:none;background:transparent;white-space:nowrap}
+.passage [aria-pressed=true]{background:var(--ivory);color:var(--ink)}
+.tune{display:flex;align-items:center;gap:12px}
+.deck-alert{position:absolute;top:14%;background:#441c12;padding:12px}
+.voyage :is(input,select),.room-view :is(input,select){background-color:#091b24;border-color:#536067}
+.voyage .room-button.primary,.room-screen .room-button.primary{background:linear-gradient(#ffe1a3,#efbc70);color:#201708;border-color:#ffdda2}
+@media(max-width:800px){.location,.ship-header .connection-status{display:none}.ship-header{justify-content:space-between;gap:6px}.ship-header svg{width:32px}.ship-header button,.tune,.passage button{font-size:13px;padding:10px}.promenade{justify-content:center;flex-direction:column}.passage{position:static;transform:none}.deck-photo{background-size:auto 100%}.moorings{display:grid;gap:10px}.moorings button[data-berth]{position:static;height:auto;width:auto}.placard{position:static;transform:none;min-width:245px}.placard:before,.placard:after{display:none}}
+@media(prefers-reduced-motion:reduce){.voyage *{animation:none;transition:none}}

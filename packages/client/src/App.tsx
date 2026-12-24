@@ -1,12 +1,12 @@
 import {
   debugPath,
   type RoomGame,
-  roomGameLabels,
+
 } from "@tabletop-arcade/shared";
 import { lazy, useEffect, useState } from "react";
 import { AirHockeyRoom } from "./AirHockeyRoom";
 import { DebugGameList } from "./DebugGameList";
-import { HomePlayMenu } from "./HomePlayMenu";
+import { Crest, HomePlayMenu } from "./HomePlayMenu";
 import { PoolRoom } from "./PoolRoom";
 import { RoomEntry, RoomView } from "./Rooms";
 import { ScenePreview } from "./ScenePreview";
@@ -17,7 +17,7 @@ import { useBlackjackControls } from "./useBlackjackControls";
 import { useRooms } from "./useRooms";
 
 const TablePreview = lazy(() => import("./TablePreview"));
-const HomePreview = lazy(() => import("./HomePreview"));
+
 
 const connectionLabels: Record<ConnectionStatus, string> = {
   connecting: "Connecting…",
@@ -26,7 +26,7 @@ const connectionLabels: Record<ConnectionStatus, string> = {
 };
 
 export function App() {
-  const [mode, setMode] = useState<"solo" | "multiplayer">();
+  const [mode, setMode] = useState<"solo" | "multiplayer" | "join">();
   const [game, setGame] = useState<RoomGame>("blackjack");
   useEffect(() => {
     document.addEventListener("click", enableSoundOnClick, true);
@@ -50,6 +50,12 @@ export function App() {
     rooms,
     sendPoolAim,
   } = useRooms(debug);
+  useEffect(()=>{if(membership?.room.code)setMode(undefined)},[membership?.room.code])
+  useEffect(()=>{
+    const back=(e:KeyboardEvent)=>{if(e.key==="Escape")setMode(undefined)}
+    window.addEventListener("keydown",back)
+    return ()=>window.removeEventListener("keydown",back)
+  },[])
   const disabled = connection !== "connected" || busy;
   const blackjackControls = useBlackjackControls(
     membership?.room.game === "blackjack" ? membership.room : undefined,
@@ -112,26 +118,22 @@ export function App() {
     );
   }
 
-  const home = !debug && !invite;
-  const backdropGame = invite ? "blackjack" : game;
-
+  const entrance = !mode && !invite && !debug && !restoring;
   return (
-    <div className="menu-screen" data-home-game={home ? game : undefined}>
-      <header className="masthead">
-        <span aria-hidden="true" className="arcade-mark">
-          ◆
-        </span>
-        <span>Tabletop Arcade</span>
+    <div className="voyage" data-entrance={entrance} data-destination={game}>
+      <div className="deck-photo" />
+      <header className="ship-header">
+        <Crest/><span>Tabletop Arcade</span>
         {connectionStatus}
+        {entrance && <button type="button" aria-label="Multiplayer" onClick={()=>setMode("join")}>Join a room <span aria-hidden="true">↗</span></button>}
       </header>
-
-      <main className="menu-main">
+      <main className="deck-main">
         {restoring ? (
           <p className="seat-restoring">Rejoining your seat…</p>
         ) : debug && !invite ? (
           <DebugGameList disabled={disabled} notice={notice} act={act} />
-        ) : invite || mode === "multiplayer" ? (
-          <RoomEntry
+        ) : invite || mode === "join" || mode === "multiplayer" ? (
+          <RoomEntry joining={mode==="join"}
             act={(intent) => void act(intent)}
             debug={debug}
             invite={invite}
@@ -153,31 +155,12 @@ export function App() {
             onBack={() => setMode(undefined)}
           />
         ) : (
-          <HomePlayMenu
-            game={game}
+          <HomePlayMenu act={act} disabled={disabled}
             selectGame={setGame}
             selectMode={setMode}
             notice={notice}
           />
         )}
-        <figure
-          className="menu-scene"
-          aria-label={
-            debug
-              ? "Table backdrop"
-              : `${roomGameLabels[backdropGame]} table backdrop`
-          }
-        >
-          <div className="preview-scene">
-            <ScenePreview>
-              {debug ? (
-                <TablePreview />
-              ) : (
-                <HomePreview game={backdropGame} interactive={!restoring} />
-              )}
-            </ScenePreview>
-          </div>
-        </figure>
       </main>
     </div>
   );
