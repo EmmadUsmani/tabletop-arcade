@@ -2,6 +2,7 @@ import { RoundedBox } from "@react-three/drei";
 import { useEffect, useState } from "react";
 import { CanvasTexture, CylinderGeometry, SRGBColorSpace } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { crest } from "./Crest";
 import {
   cardLength,
   cardWidth,
@@ -22,7 +23,7 @@ function createCardFace(rank: string, suit: string, color: string) {
     throw new Error("A 2D canvas is required to draw the preview cards.");
   }
 
-  ink.fillStyle = rank ? "#fff5dc" : "#502c27";
+  ink.fillStyle = rank ? "#fff5dc" : "#46236f";
   ink.fillRect(0, 0, canvas.width, canvas.height);
   ink.strokeStyle = "#dfcfab";
   ink.lineWidth = 2;
@@ -34,15 +35,13 @@ function createCardFace(rank: string, suit: string, color: string) {
   if (rank) {
     ink.fillText(suit, 128, 201);
   } else {
-    ink.strokeStyle = "#d3a977";
+    ink.strokeStyle = "#ffca3b";
     ink.strokeRect(19, 19, 218, 346);
+    crest(ink, 128, 192, 187, "#ffd16d");
     ink.lineWidth = 3;
     for (const [x, y] of [
-      [128, 192],
       [128, 93],
       [128, 291],
-      [59, 192],
-      [197, 192],
     ] as const) {
       ink.beginPath();
       ink.moveTo(x, y - 26);
@@ -55,10 +54,10 @@ function createCardFace(rank: string, suit: string, color: string) {
   }
 
   const drawCorner = () => {
-    ink.font = "bold 48px Georgia, serif";
+    ink.font = "64px Lilita One, sans-serif";
     ink.fillText(rank, 39, 47);
-    ink.font = "38px Georgia, serif";
-    ink.fillText(suit, 39, 88);
+    ink.font = "49px Georgia, serif";
+    ink.fillText(suit, 39, 103);
   };
 
   if (rank) {

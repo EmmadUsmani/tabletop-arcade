@@ -1,5 +1,5 @@
 import { Html, RoundedBox, useCursor } from "@react-three/drei";
-import { useThree } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import {
   type BlackjackOutcome,
   type BlackjackView,
@@ -52,13 +52,26 @@ const outcomeLabels: Record<BlackjackOutcome, string> = {
   loss: "Loss",
 };
 
-export function SeatCamera({ angle }: { angle: number }) {
+import { Carrier, Escort } from "./Flight";
+export function SeatCamera({
+  angle,
+  playing = false,
+}: {
+  angle: number;
+  playing?: boolean;
+}) {
   const camera = useThree(({ camera }) => camera);
   const { width, height } = useThree(({ size }) => size);
   useLayoutEffect(() => {
     if (!(camera instanceof PerspectiveCamera) || !width || !height) return;
     positionBlackjackCamera(camera, angle, width, height);
   }, [angle, camera, height, width]);
+  useFrame((_, delta) => {
+    if (!(camera instanceof PerspectiveCamera)) return;
+    const desired = playing && width > height ? 1.045 : 1;
+    camera.zoom += (desired - camera.zoom) * (1 - Math.exp(-5 * delta));
+    camera.updateProjectionMatrix();
+  });
   return null;
 }
 
@@ -398,7 +411,23 @@ export function BlackjackTable({
 
   return (
     <>
-      <SeatCamera angle={seatAngles[ownIndex] ?? 0} />
+      <group
+        rotation={[0, Math.PI, 0]}
+        position={[0, -0.45, 0.67]}
+        scale={[2.38, 1.65, 1.94]}
+      >
+        <Carrier game="blackjack" />
+      </group>
+      <Escort
+        game="blackjack"
+        p={[0, -0.23, -4.11]}
+        size={0.94}
+        cheer={!!step && step.kind === "deal"}
+      />
+      <SeatCamera
+        playing={turn?.playerId === playerId && !!turn}
+        angle={seatAngles[ownIndex] ?? 0}
+      />
       <DealerPieces
         view={view}
         step={step}
@@ -415,7 +444,7 @@ export function BlackjackTable({
       <group position={dealerPosition}>
         <TableLabel
           portal={labelLayer}
-          position={[0, 0.55, -0.72]}
+          position={[0, 0.14, -0.87]}
           className="table-dealer-label"
           cue={dealerCue}
         >
@@ -496,7 +525,7 @@ export function BlackjackTable({
                   // biome-ignore lint/suspicious/noArrayIndexKey: Labels follow each hand's slot on the felt.
                   key={handIndex}
                   portal={labelLayer}
-                  position={[handOffset(handIndex, hands.length), 0.055, -0.66]}
+                  position={[handOffset(handIndex, hands.length), 0.055, -0.88]}
                   active={currentHand}
                   className={
                     hands.length > 1

@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from "react";
 import { CanvasTexture, SRGBColorSpace } from "three";
 import { atSeat, seatAngles, wagerPosition } from "./blackjackLayout";
+import { crest } from "./Crest";
 import { cardSymbols } from "./cardSymbols";
 import { feltRadius, tableScale } from "./homeTableMotion";
 
@@ -54,6 +55,7 @@ function createFelt() {
     ink.restore();
   }
 
+  crest(ink, 0, 0.07, 2.7, "#93e6cf88");
   ink.font = "0.38px Georgia, serif";
   ink.textAlign = "center";
   ink.textBaseline = "middle";
@@ -61,14 +63,14 @@ function createFelt() {
   for (const [index, suit] of suits.entries()) {
     const x = (index - 1.5) * 0.53;
     ink.save();
-    ink.translate(x, -0.57);
+    ink.translate(x, -0.84);
     ink.rotate(Math.PI / 4);
     ink.strokeStyle = "#94eece";
     ink.lineWidth = 0.012;
     ink.strokeRect(-0.165, -0.165, 0.33, 0.33);
     ink.restore();
     ink.fillStyle = "#ffdb8a";
-    ink.fillText(cardSymbols[suit], x, -0.54);
+    ink.fillText(cardSymbols[suit], x, -0.81);
   }
 
   const map = new CanvasTexture(canvas);
@@ -77,36 +79,33 @@ function createFelt() {
   return map;
 }
 
-export function BlackjackSurface({ onDraw,miniature }: { onDraw?: () => void;miniature?:boolean }) {
+export function BlackjackSurface({
+  onDraw,
+  miniature,
+}: {
+  onDraw?: () => void;
+  miniature?: boolean;
+}) {
   const felt = useMemo(createFelt, []);
   useEffect(() => () => felt?.dispose(), [felt]);
 
   return (
     <>
-      {!miniature&&<><hemisphereLight args={["#ffffff","#c7a3fa",1.32]}/>
-      <directionalLight
-        castShadow
-        position={[-3, 6, 3]}
-        intensity={2.3}
-        color="#fff0cd"
-        shadow-mapSize={[1024, 1024]}
-        shadow-camera-left={-6}
-        shadow-camera-right={6}
-        shadow-normalBias={0.015}
-      />
-</>}
-      {false&&[-2.18, 2.18].map((x) => (
-        <group key={x} position={[x, 0, 0]}>
-          <mesh position={[0, -0.78, 0]}>
-            <cylinderGeometry args={[0.46, 0.32, 0.92, 32]} />
-            <meshStandardMaterial color="#422a21" roughness={0.66} />
-          </mesh>
-          <mesh position={[0, -1.21, 0]} scale={[1.12, 1, 1.8]}>
-            <cylinderGeometry args={[0.45, 0.51, 0.11, 32]} />
-            <meshStandardMaterial color="#30221d" roughness={0.58} />
-          </mesh>
-        </group>
-      ))}
+      {!miniature && (
+        <>
+          <hemisphereLight args={["#ffffff", "#c7a3fa", 1.32]} />
+          <directionalLight
+            castShadow
+            position={[-3, 6, 3]}
+            intensity={2.3}
+            color="#fff0cd"
+            shadow-mapSize={[1024, 1024]}
+            shadow-camera-left={-6}
+            shadow-camera-right={6}
+            shadow-normalBias={0.015}
+          />
+        </>
+      )}
       <group scale={[tableScale.x, 1, tableScale.z]}>
         <mesh position={[0, -0.23, 0]} receiveShadow>
           <cylinderGeometry args={[3.65, 3.46, 0.31, 96]} />

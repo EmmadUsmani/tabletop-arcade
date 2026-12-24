@@ -6,6 +6,7 @@ import {
   airHockeyGoalDepth,
   airHockeyRailWidth as railWidth,
 } from "./airHockeyCamera";
+import { crest } from "./Crest";
 
 const { width, length, goalWidth } = airHockeyTable;
 const halfWidth = width / 2;
@@ -34,6 +35,33 @@ function createIce() {
     }
   }
   ink.fill();
+  ink.save();
+  ink.translate(256, 448);
+  ink.rotate(Math.PI / 2);
+  crest(ink, 0, 0, 308, "#1760ab45");
+  ink.restore();
+  for (const i of [-1, 1]) {
+    ink.save();
+    ink.translate(256, 448);
+    ink.scale(1, i);
+    ink.strokeStyle = i > 0 ? "#fb52285a" : "#1484b75a";
+    ink.lineWidth = 7;
+    for (const x of [-154, 154]) {
+      ink.beginPath();
+      ink.arc(x, 244, 48, 0, Math.PI * 2);
+      ink.stroke();
+      ink.beginPath();
+      ink.arc(x, 244, 8, 0, Math.PI * 2);
+      ink.stroke();
+    }
+    ink.setLineDash([10, 8]);
+    ink.lineWidth = 3;
+    ink.beginPath();
+    ink.moveTo(-256, 157);
+    ink.lineTo(256, 157);
+    ink.stroke();
+    ink.restore();
+  }
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
   texture.anisotropy = 8;

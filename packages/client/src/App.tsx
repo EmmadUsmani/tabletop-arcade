@@ -63,7 +63,9 @@ export function App() {
     </span>
   );
 
-  useEffect(()=>{if(membership)setMode(undefined)},[membership]);
+  useEffect(() => {
+    if (membership) setMode(undefined);
+  }, [membership]);
   if (membership) {
     const { room, playerId, blackjack } = membership;
     const viewProps = {
@@ -74,6 +76,20 @@ export function App() {
       notice,
       connectionStatus,
     };
+    if (room.status === "waiting")
+      return (
+        <main className="room-screen gate">
+          <figure
+            className="room-scene"
+            aria-label={`${roomGameLabels[room.game]} table`}
+          >
+            <ScenePreview>
+              <HomePreview game={room.game} />
+            </ScenePreview>
+          </figure>
+          <RoomView room={room} {...viewProps} />
+        </main>
+      );
     if (room.game === "pool")
       return (
         <PoolRoom
@@ -158,7 +174,16 @@ export function App() {
             game={game}
             selectGame={setGame}
             disabled={disabled}
-            play={()=>void act({type:"create_solo_room",nickname:"Me",settings:game==="blackjack"?{game,cpuCount:1,hands:5,autoStand:false}:{game,cpuCount:1}})}
+            play={() =>
+              void act({
+                type: "create_solo_room",
+                nickname: "Me",
+                settings:
+                  game === "blackjack"
+                    ? { game, cpuCount: 1, hands: 5, autoStand: false }
+                    : { game, cpuCount: 1 },
+              })
+            }
             selectMode={setMode}
             notice={notice}
           />
@@ -173,11 +198,7 @@ export function App() {
         >
           <div className="preview-scene">
             <ScenePreview>
-              {debug ? (
-                <TablePreview />
-              ) : (
-                <HomePreview game={backdropGame}  />
-              )}
+              {debug ? <TablePreview /> : <HomePreview game={backdropGame} />}
             </ScenePreview>
           </div>
         </figure>

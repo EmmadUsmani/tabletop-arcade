@@ -27,6 +27,7 @@ import {
 import { BlackjackHud } from "./BlackjackHud";
 import { BlackjackScoreboard } from "./BlackjackScoreboard";
 import { DebugControls } from "./DebugControls";
+import { Recruitment } from "./Flock";
 import { SoundSettings } from "./SoundSettings";
 import type { RoomIntent } from "./transport";
 import type { BlackjackControls } from "./useBlackjackControls";
@@ -122,7 +123,7 @@ function RoomSettingFields({
           name="name"
           required
           maxLength={40}
-          defaultValue={settings?.name}
+          defaultValue={settings?.name ?? `${roomGameLabels[game]} flight`}
         />
       </label>
       <div className="room-fields">
@@ -130,7 +131,7 @@ function RoomSettingFields({
           Visibility
           <select
             name="visibility"
-            defaultValue={settings?.visibility ?? "public"}
+            defaultValue={settings?.visibility ?? "private"}
           >
             <option value="public">Public</option>
             <option value="private">Private</option>
@@ -554,6 +555,7 @@ export function RoomView({
 
   return (
     <div className="room-view">
+      <Recruitment key={room.code} room={room} id={playerId} />
       <div className="room-top">
         <div className="room-identity">
           <h1 ref={heading} tabIndex={-1}>

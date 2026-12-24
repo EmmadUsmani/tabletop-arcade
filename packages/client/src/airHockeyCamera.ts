@@ -30,6 +30,29 @@ export function positionAirHockeyCamera(
       (overheadFov * 0.85) +
     0.05;
 
+  if (!portrait) {
+    const yaw = ((1 - overhead) * Math.PI) / 2 + (seat === 0 ? 0 : Math.PI);
+    const elevation = MathUtils.lerp(1.03, Math.PI / 2, overhead);
+    const radius = MathUtils.lerp(
+      Math.max(2.66, 4.13 / aspect),
+      overheadDistance,
+      overhead,
+    );
+    camera.position.set(
+      Math.sin(yaw) * radius * Math.cos(elevation),
+      radius * Math.sin(elevation),
+      Math.cos(yaw) * radius * Math.cos(elevation),
+    );
+    camera.rotation.set(-elevation, yaw, 0, "YXZ");
+    camera.fov = MathUtils.lerp(
+      41,
+      MathUtils.radToDeg(2 * Math.atan(overheadFov)),
+      overhead,
+    );
+    camera.aspect = aspect;
+    camera.updateProjectionMatrix();
+    return;
+  }
   // Lift around the rink while keeping the player's goal at the bottom.
   const pitch = MathUtils.lerp(
     Math.atan2(firstHeight, firstDepth),

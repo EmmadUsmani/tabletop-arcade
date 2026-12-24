@@ -13,6 +13,7 @@ import {
 } from "@tabletop-arcade/shared";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Group } from "three";
+import { Carrier, Escort, Sky } from "./Flight";
 import {
   PoolCamera,
   type PoolHudInsets,
@@ -220,10 +221,35 @@ export default function PoolScene({
       <Canvas
         aria-hidden="true"
         camera={{ near: 0.025, far: 30 }}
-        frameloop="demand"
+        frameloop="always"
         dpr={[1, 1.5]}
       >
-        <fog attach="fog" args={["#272921", 3.8, 12]} />
+        <group position={[poolTable.length / 2, 0, -poolTable.width / 2]}>
+          <group scale={0.72}>
+            <Sky game="pool" />
+          </group>
+          <group
+            rotation={[0, -Math.PI / 2, 0]}
+            position={[0.31, -0.124, 0]}
+            scale={[0.48, 0.54, 0.77]}
+          >
+            <Carrier game="pool" />
+          </group>
+          <Escort
+            game="pool"
+            p={[-1.57, -0.06, 0.01]}
+            size={0.185}
+            yaw={0.61}
+            cheer={!!playback}
+          />
+          <Escort
+            game="blackjack"
+            p={[1.61, -0.05, 0.16]}
+            size={0.16}
+            yaw={-0.7}
+            cheer={!!playback}
+          />
+        </group>
         <hemisphereLight args={["#fff4d9", "#61594a", 1.58]} />
         <directionalLight
           color="#fff0d4"
@@ -239,7 +265,10 @@ export default function PoolScene({
           shotTiming={shotTiming}
           reducedMotion={reducedMotion}
         />
-        <PoolTable onDraw={ready ? undefined : () => setReady(true)} />
+        <PoolTable
+          showFloor={false}
+          onDraw={ready ? undefined : () => setReady(true)}
+        />
         <PoolBalls
           balls={balls}
           playback={playback}

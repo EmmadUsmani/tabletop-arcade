@@ -1,6 +1,7 @@
 import { RoundedBox } from "@react-three/drei";
 import { poolTable } from "@tabletop-arcade/shared";
 import { BackSide, Vector2 } from "three";
+import { ClothPrint } from "./Crest";
 import {
   poolPocketCaps,
   poolRailWidth,
@@ -101,7 +102,8 @@ export default function PoolTable({
           <meshStandardMaterial color="#312b23" roughness={0.94} />
         </mesh>
       )}
-      {showFloor&&<CabinetBase />}
+      {showFloor && <CabinetBase />}
+      <ClothPrint length={length} width={width} />
       <group rotation={[-Math.PI / 2, 0, 0]}>
         <mesh position={[0, 0, -0.134]}>
           <extrudeGeometry args={[cabinet, cabinetDepth]} />

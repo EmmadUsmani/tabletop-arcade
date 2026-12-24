@@ -5,6 +5,7 @@ import { BlackjackPreviewPieces } from "./BlackjackPreviewPieces";
 import { BlackjackSurface } from "./BlackjackSurface";
 import { BlackjackTable, SeatCamera } from "./BlackjackTable";
 import type { BlackjackUpdates } from "./blackjackUpdates";
+import { Sky } from "./Flight";
 import { MenuTableCamera } from "./MenuTableCamera";
 import { useBlackjackLabelLayout } from "./useBlackjackLabelLayout";
 
@@ -40,12 +41,15 @@ export default function TablePreview({
         aria-hidden="true"
         camera={{ position: [0, 5.5, 5.8], fov: inRoom ? 40 : 50 }}
         shadows="percentage"
-        frameloop="demand"
+        frameloop="always"
         dpr={[1, 1.5]}
         style={inRoom ? { pointerEvents: "inherit" } : undefined}
       >
         {!inRoom && <MenuTableCamera />}
         {inRoom && !blackjack && <SeatCamera angle={0} />}
+        <group scale={2.05}>
+          <Sky game="blackjack" />
+        </group>
         <BlackjackSurface onDraw={blackjack ? onDraw : undefined} />
         {blackjack ? (
           <BlackjackTable

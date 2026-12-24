@@ -28,8 +28,8 @@ for (const { name, width, height } of layouts) {
     await expect(page).toHaveTitle("Tabletop Arcade");
     await expect(page.getByRole("status")).toHaveText("Connected");
     await expect(page.getByRole("heading", { name: "Play" })).toBeVisible();
-    const solo = page.getByRole("button", { name: "Single player" });
-    const multiplayer = page.getByRole("button", { name: "Multiplayer" });
+    const solo = page.getByRole("button", { name: "Change" });
+    const multiplayer = page.getByRole("button", { name: "Play with friends" });
     await expect(solo).toBeInViewport();
     await expect(multiplayer).toBeInViewport();
     await expect(
@@ -82,14 +82,14 @@ for (const { name, width, height } of layouts) {
         path: `docs/screenshots/solo-setup-${name}.png`,
       });
     }
-    await page.getByRole("button", { name: "Play modes" }).click();
+    await page.getByRole("button", { name: "Back to flights" }).click();
     await multiplayer.click();
     await expect(
       page.getByRole("heading", { name: "Public rooms" }),
     ).toBeVisible();
     await expect(page.getByLabel("Your nickname")).toBeInViewport();
 
-    await page.getByRole("button", { name: "Play modes" }).click();
+    await page.getByRole("button", { name: "Back to flights" }).click();
     const picker = page.getByRole("group", { name: "Choose a game" });
     const pool = picker.getByRole("button", { name: "Pool" });
     const hockey = picker.getByRole("button", { name: "Air hockey" });
@@ -117,7 +117,7 @@ for (const { name, width, height } of layouts) {
     ).toBeEnabled();
     await page.getByLabel("Game").selectOption("pool");
     await expect(stage).toHaveAttribute("data-table", "pool");
-    await page.getByRole("button", { name: "Play modes" }).click();
+    await page.getByRole("button", { name: "Back to flights" }).click();
     await expect(pool).toHaveAttribute("aria-pressed", "true");
     await multiplayer.click();
     await expect(page.getByLabel("Game")).toHaveValue("pool");
@@ -195,7 +195,7 @@ test("the camera flies between three tables and handles a new choice mid-flight"
 
 test("a blank solo nickname seats the player as Me", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Single player" }).click();
+  await page.getByRole("button", { name: "Change" }).click();
   const nickname = page.getByLabel("Your nickname");
   await expect(nickname).toHaveValue("");
   await page.getByRole("button", { name: "Play blackjack" }).click();
@@ -210,7 +210,7 @@ test("the solo menu remembers a typed nickname across reloads", async ({
   page,
 }) => {
   await page.goto("/");
-  const solo = page.getByRole("button", { name: "Single player" });
+  const solo = page.getByRole("button", { name: "Change" });
   const nickname = page.getByLabel("Your nickname");
   await solo.click();
   await nickname.fill("Rae");
@@ -223,8 +223,8 @@ test("the solo menu remembers a typed nickname across reloads", async ({
   ).toHaveText("Rae (you)");
   await page.getByRole("button", { name: "Exit game" }).click();
   await expect(nickname).toHaveValue("Rae");
-  await page.getByRole("button", { name: "Play modes" }).click();
-  await page.getByRole("button", { name: "Multiplayer" }).click();
+  await page.getByRole("button", { name: "Back to flights" }).click();
+  await page.getByRole("button", { name: "Play with friends" }).click();
   await expect(nickname).toHaveValue("");
   await expect(nickname).toHaveJSProperty("required", true);
 });
@@ -272,7 +272,7 @@ test("the home table flips cards and limits the camera orbit", async ({
   await page.mouse.up();
   expect(orbitLimit.equals(await canvas.screenshot())).toBe(true);
 
-  await page.getByRole("button", { name: "Multiplayer" }).click();
+  await page.getByRole("button", { name: "Play with friends" }).click();
   await page.getByLabel("Your nickname").fill("Pat");
   await page.getByLabel("Room name").fill("Home table test");
   await page.getByLabel("Visibility").selectOption("private");
@@ -307,7 +307,7 @@ test("a short viewport keeps the table interactive while room menus scroll", asy
     .poll(async () => before.equals(await canvas.screenshot()))
     .toBe(false);
 
-  await page.getByRole("button", { name: "Multiplayer" }).click();
+  await page.getByRole("button", { name: "Play with friends" }).click();
   const publicRooms = page.getByRole("heading", { name: "Public rooms" });
   await expect(publicRooms).not.toBeInViewport();
   await publicRooms.scrollIntoViewIfNeeded();
