@@ -14,6 +14,7 @@ createRoot(root).render(
     <App />
   </StrictMode>,
 );
-import "@fontsource/lilita-one/latin-400.css"
-import "@fontsource-variable/nunito/index.css"
-import "./lantern.css"
+
+import "@fontsource/lilita-one/latin-400.css";
+import "@fontsource-variable/nunito/index.css";
+import "./lantern.css";

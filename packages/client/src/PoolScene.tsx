@@ -1,4 +1,3 @@
-import {Court} from "./Courts"
 import { Billboard, Line } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
@@ -14,6 +13,7 @@ import {
 } from "@tabletop-arcade/shared";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Group } from "three";
+import { Court } from "./Courts";
 import {
   PoolCamera,
   type PoolHudInsets,
@@ -224,7 +224,9 @@ export default function PoolScene({
         frameloop="always"
         dpr={[1, 1.5]}
       >
-        <group position={[poolTable.length/2,0,-poolTable.width/2]}><Court/></group>
+        <group position={[poolTable.length / 2, 0, -poolTable.width / 2]}>
+          <Court />
+        </group>
         <hemisphereLight args={["#fff4d9", "#ed9fdb", 1.58]} />
         <directionalLight
           color="#fff0d4"
@@ -240,7 +242,10 @@ export default function PoolScene({
           shotTiming={shotTiming}
           reducedMotion={reducedMotion}
         />
-        <PoolTable showFloor={false} onDraw={ready ? undefined : () => setReady(true)} />
+        <PoolTable
+          showFloor={false}
+          onDraw={ready ? undefined : () => setReady(true)}
+        />
         <PoolBalls
           balls={balls}
           playback={playback}
@@ -248,6 +253,33 @@ export default function PoolScene({
           reducedMotion={reducedMotion}
           placing={!!placement}
         />
+        {cue &&
+          shot &&
+          controls?.mode === "aim" &&
+          cameraView === "overhead" && (
+            <group
+              position={[cue.x, 0.004, -cue.y]}
+              rotation={[-Math.PI / 2, 0, 0]}
+            >
+              <mesh>
+                <ringGeometry args={[0.041, 0.048, 60]} />
+                <meshBasicMaterial color="#073644" />
+              </mesh>
+              <mesh position={[0, 0, 0.0005]}>
+                <ringGeometry
+                  args={[
+                    0.042,
+                    0.047,
+                    60,
+                    1,
+                    Math.PI / 2,
+                    Math.PI * 2 * shot.power,
+                  ]}
+                />
+                <meshBasicMaterial color="#ffda5c" />
+              </mesh>
+            </group>
+          )}
         {cue && shot && (
           <PoolCueModel
             position={cue}
@@ -276,7 +308,8 @@ export default function PoolScene({
         )}
         {controls && (
           <PoolPointer
-            mapAim={cameraView==="overhead"} key={revision}
+            mapAim={cameraView === "overhead"}
+            key={revision}
             cue={cue}
             shot={shot}
             controls={controls}

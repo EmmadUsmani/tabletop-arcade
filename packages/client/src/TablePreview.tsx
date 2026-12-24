@@ -46,7 +46,10 @@ export default function TablePreview({
       >
         {!inRoom && <MenuTableCamera />}
         {inRoom && !blackjack && <SeatCamera angle={0} />}
-        <BlackjackSurface onDraw={blackjack ? onDraw : undefined} />
+        <BlackjackSurface
+          count={blackjack?.current.players.length}
+          onDraw={blackjack ? onDraw : undefined}
+        />
         {blackjack ? (
           <BlackjackTable
             updates={blackjack}

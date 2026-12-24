@@ -8,12 +8,7 @@ import {
   soloSettingsSchema,
 } from "@tabletop-arcade/shared";
 import { type FormEvent, useState } from "react";
-import {
-  AutoStandField,
-  BlackjackHandsField,
-
-  RoomGameField,
-} from "./Rooms";
+import { AutoStandField, BlackjackHandsField, RoomGameField } from "./Rooms";
 import type { RoomAction } from "./useRooms";
 
 const defaultNickname = "Me";
@@ -34,14 +29,12 @@ export function SoloEntry({
   notice,
   game,
   onGameChange,
-
 }: {
   act: (intent: RoomAction) => void;
   disabled: boolean;
   notice: string;
   game: RoomGame;
   onGameChange: (game: RoomGame) => void;
-
 }) {
   const [cpuCount, setCpuCount] = useState(1);
   const [error, setError] = useState("");
@@ -85,8 +78,6 @@ export function SoloEntry({
 
   return (
     <div className="menu-panel">
-
-
       <form className="room-form" onSubmit={submit}>
         <div className="room-fields">
           <label>

@@ -1,6 +1,7 @@
 import { RoundedBox } from "@react-three/drei";
 import { poolTable } from "@tabletop-arcade/shared";
-import { BackSide, Vector2 } from "three";
+import { useEffect, useMemo } from "react";
+import { BackSide, CanvasTexture, SRGBColorSpace, Vector2 } from "three";
 import {
   poolPocketCaps,
   poolRailWidth,
@@ -86,6 +87,58 @@ function CabinetBase() {
   );
 }
 
+function silk() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1536;
+  canvas.height = 768;
+  const ink = canvas.getContext("2d");
+  if (!ink) return;
+  ink.translate(768, 384);
+  const g = ink.createRadialGradient(0, 0, 60, 0, 0, 858);
+  g.addColorStop(0, "#119887");
+  g.addColorStop(0.78, "#007674");
+  g.addColorStop(1, "#004c60");
+  ink.fillStyle = g;
+  ink.fillRect(-768, -384, 1536, 768);
+  ink.strokeStyle = "#c7ffe226";
+  ink.lineWidth = 2;
+  for (let j = 0; j < 30; j++) {
+    ink.rotate(Math.PI / 15);
+    ink.beginPath();
+    ink.ellipse(0, 108, 21, 46, 0, 0, Math.PI * 2);
+    ink.stroke();
+  }
+  ink.strokeStyle = "#b0fee233";
+  ink.lineWidth = 3;
+  for (const r of [86, 163, 169]) {
+    ink.beginPath();
+    ink.arc(0, 0, r, 0, 2 * Math.PI);
+    ink.stroke();
+  }
+  ink.fillStyle = "#b0fee22a";
+  ink.font = "bold 96px sans-serif";
+  ink.textAlign = "center";
+  ink.fillText("8", 0, 33);
+  for (const s of [-1, 1]) {
+    ink.strokeStyle = "#9effcb28";
+    ink.lineWidth = 2;
+    for (let j = 0; j < 5; j++) {
+      ink.beginPath();
+      ink.moveTo(-640, s * (353 - j * 5));
+      ink.lineTo(-74, s * (353 - j * 5));
+      ink.stroke();
+      ink.beginPath();
+      ink.moveTo(640, s * (353 - j * 5));
+      ink.lineTo(74, s * (353 - j * 5));
+      ink.stroke();
+    }
+  }
+  const map = new CanvasTexture(canvas);
+  map.colorSpace = SRGBColorSpace;
+  map.repeat.set(1 / length, 1 / width);
+  map.anisotropy = 4;
+  return map;
+}
 export default function PoolTable({
   onDraw,
   showFloor = true,
@@ -93,6 +146,8 @@ export default function PoolTable({
   onDraw?: () => void;
   showFloor?: boolean;
 }) {
+  const map = useMemo(silk, []);
+  useEffect(() => () => map?.dispose(), [map]);
   return (
     <>
       {showFloor && (
@@ -118,7 +173,11 @@ export default function PoolTable({
         </mesh>
         <mesh onAfterRender={onDraw}>
           <shapeGeometry args={[cloth, 16]} />
-          <meshStandardMaterial color="#078680" roughness={0.98} />
+          <meshStandardMaterial
+            map={map}
+            color={map ? "#ffffff" : "#078680"}
+            roughness={0.98}
+          />
         </mesh>
         <mesh position={[0, 0, -0.053]}>
           <extrudeGeometry args={[rail, railDepth]} />

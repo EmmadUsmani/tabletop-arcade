@@ -34,22 +34,30 @@ function createIce() {
     }
   }
   ink.fill();
-  for(const s of [-1,1]){
- ink.save()
- ink.translate(256,448+s*451)
- ink.scale(1,-s)
- ink.strokeStyle=s>0?"#ed584f88":"#1c70ff88"
- ink.lineWidth=4
- for(let j=0;j<4;j++){
- ink.beginPath();ink.arc(0,0,144+j*10,0,Math.PI);ink.stroke()
- }
- ink.fillStyle=ink.strokeStyle
- for(const x of [-205,205])for(let y=0;y<8;y++){
- ink.beginPath();ink.moveTo(x-15,28+y*47);ink.lineTo(x,43+y*47);ink.lineTo(x+15,28+y*47);ink.lineTo(x,33+y*47);ink.fill()
- }
- ink.restore()
- }
- const texture = new CanvasTexture(canvas);
+  for (const s of [-1, 1]) {
+    ink.save();
+    ink.translate(256, 448 + s * 451);
+    ink.scale(1, -s);
+    ink.strokeStyle = s > 0 ? "#ed584f88" : "#1c70ff88";
+    ink.lineWidth = 4;
+    for (let j = 0; j < 4; j++) {
+      ink.beginPath();
+      ink.arc(0, 0, 144 + j * 10, 0, Math.PI);
+      ink.stroke();
+    }
+    ink.fillStyle = ink.strokeStyle;
+    for (const x of [-205, 205])
+      for (let y = 0; y < 8; y++) {
+        ink.beginPath();
+        ink.moveTo(x - 15, 28 + y * 47);
+        ink.lineTo(x, 43 + y * 47);
+        ink.lineTo(x + 15, 28 + y * 47);
+        ink.lineTo(x, 33 + y * 47);
+        ink.fill();
+      }
+    ink.restore();
+  }
+  const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
   texture.anisotropy = 8;
   return texture;

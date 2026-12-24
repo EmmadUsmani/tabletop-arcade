@@ -38,6 +38,8 @@ export class RoomAirHockey {
     cpuSeat?: AirHockeySeat,
   ) {
     this.serveDelayTicks = fastMotion ? 15 : airHockeyStepsPerSecond;
+    if (!fastMotion)
+      this.state = { ...this.state, serveTicks: 3 * airHockeyStepsPerSecond };
     if (cpuSeat !== undefined) this.cpuSeats.add(cpuSeat);
   }
 
@@ -163,7 +165,8 @@ export class RoomAirHockey {
     }
     if (
       this.state.rally !== before.rally ||
-      (before.serveTicks > 0 && this.state.serveTicks === 0)
+      Math.ceil(before.serveTicks / airHockeyStepsPerSecond) !==
+        Math.ceil(this.state.serveTicks / airHockeyStepsPerSecond)
     ) {
       return "room";
     }

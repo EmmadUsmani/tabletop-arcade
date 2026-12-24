@@ -619,7 +619,9 @@ export function PoolRoom({
                     }}
                   >
                     <p className="pool-hint">
-                      {view==="overhead"?"Click a target to aim · Pull back & release to shoot":"Drag to aim · Pull the cue to shoot"}
+                      {view === "overhead"
+                        ? "Aim at a spot · Drag back & release to shoot"
+                        : "Drag to aim · Pull the cue to shoot"}
                     </p>
                     <div className="pool-range-grid">
                       <label>

@@ -122,7 +122,7 @@ function RoomSettingFields({
           name="name"
           required
           maxLength={40}
-          defaultValue={settings?.name??"Lucky Cats"}
+          defaultValue={settings?.name ?? "Lucky Cats"}
         />
       </label>
       <div className="room-fields">
@@ -174,7 +174,6 @@ export function RoomEntry({
   onGameChange,
   joining,
 }: EntryProps) {
-
   const [error, setError] = useState("");
   const nicknameInput = useRef<HTMLInputElement>(null);
   const joinMode = !!invite || joining;
@@ -245,10 +244,7 @@ export function RoomEntry({
             Room code <strong className="room-code">{invite}</strong>
           </p>
         </>
-      ) : (
-        <>
-        </>
-      )}
+      ) : null}
       <form className="room-form" onSubmit={submit}>
         {joinMode ? (
           nicknameField
@@ -451,7 +447,13 @@ function ShareRoom({ code }: { code: string }) {
         </span>
       </div>
       <div className="share-link">
-        <input ref={linkInput} aria-label="Invite link" value={link} readOnly />
+        <input
+          ref={linkInput}
+          className="invite-address"
+          aria-label="Invite link"
+          value={link}
+          readOnly
+        />
         <button
           className="room-button compact"
           type="button"

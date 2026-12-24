@@ -43,6 +43,26 @@ export function useBlackjackControls(
     !disabled && actions.includes("hit") ? () => play("hit") : undefined;
   const keyboardAction = useEffectEvent((event: KeyboardEvent) => {
     if (
+      !event.defaultPrevented &&
+      !event.repeat &&
+      !event.ctrlKey &&
+      !event.altKey &&
+      !event.shiftKey &&
+      !event.metaKey &&
+      !event.isComposing &&
+      !(event.target instanceof HTMLInputElement) &&
+      !document.querySelector(".room-popover:popover-open")
+    ) {
+      const choice = actions.find(
+        (a) => (a === "split" ? "p" : a[0]) === event.key.toLowerCase(),
+      );
+      if (choice) {
+        event.preventDefault();
+        play(choice);
+        return;
+      }
+    }
+    if (
       event.defaultPrevented ||
       event.repeat ||
       event.isComposing ||

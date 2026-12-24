@@ -183,13 +183,15 @@ export function AirHockeyRoom({
     status = "Match paused while a player reconnects.";
   } else if (serving && frame) {
     status =
-      frame.lastGoal === null
-        ? room.debugAutoplay !== undefined
-          ? "Face-off at center."
-          : "Puck stuck. Face-off at center."
-        : frame.lastGoal === seat
-          ? "You scored!"
-          : `${game?.seats[opponent].nickname} scored!`;
+      frame.rally === 0
+        ? `Ready in ${Math.ceil(frame.serveTicks / 60)}`
+        : frame.lastGoal === null
+          ? room.debugAutoplay !== undefined
+            ? "Face-off at center."
+            : "Puck stuck. Face-off at center."
+          : frame.lastGoal === seat
+            ? "You scored!"
+            : `${game?.seats[opponent].nickname} scored!`;
   } else if (room.debugAutoplay) {
     status = "CPU controls both mallets.";
   }
@@ -216,7 +218,8 @@ export function AirHockeyRoom({
               }
               if (event.pointerType === "mouse" && !dragWithMouse) {
                 event.preventDefault();
-                event.currentTarget.focus({preventScroll:true});pushShot();
+                event.currentTarget.focus({ preventScroll: true });
+                pushShot();
                 return;
               }
               event.currentTarget.focus({ preventScroll: true });
@@ -310,10 +313,7 @@ export function AirHockeyRoom({
                         </span>
                       </>
                     )}
-                    <span className="air-hockey-key-hint">
-                      {" "}
-                      · V for view
-                    </span>
+                    <span className="air-hockey-key-hint"> · V for view</span>
                   </p>
                 )}
                 <div className="air-hockey-actions">

@@ -127,6 +127,7 @@ export function PoolCueModel({
       )}
       <group
         ref={shaftRef}
+        rotation={[0, 0, showSpin ? 0 : -0.127]}
         position={[
           -pullback,
           ballRadius * (1 + tipOffset.y * 0.68),
@@ -145,9 +146,15 @@ export function PoolCueModel({
           <cylinderGeometry args={[0.0057, 0.0057, 0.004, 16]} />
           <meshStandardMaterial color="#7593a1" roughness={0.82} />
         </mesh>
+        {[-0.57, -0.605, -0.765, -0.8].map((x) => (
+          <mesh key={x} position={[x, 0, 0]} rotation={[0, 0, -Math.PI / 2]}>
+            <cylinderGeometry args={[0.015, 0.015, 0.013, 20]} />
+            <meshStandardMaterial color="#ffc242" />
+          </mesh>
+        ))}
         <mesh position={[-0.705, 0, 0]} rotation={[0, 0, -Math.PI / 2]}>
           <cylinderGeometry args={[0.0105, 0.015, 0.27, 16]} />
-          <meshStandardMaterial color="#50312a" roughness={0.57} />
+          <meshStandardMaterial color="#dc3a42" roughness={0.57} />
         </mesh>
       </group>
     </group>

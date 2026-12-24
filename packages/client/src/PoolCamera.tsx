@@ -117,13 +117,19 @@ function setTarget(
         (onScreenHeight + 2 * poolRailWidth) / tableHeight,
       ) /
       (2 * Math.tan((Math.PI * camera.fov) / 360));
-    if(portrait)camera.position.set(tableCenter.x,height,-tableCenter.y);else camera.position.set(tableCenter.x,height*.828,-tableCenter.y+height*.47);
+    if (portrait) camera.position.set(tableCenter.x, height, -tableCenter.y);
+    else
+      camera.position.set(
+        tableCenter.x,
+        height * 0.963,
+        -tableCenter.y + height * 0.542,
+      );
     camera.up.set(portrait ? 1 : 0, 0, portrait ? 0 : -1);
     focus.set(tableCenter.x, 0, -tableCenter.y);
     camera.lookAt(focus);
     const offset = insets
       ? (insets.bottom - insets.top) / 2
-      : size.height * (portrait ? (size.height < 760 ? 0.095 : 0.065) : 0.01);
+      : size.height * (portrait ? (size.height < 760 ? 0.095 : 0.065) : 0.035);
     camera.setViewOffset(
       size.width,
       size.height,

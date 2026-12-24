@@ -34,10 +34,10 @@ import {
   positionBlackjackCamera,
   roomCardThickness,
   seatAngles,
-  seatPosition,
   shoePosition,
   sourceCardKey,
   stackPosition,
+  station,
   trayPosition,
 } from "./blackjackLayout";
 import type { BlackjackUpdates } from "./blackjackUpdates";
@@ -398,7 +398,9 @@ export function BlackjackTable({
 
   return (
     <>
-      <SeatCamera angle={seatAngles[ownIndex] ?? 0} />
+      <SeatCamera
+        angle={players.length <= 3 ? 0 : (seatAngles[ownIndex] ?? 0)}
+      />
       <DealerPieces
         view={view}
         step={step}
@@ -415,7 +417,7 @@ export function BlackjackTable({
       <group position={dealerPosition}>
         <TableLabel
           portal={labelLayer}
-          position={[0, 0.55, -0.72]}
+          position={[-0.025, 0.25, -0.72]}
           className="table-dealer-label"
           cue={dealerCue}
         >
@@ -435,7 +437,7 @@ export function BlackjackTable({
       </group>
       {players.map(({ id, nickname, chips, hands }, index) => {
         const seat = roomPlayers.find((player) => player.id === id);
-        const angle = seatAngles[index] ?? 0;
+        const { position, angle } = station(index, players.length);
         const active = turn?.playerId === id;
         const bet = hands.reduce((sum, hand) => sum + hand.bet, 0);
         const stack = step?.transfers.some(
@@ -444,11 +446,7 @@ export function BlackjackTable({
           ? (view.players.find((player) => player.id === id)?.chips ?? chips)
           : chips;
         return (
-          <group
-            key={id}
-            position={seatPosition(angle)}
-            rotation={[0, angle, 0]}
-          >
+          <group key={id} position={position} rotation={[0, angle, 0]}>
             {id === playerId ? (
               <BetStack amount={stack} onBet={betAction} />
             ) : (
@@ -456,7 +454,7 @@ export function BlackjackTable({
             )}
             <TableLabel
               portal={labelLayer}
-              position={[0, 0.1, 0.59]}
+              position={[0, 0.1, players.length <= 3 ? 0.8 : 0.59]}
               active={active || shown.bettingPlayerId === id}
               className="table-seat-label"
             >
@@ -496,7 +494,11 @@ export function BlackjackTable({
                   // biome-ignore lint/suspicious/noArrayIndexKey: Labels follow each hand's slot on the felt.
                   key={handIndex}
                   portal={labelLayer}
-                  position={[handOffset(handIndex, hands.length), 0.055, -0.66]}
+                  position={[
+                    handOffset(handIndex, hands.length),
+                    0.055,
+                    players.length <= 3 ? -1.03 : -0.66,
+                  ]}
                   active={currentHand}
                   className={
                     hands.length > 1

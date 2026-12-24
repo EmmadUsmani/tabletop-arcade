@@ -188,11 +188,25 @@ export function BlackjackHud({
             ref={betForm}
             onSubmit={submitBet}
           >
-            {[5,10,25,50,100].map(value=><button className="chip-bet" key={value} type="button" aria-label={`Bet ${value} chips`} disabled={disabled} onClick={()=>{
- const form=betForm.current
- const input=form?.elements.namedItem("bet")
- if(input instanceof HTMLInputElement){input.value=String(value);form?.requestSubmit()}
- }}>{value}</button>)}
+            {[5, 10, 25, 50, 100].map((value) => (
+              <button
+                className="chip-bet"
+                key={value}
+                type="button"
+                aria-label={`Bet ${value} chips`}
+                disabled={disabled}
+                onClick={() => {
+                  const form = betForm.current;
+                  const input = form?.elements.namedItem("bet");
+                  if (input instanceof HTMLInputElement) {
+                    input.value = String(value);
+                    form?.requestSubmit();
+                  }
+                }}
+              >
+                {value}
+              </button>
+            ))}
             <label>
               Bet (chips)
               <input
@@ -222,6 +236,7 @@ export function BlackjackHud({
             {actions.map((action) => (
               <button
                 key={action}
+                aria-label={actionLabels[action]}
                 className={
                   action === "hit" ? "room-button primary" : "room-button"
                 }
@@ -230,7 +245,8 @@ export function BlackjackHud({
                 aria-keyshortcuts={action === "hit" ? hitShortcut : undefined}
                 onClick={() => play(action)}
               >
-                {actionLabels[action]}
+                {actionLabels[action]}{" "}
+                <kbd>{action === "split" ? "P" : action[0]?.toUpperCase()}</kbd>
               </button>
             ))}
           </div>

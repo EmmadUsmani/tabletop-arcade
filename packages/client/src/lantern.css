@@ -1,77 +1,659 @@
-:root{font-family:"Nunito Variable",sans-serif;background:#201743;color:#fff1cb;font-weight:750;--display:"Lilita One",sans-serif;--ink:#311937;--gold:#ffcd53}
-button{cursor:pointer}
-.menu-main{display:flex;align-items:center;justify-content:flex-end;padding:0 10vw}
-.river-tools{position:absolute;top:3.5%;right:2.5%;display:flex;align-items:center;gap:22px;z-index:2}
-.river-tools .connection-status{color:#fff0d8;text-shadow:0 2px 4px #291334;font-size:15px}
-.connection-status[data-status="connected"]:before{background:#68ffbc;box-shadow:0 0 9px #00ffc3}
-.festival{position:absolute;inset:0;pointer-events:none;text-align:center}
-.festival h1{position:absolute;top:5%;left:50%;transform:translateX(-50%) rotate(-3deg);margin:0;white-space:nowrap}
-.festival h1 span{display:block;font:400 min(13vh,10vw)/1.05 var(--display);color:#fff2bc;letter-spacing:-.045em;-webkit-text-stroke:.092em #411837;paint-order:stroke fill;text-shadow:0 .055em #ff9e47,0 .1em #ad2d47,0 .135em #431537,0 .158em .1em #30143188}
-.festival h1 small{display:inline-block;margin-top:1.6vh;font-weight:1000;font-size:min(2.1vh,2vw);letter-spacing:.27em;text-transform:uppercase;color:#fff2c1;text-shadow:0 2px 3px #251439}
-.festival h1 small:before,.festival h1 small:after{content:"✦";margin:0 .85em;color:#ffcb42}
-.boats{position:absolute;display:flex;width:min(96vw,148vh);left:50%;transform:translateX(-50%);top:29%;height:54%}
-.boats button{width:33.333%;background:none;border:0;color:#fff2cf;pointer-events:auto;display:flex;align-items:center;justify-content:flex-end;flex-direction:column;--paint:#ff6355;--edge:#b72c4c}
-.boats button:nth-child(2){--paint:#44edbe;--edge:#0c887a}
-.boats button:nth-child(3){--paint:#70ccff;--edge:#395ac9}
-.boats strong{display:flex;align-items:center;justify-content:center;gap:.6em;color:var(--ink);font:400 min(4.2vh,3.3vw)/1.15 var(--display);background:var(--paint);border:4px solid var(--ink);box-shadow:inset 0 3px #ffffff77,0 5px var(--edge),0 9px var(--ink),0 14px 18px #100c39a1;border-radius:2em;padding:.28em .72em;transition:.2s}
-.boats small{margin-top:2vh;font:900 min(1.94vh,1.8vw) "Nunito Variable",sans-serif;text-shadow:0 2px 4px #171335}
-.boats b{background:#321832;color:var(--paint);border-radius:50%;width:.94em;font:400 .83em/.88em var(--display);padding-bottom:.09em}
-.boats button:is(:hover,:focus-visible) strong{transform:translateY(-5px) rotate(-2deg) scale(1.06);background:#ffdb68}
-.ticket,.menu-main>.menu-panel,.room-screen .waiting-panel{position:relative;z-index:2;inline-size:min(425px,92vw);border:3px solid #392045;border-radius:30px;padding:28px;background:#fff1ce;color:#41213c;box-shadow:inset 0 0 0 4px #fffbeb,0 7px #e49a65,0 10px #351935,0 26px 60px #210c46aa;max-height:90dvh;overflow:auto;animation:pop .4s ease-out}
-@keyframes pop{from{transform:translateY(40px);opacity:0}}
-.ticket h1,.menu-main .menu-panel h1{font:400 46px/1 var(--display);margin:16px 0;letter-spacing:0}
-.ticket .back-link,.ticket label,.ticket p,.ticket .listing-details,.ticket .public-rooms,.ticket .public-rooms h2,.ticket .auto-stand-field,.waiting-panel :is(p,label,h2,h3,.seat-name,.room-code,.seat-you,.host-label,.seat-personality,summary){color:#592747;font-weight:850}
-.tabs{display:flex;background:#f3c99d;padding:5px;border-radius:20px;margin-bottom:22px}
-.tabs button{flex:1;font:900 16px "Nunito Variable";background:none;border:none;border-radius:16px;padding:10px;color:var(--ink)}
-.tabs [aria-pressed=true]{background:#fff9e7;box-shadow:0 2px 3px #74263b45}
-.ticket :is(input,select),.waiting-panel :is(input,select),.room-screen .blackjack-bet input{color-scheme:light;background:#fffaf0;border:2px solid #e6b688;color:#472441;border-radius:12px;font-weight:850}
-body .room-button,body .room-button.compact{background:#432549;border:2px solid #281634;color:#ffefcf;border-radius:20px;box-shadow:0 3px #231335,inset 0 2px #ffffff26;font-weight:900;padding-inline:16px}
-body .room-button.primary,body .room-button:hover:enabled,body .river-tools .room-button{background:var(--gold);color:var(--ink);box-shadow:0 3px #cd6136,0 5px #291537,inset 0 2px #ffec8b}
-.ticket .primary,.waiting-panel .primary{font:400 23px var(--display);padding:12px}
-.ticket .room-error,.ticket [role=alert]{color:#aa194a}
-.ticket .public-list li,.waiting-panel .seat-list li{background:#f6d6aa;color:var(--ink);border-radius:12px}
-@media(max-width:850px){.menu-main{justify-content:center}.boats{height:44%}.boats strong{border-width:2px}.festival h1{top:16%}}
-.room-screen{--room-panel:#321c49f5;--room-inset:20px}
-.room-screen :is(.room-identity,.room-tools,.room-popover,.blackjack-controls,.pool-controls,.scoreboard,.table-label,.air-hockey-status){background:var(--room-panel);border:2px solid #673b6e;border-radius:19px;color:#fff0c6;box-shadow:0 4px #190f30a8}
-.room-screen .room-tools{background:none;border:none;box-shadow:none}
-.room-screen .room-identity h1,.pool-turn,.air-hockey-status,.blackjack-message{font:400 26px/1.05 var(--display);color:#ffe6a7}
-.room-tools .connection-status{color:white;text-shadow:0 1px 5px black}
-.room-screen .waiting-panel{align-self:center;justify-self:end;margin-right:6vw;max-height:100%;padding:12px}
-.room-screen .waiting-content{padding:12px}
-.waiting-panel .share-room,.waiting-panel .room-settings,.waiting-panel .room-seats{background:transparent;border-color:#ca996a}
-.room-screen .air-hockey-stage,.room-screen:has(.waiting-panel) .air-hockey-stage{inset:0}
-.air-hockey-rink[data-active=true]{cursor:crosshair}
-.air-hockey-screen .air-hockey-board{position:fixed;top:22px;left:50%;transform:translateX(-50%);width:380px;overflow:hidden}
-.air-hockey-score dd{font:400 35px var(--display)}
-.air-hockey-score-name{font-size:18px}
-.air-hockey-controls{display:flex;align-items:center;left:50%;transform:translateX(-50%);width:max-content;background:var(--room-panel);border-radius:32px;padding:9px 16px}
-.air-hockey-controls p{font-weight:850;color:#fff3cf}
-.room-screen .air-hockey-status{font-size:44px;padding:18px 34px;animation:pop .3s}
-.table-label[data-active=true],.table-label[data-cue=true]{background:#ffce50;color:#361635;border-color:#fff1a3}
-.room-screen .table-label{border-radius:12px;font-weight:900}
-@media(min-width:940px){
-.blackjack-hud{display:flex;justify-content:center}
-.blackjack-controls,.blackjack-bet,.blackjack-actions,.blackjack-control-footer,.pool-controls,.pool-actions,.pool-control-top,#pool-shot,.pool-spin{display:flex;align-items:center;margin:0;gap:12px;overflow:visible}
-.blackjack-controls,.pool-controls{padding:12px 20px;gap:22px}
-.blackjack-details{position:absolute;bottom:98px;right:0}
-.blackjack-controls .blackjack-actions>button,.blackjack-controls .primary,.pool-actions .primary{font:400 22px var(--display);padding-inline:24px}
-.blackjack-control-hint{display:none}
-.blackjack-bet input{width:75px}
-.blackjack-status h2{font-size:14px;color:#ffa781;font-weight:900}
-.room-screen .blackjack-phase[data-playing=true]{position:static;inline-size:auto;block-size:auto;clip-path:none}
-.pool-controls{justify-self:center;width:auto;max-width:100%;gap:15px}
-.pool-controls[data-summary=true]{display:block;width:410px}
-.pool-control-top{display:grid;gap:6px}
-.pool-controls .pool-hint{max-width:160px;color:#ffe9c9;font-weight:800;font-size:14px}
-.pool-controls .pool-range-grid{display:flex;gap:12px}
-.pool-controls .pool-range-grid label{width:105px;color:#fff3d2;font-weight:850}
-.pool-controls .pool-range-grid input{accent-color:#ffb635}
-.pool-actions{gap:6px}
-.pool-screen .room-scene[data-view=overhead] canvas{cursor:crosshair}
+:root {
+  font-family: "Nunito Variable", sans-serif;
+  background: #201743;
+  color: #fff1cb;
+  font-weight: 750;
+  --display: "Lilita One", sans-serif;
+  --ink: #311937;
+  --gold: #ffcd53;
 }
-.chip-bet{background:#d83c55;font:400 22px var(--display);color:#fff5ce;padding:0;border:4px dashed #ffdf98;border-radius:50%;width:55px;height:55px;box-shadow:0 4px #781f45,inset 0 0 0 3px #521a3866}
-.chip-bet:nth-child(2){background:#2471c2}
-.chip-bet:nth-child(3){background:#07866e}
-.chip-bet:nth-child(4){background:#af4baf}
-.chip-bet:nth-child(5){background:#312741}
-.chip-bet:hover{transform:translateY(-5px)}
+button {
+  cursor: pointer;
+}
+.menu-main {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 10vw;
+}
+.river-tools {
+  position: absolute;
+  top: 3.5%;
+  right: 2.5%;
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  z-index: 2;
+}
+.river-tools .connection-status {
+  color: #fff0d8;
+  text-shadow: 0 2px 4px #291334;
+  font-size: 15px;
+}
+.connection-status[data-status="connected"]:before {
+  background: #68ffbc;
+  box-shadow: 0 0 9px #00ffc3;
+}
+.festival {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  text-align: center;
+}
+.festival h1 {
+  position: absolute;
+  top: 5%;
+  left: 50%;
+  transform: translateX(-50%) rotate(-3deg);
+  margin: 0;
+  white-space: nowrap;
+}
+.festival h1 span {
+  display: block;
+  font: 400 min(13vh, 10vw) / 1.05 var(--display);
+  color: #fff2bc;
+  letter-spacing: -0.045em;
+  -webkit-text-stroke: 0.092em #411837;
+  paint-order: stroke fill;
+  text-shadow:
+    0 0.055em #ff9e47,
+    0 0.1em #ad2d47,
+    0 0.135em #431537,
+    0 0.158em 0.1em #30143188;
+}
+.festival h1 small {
+  display: inline-block;
+  margin-top: 1.6vh;
+  font-weight: 1000;
+  font-size: min(2.1vh, 2vw);
+  letter-spacing: 0.27em;
+  text-transform: uppercase;
+  color: #fff2c1;
+  text-shadow: 0 2px 3px #251439;
+}
+.festival h1 small:before,
+.festival h1 small:after {
+  content: "✦";
+  margin: 0 0.85em;
+  color: #ffcb42;
+}
+.boats {
+  position: absolute;
+  display: flex;
+  width: min(96vw, 148vh);
+  left: 50%;
+  transform: translateX(-50%);
+  top: 29%;
+  height: 54%;
+}
+.boats button {
+  width: 33.333%;
+  background: none;
+  border: 0;
+  color: #fff2cf;
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-direction: column;
+  --paint: #ff6355;
+  --edge: #b72c4c;
+}
+.boats button:nth-child(2) {
+  --paint: #44edbe;
+  --edge: #0c887a;
+}
+.boats button:nth-child(3) {
+  --paint: #70ccff;
+  --edge: #395ac9;
+}
+.boats strong {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6em;
+  color: var(--ink);
+  font: 400 min(4.2vh, 3.3vw) / 1.15 var(--display);
+  background: var(--paint);
+  border: 4px solid var(--ink);
+  box-shadow:
+    inset 0 3px #ffffff77,
+    0 5px var(--edge),
+    0 9px var(--ink),
+    0 14px 18px #100c39a1;
+  border-radius: 2em;
+  padding: 0.28em 0.72em;
+  transition: 0.2s;
+}
+.boats small {
+  margin-top: 2vh;
+  font:
+    900 min(1.94vh, 1.8vw) "Nunito Variable",
+    sans-serif;
+  text-shadow: 0 2px 4px #171335;
+}
+.boats b {
+  background: #321832;
+  color: var(--paint);
+  border-radius: 50%;
+  width: 0.94em;
+  font: 400 0.83em / 0.88em var(--display);
+  padding-bottom: 0.09em;
+}
+.boats button:is(:hover, :focus-visible) strong {
+  transform: translateY(-5px) rotate(-2deg) scale(1.06);
+  background: #ffdb68;
+}
+.ticket,
+.menu-main > .menu-panel,
+.room-screen .waiting-panel {
+  position: relative;
+  z-index: 2;
+  inline-size: min(425px, 92vw);
+  border: 3px solid #392045;
+  border-radius: 30px;
+  padding: 28px;
+  background: #fff1ce;
+  color: #41213c;
+  box-shadow:
+    inset 0 0 0 4px #fffbeb,
+    0 7px #e49a65,
+    0 10px #351935,
+    0 26px 60px #210c46aa;
+  max-height: 90dvh;
+  overflow: auto;
+  animation: pop 0.4s ease-out;
+}
+@keyframes pop {
+  from {
+    transform: translateY(40px);
+    opacity: 0;
+  }
+}
+.ticket h1,
+.menu-main .menu-panel h1 {
+  font: 400 46px / 1 var(--display);
+  margin: 16px 0;
+  letter-spacing: 0;
+}
+.ticket .back-link,
+.ticket label,
+.ticket p,
+.ticket .listing-details,
+.ticket .public-rooms,
+.ticket .public-rooms h2,
+.ticket .auto-stand-field,
+.waiting-panel
+  :is(
+    p,
+    label,
+    h2,
+    h3,
+    .seat-name,
+    .room-code,
+    .seat-you,
+    .host-label,
+    .seat-personality,
+    summary
+  ) {
+  color: #592747;
+  font-weight: 850;
+}
+.tabs {
+  display: flex;
+  background: #f3c99d;
+  padding: 5px;
+  border-radius: 20px;
+  margin-bottom: 22px;
+}
+.tabs button {
+  flex: 1;
+  font:
+    900 16px "Nunito Variable",
+    sans-serif;
+  background: none;
+  border: none;
+  border-radius: 16px;
+  padding: 10px;
+  color: var(--ink);
+}
+.tabs [aria-pressed="true"] {
+  background: #fff9e7;
+  box-shadow: 0 2px 3px #74263b45;
+}
+.ticket :is(input, select),
+.waiting-panel :is(input, select),
+.room-screen .blackjack-bet input {
+  color-scheme: light;
+  background: #fffaf0;
+  border: 2px solid #e6b688;
+  color: #472441;
+  border-radius: 12px;
+  font-weight: 850;
+}
+body .room-button,
+body .room-button.compact {
+  background: #432549;
+  border: 2px solid #281634;
+  color: #ffefcf;
+  border-radius: 20px;
+  box-shadow:
+    0 3px #231335,
+    inset 0 2px #ffffff26;
+  font-weight: 900;
+  padding-inline: 16px;
+}
+body .room-button.primary,
+body .room-button:hover:enabled,
+body .river-tools .room-button {
+  background: var(--gold);
+  color: var(--ink);
+  box-shadow:
+    0 3px #cd6136,
+    0 5px #291537,
+    inset 0 2px #ffec8b;
+}
+.ticket .primary,
+.waiting-panel .primary {
+  font: 400 23px var(--display);
+  padding: 12px;
+}
+.ticket .room-error,
+.ticket [role="alert"] {
+  color: #aa194a;
+}
+.ticket .public-list li,
+.waiting-panel .seat-list li {
+  background: #f6d6aa;
+  color: var(--ink);
+  border-radius: 12px;
+}
+@media (max-width: 850px) {
+  .menu-main {
+    justify-content: center;
+  }
+  .boats {
+    height: 44%;
+  }
+  .boats strong {
+    border-width: 2px;
+  }
+  .festival h1 {
+    top: 16%;
+  }
+}
+.room-screen {
+  --room-panel: #321c49f5;
+  --room-inset: 20px;
+}
+.room-screen
+  :is(
+    .room-identity,
+    .room-tools,
+    .room-popover,
+    .blackjack-controls,
+    .pool-controls,
+    .scoreboard,
+    .table-label,
+    .air-hockey-status
+  ) {
+  background: var(--room-panel);
+  border: 2px solid #673b6e;
+  border-radius: 19px;
+  color: #fff0c6;
+  box-shadow: 0 4px #190f30a8;
+}
+.room-screen .room-tools {
+  background: none;
+  border: none;
+  box-shadow: none;
+}
+.room-screen .room-identity h1,
+.pool-turn,
+.air-hockey-status,
+.blackjack-message {
+  font: 400 26px / 1.05 var(--display);
+  color: #ffe6a7;
+}
+.room-tools .connection-status {
+  color: white;
+  text-shadow: 0 1px 5px black;
+}
+.room-screen .waiting-panel {
+  align-self: center;
+  justify-self: end;
+  margin-right: 6vw;
+  max-height: 100%;
+  padding: 12px;
+}
+.room-screen .waiting-content {
+  padding: 12px;
+}
+.waiting-panel .share-room,
+.waiting-panel .room-settings,
+.waiting-panel .room-seats {
+  background: transparent;
+  border-color: #ca996a;
+}
+.room-screen .air-hockey-stage,
+.room-screen:has(.waiting-panel) .air-hockey-stage {
+  inset: 0;
+}
+.air-hockey-rink[data-active="true"] {
+  cursor: crosshair;
+}
+.air-hockey-screen .air-hockey-board {
+  position: fixed;
+  top: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 380px;
+  overflow: hidden;
+}
+.air-hockey-score dd {
+  font: 400 35px var(--display);
+}
+.air-hockey-score-name {
+  font-size: 18px;
+}
+.air-hockey-controls {
+  display: flex;
+  align-items: center;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  background: var(--room-panel);
+  border-radius: 32px;
+  padding: 9px 16px;
+}
+.air-hockey-controls p {
+  font-weight: 850;
+  color: #fff3cf;
+}
+.room-screen .air-hockey-status {
+  font-size: 44px;
+  padding: 18px 34px;
+  animation: pop 0.3s;
+}
+.table-label[data-active="true"],
+.table-label[data-cue="true"] {
+  background: #ffce50;
+  color: #361635;
+  border-color: #fff1a3;
+}
+.room-screen .table-label {
+  border-radius: 12px;
+  font-weight: 900;
+}
+@media (min-width: 940px) {
+  .blackjack-hud {
+    display: flex;
+    justify-content: center;
+  }
+  .blackjack-controls,
+  .blackjack-bet,
+  .blackjack-actions,
+  .blackjack-control-footer,
+  .pool-controls,
+  .pool-actions,
+  .pool-control-top,
+  #pool-shot,
+  .pool-spin {
+    display: flex;
+    align-items: center;
+    margin: 0;
+    gap: 12px;
+    overflow: visible;
+  }
+  .blackjack-controls,
+  .pool-controls {
+    padding: 12px 20px;
+    gap: 22px;
+  }
+  .blackjack-details {
+    position: absolute;
+    bottom: 98px;
+    right: 0;
+  }
+  .blackjack-controls .blackjack-actions > button,
+  .blackjack-controls .primary,
+  .pool-actions .primary {
+    font: 400 22px var(--display);
+    padding-inline: 24px;
+  }
+  .blackjack-control-hint {
+    display: none;
+  }
+  .blackjack-bet input {
+    width: 75px;
+  }
+  .blackjack-status h2 {
+    font-size: 14px;
+    color: #ffa781;
+    font-weight: 900;
+  }
+  .room-screen .blackjack-phase[data-playing="true"] {
+    position: static;
+    inline-size: auto;
+    block-size: auto;
+    clip-path: none;
+  }
+  .pool-controls {
+    justify-self: center;
+    width: auto;
+    max-width: 100%;
+    gap: 15px;
+  }
+  .pool-controls[data-summary="true"] {
+    display: block;
+    width: 410px;
+  }
+  .pool-control-top {
+    display: grid;
+    gap: 6px;
+  }
+  .pool-controls .pool-hint {
+    max-width: 160px;
+    color: #ffe9c9;
+    font-weight: 800;
+    font-size: 14px;
+  }
+  .pool-controls .pool-range-grid {
+    display: flex;
+    gap: 12px;
+  }
+  .pool-controls .pool-range-grid label {
+    width: 105px;
+    color: #fff3d2;
+    font-weight: 850;
+  }
+  .pool-controls .pool-range-grid input {
+    accent-color: #ffb635;
+  }
+  .pool-actions {
+    gap: 6px;
+  }
+  .pool-screen .room-scene[data-view="overhead"] canvas {
+    cursor: crosshair;
+  }
+}
+.chip-bet {
+  background: #d83c55;
+  font: 400 22px var(--display);
+  color: #fff5ce;
+  padding: 0;
+  border: 4px dashed #ffdf98;
+  border-radius: 50%;
+  width: 55px;
+  height: 55px;
+  box-shadow:
+    0 4px #781f45,
+    inset 0 0 0 3px #521a3866;
+}
+.chip-bet:nth-child(2) {
+  background: #2471c2;
+}
+.chip-bet:nth-child(3) {
+  background: #07866e;
+}
+.chip-bet:nth-child(4) {
+  background: #af4baf;
+}
+.chip-bet:nth-child(5) {
+  background: #312741;
+}
+.chip-bet:hover {
+  transform: translateY(-5px);
+}
+.ticket .back-link {
+  background: none;
+  border: 0;
+  font:
+    900 16px "Nunito Variable",
+    sans-serif;
+  padding: 0;
+}
+.room-screen .waiting-panel {
+  padding: 20px;
+  align-self: center;
+  margin-right: 9vw;
+}
+.waiting-panel .share-room .share-code,
+.waiting-panel .seats-heading span {
+  color: #8e4762;
+  font-weight: 850;
+}
+.waiting-panel .share-heading .room-code {
+  display: block;
+  font: 400 34px var(--display);
+  letter-spacing: 0.07em;
+}
+.waiting-panel .share-link {
+  display: flex;
+}
+.waiting-panel .share-link .invite-address:not(:focus) {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+}
+.waiting-panel .share-link button {
+  width: 100%;
+}
+.waiting-panel .seat-list li {
+  padding: 9px;
+}
+@media (min-width: 940px) {
+  .air-hockey-screen .air-hockey-board {
+    width: 54vw;
+    max-width: none;
+    top: 4.2%;
+    overflow: visible;
+    background: none;
+    border: 0;
+    box-shadow: none;
+    pointer-events: none;
+  }
+  .air-hockey-board dl {
+    display: flex;
+    justify-content: space-between;
+  }
+  .air-hockey-board .air-hockey-score {
+    background: #342046;
+    border-radius: 20px;
+    border: 3px solid #fc624e;
+    width: 17vw;
+    padding: 6px 18px;
+    box-shadow: 0 5px #261235;
+  }
+  .air-hockey-board .air-hockey-score[data-seat="1"] {
+    border-color: #36bdec;
+  }
+  .pool-controls {
+    border-radius: 22px;
+  }
+  .pool-screen .pool-scoreboard {
+    position: absolute;
+    top: 53px;
+    right: 0;
+    max-height: 108px;
+    overflow: auto;
+    pointer-events: auto;
+  }
+  .room-screen .table-label {
+    font-size: 15px;
+    padding: 5px 10px;
+  }
+  .room-screen .table-label.table-hand-label {
+    font: 400 22px var(--display);
+  }
+}
+.blackjack-actions kbd {
+  display: inline-block;
+  padding: 3px 6px;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  opacity: 0.76;
+  font:
+    900 13px "Nunito Variable",
+    sans-serif;
+  vertical-align: middle;
+  margin-left: 4px;
+}
+body :is(.room-screen, .menu-screen) {
+  background: radial-gradient(ellipse at center, #82477e, #231440);
+}
+.room-screen .preview-status,
+.menu-scene .preview-status {
+  background: #271535;
+  color: #ffde82;
+  font: 400 24px var(--display);
+  padding: 14px 26px;
+  border-radius: 40px;
+}
+.ticket .public-list .listing-details,
+.ticket .public-list .listing-name,
+.ticket .public-list li {
+  color: #522046;
+}
+.room-screen .scoreboard :is(th, thead) {
+  background: #452455;
+  color: #fed489;
+}
+.room-screen .scoreboard :is(td, li, .seat-you, .pool-scoreboard-turn) {
+  color: #fff2db;
+}
+.ticket .menu-panel,
+.ticket .public-rooms,
+.ticket .room-form {
+  background: none;
+}
+@media (max-width: 940px) {
+  .air-hockey-controls {
+    display: grid;
+    width: 100%;
+  }
+  .room-screen .waiting-panel {
+    margin: 0;
+    justify-self: center;
+  }
+  .room-screen .blackjack-controls,
+  .pool-controls {
+    max-height: 34dvh;
+    overflow: auto;
+  }
+  .chip-bet {
+    width: 38px;
+    height: 38px;
+    font-size: 15px;
+  }
+  .river-tools {
+    top: 12px;
+  }
+  .boats {
+    top: 25%;
+    height: 47%;
+  }
+  .ticket {
+    max-height: 94dvh;
+  }
+}

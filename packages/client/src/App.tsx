@@ -1,7 +1,8 @@
 import {
   debugPath,
   type RoomGame,
-  roomGameLabels, roomGameSchema,
+  roomGameLabels,
+  roomGameSchema,
 } from "@tabletop-arcade/shared";
 import { lazy, useEffect, useState } from "react";
 import { AirHockeyRoom } from "./AirHockeyRoom";
@@ -27,7 +28,7 @@ const connectionLabels: Record<ConnectionStatus, string> = {
 
 export function App() {
   const [mode, setMode] = useState<"solo" | "multiplayer" | "join">();
-  const [hover,setHover]=useState(-1);
+  const [hover, setHover] = useState(-1);
   const [game, setGame] = useState<RoomGame>("blackjack");
   useEffect(() => {
     document.addEventListener("click", enableSoundOnClick, true);
@@ -64,6 +65,10 @@ export function App() {
     </span>
   );
 
+  const joined = !!membership;
+  useEffect(() => {
+    if (joined) setMode(undefined);
+  }, [joined]);
   if (membership) {
     const { room, playerId, blackjack } = membership;
     const viewProps = {
@@ -74,6 +79,20 @@ export function App() {
       notice,
       connectionStatus,
     };
+    if (room.status === "waiting")
+      return (
+        <main className="room-screen">
+          <figure className="room-scene" aria-label="Waiting at the festival">
+            <ScenePreview>
+              <Festival
+                focus={roomGameSchema.options.indexOf(room.game)}
+                hover={-1}
+              />
+            </ScenePreview>
+          </figure>
+          <RoomView room={room} {...viewProps} />
+        </main>
+      );
     if (room.game === "pool")
       return (
         <PoolRoom
@@ -113,23 +132,99 @@ export function App() {
     );
   }
 
-  const home=!invite&&!mode&&!debug
-  const focus=home||debug?-1:roomGameSchema.options.indexOf(game)
-  return <div className="menu-screen" data-home-game={home?game:undefined}>
-   <main className="menu-main">
-   <figure className="menu-scene" aria-label="Festival river">
-     <ScenePreview><Festival focus={focus} hover={home?hover:-1}/></ScenePreview>
-   </figure>
-   {home&&<header className="river-tools">{connectionStatus}<button className="room-button" type="button" onClick={()=>setMode("join")}>Join room ↗</button></header>}
-   {restoring?<p className="seat-restoring">Rejoining your seat…</p>:debug&&!invite?<DebugGameList disabled={disabled} notice={notice} act={act}/>:home?
-    <HomePlayMenu notice={notice} hover={setHover} open={g=>{setGame(g);setHover(-1);setMode("solo")}}/>:
-    <section className="ticket">
-    {!invite&&<><button type="button" className="back-link" onClick={()=>setMode(undefined)}>‹ All games</button>
-    <h1>{mode==="join"?"Join room":roomGameLabels[game]}</h1>
-    {mode!=="join"&&<div className="tabs"><button type="button" aria-pressed={mode==="solo"} onClick={()=>setMode("solo")}>Single player</button><button type="button" aria-pressed={mode==="multiplayer"} onClick={()=>setMode("multiplayer")}>Host room</button></div>}</>}
-    {mode==="solo"&&!invite?<SoloEntry act={act} disabled={disabled} notice={notice} game={game} onGameChange={setGame}/>:
-    <RoomEntry act={(intent)=>void act(intent)} debug={debug} invite={invite} joining={mode==="join"} disabled={disabled} notice={notice} rooms={rooms} browserError={browserError} game={game} onGameChange={setGame}/>}
-    </section>}
-   </main>
-  </div>
+  const home = !invite && !mode && !debug;
+  const focus = home || debug ? -1 : roomGameSchema.options.indexOf(game);
+  return (
+    <div className="menu-screen" data-home-game={home ? game : undefined}>
+      <main className="menu-main">
+        <figure className="menu-scene" aria-label="Festival river">
+          <ScenePreview>
+            <Festival focus={focus} hover={home ? hover : -1} />
+          </ScenePreview>
+        </figure>
+        {home && (
+          <header className="river-tools">
+            {connectionStatus}
+            <button
+              className="room-button"
+              type="button"
+              onClick={() => setMode("join")}
+            >
+              Join room ↗
+            </button>
+          </header>
+        )}
+        {restoring ? (
+          <p className="seat-restoring">Rejoining your seat…</p>
+        ) : debug && !invite ? (
+          <DebugGameList disabled={disabled} notice={notice} act={act} />
+        ) : home ? (
+          <HomePlayMenu
+            notice={notice}
+            hover={setHover}
+            open={(g) => {
+              setGame(g);
+              setHover(-1);
+              setMode("solo");
+            }}
+          />
+        ) : (
+          <section className="ticket">
+            {!invite && (
+              <>
+                <button
+                  type="button"
+                  className="back-link"
+                  onClick={() => setMode(undefined)}
+                >
+                  ‹ All games
+                </button>
+                <h1>{mode === "join" ? "Join room" : roomGameLabels[game]}</h1>
+                {mode !== "join" && (
+                  <div className="tabs">
+                    <button
+                      type="button"
+                      aria-pressed={mode === "solo"}
+                      onClick={() => setMode("solo")}
+                    >
+                      Single player
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={mode === "multiplayer"}
+                      onClick={() => setMode("multiplayer")}
+                    >
+                      Host room
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
+            {mode === "solo" && !invite ? (
+              <SoloEntry
+                act={act}
+                disabled={disabled}
+                notice={notice}
+                game={game}
+                onGameChange={setGame}
+              />
+            ) : (
+              <RoomEntry
+                act={(intent) => void act(intent)}
+                debug={debug}
+                invite={invite}
+                joining={mode === "join"}
+                disabled={disabled}
+                notice={notice}
+                rooms={rooms}
+                browserError={browserError}
+                game={game}
+                onGameChange={setGame}
+              />
+            )}
+          </section>
+        )}
+      </main>
+    </div>
+  );
 }
