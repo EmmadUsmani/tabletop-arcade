@@ -798,3 +798,29 @@
     transition: none;
   }
 }
+.room-screen .pool-recent-turns h2 {
+  font: 400 1.1rem / 1 var(--pixel);
+  color: var(--tint);
+}
+.room-screen .pool-camera-menu select {
+  background: #0e1436;
+  border: 2px solid var(--edge);
+  border-radius: 0;
+}
+.room-screen .room-popover h2 {
+  font: 400 1.8rem / 1 var(--pixel);
+}
+.air-hockey-rink[data-active="true"]:focus-visible {
+  outline: 2px solid #80c6ff55;
+  outline-offset: -2px;
+}
+.menu-panel .public-list li {
+  background: #1a2348;
+  border-color: #455478;
+  border-radius: 0;
+}
+.menu-panel .debug-create select {
+  background: #0d1630;
+  border-color: #455478;
+  color: #fff1d9;
+}

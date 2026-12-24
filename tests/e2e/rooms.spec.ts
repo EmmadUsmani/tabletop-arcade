@@ -142,7 +142,9 @@ test("a narrow room keeps the scene fixed while a full waiting panel scrolls", a
     });
   }
   await page.getByRole("button", { name: "Leave room" }).click();
-  await expect(page.getByRole("banner")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Public rooms" }),
+  ).toBeVisible();
 });
 
 test("the last seat at a full table can read every label on a narrow screen", async ({

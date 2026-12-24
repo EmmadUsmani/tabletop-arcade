@@ -7,7 +7,14 @@ import {
   otherAirHockeySeat,
   type Vector2,
 } from "@tabletop-arcade/shared";
-import { lazy, type PointerEvent, useEffect, useRef, useState } from "react";
+import {
+  lazy,
+  type PointerEvent,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+} from "react";
 import type { AirHockeyUpdates } from "./airHockeyUpdates";
 import { RoomView, type RoomViewProps } from "./Rooms";
 import { ScenePreview } from "./ScenePreview";
@@ -55,6 +62,11 @@ export function AirHockeyRoom({
   const [overhead, setOverhead] = useState(false);
   const direction = seat === 0 ? 1 : -1;
 
+  const keyboardMove = useEffectEvent((event: KeyboardEvent) => {
+    if (event.code === "Space" && !event.repeat) pushShot();
+    const offset = keyMotion[event.key];
+    if (offset) nudge(offset.x, offset.y);
+  });
   useEffect(() => {
     const element = rink.current;
     if (!element) return;
@@ -68,6 +80,17 @@ export function AirHockeyRoom({
     }
     function handleKeyDown(event: KeyboardEvent) {
       const hasLock = document.pointerLockElement === element;
+      if (
+        canPlay &&
+        event.target instanceof HTMLElement &&
+        event.target.matches("h1,body") &&
+        (event.code === "Space" || keyMotion[event.key])
+      ) {
+        element?.focus({ preventScroll: true });
+        event.preventDefault();
+        keyboardMove(event);
+        return;
+      }
       if (event.key === "Escape" && hasLock) {
         document.exitPointerLock();
       } else if (

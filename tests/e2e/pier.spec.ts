@@ -33,7 +33,7 @@ test("a solo player bets from the rail, switches shops and plans a shot", async 
   ).toContainText("25");
   await button("Next shop").click();
   await button("Pool").click();
-  await expect(page.locator(".room-scene canvas")).toBeVisible();
+  await expect(page.locator(".pool-screen canvas")).toBeVisible();
   await page.keyboard.press("v");
   await expect(page.locator(".room-scene")).toHaveAttribute(
     "data-view",
