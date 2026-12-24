@@ -1,4 +1,3 @@
-import {Lounge} from "./Club";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
   type AirHockeySeat,
@@ -15,6 +14,7 @@ import { AirHockeyMallet, AirHockeyPuck } from "./AirHockeyPieces";
 import { AirHockeyRink } from "./AirHockeyRink";
 import { positionAirHockeyCamera } from "./airHockeyCamera";
 import type { AirHockeyUpdates } from "./airHockeyUpdates";
+import { Lounge } from "./Club";
 
 const initial = createAirHockey();
 const cameraFlightSeconds = 0.6;
@@ -138,8 +138,21 @@ export default function AirHockeyScene({
   return (
     <Canvas camera={{ near: 0.1, far: 12 }} dpr={[1, 1.5]}>
       <Camera seat={props.seat} overhead={overhead} />
-      <Lounge cool scale={.63}/><ambientLight intensity={.42} />
-      <directionalLight position={[-2, 4, 3]} intensity={2} />
+      <Lounge cool scale={0.63} />
+      <ambientLight intensity={0.42} />
+      <directionalLight position={[-2, 4, 3]} intensity={1.25} />
+      <pointLight
+        position={[0, 0.45, 0.99]}
+        color="#ff5225"
+        intensity={0.46}
+        distance={1}
+      />
+      <pointLight
+        position={[0, 0.45, -0.99]}
+        color="#17bcff"
+        intensity={0.62}
+        distance={1}
+      />
       <AirHockeyRink />
       <Pieces {...props} />
     </Canvas>

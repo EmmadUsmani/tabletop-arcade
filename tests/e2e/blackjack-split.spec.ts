@@ -39,7 +39,7 @@ test("two regular-room players see splits, the four-hand limit and each payout",
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.goto("/");
-    await page.getByRole("button",{name:"Blackjack",exact:true}).click();
+    await page.getByRole("button", { name: "Blackjack", exact: true }).click();
     await page.getByRole("button", { name: "Host room" }).click();
     await page.getByLabel("Your nickname").fill("Rae");
     await page.getByLabel("Room name").fill("Blackjack Night");

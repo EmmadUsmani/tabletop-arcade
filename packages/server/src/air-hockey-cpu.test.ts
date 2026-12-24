@@ -132,3 +132,14 @@ it("resumes a CPU shot at the same point after a human reconnects", () => {
   }
   expect(paused.frame.score).toEqual([0, 1]);
 });
+
+it("holds the opening face-off while a CPU opponent's rink loads", () => {
+  const game = new RoomAirHockey(seats, false, 1);
+  game.resume(0);
+  for (let ms = 20; ms <= 2900; ms += 20) game.advance(ms);
+  expect(game.frame.serveTicks).toBeGreaterThan(0);
+  expect(game.frame.puck).toEqual({ x: 0, y: 0 });
+  game.advance(3000);
+  game.advance(3020);
+  expect(game.frame.serveTicks).toBe(0);
+});

@@ -38,8 +38,8 @@ async function startGame(
 ) {
   await host.setViewportSize({ width: 1440, height: 900 });
   await host.goto("/");
-  await host.getByRole("button",{name:"Blackjack",exact:true}).click();
-    await host.getByRole("button", { name: "Host room" }).click();
+  await host.getByRole("button", { name: "Blackjack", exact: true }).click();
+  await host.getByRole("button", { name: "Host room" }).click();
   await host.getByLabel("Your nickname").fill("Rae");
   await host.getByLabel("Room name").fill("Blackjack with Friends");
   await host.getByLabel("Visibility").selectOption("private");

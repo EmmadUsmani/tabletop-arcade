@@ -43,9 +43,11 @@ describe("air hockey camera", () => {
     function samplePose(progress: number) {
       positionAirHockeyCamera(camera, 1, 1.6, progress);
       camera.updateMatrixWorld();
-      expect(new Vector3(0,0,side*length).project(camera).x).toBeLessThan(.001);
+      expect(new Vector3(0, 0, side * length).project(camera).x).toBeLessThan(
+        0.001,
+      );
       expect(new Vector3(side * width, 0, 0).project(camera).x).toBeGreaterThan(
-        -.001,
+        -0.001,
       );
       return camera.position.clone();
     }

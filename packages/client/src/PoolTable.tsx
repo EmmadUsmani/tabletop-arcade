@@ -1,7 +1,7 @@
-import {Finish} from "./Club";
 import { RoundedBox } from "@react-three/drei";
 import { poolTable } from "@tabletop-arcade/shared";
 import { BackSide, Vector2 } from "three";
+import { Finish } from "./Club";
 import {
   poolPocketCaps,
   poolRailWidth,
@@ -119,15 +119,11 @@ export default function PoolTable({
         </mesh>
         <mesh onAfterRender={onDraw}>
           <shapeGeometry args={[cloth, 16]} />
-          <Finish color="#177d7a" repeat={5}/>
+          <Finish color="#177d7a" repeat={5} />
         </mesh>
         <mesh position={[0, 0, -0.053]}>
           <extrudeGeometry args={[rail, railDepth]} />
-          <meshStandardMaterial
-            attach="material-0"
-            color="#44251d"
-            roughness={0.48}
-          />
+          <Finish attach="material-0" wood color="#995539" repeat={1.4} />
           <meshStandardMaterial
             attach="material-1"
             color="#694431"
@@ -150,8 +146,8 @@ export default function PoolTable({
           <mesh key={id} position={[0, 0, 0.051]}>
             <extrudeGeometry args={[cap, pocketCapDepth]} />
             <meshStandardMaterial
-              color="#d89c50"
-              metalness={0.45}
+              color="#e6b16e"
+              metalness={0.78}
               roughness={0.34}
             />
           </mesh>

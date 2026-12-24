@@ -456,7 +456,7 @@ export function BlackjackTable({
             )}
             <TableLabel
               portal={labelLayer}
-              position={[0, 0.1, 0.59]}
+              position={[0, 0.1, 0.62]}
               active={active || shown.bettingPlayerId === id}
               className="table-seat-label"
             >
@@ -496,7 +496,11 @@ export function BlackjackTable({
                   // biome-ignore lint/suspicious/noArrayIndexKey: Labels follow each hand's slot on the felt.
                   key={handIndex}
                   portal={labelLayer}
-                  position={[handOffset(handIndex, hands.length), 0.055, -0.66]}
+                  position={[
+                    handOffset(handIndex, hands.length),
+                    0.055,
+                    hands.length === 1 ? -0.87 : -0.66,
+                  ]}
                   active={currentHand}
                   className={
                     hands.length > 1

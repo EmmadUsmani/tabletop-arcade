@@ -3,6 +3,11 @@ import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import "./styles.css";
 
+import "@fontsource/barlow-condensed/latin-700.css";
+import "@fontsource/dm-sans/latin-500.css";
+import "@fontsource/dm-sans/latin-700.css";
+import "./club.css";
+
 const root = document.getElementById("root");
 
 if (!root) {
@@ -14,7 +19,3 @@ createRoot(root).render(
     <App />
   </StrictMode>,
 );
-import "@fontsource/barlow-condensed/latin-700.css";
-import "@fontsource/dm-sans/latin-500.css";
-import "@fontsource/dm-sans/latin-700.css";
-import "./club.css";

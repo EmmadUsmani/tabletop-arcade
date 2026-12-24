@@ -55,7 +55,7 @@ function setTarget(
     const behindCue = distanceToEdge(cue, { x: -x, y: -y }, 0);
     camera.position.set(
       cue.x - x * 0.42,
-      0.137 + Math.max(0, 0.24 - behindCue) * 0.9,
+      0.166 + Math.max(0, 0.24 - behindCue) * 0.9,
       -cue.y + y * 0.42,
     );
     camera.up.set(0, 1, 0);
@@ -67,7 +67,7 @@ function setTarget(
         : 0.12
       : size.height < 480
         ? 0.1
-        : 0.035;
+        : 0.091;
     camera.setViewOffset(
       size.width,
       size.height,
@@ -118,16 +118,23 @@ function setTarget(
       ) /
       (2 * Math.tan((Math.PI * camera.fov) / 360));
     camera.position.set(tableCenter.x, height, -tableCenter.y);
-    if(!portrait && size.height>480){
-      camera.fov=31;
-      camera.position.set(tableCenter.x,2.72, -tableCenter.y+2.18);
+    if (!portrait && size.height > 480) {
+      camera.fov = Math.max(
+        34.5,
+        (2 * Math.atan(0.49 / aspect) * 180) / Math.PI,
+      );
+      camera.position.set(tableCenter.x, 2.72, -tableCenter.y + 2.18);
     }
     camera.up.set(portrait ? 1 : 0, 0, portrait ? 0 : -1);
     focus.set(tableCenter.x, 0, -tableCenter.y);
     camera.lookAt(focus);
-    const offset = !portrait && size.height>480 ? 0 : insets
-      ? (insets.bottom - insets.top) / 2
-      : size.height * (portrait ? (size.height < 760 ? 0.095 : 0.065) : 0.01);
+    const offset =
+      !portrait && size.height > 480
+        ? size.height * 0.019
+        : insets
+          ? (insets.bottom - insets.top) / 2
+          : size.height *
+            (portrait ? (size.height < 760 ? 0.095 : 0.065) : 0.01);
     camera.setViewOffset(
       size.width,
       size.height,

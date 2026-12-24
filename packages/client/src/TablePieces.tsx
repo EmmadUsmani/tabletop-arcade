@@ -32,7 +32,30 @@ function createCardFace(rank: string, suit: string, color: string) {
   ink.textAlign = "center";
   ink.font = "140px Georgia, serif";
   if (rank) {
-    ink.fillText(suit, 128, 201);
+    const n = Number(rank);
+    if (n >= 2 && n <= 10) {
+      ink.font = "53px Georgia, serif";
+      const rows = n <= 3 ? 2 : n <= 5 ? 2 : n <= 8 ? 3 : 4;
+      for (let i = 0; i < rows; i++) {
+        const y = 66 + (252 * i) / (rows - 1);
+        for (const x of n <= 3 ? [128] : [83, 173]) ink.fillText(suit, x, y);
+      }
+      if ([3, 5, 9].includes(n)) ink.fillText(suit, 128, 192);
+      if (n === 7 || n === 8 || n === 10)
+        ink.fillText(suit, 128, n === 10 ? 108 : 129);
+      if (n === 8 || n === 10) ink.fillText(suit, 128, n === 10 ? 276 : 255);
+    } else {
+      if (rank !== "A") {
+        ink.save();
+        ink.translate(128, 192);
+        ink.rotate(Math.PI / 4);
+        ink.lineWidth = 4;
+        ink.strokeStyle = "#cca36b";
+        for (const w of [78, 83]) ink.strokeRect(-w, -w, 2 * w, 2 * w);
+        ink.restore();
+      }
+      ink.fillText(suit, 128, 201);
+    }
   } else {
     ink.strokeStyle = "#d3a977";
     ink.strokeRect(19, 19, 218, 346);
@@ -55,7 +78,7 @@ function createCardFace(rank: string, suit: string, color: string) {
   }
 
   const drawCorner = () => {
-    ink.font = "bold 48px Georgia, serif";
+    ink.font = "bold 56px Georgia, serif";
     ink.fillText(rank, 39, 47);
     ink.font = "38px Georgia, serif";
     ink.fillText(suit, 39, 88);
@@ -188,6 +211,10 @@ export function Chip({ color, accent }: { color: string; accent: string }) {
       </mesh>
       <mesh position={[0, 0.038, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <ringGeometry args={[0.19, 0.205, 40]} />
+        <meshStandardMaterial color={accent} />
+      </mesh>
+      <mesh position-y={0.0385} rotation-x={-Math.PI / 2}>
+        <ringGeometry args={[0.152, 0.159, 48]} />
         <meshStandardMaterial color={accent} />
       </mesh>
       <mesh geometry={chipEdgeStripes}>

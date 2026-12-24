@@ -118,8 +118,14 @@ export function App() {
   return (
     <div className="menu-screen" data-home-game={home ? game : undefined}>
       <header className="club-header">
-      <Mark/><strong>Tabletop Arcade</strong>{connectionStatus}
-      {home && !mode && <button type="button" onClick={()=>setMode("join")}>Join room <span>↗</span></button>}
+        <Mark />
+        <strong>Tabletop Arcade</strong>
+        {connectionStatus}
+        {home && !mode && (
+          <button type="button" onClick={() => setMode("join")}>
+            Join room <span>↗</span>
+          </button>
+        )}
       </header>
 
       <main className="menu-main">
@@ -127,8 +133,9 @@ export function App() {
           <p className="seat-restoring">Rejoining your seat…</p>
         ) : debug && !invite ? (
           <DebugGameList disabled={disabled} notice={notice} act={act} />
-        ) : invite || mode === "multiplayer" || mode==="join" ? (
-          <RoomEntry initialJoin={mode==="join"}
+        ) : invite || mode === "multiplayer" || mode === "join" ? (
+          <RoomEntry
+            initialJoin={mode === "join"}
             act={(intent) => void act(intent)}
             debug={debug}
             invite={invite}
@@ -150,7 +157,18 @@ export function App() {
             onBack={() => setMode(undefined)}
           />
         ) : (
-          <HomePlayMenu disabled={disabled} quick={()=>void act({type:"create_solo_room",nickname:"Me",settings:game==="blackjack"?{game,cpuCount:2,hands:5,autoStand:false}:{game,cpuCount:1}})}
+          <HomePlayMenu
+            disabled={disabled}
+            quick={() =>
+              void act({
+                type: "create_solo_room",
+                nickname: "Me",
+                settings:
+                  game === "blackjack"
+                    ? { game, cpuCount: 2, hands: 5, autoStand: false }
+                    : { game, cpuCount: 1 },
+              })
+            }
             game={game}
             selectGame={setGame}
             selectMode={setMode}
@@ -167,11 +185,7 @@ export function App() {
         >
           <div className="preview-scene">
             <ScenePreview>
-              {debug ? (
-                <TablePreview />
-              ) : (
-                <HomePreview game={backdropGame}  />
-              )}
+              {debug ? <TablePreview /> : <HomePreview game={backdropGame} />}
             </ScenePreview>
           </div>
         </figure>

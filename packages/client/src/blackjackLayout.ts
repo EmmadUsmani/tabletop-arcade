@@ -63,7 +63,11 @@ export function discardCardDelay(
 }
 
 export function seatPosition(angle: number): Point {
-  return [3.82 * Math.sin(angle), 0, 2.43 * Math.cos(angle)];
+  return [
+    3.82 * Math.sin(angle),
+    0,
+    (2.17 + 0.29 * Math.sin(angle) ** 2) * Math.cos(angle),
+  ];
 }
 
 export function atSeat([x, y, z]: Point, angle: number): Point {
@@ -82,7 +86,7 @@ export function handOffset(index: number, handCount: number) {
 
 export function wagerPosition(index: number, handCount: number): Point {
   return handCount === 1
-    ? [0.46, 0, -0.62]
+    ? [0.66, 0, -0.62]
     : [handOffset(index, handCount), 0, -0.6];
 }
 
@@ -128,7 +132,7 @@ export function cardLayout(view: BlackjackView): CardPose[] {
     maxSpread = 0.67,
   ) {
     const spacing = Math.min(
-      scale * 0.33,
+      scale * 0.39,
       maxSpread / Math.max(1, cards.length - 1),
     );
     for (const [index, card] of cards.entries()) {
@@ -157,7 +161,12 @@ export function cardLayout(view: BlackjackView): CardPose[] {
   }
 
   for (const [index, { id, hands }] of view.players.entries()) {
-    const scale = hands.length <= 2 ? 0.42 : 1.04 / hands.length;
+    const scale =
+      hands.length === 1
+        ? 0.55
+        : hands.length === 2
+          ? 0.42
+          : 1.04 / hands.length;
     for (const [handIndex, hand] of hands.entries()) {
       fan(
         { playerId: id, handIndex },
@@ -170,7 +179,7 @@ export function cardLayout(view: BlackjackView): CardPose[] {
       );
     }
   }
-  fan("dealer", view.dealer, 0.47, 0, 0);
+  fan("dealer", view.dealer, 0.57, 0, 0);
   return layout;
 }
 

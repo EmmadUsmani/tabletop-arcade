@@ -123,12 +123,14 @@ test("debug seats restore independently and stay out of the public room browser"
   const name = "Regular blackjack room";
   try {
     await observer.goto("/");
-    await observer.getByRole("button",{name:"Blackjack",exact:true}).click();
+    await observer
+      .getByRole("button", { name: "Blackjack", exact: true })
+      .click();
     await observer.getByRole("button", { name: "Host room" }).click();
     const publicRooms = observer.getByRole("region", { name: "Public rooms" });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
-    await page.getByRole("button",{name:"Blackjack",exact:true}).click();
+    await page.getByRole("button", { name: "Blackjack", exact: true }).click();
     await page.getByRole("button", { name: "Host room" }).click();
     await page.getByLabel("Your nickname").fill("Rae");
     await page.getByLabel("Room name").fill(name);
@@ -214,7 +216,7 @@ test("debug seats restore independently and stay out of the public room browser"
     await expect(page.getByRole("heading", { name })).toBeVisible();
     await expect(page.getByText(/private · waiting/i)).toBeVisible();
     await page.getByRole("button", { name: "Leave room" }).click();
-    await page.getByRole("button",{name:"Blackjack",exact:true}).click();
+    await page.getByRole("button", { name: "Blackjack", exact: true }).click();
     await page.getByRole("button", { name: "Host room" }).click();
     await expect(
       page.getByRole("heading", { name: "Public rooms" }),
@@ -561,8 +563,8 @@ async function copyDebugInvite(page: Page) {
 
 async function joinDebugRoom(page: Page, link: string, name: string) {
   await page.goto("/");
-  await page.getByRole("button",{name:"Blackjack",exact:true}).click();
-    await page.getByRole("button", { name: "Host room" }).click();
+  await page.getByRole("button", { name: "Blackjack", exact: true }).click();
+  await page.getByRole("button", { name: "Host room" }).click();
   await expect(page.getByText("Loading public rooms…")).toHaveCount(0);
   await expect(
     page.getByRole("region", { name: "Public rooms" }).getByText(name),

@@ -463,7 +463,7 @@ export function PoolRoom({
                 canShoot
                   ? {
                       mode: "aim",
-                      plan:view==="overhead",
+                      plan: view === "overhead",
                       aim,
                       onAim: changeAim,
                       onPower: setPower,
@@ -620,7 +620,9 @@ export function PoolRoom({
                     }}
                   >
                     <p className="pool-hint">
-                      {view==="overhead"?"Click to aim · Pull down and release to shoot":"Drag cloth to aim · Pull back the cue to shoot"}
+                      {view === "overhead"
+                        ? "Click to aim · Pull down and release to shoot"
+                        : "Drag cloth to aim · Pull back the cue to shoot"}
                     </p>
                     <div className="pool-range-grid">
                       <label>

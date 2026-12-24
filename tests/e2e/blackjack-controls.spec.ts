@@ -24,7 +24,7 @@ test("two blackjack players click or tap their own chips to wager whole amounts"
   try {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
-    await page.getByRole("button",{name:"Blackjack",exact:true}).click();
+    await page.getByRole("button", { name: "Blackjack", exact: true }).click();
     await page.getByRole("button", { name: "Host room" }).click();
     await page.getByLabel("Your nickname").fill("Rae");
     await page.getByLabel("Room name").fill("Blackjack Night");

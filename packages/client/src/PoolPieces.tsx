@@ -14,23 +14,23 @@ const { ballRadius } = poolTable;
 
 export const poolKeyLight = { x: 0.8, y: 3.5, z: 1.35 };
 
-function ballTexture(number: number) {
+function ballTexture(number: number, scale: number) {
   const canvas = document.createElement("canvas");
-  canvas.width = 1024;
-  canvas.height = 512;
+  canvas.width = 256 * scale;
+  canvas.height = 128 * scale;
   const context = canvas.getContext("2d");
   if (!context) return undefined;
-  context.scale(4,4);
+  context.scale(scale, scale);
   const stripe = number > 8;
   const color = poolBallColor(number);
   context.fillStyle = stripe ? "#f8f4de" : color;
-  context.fillRect(0, 0, 256,128);
+  context.fillRect(0, 0, 256, 128);
   if (stripe) {
     context.fillStyle = color;
-    context.fillRect(0, 33, 256,62);
+    context.fillRect(0, 33, 256, 62);
   }
   if (number) {
-    for (const x of [64,192]) {
+    for (const x of [64, 192]) {
       context.fillStyle = "#fff6df";
       context.beginPath();
       context.arc(x, 64, 19, 0, 2 * Math.PI);
@@ -65,17 +65,32 @@ export function PoolBallModel({
   groupRef?: Ref<Group>;
   sphereRef?: Ref<Group>;
 }) {
-  const texture = useMemo(() => ballTexture(number), [number]);
+  const portrait = !groupRef;
+  const texture = useMemo(
+    () => ballTexture(number, portrait ? 4 : 2),
+    [number, portrait],
+  );
   useEffect(() => () => texture?.dispose(), [texture]);
 
   return (
     <group ref={groupRef} position={[position.x, 0, -position.y]}>
-<group position={[0,.0005,0]}><Contact size={ballRadius*3.6}/></group>
+      <group position={[0, 0.0005, 0]}>
+        <Contact size={ballRadius * 3.6} />
+      </group>
       <group ref={sphereRef} position={[0, ballRadius, 0]}>
         {/* The cue emblem starts just to the side of the break's strike point. */}
-        <mesh castShadow receiveShadow rotation={number ? [-.56,.18,-.21] : [0, Math.PI - 0.38, 0]}>
-          <sphereGeometry args={[ballRadius, 64, 48]} />
-          <meshPhysicalMaterial clearcoat={1} clearcoatRoughness={.1} envMapIntensity={1.1}
+        <mesh
+          castShadow
+          receiveShadow
+          rotation={number ? [-0.56, 0.18, -0.21] : [0, Math.PI - 0.38, 0]}
+        >
+          <sphereGeometry
+            args={[ballRadius, portrait ? 64 : 40, portrait ? 48 : 28]}
+          />
+          <meshPhysicalMaterial
+            clearcoat={1}
+            clearcoatRoughness={0.1}
+            envMapIntensity={1.1}
             map={texture}
             color={texture ? "#fff" : poolBallColor(number)}
             roughness={0.22}

@@ -1,4 +1,3 @@
-import {Lounge} from "./Club";
 import { Canvas } from "@react-three/fiber";
 import type { RoomPlayer } from "@tabletop-arcade/shared";
 import { useRef, useState } from "react";
@@ -6,6 +5,7 @@ import { BlackjackPreviewPieces } from "./BlackjackPreviewPieces";
 import { BlackjackSurface } from "./BlackjackSurface";
 import { BlackjackTable, SeatCamera } from "./BlackjackTable";
 import type { BlackjackUpdates } from "./blackjackUpdates";
+import { Lounge } from "./Club";
 import { MenuTableCamera } from "./MenuTableCamera";
 import { useBlackjackLabelLayout } from "./useBlackjackLabelLayout";
 
@@ -45,7 +45,8 @@ export default function TablePreview({
         dpr={[1, 1.5]}
         style={inRoom ? { pointerEvents: "inherit" } : undefined}
       >
-        <Lounge scale={2.6}/>{!inRoom && <MenuTableCamera />}
+        <Lounge scale={2.6} />
+        {!inRoom && <MenuTableCamera />}
         {inRoom && !blackjack && <SeatCamera angle={0} />}
         <BlackjackSurface onDraw={blackjack ? onDraw : undefined} />
         {blackjack ? (

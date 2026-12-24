@@ -10,19 +10,20 @@ and vary their aim, power and spin.
 
 ## Taking a shot
 
-- Drag horizontally on the cloth to aim. Drag the red dot on the cue ball
+- Start above the long rail. Click a target to aim, or press on the target,
+  pull down and release to shoot. Pull farther for more power. Press **V**
+  to sight along the cue or to return to the table view.
+- In cue view, drag horizontally on the cloth to aim. Drag the red dot on the cue ball
   to set spin, then pull the cue back and release to shoot. The Aim slider
   adjusts in 0.05° increments. Power, Side spin, Top / back spin and Shoot
   also work from the HUD with the keyboard.
 - Everyone sees the aim guide while the shooter lines up. The ghost ring
   shows where the cue ball will meet its first object ball, and a red ring
   marks a foul on that contact. The amber and teal lines show the object
-  ball's direction and the cue ball's response. Press **V** or choose
-  **Overhead view (V)** to plan. Press **V** again or choose **Aim view
-  (V)** to return to first-person aiming and shoot.
+  ball's direction and the cue ball's response. Both views allow shots.
 - Immersive is the starting camera preset. It follows shots from low over
   the cloth and shows the shooter's live aim. Open **Camera** between shots
-  to choose Classic for overhead coverage or Custom to set each situation
+  to choose Classic for table coverage or Custom to set each situation
   separately. Choose Stay to hold your current view through a shot. The
   browser remembers the preset and any custom settings you choose.
 - After you shoot, the camera flies to the selected view and holds for
@@ -34,8 +35,8 @@ and vary their aim, power and spin.
   fouls and who goes next. After about 2.5 seconds, play resumes and the
   card moves into the scoreboard's last three turns. Fast debug auto-play
   shortens the camera sequence and the shot card's pause.
-- Before a break or with ball-in-hand, grab the cue ball beside the spin
-  dot or choose Place cue ball. Drag the preview to an open spot and
+- Before a break or with ball-in-hand, choose Place cue ball or, in cue
+  view, grab the ball beside the spin dot. Drag the preview to an open spot and
   release to place it. A red cue ball marks an invalid spot. You can also
   click the cloth or use Along table and Across table, then confirm. Open
   Table text for ball positions and the aim angle to each object ball.

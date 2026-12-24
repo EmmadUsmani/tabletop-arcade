@@ -14,8 +14,8 @@ test("the landing page remains readable without WebGL", async ({ page }) => {
     page.getByText("Drag felt to orbit", { exact: false }),
   ).toHaveCount(0);
   await page.getByRole("button", { name: "Air hockey", exact: true }).click();
-  await page.getByRole("button",{name:"Blackjack",exact:true}).click();
-    await page.getByRole("button", { name: "Solo settings" }).click();
+  await page.getByRole("button", { name: "Blackjack", exact: true }).click();
+  await page.getByRole("button", { name: "Solo settings" }).click();
   await expect(page.getByLabel("Game")).toHaveValue("air_hockey");
   await page.getByRole("button", { name: "Play air hockey" }).click();
   await expect(page.getByRole("button", { name: "Exit game" })).toBeVisible();
@@ -38,8 +38,8 @@ test("the room and blackjack controls work without WebGL", async ({ page }) => {
     Object.defineProperty(window, "AudioContext", { value: undefined });
   });
   await page.goto("/");
-  await page.getByRole("button",{name:"Blackjack",exact:true}).click();
-    await page.getByRole("button", { name: "Host room" }).click();
+  await page.getByRole("button", { name: "Blackjack", exact: true }).click();
+  await page.getByRole("button", { name: "Host room" }).click();
   await page.getByLabel("Your nickname").fill("Rae");
   await page.getByLabel("Room name").fill("Blackjack with no WebGL");
   await page.getByRole("button", { name: "Create blackjack room" }).click();

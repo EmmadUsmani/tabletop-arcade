@@ -1,5 +1,3 @@
-import {PerspectiveCamera,Vector3,Raycaster,Plane} from "three";
-import {positionAirHockeyCamera} from "./airHockeyCamera";
 import {
   type AirHockeyRoomSnapshot,
   airHockeyPushCooldownSteps,
@@ -10,6 +8,14 @@ import {
   type Vector2,
 } from "@tabletop-arcade/shared";
 import { lazy, type PointerEvent, useEffect, useRef, useState } from "react";
+import {
+  PerspectiveCamera,
+  Plane,
+  Raycaster,
+  Vector2 as ScreenPoint,
+  Vector3,
+} from "three";
+import { positionAirHockeyCamera } from "./airHockeyCamera";
 import type { AirHockeyUpdates } from "./airHockeyUpdates";
 import { RoomView, type RoomViewProps } from "./Rooms";
 import { ScenePreview } from "./ScenePreview";
@@ -124,21 +130,46 @@ export function AirHockeyRoom({
     return () => clearInterval(timer);
   }, [active, rally, moveMallet, updates]);
 
-  function track(event:PointerEvent<HTMLElement>){
-    if(!active || locked || dragWithMouse || event.pointerType!=="mouse")return;
-    const box=event.currentTarget.getBoundingClientRect();
-    const camera=new PerspectiveCamera();
-    positionAirHockeyCamera(camera,seat,box.width/box.height,overhead?1:0);
+  const [pointer] = useState(() => ({
+    camera: new PerspectiveCamera(),
+    ray: new Raycaster(),
+    plane: new Plane(new Vector3(0, 1, 0), 0),
+    hit: new Vector3(),
+    ndc: new ScreenPoint(),
+  }));
+  function track(event: PointerEvent<HTMLElement>) {
+    if (!active || locked || dragWithMouse || event.pointerType !== "mouse")
+      return;
+    const box = event.currentTarget.getBoundingClientRect();
+    const { camera, ray, plane, hit, ndc } = pointer;
+    positionAirHockeyCamera(
+      camera,
+      seat,
+      box.width / box.height,
+      overhead ? 1 : 0,
+    );
     camera.updateMatrixWorld();
-    const ray=new Raycaster();
-    ray.setFromCamera({x:2*(event.clientX-box.left)/box.width-1,y:1-2*(event.clientY-box.top)/box.height} as import("three").Vector2,camera);
-    const point=ray.ray.intersectPlane(new Plane(new Vector3(0,1,0),0),new Vector3());
-    if(point) target.current=clampAirHockeyMallet(seat,{x:point.x,y:point.z});
+
+    ray.setFromCamera(
+      ndc.set(
+        (2 * (event.clientX - box.left)) / box.width - 1,
+        1 - (2 * (event.clientY - box.top)) / box.height,
+      ),
+      camera,
+    );
+    const point = ray.ray.intersectPlane(plane, hit);
+    if (point)
+      target.current = clampAirHockeyMallet(seat, { x: point.x, y: point.z });
   }
 
   function nudge(x: number, y: number) {
     if (!active || !updates) return;
-    if(!overhead && rink.current && rink.current.clientWidth>=rink.current.clientHeight)[x,y]=[y,-x];
+    if (
+      !overhead &&
+      rink.current &&
+      rink.current.clientWidth >= rink.current.clientHeight
+    )
+      [x, y] = [y, -x];
     const from = target.current ?? updates.latest.mallets[seat];
     target.current = clampAirHockeyMallet(seat, {
       x: from.x + x * direction,
@@ -187,6 +218,23 @@ export function AirHockeyRoom({
     dragFrom.current = { x: event.clientX, y: event.clientY };
   }
 
+  const [countdown, setCountdown] = useState(3);
+  useEffect(() => {
+    if (!serving || !updates || rally !== 0) return;
+    function update() {
+      setCountdown(
+        Math.max(
+          1,
+          Math.ceil(
+            ((updates?.latest.serveTicks ?? 0) * airHockeyStepMs) / 1000,
+          ),
+        ),
+      );
+    }
+    update();
+    const id = window.setInterval(update, 100);
+    return () => window.clearInterval(id);
+  }, [serving, updates, rally]);
   let status = "";
   if (frame?.winner != null) {
     status =
@@ -196,6 +244,12 @@ export function AirHockeyRoom({
     if (frame.lastGoal === null) status += " Your opponent left the match.";
   } else if (paused) {
     status = "Match paused while a player reconnects.";
+  } else if (
+    serving &&
+    frame?.rally === 0 &&
+    room.debugAutoplay === undefined
+  ) {
+    status = `Face-off in ${countdown}`;
   } else if (serving && frame) {
     status =
       frame.lastGoal === null
@@ -231,14 +285,19 @@ export function AirHockeyRoom({
               }
               if (event.pointerType === "mouse" && !dragWithMouse) {
                 event.preventDefault();
-                event.currentTarget.focus({preventScroll:true});track(event);pushShot();
+                event.currentTarget.focus({ preventScroll: true });
+                track(event);
+                pushShot();
                 return;
               }
               event.currentTarget.focus({ preventScroll: true });
               event.currentTarget.setPointerCapture(event.pointerId);
               dragFrom.current = { x: event.clientX, y: event.clientY };
             }}
-            onPointerMove={event=>{track(event);dragMallet(event)}}
+            onPointerMove={(event) => {
+              track(event);
+              dragMallet(event);
+            }}
             onLostPointerCapture={() => {
               dragFrom.current = undefined;
             }}
@@ -311,14 +370,14 @@ export function AirHockeyRoom({
                 {playerControls && (
                   <p id="air-hockey-instructions">
                     {locked ? (
-                      "Move mouse · Click to push · Esc to release"
+                      "Move mouse · Click · Esc to release"
                     ) : (
                       <>
                         <span className="air-hockey-key-hint">
                           {dragWithMouse
                             ? "Drag or use arrow keys"
-                            : "Move mouse · Click to push"}{" "}
-                          · Space to push
+                            : "Move mouse · Click"}{" "}
+                          or Space to push
                         </span>
                         <span className="air-hockey-touch-hint">
                           Drag to move

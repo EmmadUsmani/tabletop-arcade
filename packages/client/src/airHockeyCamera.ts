@@ -14,14 +14,26 @@ export function positionAirHockeyCamera(
 ) {
   const side = seat === 0 ? 1 : -1;
   const portrait = aspect < 1;
-  if(!portrait && overhead<1){
-    const yaw=(1-overhead)*Math.PI/2+(seat===0?0:Math.PI);
-    const tilt=.82+overhead*(Math.PI/2-.82);
-    const radius=MathUtils.lerp(Math.max(2.46,3.65/aspect),(halfLength+airHockeyGoalDepth)/(.38*.85)+.05,overhead);
-    camera.position.set(Math.sin(yaw)*Math.cos(tilt)*radius,Math.sin(tilt)*radius,Math.cos(yaw)*Math.cos(tilt)*radius);
-    camera.rotation.set(-tilt,yaw,0,"YXZ");
-    camera.fov=MathUtils.radToDeg(2*Math.atan(MathUtils.lerp(.335,.38,overhead)));
-    camera.aspect=aspect;camera.updateProjectionMatrix();return;
+  if (!portrait && overhead < 1) {
+    const yaw = ((1 - overhead) * Math.PI) / 2 + (seat === 0 ? 0 : Math.PI);
+    const tilt = 0.82 + overhead * (Math.PI / 2 - 0.82);
+    const radius = MathUtils.lerp(
+      Math.max(2.62, 4.12 / aspect),
+      (halfLength + airHockeyGoalDepth) / (0.38 * 0.85) + 0.05,
+      overhead,
+    );
+    camera.position.set(
+      Math.sin(yaw) * Math.cos(tilt) * radius,
+      Math.sin(tilt) * radius,
+      Math.cos(yaw) * Math.cos(tilt) * radius,
+    );
+    camera.rotation.set(-tilt, yaw, 0, "YXZ");
+    camera.fov = MathUtils.radToDeg(
+      2 * Math.atan(MathUtils.lerp(0.335, 0.38, overhead)),
+    );
+    camera.aspect = aspect;
+    camera.updateProjectionMatrix();
+    return;
   }
   const firstHeight = portrait ? 1.28 : 0.92;
   const firstFocus = 0.35;

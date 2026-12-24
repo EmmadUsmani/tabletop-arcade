@@ -25,12 +25,63 @@ function createIce() {
   wash.addColorStop(1, "#7b99ab");
   ink.fillStyle = wash;
   ink.fillRect(0, 0, canvas.width, canvas.height);
-  ink.fillStyle = "#91aab766";
+  for (const side of [-1, 1]) {
+    ink.save();
+    ink.translate(256, 448);
+    ink.scale(1, side);
+    const paint = side === 1 ? "#db4726" : "#037495";
+    ink.fillStyle = paint;
+    ink.globalAlpha = 0.16;
+    ink.beginPath();
+    ink.arc(0, 448, 142, Math.PI, Math.PI * 2);
+    ink.fill();
+    ink.globalAlpha = 0.8;
+    for (const x of [-1, 1]) {
+      ink.save();
+      ink.scale(x, 1);
+      ink.fillRect(243, 12, 3, 420);
+      ink.fillRect(139, 434, 106, 3);
+      for (let i = 0; i < 6; i++) {
+        ink.beginPath();
+        ink.moveTo(197, 323 + i * 15);
+        ink.lineTo(232, 304 + i * 15);
+        ink.lineTo(232, 313 + i * 15);
+        ink.lineTo(197, 332 + i * 15);
+        ink.fill();
+      }
+      ink.restore();
+    }
+    ink.restore();
+  }
+  ink.save();
+  ink.translate(256, 448);
+  ink.rotate(-Math.PI / 2);
+  ink.fillStyle = "#aac2ce";
   ink.beginPath();
-  for (let row = 12; row < canvas.height; row += 16) {
-    for (let column = 12; column < canvas.width; column += 16) {
-      ink.moveTo(column + 1.35, row);
-      ink.arc(column, row, 1.35, 0, 2 * Math.PI);
+  ink.arc(0, 0, 74, 0, 2 * Math.PI);
+  ink.fill();
+  ink.strokeStyle = "#476879";
+  ink.lineWidth = 3;
+  ink.setLineDash([3, 5]);
+  ink.beginPath();
+  ink.arc(0, 0, 90, 0, Math.PI * 2);
+  ink.stroke();
+  ink.globalAlpha = 0.7;
+  ink.fillStyle = "#284559";
+  ink.translate(-40, -40);
+  ink.scale(2, 2);
+  ink.fill(
+    new Path2D(
+      "M0 9 20 0 40 9 20 18ZM0 15 17 23V40L10 37V27L0 22ZM23 23 40 15V22L30 27V37L23 40Z",
+    ),
+  );
+  ink.restore();
+  ink.fillStyle = "#26455688";
+  ink.beginPath();
+  for (let row = 12; row < canvas.height; row += 12) {
+    for (let column = 12; column < canvas.width; column += 12) {
+      ink.moveTo(column + 1.05, row);
+      ink.arc(column, row, 1.05, 0, 2 * Math.PI);
     }
   }
   ink.fill();
@@ -156,17 +207,15 @@ export function AirHockeyRink({ onDraw }: { onDraw?: () => void }) {
           roughness={0.32}
         />
       </mesh>
-      <mesh position={[0, 0.0025, 0]}>
-        <boxGeometry args={[width, 0.001, 0.006]} />
-        <meshBasicMaterial color="#6e97ac" />
-      </mesh>
+      {[-1, 1].map((side) => (
+        <mesh key={side} position={[side * (width / 4 + 0.083), 0.0025, 0]}>
+          <boxGeometry args={[width / 2 - 0.166, 0.001, 0.004]} />
+          <meshBasicMaterial color="#45647a" />
+        </mesh>
+      ))}
       <group position={[0, 0.004, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <mesh>
           <ringGeometry args={[0.16, 0.166, 64]} />
-          <meshBasicMaterial color="#6593aa" />
-        </mesh>
-        <mesh>
-          <circleGeometry args={[0.012, 24]} />
           <meshBasicMaterial color="#6593aa" />
         </mesh>
       </group>
@@ -194,6 +243,19 @@ export function AirHockeyRink({ onDraw }: { onDraw?: () => void }) {
             >
               <boxGeometry args={[0.009, 0.002, length * 0.29]} />
               <meshBasicMaterial color={color} />
+            </mesh>
+          ))}
+          {[-0.96, -0.44, 0, 0.44, 0.96].map((z) => (
+            <mesh
+              key={z}
+              position={[side * (halfWidth + railWidth / 2), 0.034, z]}
+            >
+              <cylinderGeometry args={[0.005, 0.005, 0.002, 12]} />
+              <meshStandardMaterial
+                color="#e0e4ed"
+                metalness={0.8}
+                roughness={0.25}
+              />
             </mesh>
           ))}
           <Goal side={side} />

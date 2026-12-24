@@ -1,4 +1,3 @@
-import {Lounge} from "./Club";
 import { Billboard, Line } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
@@ -14,6 +13,7 @@ import {
 } from "@tabletop-arcade/shared";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Group } from "three";
+import { Lounge } from "./Club";
 import {
   PoolCamera,
   type PoolHudInsets,
@@ -224,12 +224,23 @@ export default function PoolScene({
         frameloop="demand"
         dpr={[1, 1.5]}
       >
-        <Lounge center={[poolTable.length/2,0,-poolTable.width/2]}/><fog attach="fog" args={["#100e10", 2.8, 8]} />
+        <Lounge center={[poolTable.length / 2, 0, -poolTable.width / 2]} />
+        <fog attach="fog" args={["#100e10", 2.8, 8]} />
         <hemisphereLight args={["#fff4d9", "#61594a", 0.68]} />
         <directionalLight
           color="#fff0d4"
-          intensity={2.15}
+          intensity={0.61}
           position={[poolKeyLight.x, poolKeyLight.y, poolKeyLight.z]}
+        />
+        <pointLight
+          position={[0.76, 1.05, -0.61]}
+          color="#fff8dd"
+          intensity={2.2}
+        />
+        <pointLight
+          position={[1.92, 1.05, -0.61]}
+          color="#ddfaff"
+          intensity={2.4}
         />
         <PoolCamera
           view={cameraView}
@@ -240,7 +251,10 @@ export default function PoolScene({
           shotTiming={shotTiming}
           reducedMotion={reducedMotion}
         />
-        <PoolTable showFloor={false} onDraw={ready ? undefined : () => setReady(true)} />
+        <PoolTable
+          showFloor={false}
+          onDraw={ready ? undefined : () => setReady(true)}
+        />
         <PoolBalls
           balls={balls}
           playback={playback}

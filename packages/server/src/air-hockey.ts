@@ -38,7 +38,12 @@ export class RoomAirHockey {
     cpuSeat?: AirHockeySeat,
   ) {
     this.serveDelayTicks = fastMotion ? 15 : airHockeyStepsPerSecond;
-    if (cpuSeat !== undefined) this.cpuSeats.add(cpuSeat);
+    if (cpuSeat !== undefined) {
+      this.cpuSeats.add(cpuSeat);
+      // Give the browser time to compile the rink before the CPU can rush center.
+      if (!fastMotion)
+        this.state = { ...this.state, serveTicks: 3 * airHockeyStepsPerSecond };
+    }
   }
 
   get frame(): AirHockeyView["frame"] {

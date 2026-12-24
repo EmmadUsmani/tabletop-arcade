@@ -13,7 +13,7 @@ const dragThreshold = 5;
 export type PoolControls =
   | {
       mode: "aim";
-      plan?:boolean;
+      plan?: boolean;
       aim: number;
       onAim: (angle: number) => void;
       onPower: (power: number) => void;
@@ -60,6 +60,7 @@ export function PoolPointer(setup: Setup) {
     const canvas = gl.domElement;
     const raycaster = new Raycaster();
     const cloth = new Plane(new Vector3(0, 1, 0));
+    const ballCenters = new Plane(new Vector3(0, 1, 0), -ballRadius);
     const hit = new Vector3();
     let gesture: Gesture | undefined;
 
@@ -71,7 +72,7 @@ export function PoolPointer(setup: Setup) {
       );
     }
 
-    function onCloth(event: PointerEvent, rect: DOMRect) {
+    function onCloth(event: PointerEvent, rect: DOMRect, surface = cloth) {
       raycaster.setFromCamera(
         new Vector2(
           ((event.clientX - rect.left) / rect.width) * 2 - 1,
@@ -79,7 +80,7 @@ export function PoolPointer(setup: Setup) {
         ),
         camera,
       );
-      return raycaster.ray.intersectPlane(cloth, hit);
+      return raycaster.ray.intersectPlane(surface, hit);
     }
 
     function pick(event: PointerEvent): Gesture | undefined {
@@ -119,13 +120,21 @@ export function PoolPointer(setup: Setup) {
       }
       if (!cue || !shot) return;
       const { direction, tipOffset, power } = shot;
-      if(controls.plan){
-        if(event.type!=="pointerdown")return;
-        const point=onCloth(event,rect);
-        if(!point)return;
-        if(Math.hypot(point.x-cue.x,point.z+cue.y)>.035)
-          controls.onAim(Math.atan2(-point.z-cue.y,point.x-cue.x)*180/Math.PI);
-        return {...pointer,kind:"cue",backward:new Vector2(0,1),initial:Math.round(power*100)};
+      if (controls.plan) {
+        if (event.type !== "pointerdown") return;
+        // Aim through the center of the ball under the pointer, above the cloth.
+        const point = onCloth(event, rect, ballCenters);
+        if (!point) return;
+        if (Math.hypot(point.x - cue.x, point.z + cue.y) > 0.035)
+          controls.onAim(
+            (Math.atan2(-point.z - cue.y, point.x - cue.x) * 180) / Math.PI,
+          );
+        return {
+          ...pointer,
+          kind: "cue",
+          backward: new Vector2(0, 1),
+          initial: Math.round(power * 100),
+        };
       }
       const { x: cueX, y: cueY } = cue;
       function local(x: number, y: number, right: number) {

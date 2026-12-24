@@ -157,6 +157,7 @@ test("two players aim and shoot 8-ball, then place the cue after a foul", async 
     await expect(
       controls(guest).getByRole("button", { name: "Shoot" }),
     ).toHaveCount(0);
+    await controls(host).getByRole("button", { name: "Cue view" }).click();
     await expectPoolScene(host, "aim");
     await expectPoolScene(guest, "overhead");
     await controls(guest).getByRole("button", { name: "Table text" }).click();
@@ -185,12 +186,12 @@ test("two players aim and shoot 8-ball, then place the cue after a foul", async 
       .toBe(false);
     await aim.press("ArrowRight");
     await expect(aim).toHaveValue("6.05");
-    await controls(host).getByRole("button", { name: "Overhead view" }).click();
+    await controls(host).getByRole("button", { name: "Table view" }).click();
     await expectPoolScene(host, "overhead");
     await expect(
       controls(host).getByRole("button", { name: "Shoot" }),
-    ).toHaveCount(0);
-    await controls(host).getByRole("button", { name: "Aim view" }).click();
+    ).toBeEnabled();
+    await controls(host).getByRole("button", { name: "Cue view" }).click();
     await expect(aim).toHaveValue("6.05");
 
     const aimedTable = await canvas.screenshot();
@@ -294,9 +295,9 @@ test("two players aim and shoot 8-ball, then place the cue after a foul", async 
     await controls(guest)
       .getByRole("button", { name: "Confirm placement" })
       .click();
-    await expectPoolScene(guest, "aim");
+    await expectPoolScene(guest, "overhead");
     await guest.reload();
-    await expectPoolScene(guest, "aim");
+    await expectPoolScene(guest, "overhead");
     await expect(
       controls(guest).getByRole("button", { name: "Shoot", exact: true }),
     ).toBeInViewport();
@@ -308,12 +309,12 @@ test("two players aim and shoot 8-ball, then place the cue after a foul", async 
       await guest.screenshot({ path: "docs/screenshots/pool-aim-narrow.png" });
     }
     await guest.setViewportSize({ width: 390, height: 700 });
-    await expectPoolScene(guest, "aim");
+    await expectPoolScene(guest, "overhead");
     await expect(
       controls(guest).getByRole("button", { name: "Shoot", exact: true }),
     ).toBeInViewport();
     await guest.setViewportSize({ width: 568, height: 320 });
-    await expectPoolScene(guest, "aim");
+    await expectPoolScene(guest, "overhead");
     await expect(
       controls(guest).getByRole("button", { name: "Shoot", exact: true }),
     ).toBeInViewport({ ratio: 1 });
@@ -401,6 +402,7 @@ test("cue and spin drags share the aim guide and a narrow ball drag places it", 
     const invite = await createPool(host, "private");
     await joinPool(guest, invite, "Lee");
     await host.getByRole("button", { name: "Start game" }).click();
+    await controls(host).getByRole("button", { name: "Cue view" }).click();
     await expectPoolScene(host, "aim");
     await expectPoolScene(guest, "overhead");
     await expect(table(guest)).toHaveAttribute("data-camera", "shooter");
@@ -454,10 +456,10 @@ test("cue and spin drags share the aim guide and a narrow ball drag places it", 
     await expect
       .poll(() => aimUpdates.at(-1)?.shot?.direction.y)
       .toBeGreaterThan(0.01);
-    await hostHud.getByRole("button", { name: "Overhead view" }).click();
+    await hostHud.getByRole("button", { name: "Table view" }).click();
     await expectPoolScene(host, "overhead");
     const guideFrame = await guestCanvas.screenshot();
-    await hostHud.getByRole("button", { name: "Aim view" }).click();
+    await hostHud.getByRole("button", { name: "Cue view" }).click();
     await host.mouse.move(666, 606);
     await expect.poll(() => cursor(host)).toBe("grab");
     await host.mouse.down();
@@ -519,7 +521,7 @@ test("cue and spin drags share the aim guide and a narrow ball drag places it", 
       type: "touchEnd",
       touchPoints: [],
     });
-    await expectPoolScene(guest, "aim");
+    await expectPoolScene(guest, "overhead");
     await expect
       .poll(() => guestViews.at(-1)?.pool.state.balls[0]?.number)
       .toBe(0);
@@ -555,7 +557,7 @@ test("a solo host can seat and play 8-ball against a medium CPU", async ({
   await page.setViewportSize({ width: 390, height: 844 });
   if (process.env.UPDATE_SCREENSHOTS === "1") {
     await page.emulateMedia({ reducedMotion: "no-preference" });
-    await expectPoolScene(page, "aim");
+    await expectPoolScene(page, "overhead");
   }
   await missPoolBreak(page);
   await expect(
@@ -617,7 +619,7 @@ test("single-player pool starts a 9-ball rack and plays to a winner", async ({
   );
   await expect(page.getByLabel("Invite link")).toHaveCount(0);
   if (process.env.UPDATE_SCREENSHOTS === "1") {
-    await expectPoolScene(page, "aim");
+    await expectPoolScene(page, "overhead");
     await page.screenshot({ path: "docs/screenshots/pool-solo-desktop.png" });
   }
 
@@ -845,6 +847,7 @@ test("a Pool shot plays from the same server frames in three browsers", async ({
       host.getByRole("heading", { name: "Players 3/6" }),
     ).toBeVisible();
     await host.getByRole("button", { name: "Start game" }).click();
+    await controls(host).getByRole("button", { name: "Cue view" }).click();
     await Promise.all([
       expectPoolScene(host, "aim"),
       expectPoolScene(guest, "overhead"),
@@ -996,8 +999,9 @@ test("V switches the pool planning view and preserves saved camera settings", as
 }) => {
   await page.goto("/debug");
   await page.getByRole("button", { name: "Play pool" }).click();
-  await expectPoolScene(page, "aim");
+  await expectPoolScene(page, "overhead");
 
+  await page.keyboard.press("v");
   const cameraButton = page.getByRole("button", {
     name: "Camera",
     exact: true,
@@ -1009,10 +1013,10 @@ test("V switches the pool planning view and preserves saved camera settings", as
   await page.keyboard.press("Escape");
 
   const hud = controls(page);
-  const overhead = hud.getByRole("button", { name: "Overhead view (V)" });
-  const aim = hud.getByRole("button", { name: "Aim view (V)" });
+  const overhead = hud.getByRole("button", { name: "Table view (V)" });
+  const aim = hud.getByRole("button", { name: "Cue view (V)" });
   await expect(overhead).toHaveAttribute("aria-keyshortcuts", "V");
-  await expect(hud.getByText(/V switches view/)).toBeVisible();
+  await expect(hud.getByText(/Drag cloth to aim/)).toBeVisible();
   for (const key of ["Control+v", "Alt+v", "Meta+v"]) {
     await page.keyboard.press(key);
     await expect(table(page)).toHaveAttribute("data-camera", "aim");
@@ -1032,7 +1036,7 @@ test("V switches the pool planning view and preserves saved camera settings", as
   await expect(table(page)).toHaveAttribute("data-camera", "overhead");
   await expect(
     hud.getByRole("button", { name: "Shoot", exact: true }),
-  ).toHaveCount(0);
+  ).toBeEnabled();
   await page.keyboard.press("v");
   await expect(overhead).toBeVisible();
   await expect(table(page)).toHaveAttribute("data-camera", "aim");
@@ -1040,7 +1044,7 @@ test("V switches the pool planning view and preserves saved camera settings", as
   await page.keyboard.press("v");
   await expect(aim).toBeVisible();
   await page.reload();
-  await expectPoolScene(page, "aim");
+  await expectPoolScene(page, "overhead");
   await cameraButton.click();
   await expect(cameraMenu.getByLabel("Preset")).toHaveValue("custom");
   await expect(cameraMenu.getByLabel("My shots")).toHaveValue("stay");
@@ -1065,6 +1069,7 @@ test("pool defaults to Immersive and saves camera presets per browser", async ({
     const invite = await createPool(host, "private");
     await joinPool(guest, invite, "Lee");
     await host.getByRole("button", { name: "Start game" }).click();
+    await controls(host).getByRole("button", { name: "Cue view" }).click();
     await Promise.all([
       expectPoolScene(host, "aim"),
       expectPoolScene(guest, "overhead"),
@@ -1114,10 +1119,10 @@ test("pool defaults to Immersive and saves camera presets per browser", async ({
       .toBe(false);
 
     // The planning peek keeps the shared aim live. Placement uses overhead.
-    await hostHud.getByRole("button", { name: "Overhead view" }).click();
+    await hostHud.getByRole("button", { name: "Table view" }).click();
     await expect(table(host)).toHaveAttribute("data-camera", "overhead");
     await expect(table(guest)).toHaveAttribute("data-camera", "shooter");
-    await hostHud.getByRole("button", { name: "Aim view" }).click();
+    await hostHud.getByRole("button", { name: "Cue view" }).click();
     await hostHud.getByRole("button", { name: "Place cue ball" }).click();
     await expect(table(host)).toHaveAttribute("data-camera", "overhead");
     await expect(table(guest)).toHaveAttribute("data-camera", "overhead");
@@ -1165,13 +1170,13 @@ test("pool defaults to Immersive and saves camera presets per browser", async ({
       ]);
     }
     await expect(table(host)).toHaveAttribute("data-camera", "shooter");
-    await expect(table(guest)).toHaveAttribute("data-camera", "aim");
+    await expect(table(guest)).toHaveAttribute("data-camera", "overhead");
     await expect(
       controls(guest).getByRole("button", { name: "Shoot", exact: true }),
     ).toBeEnabled();
 
     await guest.reload();
-    await expectPoolScene(guest, "aim");
+    await expectPoolScene(guest, "overhead");
     const saved = await cameraMenu(guest);
     await expect(saved.getByLabel("Preset")).toHaveValue("custom");
     await expect(saved.getByLabel("My shots")).toHaveValue("overhead");

@@ -71,15 +71,18 @@ function createFelt() {
     ink.fillText(cardSymbols[suit], x, -0.54);
   }
 
-  ink.fillStyle="#e8c38b";
-  ink.font="bold .25px Georgia";ink.fillText("BLACKJACK   PAYS   3  :  2",0,.03);
-  ink.font=".16px Georgia";ink.fillText("DEALER STANDS ON ALL 17s",0,.32);
-  const image=ink.getImageData(0,0,canvas.width,canvas.height);
-  for(let i=0;i<image.data.length;i+=4){
-    const grain=(Math.random()-.5)*18;
-    for(let j=0;j<3;j++)image.data[i+j]=image.data[i+j]!+grain;
+  ink.fillStyle = "#e8c38b";
+  ink.font = "bold .25px Georgia";
+  ink.fillText("BLACKJACK   PAYS   3  :  2", 0, 0.03);
+  ink.font = ".16px Georgia";
+  ink.fillText("DEALER STANDS ON ALL 17s", 0, 0.32);
+  const image = ink.getImageData(0, 0, canvas.width, canvas.height);
+  for (let i = 0; i < image.data.length; i += 4) {
+    const grain = (Math.random() - 0.5) * 18;
+    for (let j = 0; j < 3; j++)
+      image.data[i + j] = (image.data[i + j] ?? 0) + grain;
   }
-  ink.putImageData(image,0,0);
+  ink.putImageData(image, 0, 0);
   const map = new CanvasTexture(canvas);
   map.colorSpace = SRGBColorSpace;
   map.anisotropy = 4;
@@ -92,7 +95,8 @@ export function BlackjackSurface({ onDraw }: { onDraw?: () => void }) {
 
   return (
     <>
-      <ambientLight intensity={0.3} /><pointLight position={[0,3,1]} intensity={16} color="#ffffe2"/>
+      <ambientLight intensity={0.3} />
+      <pointLight position={[0, 3, 1]} intensity={16} color="#ffffe2" />
       <directionalLight
         castShadow
         position={[-3, 6, 3]}
@@ -116,7 +120,12 @@ export function BlackjackSurface({ onDraw }: { onDraw?: () => void }) {
         </group>
       ))}
       <group scale={[tableScale.x, 1, tableScale.z]}>
-        {[3.413,3.593].map(r=><mesh key={r} rotation-x={-Math.PI/2} position-y={.067}><torusGeometry args={[r,.009,8,160]}/><meshStandardMaterial color="#bd9049" metalness={.6}/></mesh>)}
+        {[3.413, 3.593].map((r) => (
+          <mesh key={r} rotation-x={-Math.PI / 2} position-y={0.067}>
+            <torusGeometry args={[r, 0.009, 8, 160]} />
+            <meshStandardMaterial color="#bd9049" metalness={0.6} />
+          </mesh>
+        ))}
         <mesh position={[0, -0.23, 0]} receiveShadow>
           <cylinderGeometry args={[3.65, 3.46, 0.31, 96]} />
           <meshStandardMaterial color="#523326" roughness={0.52} />

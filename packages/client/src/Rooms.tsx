@@ -148,7 +148,7 @@ function RoomSettingFields({
 }
 
 interface EntryProps {
- initialJoin?:boolean;
+  initialJoin?: boolean;
   act: (
     intent: Extract<RoomIntent, { type: "create_room" | "join_room" }>,
   ) => void;
@@ -164,7 +164,7 @@ interface EntryProps {
 }
 
 export function RoomEntry({
- initialJoin,
+  initialJoin,
   act,
   debug,
   invite,
@@ -176,7 +176,9 @@ export function RoomEntry({
   onGameChange,
   onBack,
 }: EntryProps) {
-  const [mode, setMode] = useState<"create" | "join">(initialJoin?"join":"create");
+  const [mode, setMode] = useState<"create" | "join">(
+    initialJoin ? "join" : "create",
+  );
   const [error, setError] = useState("");
   const nicknameInput = useRef<HTMLInputElement>(null);
   const joinMode = !!invite || mode === "join";
