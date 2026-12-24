@@ -237,7 +237,10 @@ export function PoolRoom({
     const measure = () => {
       const surface = root.getBoundingClientRect();
       const top = Math.ceil(
-        upperHud.getBoundingClientRect().bottom - surface.top,
+        Math.max(
+          upperHud.getBoundingClientRect().bottom,
+          header.getBoundingClientRect().bottom,
+        ) - surface.top,
       );
       const bottom = Math.ceil(
         surface.bottom - controls.getBoundingClientRect().top,
@@ -280,7 +283,7 @@ export function PoolRoom({
         ? "place"
         : requestedView?.revision === revision
           ? requestedView.value
-          : "aim";
+          : "overhead";
   const shot = useMemo(
     () => ({
       direction: aimDirection(aim),
@@ -299,7 +302,7 @@ export function PoolRoom({
     !!state &&
     !!placePoolCueBall(state, playerId, position);
   const canAim = ownTurn && cue !== undefined && view !== "place";
-  const showShotControls = view === "aim" && canAim;
+  const showShotControls = canAim;
   const canShoot = showShotControls && !disabled;
   const shownShot = playback
     ? undefined
@@ -371,6 +374,20 @@ export function PoolRoom({
   }
 
   const handleViewShortcut = useEffectEvent((event: KeyboardEvent) => {
+    if (
+      canShoot &&
+      !event.repeat &&
+      !event.altKey &&
+      !event.metaKey &&
+      !event.ctrlKey &&
+      (event.target === document.body ||
+        event.target instanceof HTMLHeadingElement) &&
+      event.code === "Space"
+    ) {
+      event.preventDefault();
+      shoot(power);
+      return;
+    }
     if (
       !canAim ||
       disabled ||
@@ -463,6 +480,7 @@ export function PoolRoom({
                 canShoot
                   ? {
                       mode: "aim",
+                      plan: view === "overhead",
                       aim,
                       onAim: changeAim,
                       onPower: setPower,
@@ -619,8 +637,9 @@ export function PoolRoom({
                     }}
                   >
                     <p className="pool-hint">
-                      Drag the cloth to aim, the dot for spin, or pull and
-                      release the cue. V switches view.
+                      {view === "overhead"
+                        ? "Click felt to aim · Pull cue to shoot"
+                        : "Drag to aim · Shift for precision · Pull cue to shoot"}
                     </p>
                     <div className="pool-range-grid">
                       <label>

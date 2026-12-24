@@ -102,10 +102,26 @@ bands(161,[(ink,3),('36616a',3),('204152',7),('132036',6),('44293d',4),(dark,120
 for y in range(184,300,9):
  for x in range(rand(-90,-1),481,92):
   box(x,y,91,8,r.choice(['3d273b','312439','392539']));box(x+4,y+1,77,1,'462a3d')
+carriage=im.copy()
 for x,n in [(33,1),(444,2)]:
  cat(x,143,n)
  box(x-28,146,57,3,brass);box(x-28,149,57,4,ink)
 im.save('cabin.png')
+im=carriage;d=ImageDraw.Draw(im)
+for x,n in [(36,1),(444,2)]:
+ cat(x,99,n)
+ box(x-27,102,55,2,'fdae59')
+im.save('salon.png')
+# Four held poses for a moving reflection, all aligned to the room grid.
+start(480*4,300)
+glint=Random(27)
+for i in range(62):
+ x=glint.randint(21,458);y=glint.randint(81,97)
+ if abs(x-157)<15 or abs(x-322)<15 or x<62 or x>416:continue
+ for f in range(4):
+  length=[1,4,7,2][(i+f)%4]
+  box(f*480+x-length//2,y,length,1,'ffe693' if abs(x-352)<28 else 'fc9a7c')
+im.save('ripples.png')
 # Platform and train exterior
 start(480,300);sky(397)
 for x in [14,442]:
@@ -191,6 +207,6 @@ for offset,pad,c in [(6,3,ink),(3,3,ink),(0,3,ink),(4,0,'9e3d46'),(2,0,'e46842')
   for j,row in enumerate(letters[ch]):
    for k in range(5):
     if row & (16>>k):
-     x=71+i*24+k*4+(6 if i>=8 else 0);y=29+j*5+offset
+     x=67+i*24+k*4+(13 if i>=8 else 0);y=29+j*5+offset
      box(x-pad,y-pad,4+pad*2,5+pad*2,c or (('fffbd2' if j<4 else 'ffdb92') if i<8 else ('ffdc62' if j<4 else 'ff9b42')))
 im.save('limited.png')

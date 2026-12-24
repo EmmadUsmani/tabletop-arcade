@@ -1,5 +1,5 @@
 import { Html, RoundedBox, useCursor } from "@react-three/drei";
-import { useThree } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import {
   type BlackjackOutcome,
   type BlackjackView,
@@ -52,13 +52,45 @@ const outcomeLabels: Record<BlackjackOutcome, string> = {
   loss: "Loss",
 };
 
-export function SeatCamera({ angle }: { angle: number }) {
+export function SeatCamera({
+  angle,
+  lean = false,
+}: {
+  angle: number;
+  lean?: boolean;
+}) {
+  const invalidate = useThree((s) => s.invalidate);
+  const amount = useRef(0);
   const camera = useThree(({ camera }) => camera);
   const { width, height } = useThree(({ size }) => size);
   useLayoutEffect(() => {
     if (!(camera instanceof PerspectiveCamera) || !width || !height) return;
     positionBlackjackCamera(camera, angle, width, height);
   }, [angle, camera, height, width]);
+  useLayoutEffect(() => {
+    if (lean || amount.current > 0) invalidate();
+  }, [lean, invalidate]);
+  useFrame((_, delta) => {
+    if (!(camera instanceof PerspectiveCamera)) return;
+    const next = lean && width > 1050 && height > 650 ? 1 : 0;
+    if (amount.current === next) return;
+    const jump = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const step = jump ? 1 : Math.min(delta, 0.05) * 2;
+    amount.current +=
+      Math.sign(next - amount.current) *
+      Math.min(step, Math.abs(next - amount.current));
+    const t = amount.current ** 2 * (3 - 2 * amount.current);
+    camera.zoom = 1 + t * 0.15;
+    camera.setViewOffset(
+      width,
+      height,
+      0,
+      height * (0.034 + t * 0.045),
+      width,
+      height,
+    );
+    invalidate();
+  });
   return null;
 }
 
@@ -398,7 +430,15 @@ export function BlackjackTable({
 
   return (
     <>
-      <SeatCamera angle={seatAngles[ownIndex] ?? 0} />
+      <SeatCamera
+        angle={seatAngles[ownIndex] ?? 0}
+        lean={
+          turn?.playerId === playerId &&
+          !!turn &&
+          players.length <= 3 &&
+          ownIndex === 0
+        }
+      />
       <DealerPieces
         view={view}
         step={step}
@@ -496,7 +536,7 @@ export function BlackjackTable({
                   // biome-ignore lint/suspicious/noArrayIndexKey: Labels follow each hand's slot on the felt.
                   key={handIndex}
                   portal={labelLayer}
-                  position={[handOffset(handIndex, hands.length), 0.055, -0.66]}
+                  position={[handOffset(handIndex, hands.length), 0.055, -0.8]}
                   active={currentHand}
                   className={
                     hands.length > 1

@@ -6,6 +6,7 @@ import {
 } from "@tabletop-arcade/shared";
 import { type Ref, useEffect, useMemo } from "react";
 import { CanvasTexture, type Group, SRGBColorSpace } from "three";
+import { Contact } from "./CarriageLight";
 import { cuePullback, cueSpinPoint } from "./PoolPointer";
 import { poolBallColor } from "./poolBallColors";
 
@@ -34,7 +35,7 @@ function ballTexture(number: number) {
     context.fillRect(0, 33, canvas.width, 62);
   }
   if (number) {
-    for (const x of [0, 64, 128, 192, 256]) {
+    for (const x of [64, 192]) {
       context.fillStyle = "#fff6df";
       context.beginPath();
       context.arc(x, 64, 20, 0, 2 * Math.PI);
@@ -44,6 +45,7 @@ function ballTexture(number: number) {
       context.textAlign = "center";
       context.textBaseline = "middle";
       context.fillText(String(number), x, 65);
+      if (number === 6 || number === 9) context.fillRect(x - 6, 75, 12, 1.5);
     }
   } else {
     context.fillStyle = "#c8bea6";
@@ -74,6 +76,7 @@ export function PoolBallModel({
 
   return (
     <group ref={groupRef} position={[position.x, 0, -position.y]}>
+      <Contact radius={ballRadius} />{" "}
       <mesh
         rotation={[-Math.PI / 2, 0, shadowAngle]}
         position={[shadowX, 0.0014, shadowZ]}
@@ -83,18 +86,18 @@ export function PoolBallModel({
         <meshBasicMaterial
           color="#0a2119"
           transparent
-          opacity={0.38}
+          opacity={0.14}
           depthWrite={false}
         />
       </mesh>
       <group ref={sphereRef} position={[0, ballRadius, 0]}>
         {/* The cue emblem starts just to the side of the break's strike point. */}
         <mesh rotation={number ? [0.64, 0.28, 0.47] : [0, Math.PI - 0.38, 0]}>
-          <sphereGeometry args={[ballRadius, 32, 24]} />
+          <sphereGeometry args={[ballRadius, 56, 40]} />
           <meshStandardMaterial
             map={texture}
             color={texture ? "#fff" : poolBallColor(number)}
-            roughness={0.36}
+            roughness={0.145}
           />
         </mesh>
       </group>
@@ -121,7 +124,7 @@ export function PoolCueModel({
     >
       {showSpin && (
         <mesh position={cueSpinPoint(tipOffset)}>
-          <sphereGeometry args={[0.0042, 16, 10]} />
+          <sphereGeometry args={[0.0026, 16, 10]} />
           <meshBasicMaterial color="#9a3e35" />
         </mesh>
       )}

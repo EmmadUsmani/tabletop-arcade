@@ -7,7 +7,14 @@ import {
   otherAirHockeySeat,
   type Vector2,
 } from "@tabletop-arcade/shared";
-import { lazy, type PointerEvent, useEffect, useRef, useState } from "react";
+import {
+  lazy,
+  type PointerEvent,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+} from "react";
 import type { AirHockeyUpdates } from "./airHockeyUpdates";
 import { RoomView, type RoomViewProps } from "./Rooms";
 import { ScenePreview } from "./ScenePreview";
@@ -55,6 +62,11 @@ export function AirHockeyRoom({
   const [overhead, setOverhead] = useState(false);
   const direction = seat === 0 ? 1 : -1;
 
+  const handlePush = useEffectEvent(() => pushShot());
+  const handleNudge = useEffectEvent((key: string) => {
+    const offset = keyMotion[key];
+    if (offset) nudge(offset.x, offset.y);
+  });
   useEffect(() => {
     const element = rink.current;
     if (!element) return;
@@ -71,7 +83,10 @@ export function AirHockeyRoom({
       if (event.key === "Escape" && hasLock) {
         document.exitPointerLock();
       } else if (
-        (hasLock || document.activeElement === element) &&
+        (hasLock ||
+          document.activeElement === element ||
+          document.activeElement === document.body ||
+          document.activeElement instanceof HTMLHeadingElement) &&
         event.key.toLowerCase() === "v" &&
         !event.altKey &&
         !event.ctrlKey &&
@@ -79,6 +94,16 @@ export function AirHockeyRoom({
         !event.repeat
       ) {
         setOverhead((current) => !current);
+      } else if (
+        (document.activeElement === document.body ||
+          document.activeElement instanceof HTMLHeadingElement) &&
+        (event.code === "Space" || keyMotion[event.key])
+      ) {
+        element?.focus({ preventScroll: true });
+        event.preventDefault();
+        if (event.code === "Space") {
+          if (!event.repeat) handlePush();
+        } else handleNudge(event.key);
       }
     }
     document.addEventListener("pointerlockchange", lockChanged);
@@ -216,7 +241,8 @@ export function AirHockeyRoom({
               }
               if (event.pointerType === "mouse" && !dragWithMouse) {
                 event.preventDefault();
-                lockMouse();
+                event.currentTarget.focus({ preventScroll: true });
+                pushShot();
                 return;
               }
               event.currentTarget.focus({ preventScroll: true });
@@ -302,8 +328,8 @@ export function AirHockeyRoom({
                         <span className="air-hockey-key-hint">
                           {dragWithMouse
                             ? "Drag or use arrow keys"
-                            : "Arrow keys to move"}{" "}
-                          · Space to push
+                            : "Move mouse or arrows · Click or"}{" "}
+                          Space to push
                         </span>
                         <span className="air-hockey-touch-hint">
                           Drag to move

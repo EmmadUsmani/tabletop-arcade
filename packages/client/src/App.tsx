@@ -58,9 +58,6 @@ export function App() {
     </span>
   );
 
-  useEffect(() => {
-    if (membership) setMode(undefined);
-  }, [membership]);
   if (membership) {
     const { room, playerId, blackjack } = membership;
     const viewProps = {
@@ -112,6 +109,7 @@ export function App() {
 
   return (
     <div className="menu-screen">
+      <header className="station-status">{connectionStatus}</header>
       <main className="menu-main">
         {restoring ? (
           <p className="seat-restoring">Rejoining your seat…</p>

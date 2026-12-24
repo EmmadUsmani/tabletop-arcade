@@ -22,7 +22,7 @@ function createCardFace(rank: string, suit: string, color: string) {
     throw new Error("A 2D canvas is required to draw the preview cards.");
   }
 
-  ink.fillStyle = rank ? "#fff5dc" : "#502c27";
+  ink.fillStyle = rank ? "#fff5dc" : "#672937";
   ink.fillRect(0, 0, canvas.width, canvas.height);
   ink.strokeStyle = "#dfcfab";
   ink.lineWidth = 2;
@@ -32,7 +32,43 @@ function createCardFace(rank: string, suit: string, color: string) {
   ink.textAlign = "center";
   ink.font = "140px Georgia, serif";
   if (rank) {
-    ink.fillText(suit, 128, 201);
+    const value = Number(rank);
+    if (value >= 2 && value <= 10) {
+      const pip = (x: number, y: number) => {
+        ink.save();
+        ink.translate(x, y);
+        if (y > 192) ink.rotate(Math.PI);
+        ink.font = "65px Georgia,serif";
+        ink.fillText(suit, 0, 0);
+        ink.restore();
+      };
+      const rows = value < 4 ? 0 : value < 6 ? 2 : value < 9 ? 3 : 4;
+      if (!rows) {
+        pip(128, 75);
+        pip(128, 309);
+      }
+      for (let row = 0; row < rows; row++) {
+        for (const x of [81, 175]) pip(x, 80 + (224 * row) / (rows - 1));
+      }
+      if ([3, 5, 9].includes(value)) pip(128, 192);
+      if (value === 7 || value === 8) pip(128, 136);
+      if (value === 8) pip(128, 248);
+      if (value === 10) {
+        pip(128, 117);
+        pip(128, 267);
+      }
+    } else {
+      ink.fillText(suit, 128, 201);
+      if (rank !== "A") {
+        ink.font = "bold 54px Georgia, serif";
+        ink.fillText(rank, 128, 91);
+        ink.save();
+        ink.translate(128, 293);
+        ink.rotate(Math.PI);
+        ink.fillText(rank, 0, 0);
+        ink.restore();
+      }
+    }
   } else {
     ink.strokeStyle = "#d3a977";
     ink.strokeRect(19, 19, 218, 346);
@@ -55,10 +91,10 @@ function createCardFace(rank: string, suit: string, color: string) {
   }
 
   const drawCorner = () => {
-    ink.font = "bold 48px Georgia, serif";
-    ink.fillText(rank, 39, 47);
-    ink.font = "38px Georgia, serif";
-    ink.fillText(suit, 39, 88);
+    ink.font = "bold 65px Arial, sans-serif";
+    ink.fillText(rank, 44, 52, 66);
+    ink.font = "48px Georgia, serif";
+    ink.fillText(suit, 44, 104);
   };
 
   if (rank) {

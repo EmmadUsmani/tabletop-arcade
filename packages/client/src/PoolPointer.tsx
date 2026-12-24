@@ -14,6 +14,7 @@ export type PoolControls =
   | {
       mode: "aim";
       aim: number;
+      plan?: boolean;
       onAim: (angle: number) => void;
       onPower: (power: number) => void;
       onTip: (tip: PoolVector) => void;
@@ -194,10 +195,21 @@ export function PoolPointer(setup: Setup) {
           );
     }
 
+    function planAim(event: PointerEvent) {
+      const { controls, cue } = latest.current;
+      if (controls.mode !== "aim" || !controls.plan || !cue) return false;
+      const point = onCloth(event, canvas.getBoundingClientRect());
+      if (point)
+        controls.onAim(
+          (Math.atan2(-point.z - cue.y, point.x - cue.x) * 180) / Math.PI,
+        );
+      return true;
+    }
     function start(event: PointerEvent) {
       if (!event.isPrimary || event.button !== 0 || gesture) return;
       gesture = pick(event);
       if (!gesture) return;
+      if (gesture.kind === "aim") planAim(event);
       canvas.setPointerCapture(event.pointerId);
       if (gesture.kind !== "aim") canvas.style.cursor = "grabbing";
       const { controls } = latest.current;
@@ -227,8 +239,11 @@ export function PoolPointer(setup: Setup) {
       }
       switch (gesture.kind) {
         case "aim":
+          if (planAim(event)) break;
           controls.onAim(
-            gesture.angle - (event.clientX - gesture.start.x) * 0.15,
+            gesture.angle -
+              (event.clientX - gesture.start.x) *
+                (event.shiftKey ? 0.022 : 0.15),
           );
           break;
         case "spin": {

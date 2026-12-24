@@ -54,12 +54,12 @@ function setTarget(
     camera.fov = portrait ? 54 : 42;
     const behindCue = distanceToEdge(cue, { x: -x, y: -y }, 0);
     camera.position.set(
-      cue.x - x * 0.42,
-      0.137 + Math.max(0, 0.24 - behindCue) * 0.9,
-      -cue.y + y * 0.42,
+      cue.x - x * 0.62,
+      0.305 + Math.max(0, 0.24 - behindCue) * 0.9,
+      -cue.y + y * 0.62,
     );
     camera.up.set(0, 1, 0);
-    focus.set(cue.x + x * 0.84, ballRadius, -cue.y - y * 0.84);
+    focus.set(cue.x + x * 0.54, ballRadius, -cue.y - y * 0.54);
     camera.lookAt(focus);
     const offset = portrait
       ? size.height < 760
@@ -67,7 +67,7 @@ function setTarget(
         : 0.12
       : size.height < 480
         ? 0.1
-        : 0.035;
+        : 0.072;
     camera.setViewOffset(
       size.width,
       size.height,
@@ -117,7 +117,14 @@ function setTarget(
         (onScreenHeight + 2 * poolRailWidth) / tableHeight,
       ) /
       (2 * Math.tan((Math.PI * camera.fov) / 360));
-    camera.position.set(tableCenter.x, height, -tableCenter.y);
+    // Keep the long cushions readable and leave the near edge clear of the controls.
+    if (!portrait)
+      camera.position.set(
+        tableCenter.x,
+        height * 0.875,
+        -tableCenter.y + height * 0.62,
+      );
+    else camera.position.set(tableCenter.x, height, -tableCenter.y);
     camera.up.set(portrait ? 1 : 0, 0, portrait ? 0 : -1);
     focus.set(tableCenter.x, 0, -tableCenter.y);
     camera.lookAt(focus);

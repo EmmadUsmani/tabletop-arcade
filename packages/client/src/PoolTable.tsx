@@ -1,6 +1,8 @@
 import { RoundedBox } from "@react-three/drei";
 import { poolTable } from "@tabletop-arcade/shared";
-import { BackSide, Vector2 } from "three";
+import { useEffect, useMemo } from "react";
+import { BackSide, CanvasTexture, SRGBColorSpace, Vector2 } from "three";
+import { useBilliardCloth } from "./CarriageLight";
 import {
   poolPocketCaps,
   poolRailWidth,
@@ -46,6 +48,47 @@ const pocketLiners = pockets.map(({ captureRadius }) => [
   new Vector2(captureRadius, 0.001),
 ]);
 
+// Follow the long axis of each rail with irregular ribbons of veneer.
+function makeVeneer() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1536;
+  canvas.height = 768;
+  const ink = canvas.getContext("2d");
+  if (ink) {
+    const pixels = ink.createImageData(canvas.width, canvas.height);
+    for (let j = 0; j < canvas.height; j++)
+      for (let i = 0; i < canvas.width; i++) {
+        const side =
+          Math.min(i, canvas.width - i) < Math.min(j, canvas.height - j);
+        const u = side ? j : i,
+          v = side ? i : j;
+        const w =
+          v +
+          4 * Math.sin(0.009 * u + 0.025 * v) +
+          Math.sin(0.013 * u + 0.065 * v);
+        const grain =
+          10 * Math.sin(w * 0.38) +
+          5 * Math.sin(w * 1.7) +
+          6 * Math.cos(w * 0.074) +
+          4 * Math.sin(w * 2.55);
+        const p = (j * canvas.width + i) * 4;
+        pixels.data[p] = 105 + grain;
+        pixels.data[p + 1] = 47 + grain * 0.75;
+        pixels.data[p + 2] = 33 + grain * 0.47;
+        pixels.data[p + 3] = 255;
+      }
+    ink.putImageData(pixels, 0, 0);
+  }
+  const map = new CanvasTexture(canvas);
+  map.colorSpace = SRGBColorSpace;
+  map.anisotropy = 8;
+  map.repeat.set(
+    1 / (length + 2 * poolRailWidth),
+    1 / (width + 2 * poolRailWidth),
+  );
+  map.offset.copy(map.repeat).multiplyScalar(poolRailWidth);
+  return map;
+}
 function CabinetBase() {
   return (
     <>
@@ -93,6 +136,10 @@ export default function PoolTable({
   onDraw?: () => void;
   showFloor?: boolean;
 }) {
+  const wood = useMemo(makeVeneer, []);
+  useEffect(() => () => wood.dispose(), [wood]);
+  const clothMap = useBilliardCloth(length, width);
+  useEffect(() => () => clothMap.dispose(), [clothMap]);
   return (
     <>
       {showFloor && (
@@ -118,14 +165,14 @@ export default function PoolTable({
         </mesh>
         <mesh onAfterRender={onDraw}>
           <shapeGeometry args={[cloth, 16]} />
-          <meshStandardMaterial color="#165e47" roughness={0.98} />
+          <meshStandardMaterial map={clothMap} roughness={0.98} />
         </mesh>
         <mesh position={[0, 0, -0.053]}>
           <extrudeGeometry args={[rail, railDepth]} />
           <meshStandardMaterial
             attach="material-0"
-            color="#774530"
-            roughness={0.48}
+            map={wood}
+            roughness={0.22}
           />
           <meshStandardMaterial
             attach="material-1"
@@ -143,14 +190,14 @@ export default function PoolTable({
         </mesh>
         <mesh position={[0, 0, 0.004]}>
           <extrudeGeometry args={[cushionFaces, cushionDepth]} />
-          <meshStandardMaterial color="#245c47" roughness={0.86} />
+          <meshStandardMaterial color="#165457" roughness={0.86} />
         </mesh>
         {poolPocketCaps.map(({ id, cap }) => (
           <mesh key={id} position={[0, 0, 0.051]}>
             <extrudeGeometry args={[cap, pocketCapDepth]} />
             <meshStandardMaterial
               color="#ad7d52"
-              metalness={0.45}
+              metalness={0.72}
               roughness={0.34}
             />
           </mesh>

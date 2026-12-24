@@ -58,7 +58,11 @@ async function dragMallet(page: Page, touch: CDPSession) {
 }
 
 async function goalColors(page: Page) {
-  const frame = await rink(page).locator("canvas").screenshot({ scale: "css" });
+  const frame = await rink(page).locator("canvas").screenshot({
+    scale: "css",
+    style:
+      ".air-hockey-rink canvas {background: #121121} .room-screen::after {display:none}",
+  });
   return page.evaluate(async (base64) => {
     const bytes = Uint8Array.from(atob(base64), (byte) => byte.charCodeAt(0));
     const image = await createImageBitmap(new Blob([bytes]));
@@ -185,7 +189,13 @@ test("the locked mouse can move and push the mallet, and both Air hockey seats s
       .poll(() => hostFrames.at(-1)?.frame.mallets[1].x ?? 0)
       .toBe(railLimit);
 
-    const center = { x: 720, y: 450 };
+    const lockButton = host.getByRole("button", { name: "Lock mouse" });
+    const box = await lockButton.boundingBox();
+    if (!box) throw new Error("Mouse lock unavailable");
+    const center = {
+      x: Math.floor(box.x + box.width / 2),
+      y: Math.floor(box.y + box.height / 2),
+    };
     await host.mouse.click(center.x, center.y);
     await expect(rink(host)).toHaveAttribute("data-locked", "true");
     await expect(
@@ -196,7 +206,8 @@ test("the locked mouse can move and push the mallet, and both Air hockey seats s
     // Keyboard input can add a focus outline over the canvas.
     const captureHostCamera = () =>
       hostCanvas.screenshot({
-        style: ".air-hockey-rink:focus-visible { outline: none; }",
+        style:
+          ".air-hockey-rink:focus-visible { outline: none; } .room-scene::before {animation:none}",
       });
     const firstPerson = await captureHostCamera();
     await host.keyboard.press("v");
@@ -590,9 +601,16 @@ test("both Air hockey seats resume at the same score after a corner stall", asyn
         y: expect.closeTo(-0.922, 4),
       });
 
-    await host.mouse.click(720, 450);
+    const lockButton = host.getByRole("button", { name: "Lock mouse" });
+    const box = await lockButton.boundingBox();
+    if (!box) throw new Error("Mouse lock unavailable");
+    const center = {
+      x: Math.floor(box.x + box.width / 2),
+      y: Math.floor(box.y + box.height / 2),
+    };
+    await host.mouse.click(center.x, center.y);
     await expect(rink(host)).toHaveAttribute("data-locked", "true");
-    await host.mouse.move(692, 285);
+    await host.mouse.move(center.x - 28, center.y - 165);
     await expect
       .poll(() => hostFrames.at(-1)?.frame.mallets[0])
       .toMatchObject({

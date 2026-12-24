@@ -4,16 +4,27 @@ import {
   airHockeyPushSteps,
   airHockeyPushTarget,
   airHockeyStepMs,
+  clampAirHockeyMallet,
   createAirHockey,
   moveAirHockeyMallet,
   type Vector2,
 } from "@tabletop-arcade/shared";
 import { type RefObject, useLayoutEffect, useRef, useState } from "react";
-import { type Group, MathUtils, type Mesh, PerspectiveCamera } from "three";
+import {
+  type Group,
+  MathUtils,
+  type Mesh,
+  PerspectiveCamera,
+  Plane,
+  Raycaster,
+  Vector2 as ScreenPoint,
+  Vector3,
+} from "three";
 import { AirHockeyMallet, AirHockeyPuck } from "./AirHockeyPieces";
 import { AirHockeyRink } from "./AirHockeyRink";
 import { positionAirHockeyCamera } from "./airHockeyCamera";
 import type { AirHockeyUpdates } from "./airHockeyUpdates";
+import { CarriageLight } from "./CarriageLight";
 
 const initial = createAirHockey();
 const cameraFlightSeconds = 0.6;
@@ -76,6 +87,40 @@ function Camera({
   return null;
 }
 
+function MouseTarget({
+  seat,
+  target,
+  active,
+}: Pick<Parameters<typeof Pieces>[0], "seat" | "target" | "active">) {
+  const { camera, gl } = useThree();
+  useLayoutEffect(() => {
+    if (!active) return;
+    const canvas = gl.domElement,
+      ray = new Raycaster(),
+      plane = new Plane(new Vector3(0, 1, 0)),
+      point = new Vector3(),
+      screen = new ScreenPoint();
+    function aim(event: PointerEvent) {
+      if (
+        document.pointerLockElement ||
+        event.pointerType !== "mouse" ||
+        event.buttons !== 0
+      )
+        return;
+      const rect = canvas.getBoundingClientRect();
+      screen.set(
+        (2 * (event.clientX - rect.left)) / rect.width - 1,
+        1 - (2 * (event.clientY - rect.top)) / rect.height,
+      );
+      ray.setFromCamera(screen, camera);
+      if (ray.ray.intersectPlane(plane, point))
+        target.current = clampAirHockeyMallet(seat, { x: point.x, y: point.z });
+    }
+    canvas.addEventListener("pointermove", aim);
+    return () => canvas.removeEventListener("pointermove", aim);
+  }, [active, seat, target, camera, gl]);
+  return null;
+}
 function Pieces({
   seat,
   updates,
@@ -137,9 +182,11 @@ export default function AirHockeyScene({
   return (
     <Canvas camera={{ near: 0.1, far: 12 }} dpr={[1, 1.5]}>
       <Camera seat={props.seat} overhead={overhead} />
-      <ambientLight intensity={1.5} />
-      <directionalLight position={[-2, 4, 3]} intensity={2} />
+      <CarriageLight />
+      <ambientLight intensity={0.62} />
+      <directionalLight position={[-2, 4, 3]} intensity={1.25} />
       <AirHockeyRink />
+      <MouseTarget {...props} />
       <Pieces {...props} />
     </Canvas>
   );

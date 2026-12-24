@@ -291,3 +291,538 @@
     animation: none;
   }
 }
+.room-view .room-details,
+.room-view .connection-status,
+.blackjack-status h2,
+.blackjack-phase,
+.pool-hint,
+.air-hockey-controls,
+.air-hockey-score-name,
+.table-label,
+.scoreboard,
+.pool-range-grid label {
+  font: 400 20px / 1.03 var(--board);
+  color: var(--paper);
+}
+.room-view .connection-status[data-status="connected"] {
+  color: #8ad8aa;
+}
+.room-view .room-button.compact {
+  font-size: 16px;
+  padding: 0.48rem 0.7rem;
+}
+.room-view .primary {
+  padding: 0.68rem 1.2rem;
+  font-size: 20px;
+}
+.room-view .waiting-panel {
+  justify-self: center;
+  align-self: center;
+  width: min(32rem, 95vw);
+  max-block-size: 100%;
+  padding: 1rem;
+  animation: ticket 0.24s steps(5);
+}
+.room-screen:has(.waiting-panel) .room-scene {
+  filter: brightness(0.65) blur(3px);
+}
+.room-screen .table-label {
+  border-radius: 0;
+  background: #19162d;
+  border: 2px solid #d58951;
+  color: var(--paper);
+  padding: 0.24rem 0.48rem;
+  box-shadow: 2px 3px #100e20aa;
+  font-size: 18px;
+}
+.table-label strong {
+  font-weight: 400;
+}
+.room-screen .table-label[data-active="true"] {
+  background: #ffd376;
+  color: #21182d;
+}
+.quick-chips {
+  display: flex;
+  gap: 0.55rem;
+}
+.quick-chips button {
+  width: 52px;
+  height: 52px;
+  border: 5px dashed #ffe9bf;
+  border-radius: 50%;
+  background: #266477;
+  color: white;
+  font: 400 24px / 1 var(--board);
+  box-shadow:
+    0 0 0 2px #17162c,
+    0 4px #804248,
+    inset 0 0 0 2px #17162c88;
+  cursor: pointer;
+  text-shadow: 1px 2px #1e1336;
+  padding: 0;
+}
+.quick-chips button:nth-child(2) {
+  background: #af3441;
+}
+.quick-chips button:nth-child(3) {
+  background: #3054a0;
+}
+.quick-chips button:nth-child(4) {
+  background: #347b57;
+}
+.quick-chips button:last-child {
+  background: #362645;
+}
+.quick-chips button:hover {
+  transform: translateY(-5px);
+}
+.air-hockey-score dd {
+  font: 400 48px / 0.93 var(--board);
+}
+.air-hockey-score-name {
+  font-size: 26px;
+}
+.air-hockey-status:not(:empty) {
+  font: 700 34px var(--type);
+  background: var(--night);
+  border: 3px solid var(--gold);
+  border-radius: 0;
+  animation: ticket 0.15s steps(4);
+}
+.room-screen .air-hockey-board {
+  width: min(24rem, 45vw);
+}
+.air-hockey-actions {
+  padding-bottom: 4px;
+}
+@media (min-width: 1050px) and (min-height: 640px) {
+  .room-screen {
+    --room-inset: 20px;
+  }
+  .room-screen .room-top {
+    align-items: center;
+  }
+  .room-screen .room-identity,
+  .room-screen .room-tools {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    padding: 0;
+  }
+  .room-top::before {
+    content: "";
+    position: absolute;
+    inset: -20px -20px auto;
+    background: linear-gradient(#19162c, #24203a);
+    height: 83px;
+    z-index: -1;
+    border-bottom: 4px solid #c57850;
+    box-shadow: 0 4px #21172d;
+  }
+  .room-identity {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    max-width: 35vw;
+  }
+  .room-identity h1 {
+    font-size: 30px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .room-view .room-details {
+    font-size: 18px;
+    margin: 0;
+    max-width: 14vw;
+  }
+  .room-view .room-status-bar:not(:has(.room-notice)) {
+    position: absolute;
+    left: 50%;
+    top: -7px;
+    transform: translateX(-50%);
+    display: flex;
+    max-width: 38vw;
+  }
+  .room-screen .scoreboard {
+    background: #15142a;
+    box-shadow: 0 0 0 3px #110f23;
+    border-color: #915144;
+  }
+  .room-screen .blackjack-scoreboard table {
+    width: 21rem;
+  }
+  .room-screen .blackjack-scoreboard :is(th, td) {
+    padding: 0.12rem 0.44rem;
+    font-size: 18px;
+  }
+  .blackjack-scoreboard tbody tr[data-own="true"],
+  .pool-scoreboard-players li[aria-current="true"] {
+    background: #254254;
+  }
+  .room-screen .pool-scoreboard {
+    width: 32vw;
+    display: flex;
+    align-items: center;
+  }
+  .pool-scoreboard-players {
+    width: 65%;
+    flex-shrink: 0;
+  }
+  .pool-scoreboard-players li {
+    padding: 0.2rem 0.45rem;
+  }
+  .pool-scoreboard-balls {
+    border: none;
+  }
+  .pool-recent-turns {
+    position: absolute;
+    left: calc(50vw - 17rem);
+    top: 84px;
+    width: 16rem;
+    background: var(--night);
+    border-left: 4px solid var(--gold);
+  }
+  .room-screen .blackjack-hud {
+    display: flex;
+    justify-content: center;
+  }
+  .room-screen .blackjack-controls,
+  .room-screen .pool-controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1.6vw;
+    min-height: 84px;
+    padding: 12px 22px;
+    max-width: 100%;
+    width: fit-content;
+    justify-self: center;
+  }
+  .blackjack-control-hint {
+    display: none;
+  }
+  .blackjack-bet,
+  .blackjack-actions,
+  .blackjack-control-footer,
+  .blackjack-controls .blackjack-next,
+  .pool-actions {
+    margin: 0;
+    align-items: center;
+  }
+  .blackjack-bet {
+    gap: 1.25rem;
+  }
+  .blackjack-bet label {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+  }
+  .blackjack-bet input {
+    width: 5rem;
+  }
+  .blackjack-actions .room-button {
+    min-width: 8rem;
+    font-size: 20px;
+  }
+  .blackjack-status h2,
+  .pool-turn {
+    font: 700 21px / 1.1 var(--type);
+    color: var(--gold);
+  }
+  .blackjack-details[data-visible="true"] {
+    position: absolute;
+    bottom: 104px;
+    right: 0;
+    width: 22rem;
+  }
+  .room-screen .pool-controls[data-summary="true"] {
+    max-width: 44rem;
+    animation: ticket 0.22s steps(4);
+  }
+  .pool-controls > .pool-hint {
+    position: absolute;
+    bottom: 104px;
+    left: 0;
+    background: #17152e;
+    padding: 6px 12px;
+    border-left: 3px solid var(--gold);
+  }
+  .pool-controls > [role="status"]:empty {
+    display: none;
+  }
+  .pool-control-top {
+    flex-direction: column;
+    gap: 6px;
+  }
+  .pool-actions {
+    display: grid;
+    grid-template-columns: auto auto;
+  }
+  .pool-actions .primary {
+    grid-row: span 2;
+    height: 100%;
+  }
+  #pool-shot {
+    display: grid;
+    grid-template-columns: minmax(180px, 20vw) minmax(230px, 20vw);
+    gap: 0 20px;
+  }
+  #pool-shot > .pool-hint {
+    grid-column: 1 / -1;
+    margin: 0 0 6px;
+    color: #ffda85;
+  }
+  .pool-range-grid input {
+    accent-color: #ffaa50;
+    cursor: pointer;
+  }
+  .pool-range-grid label {
+    font-size: 18px;
+    white-space: nowrap;
+  }
+  .pool-spin {
+    margin: 0;
+  }
+  .room-view .air-hockey-board {
+    border: none;
+    box-shadow: none;
+  }
+  .air-hockey-stage {
+    inset: 10vh 0 5.6rem;
+  }
+  .air-hockey-controls p {
+    font-size: 22px;
+    text-shadow: 2px 2px #131225;
+  }
+}
+.station-status {
+  position: absolute;
+  right: 1rem;
+  top: 0.75rem;
+  padding: 0.2rem 0.5rem;
+  background: var(--night);
+  z-index: 2;
+}
+.station-status .connection-status {
+  font: 400 20px var(--board);
+}
+.menu-screen:has(.station) .station-status:has([data-status="connected"]) {
+  clip-path: inset(50%);
+}
+.room-screen:not(.air-hockey-screen)::before {
+  background-image: url("/salon.png");
+}
+.room-scene::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("/ripples.png") 0 0 / 400% 100%;
+  pointer-events: none;
+  image-rendering: pixelated;
+  z-index: -1;
+}
+.room-screen::before {
+  filter: brightness(0.89) saturate(0.94) blur(0.47px);
+}
+.room-scene::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 49% 17% at 50% 78%,
+    #0e0920dd,
+    transparent 98%
+  );
+  z-index: -1;
+}
+.air-hockey-screen .room-scene::after {
+  background: radial-gradient(
+    ellipse 34% 22% at 50% 80%,
+    #080d22ed,
+    transparent
+  );
+}
+.room-screen::after {
+  background:
+    radial-gradient(ellipse 78% 74% at 50% 40%, transparent 45%, #190b27ad),
+    radial-gradient(ellipse 26% 29% at 73% 20%, #ff962733, transparent);
+}
+.glass i {
+  position: absolute;
+  top: 16%;
+  left: 16%;
+  width: 2.3cqw;
+  aspect-ratio: 1;
+  background: #fffaaf;
+  clip-path: polygon(
+    43% 0,
+    57% 0,
+    57% 30%,
+    70% 30%,
+    70% 43%,
+    100% 43%,
+    100% 57%,
+    70% 57%,
+    70% 70%,
+    57% 70%,
+    57% 100%,
+    43% 100%,
+    43% 70%,
+    30% 70%,
+    30% 57%,
+    0 57%,
+    0 43%,
+    30% 43%,
+    30% 30%,
+    43% 30%
+  );
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .room-scene::before {
+    animation: ripples 1.8s steps(4) infinite;
+  }
+  .car[data-lit="true"] .glass i {
+    animation: glint 2.8s steps(4) infinite;
+  }
+}
+@keyframes ripples {
+  to {
+    background-position: 133.333% 0;
+  }
+}
+@keyframes glint {
+  0%,
+  34%,
+  100% {
+    transform: scale(0);
+    opacity: 0;
+  }
+  14% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+@media (min-width: 1050px) and (min-height: 640px) {
+  .room-view .room-status-bar:not(:has(.room-notice)) {
+    grid-row: auto;
+    top: -11px;
+  }
+  .room-screen .blackjack-scoreboard :is(th, td) {
+    padding: 0.07rem 0.44rem;
+  }
+  .room-screen .room-top {
+    height: 44px;
+  }
+  .room-identity h1:focus {
+    outline: none;
+  }
+  .room-view .air-hockey-board {
+    margin-top: 5px;
+  }
+  .room-view .room-status-bar:has(.blackjack-scoreboard tr:nth-child(5)) {
+    left: auto;
+    right: 0;
+    transform: none;
+    top: 82px;
+  }
+  .room-view .room-status-bar:has(.pool-scoreboard-players li:nth-child(4)) {
+    top: 0;
+  }
+  .room-view .room-status-bar:has(.pool-scoreboard-players li:nth-child(4)) li {
+    font-size: 16px;
+    padding: 1px 0.45rem;
+  }
+  .room-screen .blackjack-hud {
+    min-width: 0;
+  }
+  .room-view .room-top .room-identity {
+    max-width: 31vw;
+  }
+  .room-identity .room-details {
+    flex: none;
+  }
+  .room-screen .blackjack-controls {
+    min-height: 82px;
+  }
+  .room-view .pool-recent-turns {
+    left: calc(50vw - 18rem);
+    top: 91px;
+  }
+  .pool-recent-turns li {
+    font-size: 15px;
+  }
+  .room-view .pool-controls {
+    padding: 10px 16px;
+  }
+}
+.room-screen :is(.share-room, .seat-list > li, .room-settings),
+.menu-panel .public-list li {
+  border: 1px solid #574663;
+  background: #292844;
+  border-radius: 0;
+  color: var(--paper);
+}
+.room-view .waiting-panel {
+  padding: 0.7rem;
+}
+.room-view .waiting-panel h2,
+.room-view .room-settings summary {
+  font: 700 20px var(--type);
+  color: var(--gold);
+}
+.room-view .share-code,
+.room-view .seat-list {
+  font: 400 22px var(--board);
+}
+.room-view .room-code {
+  color: #ffcf67;
+  letter-spacing: 0.16em;
+}
+.share-link input {
+  min-width: 0;
+  font: 400 20px var(--board);
+  cursor: text;
+}
+.room-view .room-button.compact {
+  flex-shrink: 0;
+}
+.room-view .turn-total,
+.public-list .listing-details,
+.room-view .seat-labels {
+  font: 400 19px var(--board);
+}
+.room-view .turn-total {
+  margin-top: 4px;
+}
+.room-view .waiting-panel .start-blackjack {
+  border-color: #58465a;
+}
+.room-view:has(.waiting-panel) .room-identity {
+  max-width: 62vw;
+}
+.room-screen .room-view .room-identity h1 {
+  font-size: clamp(22px, 2vw, 32px);
+}
+.room-screen .blackjack-scoreboard th {
+  font-weight: 400;
+}
+.room-screen .air-hockey-rink[data-active="true"] {
+  cursor: crosshair;
+}
+@media (min-width: 1050px) and (min-height: 640px) {
+  .room-view .room-identity {
+    display: grid;
+    gap: 1px;
+    align-content: center;
+  }
+  .room-view .room-identity .room-details {
+    max-width: 31vw;
+  }
+  .room-screen .room-status-bar:has(.pool-scoreboard) {
+    top: -7px;
+  }
+}
