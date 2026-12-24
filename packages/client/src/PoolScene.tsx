@@ -221,6 +221,9 @@ export default function PoolScene({
     <>
       <Canvas
         aria-hidden="true"
+        onCreated={({ gl }) => {
+          gl.domElement.tabIndex = -1;
+        }}
         camera={{ near: 0.025, far: 30 }}
         frameloop="demand"
         dpr={[1, 1.5]}

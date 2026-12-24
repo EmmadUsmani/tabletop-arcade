@@ -15,6 +15,7 @@ test("the terrace starts all three games directly and returns to the hall", asyn
 }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: /TABLETOP/ })).toBeVisible();
+  await expect(page.getByRole("status")).toHaveText("Connected");
   await page.keyboard.press("ArrowRight");
   await expect(
     page.getByRole("button", { name: "Pool", exact: true }),

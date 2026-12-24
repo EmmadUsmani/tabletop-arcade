@@ -13,6 +13,7 @@ const dragThreshold = 5;
 export type PoolControls =
   | {
       mode: "aim";
+      planning?: boolean;
       aim: number;
       onAim: (angle: number) => void;
       onPower: (power: number) => void;
@@ -196,6 +197,28 @@ export function PoolPointer(setup: Setup) {
 
     function start(event: PointerEvent) {
       if (!event.isPrimary || event.button !== 0 || gesture) return;
+      const setup = latest.current;
+      if (
+        setup.controls.mode === "aim" &&
+        setup.controls.planning &&
+        setup.cue
+      ) {
+        const point = onCloth(event, canvas.getBoundingClientRect());
+        if (
+          point &&
+          point.x >= 0 &&
+          point.x <= length &&
+          point.z <= 0 &&
+          point.z >= -width
+        ) {
+          const dx = point.x - setup.cue.x,
+            dy = -point.z - setup.cue.y;
+          if (Math.hypot(dx, dy) > ballRadius)
+            setup.controls.onAim((Math.atan2(dy, dx) * 180) / Math.PI);
+        }
+        return;
+      }
+      canvas.focus({ preventScroll: true });
       gesture = pick(event);
       if (!gesture) return;
       canvas.setPointerCapture(event.pointerId);
@@ -213,6 +236,11 @@ export function PoolPointer(setup: Setup) {
 
     function move(event: PointerEvent) {
       if (!gesture) {
+        const mode = latest.current.controls;
+        if (mode.mode === "aim" && mode.planning) {
+          canvas.style.cursor = "crosshair";
+          return;
+        }
         const kind = pick(event)?.kind;
         canvas.style.cursor = kind && kind !== "aim" ? "grab" : "";
         return;

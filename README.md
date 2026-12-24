@@ -40,3 +40,13 @@ needs system libraries, add `--with-deps` to its install command. Use
 [landing page and room screenshots](docs/screenshots/).
 
 Pool controls and rules for two to six players. [Playing Pool](docs/pool-rules.md)
+
+## Lantern Terrace edition
+
+[Design notes and captures](docs/design/README.md)
+
+Choose a table for instant CPU play, or use Solo settings for a custom game. Play with friends opens room creation, the public list and Join by code. Share a private room link from the waiting screen before starting.
+
+- **Blackjack** — click a chip to wager immediately or type a custom amount.
+- **Pool** — drag the cloth to aim, press V to pick a line from above and V again to return. Hold Space to charge and release to shoot. You can also pull the cue or use the sliders.
+- **Air hockey** — move the mouse over the rink to steer, click to push. Lock mouse switches to relative motion. Press V for overhead.

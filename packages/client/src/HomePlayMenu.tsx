@@ -63,6 +63,7 @@ export function HomePlayMenu({
             id={option}
             type="button"
             aria-label={roomGameLabels[option]}
+            disabled={disabled}
             onFocus={() => selectGame(option)}
             onMouseEnter={() => selectGame(option)}
             onClick={() => start(option)}

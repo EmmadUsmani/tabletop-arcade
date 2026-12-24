@@ -1,7 +1,9 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
+import "@fontsource/jersey-10/latin-400.css";
 import "./styles.css";
+import "./inn.css";
 
 const root = document.getElementById("root");
 
@@ -14,6 +16,3 @@ createRoot(root).render(
     <App />
   </StrictMode>,
 );
-
-import "@fontsource/jersey-10/latin-400.css";
-import "./inn.css";

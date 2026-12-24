@@ -587,3 +587,40 @@ input[type="range"] {
   bottom: 0;
   right: 0;
 }
+button.pool-spin-ball {
+  cursor: crosshair;
+  border: none;
+  touch-action: none;
+  padding: 0;
+}
+.pool-screen .room-scene[data-view="overhead"] canvas {
+  cursor: crosshair;
+}
+@media (max-height: 480px) {
+  .pool-screen .pool-controls .room-button {
+    font-size: 16px;
+    min-height: 26px;
+    padding: 0.2em 0.45em 0.3em;
+  }
+  .pool-screen .charge {
+    display: none;
+  }
+  .pool-screen .pool-turn {
+    font-size: 19px;
+  }
+  .pool-screen .pool-range-grid label {
+    font-size: 11px;
+  }
+  .pool-screen .scoreboard {
+    font-size: 11px;
+  }
+  .pool-screen .room-identity {
+    padding: 4px;
+  }
+  .pool-screen .room-details {
+    font-size: 11px;
+  }
+  .pool-screen .room-tools {
+    gap: 6px;
+  }
+}

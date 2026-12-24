@@ -420,15 +420,15 @@ test("cue and spin drags share the aim guide and a narrow ball drag places it", 
     const vertical = hostHud.getByRole("slider", { name: "Top / back spin" });
     const aim = hostHud.getByRole("slider", { name: "Aim", exact: true });
 
-    await host.mouse.move(720, 638);
+    await host.mouse.move(720, 612);
     await expect.poll(() => cursor(host)).toBe("grab");
     await host.mouse.down();
     // Deliver the last two spin updates together to exercise relay throttling.
     holdSpinAim = true;
-    await host.mouse.move(734, 625);
+    await host.mouse.move(734, 599);
     await expect.poll(() => heldSpinAim).toBeDefined();
     holdSpinAim = false;
-    await host.mouse.move(746, 614);
+    await host.mouse.move(746, 588);
     await host.mouse.up();
     const sideOffset = Number(await side.inputValue());
     const topOffset = Number(await vertical.inputValue());
@@ -458,7 +458,7 @@ test("cue and spin drags share the aim guide and a narrow ball drag places it", 
     await expectPoolScene(host, "overhead");
     const guideFrame = await guestCanvas.screenshot();
     await hostHud.getByRole("button", { name: "Aim view" }).click();
-    await host.mouse.move(666, 606);
+    await host.mouse.move(688, 591);
     await expect.poll(() => cursor(host)).toBe("grab");
     await host.mouse.down();
     await expectPoolScene(host, "place");
@@ -473,7 +473,7 @@ test("cue and spin drags share the aim guide and a narrow ball drag places it", 
       .toBeGreaterThan(0.01);
 
     await aim.fill("180");
-    await host.mouse.move(740, 763);
+    await host.mouse.move(748, 763);
     await expect.poll(() => cursor(host)).toBe("grab");
     await host.mouse.down();
     await host.mouse.up();
@@ -481,7 +481,7 @@ test("cue and spin drags share the aim guide and a narrow ball drag places it", 
     expect(shots).toHaveLength(0);
 
     await host.mouse.down();
-    await host.mouse.move(740, 809, { steps: 5 });
+    await host.mouse.move(748, 809, { steps: 5 });
     const pulled = Number(await power.inputValue());
     expect(pulled).toBeGreaterThan(25);
     expect(pulled).toBeLessThan(55);
