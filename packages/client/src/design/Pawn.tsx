@@ -8,6 +8,7 @@ import {
   MathUtils,
   MeshStandardMaterial,
   SphereGeometry,
+  SplineCurve,
   TorusGeometry,
   Vector2,
   Vector3,
@@ -20,7 +21,8 @@ export type Mood = "idle" | "think" | "happy" | "sad";
 // One pawn is a unit tall. Every piece in the arcade shares these meshes.
 const profile = [
   [0, 0],
-  [0.33, 0],
+  [0.32, 0],
+  [0.35, 0.004],
   [0.375, 0.02],
   [0.39, 0.065],
   [0.375, 0.11],
@@ -35,7 +37,10 @@ const profile = [
   [0.2, 0.612],
   [0.12, 0.63],
 ].map(([x = 0, y = 0]) => new Vector2(x, y));
-const body = new LatheGeometry(profile, 40);
+const body = new LatheGeometry(
+  new SplineCurve(profile.slice(1)).getPoints(64),
+  48,
+);
 const head = new SphereGeometry(0.262, 36, 26);
 const eye = new SphereGeometry(1, 18, 14);
 const smile = new TorusGeometry(0.042, 0.0135, 8, 18, Math.PI);

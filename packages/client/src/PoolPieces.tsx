@@ -108,6 +108,8 @@ export function PoolBallModel({
           <meshStandardMaterial
             map={texture}
             color={texture ? "#fff" : poolBallColor(number)}
+            emissive={number ? "#000000" : "#ffffff"}
+            emissiveIntensity={0.12}
             roughness={0.13}
             envMapIntensity={1.15}
           />

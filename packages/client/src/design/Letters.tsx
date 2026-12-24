@@ -130,6 +130,8 @@ export function Letters({
                 <meshStandardMaterial
                   attach="material-0"
                   color={face}
+                  emissive={face}
+                  emissiveIntensity={0.2}
                   roughness={0.5}
                 />
                 <meshStandardMaterial

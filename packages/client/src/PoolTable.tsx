@@ -184,7 +184,7 @@ function drawCloth() {
 export function PoolLight() {
   return (
     <>
-      <hemisphereLight args={["#ffffff", "#ffd98a", 0.7]} />
+      <hemisphereLight args={["#ffffff", "#fff0cc", 0.95]} />
       <directionalLight
         color="#fffaf5"
         intensity={1.9}

@@ -46,12 +46,12 @@ export type PoolPiece = { id: string; seat: number; mood: Mood; own: boolean };
 
 // Standing room around the table, nearest the usual line of sight first.
 const standing: readonly (readonly [number, number])[] = [
-  [length / 2 - 0.35, 0.86],
+  [length * 0.83, 1.02],
   [length + 0.98, -width * 0.62],
   [length * 0.78, -width - 0.86],
   [length * 0.24, -width - 0.86],
   [-0.98, -width * 0.5],
-  [length * 0.86, 0.9],
+  [0.3, 0.92],
 ];
 
 function Onlookers({
@@ -499,7 +499,7 @@ export default function PoolScene({
           />
         ) : (
           <StagedCamera
-            position={[length / 2, 2.75, -width / 2 + 5.1]}
+            position={[length / 2, 2.85, -width / 2 + 5.5]}
             target={[length / 2, 0, -width / 2]}
             fov={34}
           />
