@@ -87,7 +87,7 @@
   min-width: 85%;
   transition: transform 0.15s;
 }
-.launch span {
+.flight-title .launch span {
   font-family: sans-serif;
   margin-left: 0.35em;
 }
@@ -603,7 +603,7 @@
   padding: 22px 30px;
   animation: score-in 0.25s;
 }
-.pool-summary h2 {
+.room-view .pool-summary h2 {
   font-size: 27px;
   color: var(--sun);
 }
@@ -635,7 +635,7 @@
   right: 4vw;
   pointer-events: auto;
 }
-.log button,
+.departures .log button,
 .joined {
   border-radius: 24px;
   background: var(--navy);
@@ -664,7 +664,7 @@
   color: var(--sun);
   margin: 0;
 }
-#logbook div {
+:where(#logbook) > div {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -679,7 +679,7 @@
 .menu-screen .connection-status[data-status="connected"] {
   display: none;
 }
-.masthead {
+.menu-screen .masthead {
   pointer-events: none;
 }
 .joined {
@@ -723,4 +723,45 @@
   .pool-actions .primary {
     padding-inline: 29px;
   }
+}
+:is(.menu-screen, .room-tools) .connection-status[data-status="connected"] {
+  display: inline-flex;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.room-screen .room-identity h1:focus {
+  outline: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .room-screen:not(.gate) .room-scene canvas {
+    animation: arrive 0.62s cubic-bezier(0.25, 0.8, 0.35, 1);
+  }
+  @keyframes arrive {
+    from {
+      scale: 1.13;
+      rotate: 3deg;
+      opacity: 0.4;
+    }
+    to {
+      scale: 1;
+      rotate: 0deg;
+      opacity: 1;
+    }
+  }
+}
+.pool-summary dl div {
+  grid-template-columns: 6em minmax(0, 1fr);
+}
+.pool-summary dt {
+  white-space: nowrap;
+}
+.pool-controls[data-summary="true"] .pool-actions {
+  display: none;
+}
+.pool-summary-next {
+  font: 400 21px var(--display);
+  margin-top: 9px;
 }

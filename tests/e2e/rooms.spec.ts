@@ -306,9 +306,7 @@ test("friends share a private room by code and by link, then hand over the host 
     await expect(seat(lee, "Iris")).toBeVisible();
 
     await page.getByRole("button", { name: "Leave room" }).click();
-    await expect(
-      page.getByRole("heading", { name: "Blackjack", exact: true }),
-    ).toBeVisible();
+    await expect(page.locator(".launch")).toBeVisible();
     await expect(page).toHaveURL(/\/$/);
     await expect(seat(lee, "Lee")).toContainText("Host");
     await expect(seat(iris, "Lee")).toContainText("Host");
@@ -699,9 +697,7 @@ for (const cpuCount of [0, 3]) {
       });
     }
     await page.getByRole("button", { name: "Exit game" }).click();
-    await expect(
-      page.getByRole("heading", { name: "Single player" }),
-    ).toBeVisible();
+    await expect(page.locator(".launch")).toBeVisible();
   });
 }
 

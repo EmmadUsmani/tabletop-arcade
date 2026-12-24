@@ -31,11 +31,17 @@ function BallIcon({ number }: { number: number }) {
   );
 }
 
-export function PoolSummaryCard({ summary }: { summary: PoolShotSummary }) {
+export function PoolSummaryCard({
+  summary,
+  own,
+}: {
+  summary: PoolShotSummary;
+  own: boolean;
+}) {
   const { shooter, firstContact, pocketed, fouls, groups, next } = summary;
   return (
     <section className="pool-summary" aria-label="Shot summary">
-      <h2>{shooter}’s shot</h2>
+      <h2>{own ? "Your shot" : `${shooter}’s shot`}</h2>
       <dl>
         <div>
           <dt>First hit</dt>

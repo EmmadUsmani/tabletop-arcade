@@ -1,3 +1,4 @@
+import { Billboard } from "@react-three/drei";
 import {
   type AirHockeySeat,
   airHockeyTable,
@@ -47,13 +48,9 @@ export function AirHockeyMallet({
         />
         <meshStandardMaterial color={color} roughness={0.46} />
       </mesh>
-      <group
-        position={[0, 0.055, 0]}
-        rotation={[-1.12, Math.PI / 2, 0, "YXZ"]}
-        scale={malletRadius * 0.695}
-      >
+      <Billboard position={[0, 0.055, 0]} scale={malletRadius * 0.695}>
         <Pilot small game={seat === 0 ? "blackjack" : "air_hockey"} />
-      </group>
+      </Billboard>
       <mesh position={[0, 0.031, 0]}>
         <cylinderGeometry
           args={[malletRadius * 0.52, malletRadius * 0.42, 0.035, 40]}

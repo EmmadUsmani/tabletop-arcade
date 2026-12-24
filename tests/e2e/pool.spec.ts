@@ -666,9 +666,7 @@ test("single-player pool starts a 9-ball rack and plays to a winner", async ({
       }),
   ).toContainText(winnerName);
   await page.getByRole("button", { name: "Exit game" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Single player" }),
-  ).toBeVisible();
+  await expect(page.locator(".launch")).toBeVisible();
 });
 
 test("two browsers see the same CPU turn and playback in 9-ball", async ({

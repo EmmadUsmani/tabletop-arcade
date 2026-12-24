@@ -46,12 +46,13 @@ export function Pilot({
   const eyes = useRef<Group>(null),
     prop = useRef<Group>(null),
     head = useRef<Group>(null);
-  useFrame(({ clock, pointer }) => {
+  useFrame(({ clock, pointer }, delta) => {
     const t = clock.elapsedTime;
     if (eyes.current)
       eyes.current.scale.y =
         0.08 + 0.92 * Math.min(1, Math.abs(Math.sin(t * 1.13)) * 12);
-    if (prop.current) prop.current.rotation.y = t * (cheer ? 24 : 8);
+    if (prop.current)
+      prop.current.rotation.y += Math.min(delta, 0.05) * (cheer ? 21 : 7);
     if (head.current) {
       head.current.rotation.y = pointer.x * 0.12 + Math.sin(t * 1.8) * 0.08;
       head.current.rotation.z =
@@ -354,9 +355,10 @@ export function Sky({
         />
       </mesh>
       <Clouds home={home} />
+      {home && <Glimmers />}
       {home ? (
         <>
-          <Balloon p={[5.8, 1.4, -3]} c={red} scale={0.61} />
+          <Balloon p={[5.85, 1.96, -3]} c={red} scale={0.61} />
           <Balloon p={[-5, 0.05, -6]} c="#fb7735" scale={0.45} />
           <Balloon p={[0.25, -2, -5]} c="#8553de" scale={0.32} />
         </>
@@ -376,12 +378,14 @@ export function Escort({
   p,
   size,
   yaw = 0,
+  tilt = -0.81,
   cheer = false,
 }: {
   game: RoomGame;
   p: V;
   size: number;
   yaw?: number;
+  tilt?: number;
   cheer?: boolean;
 }) {
   const ref = useRef<Group>(null);
@@ -391,16 +395,49 @@ export function Escort({
         p[1] + Math.sin(clock.elapsedTime * 2.7 + p[0]) * size * 0.105;
   });
   return (
-    <group
-      ref={ref}
-      position={p}
-      rotation={[size > 0.24 && size < 0.32 ? -0.06 : -0.81, yaw, 0, "YXZ"]}
-      scale={size}
-    >
+    <group ref={ref} position={p} rotation={[tilt, yaw, 0, "YXZ"]} scale={size}>
       <Pilot game={game} cheer={cheer} />
       {sides.map((i) => (
         <group key={i} scale={0.46} position={[0.26 * i, 0.13, 0]}>
           <Wing side={i} color={plumage[game]} />
+        </group>
+      ))}
+    </group>
+  );
+}
+
+const stars: V[] = [
+  [-0.93, 2.52, 0.107],
+  [-0.66, 2.25, 0.053],
+  [3.45, 2.52, 0.09],
+  [4.42, -1.4, 0.078],
+  [4.63, -1.2, 0.04],
+  [-0.72, -1.98, 0.073],
+  [0.21, -1.86, 0.048],
+  [3.81, 2.27, 0.034],
+];
+function Glimmers() {
+  const ref = useRef<Group>(null);
+  useFrame(({ clock }) => {
+    ref.current?.children.forEach((child, i) => {
+      child.scale.setScalar(
+        (stars[i]?.[2] ?? 0) *
+          (0.78 + 0.32 * Math.sin(clock.elapsedTime * 2 + i)),
+      );
+    });
+  });
+  return (
+    <group ref={ref}>
+      {stars.map(([x, y]) => (
+        <group key={x} position={[x, y, 0]}>
+          <mesh scale={[0.52, 1.36, 0.35]}>
+            <octahedronGeometry />
+            <meshBasicMaterial color="#ffffed" />
+          </mesh>
+          <mesh scale={[0.97, 0.36, 0.35]}>
+            <octahedronGeometry />
+            <meshBasicMaterial color="#ffffed" />
+          </mesh>
         </group>
       ))}
     </group>

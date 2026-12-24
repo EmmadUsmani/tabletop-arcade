@@ -55,6 +55,13 @@ export function AirHockeyRoom({
   const active = canPlay && !serving;
   const rink = useRef<HTMLElement>(null);
   const target = useRef<Vector2>(undefined);
+  const [projection] = useState(() => ({
+    camera: new PerspectiveCamera(),
+    ray: new Raycaster(),
+    plane: new Plane(new Vector3(0, 1, 0), 0),
+    ndc: new ScreenPoint(),
+    hit: new Vector3(),
+  }));
   const dragFrom = useRef<Vector2>(undefined);
   const pushQueuedAt = useRef(-Infinity);
   const pushedAt = useRef(-Infinity);
@@ -244,10 +251,15 @@ export function AirHockeyRoom({
                 dragMallet(event);
                 return;
               }
+              if (
+                document.activeElement === document.body ||
+                document.activeElement?.tagName === "H1"
+              )
+                event.currentTarget.focus({ preventScroll: true });
               const rect = event.currentTarget.getBoundingClientRect();
               const u = (event.clientX - rect.left) / rect.width - 0.5;
               const v = (event.clientY - rect.top) / rect.height - 0.5;
-              const camera = new PerspectiveCamera();
+              const { camera, ray, plane, ndc } = projection;
               positionAirHockeyCamera(
                 camera,
                 seat,
@@ -255,12 +267,8 @@ export function AirHockeyRoom({
                 overhead ? 1 : 0,
               );
               camera.updateMatrixWorld();
-              const ray = new Raycaster();
-              ray.setFromCamera(new ScreenPoint(u * 2, -v * 2), camera);
-              const hit = ray.ray.intersectPlane(
-                new Plane(new Vector3(0, 1, 0), 0),
-                new Vector3(),
-              );
+              ray.setFromCamera(ndc.set(u * 2, -v * 2), camera);
+              const hit = ray.ray.intersectPlane(plane, projection.hit);
               if (hit)
                 target.current = clampAirHockeyMallet(seat, {
                   x: hit.x,

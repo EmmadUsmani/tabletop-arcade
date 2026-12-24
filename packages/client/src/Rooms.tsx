@@ -120,6 +120,7 @@ function RoomSettingFields({
       <label>
         Room name
         <input
+          key={game}
           name="name"
           required
           maxLength={40}

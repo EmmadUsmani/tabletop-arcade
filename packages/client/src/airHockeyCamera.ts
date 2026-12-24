@@ -27,7 +27,7 @@ export function positionAirHockeyCamera(
       halfLength + airHockeyGoalDepth,
       (halfWidth + airHockeyRailWidth) / aspect,
     ) /
-      (overheadFov * 0.85) +
+      (overheadFov * 0.76) +
     0.05;
 
   if (!portrait) {

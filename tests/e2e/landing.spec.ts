@@ -203,6 +203,7 @@ test("a blank solo nickname seats the player as Me", async ({ page }) => {
     page.locator(".table-seat-name").filter({ hasText: "(you)" }),
   ).toHaveText("Me (you)");
   await page.getByRole("button", { name: "Exit game" }).click();
+  await page.getByRole("button", { name: "Change" }).click();
   await expect(nickname).toHaveValue("");
 });
 
@@ -222,6 +223,7 @@ test("the solo menu remembers a typed nickname across reloads", async ({
     page.locator(".table-seat-name").filter({ hasText: "(you)" }),
   ).toHaveText("Rae (you)");
   await page.getByRole("button", { name: "Exit game" }).click();
+  await page.getByRole("button", { name: "Change" }).click();
   await expect(nickname).toHaveValue("Rae");
   await page.getByRole("button", { name: "Back to flights" }).click();
   await page.getByRole("button", { name: "Play with friends" }).click();

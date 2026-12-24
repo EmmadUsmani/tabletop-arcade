@@ -128,7 +128,10 @@ export function PoolPointer(setup: Setup) {
         );
       }
 
-      const center = project(local(-ballRadius, ballRadius, 0), rect);
+      const center = project(
+        local(controls.direct ? 0 : -ballRadius, ballRadius, 0),
+        rect,
+      );
       const radius = project(local(0, ballRadius, ballRadius), rect).distanceTo(
         center,
       );

@@ -102,6 +102,7 @@ export default function HomePreview({ game }: { game: RoomGame }) {
             game={g}
             p={[0.4 + i * 0.94, 2.67 + 0.21 * Math.sin(i * 2), -0.7]}
             yaw={-0.41}
+            tilt={-0.06}
             size={0.277}
           />
         ))}

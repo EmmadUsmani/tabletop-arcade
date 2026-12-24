@@ -122,9 +122,12 @@ function AimGuide({
       <Line
         points={[onCloth(cue), onCloth(ghost)]}
         color="#f2ebcc"
-        lineWidth={1.4}
+        lineWidth={2.3}
+        dashed
+        dashSize={0.029}
+        gapSize={0.011}
         transparent
-        opacity={0.55}
+        opacity={0.87}
         depthWrite={false}
       />
       <Line

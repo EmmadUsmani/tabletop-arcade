@@ -181,8 +181,8 @@ export default function AirHockeyScene({
       {[-1, 1].map((i) => (
         <Escort
           key={i}
-          p={[-0.899, 0.02, i * 0.74]}
-          yaw={Math.PI / 2 + i * 0.33}
+          p={[(props.seat === 0 ? -1 : 1) * 0.899, 0.02, i * 0.74]}
+          yaw={((props.seat === 0 ? 1 : -1) * Math.PI) / 2 + i * 0.33}
           game={i === 1 ? "blackjack" : "air_hockey"}
           size={0.161}
           cheer={!props.active}

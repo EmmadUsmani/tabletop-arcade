@@ -533,7 +533,12 @@ export function PoolRoom({
                 data-summary={!!summary}
               >
                 <div role="status">
-                  {summary && <PoolSummaryCard summary={summary} />}
+                  {summary && (
+                    <PoolSummaryCard
+                      own={state.lastShot?.shooterId === playerId}
+                      summary={summary}
+                    />
+                  )}
                 </div>
                 {!summary && (
                   <div className="pool-control-top">
