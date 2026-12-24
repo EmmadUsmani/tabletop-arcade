@@ -15,8 +15,8 @@ export function positionAirHockeyCamera(
   const side = seat === 0 ? 1 : -1;
   const portrait = aspect < 1;
   const firstHeight = portrait ? 1.28 : 2.04;
-  const firstFocus = portrait ? .35 : 0;
-  const firstDepth = portrait ? halfLength+.68-firstFocus : 1.42;
+  const firstFocus = portrait ? 0.35 : 0;
+  const firstDepth = portrait ? halfLength + 0.68 - firstFocus : 1.42;
   const firstFov = Math.max(
     portrait ? 0.46 : 0.312,
     (portrait ? 0.52 : 0.56) / aspect,
@@ -42,11 +42,13 @@ export function positionAirHockeyCamera(
     overhead,
   );
   const focus = MathUtils.lerp(firstFocus, 0, overhead);
-  const yaw=(seat===0?0:Math.PI)+(portrait?0:Math.PI/2*(1-overhead))
+  const yaw =
+    (seat === 0 ? 0 : Math.PI) +
+    (portrait ? 0 : (Math.PI / 2) * (1 - overhead));
   camera.position.set(
-    distance*Math.cos(pitch)*Math.sin(yaw),
+    distance * Math.cos(pitch) * Math.sin(yaw),
     distance * Math.sin(pitch),
-    side*focus + distance*Math.cos(pitch)*Math.cos(yaw),
+    side * focus + distance * Math.cos(pitch) * Math.cos(yaw),
   );
   camera.rotation.set(-pitch, yaw, 0, "YXZ");
   camera.fov = MathUtils.radToDeg(

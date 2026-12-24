@@ -32,25 +32,31 @@ function createCardFace(rank: string, suit: string, color: string) {
   ink.textAlign = "center";
   ink.font = "140px Georgia, serif";
   if (rank) {
-    const n=Number(rank)
-    if(n>=2 && n<=10){
-     ink.font="52px Georgia,serif"
-     const rows=n<4?0:n<6?2:n<9?3:4
-     for(let i=0;i<rows;i++){
-       const y=76+232*i/(rows-1)
-       for(const x of [79,177])ink.fillText(suit,x,y)
-     }
-     const center=n-rows*2
-     if(center%2===1)ink.fillText(suit,128,192)
-     if(center>=2)for(const y of [121,263])ink.fillText(suit,128,y)
-    }else if(rank==="A")ink.fillText(suit,128,201)
-    else{
-     ink.strokeStyle=color;ink.lineWidth=4;ink.strokeRect(68,44,120,296)
-     for(let i=0;i<2;i++){
-      ink.font="72px Georgia,serif";ink.fillText(suit,128,142)
-      ink.fillStyle="#be873a";ink.fillText("♛",128,85)
-      ink.fillStyle=color;ink.translate(256,384);ink.rotate(Math.PI)
-     }
+    const n = Number(rank);
+    if (n >= 2 && n <= 10) {
+      ink.font = "52px Georgia,serif";
+      const rows = n < 4 ? 0 : n < 6 ? 2 : n < 9 ? 3 : 4;
+      for (let i = 0; i < rows; i++) {
+        const y = 76 + (232 * i) / (rows - 1);
+        for (const x of [79, 177]) ink.fillText(suit, x, y);
+      }
+      const center = n - rows * 2;
+      if (center % 2 === 1) ink.fillText(suit, 128, 192);
+      if (center >= 2) for (const y of [121, 263]) ink.fillText(suit, 128, y);
+    } else if (rank === "A") ink.fillText(suit, 128, 201);
+    else {
+      ink.strokeStyle = color;
+      ink.lineWidth = 4;
+      ink.strokeRect(68, 44, 120, 296);
+      for (let i = 0; i < 2; i++) {
+        ink.font = "72px Georgia,serif";
+        ink.fillText(suit, 128, 142);
+        ink.fillStyle = "#be873a";
+        ink.fillText("♛", 128, 85);
+        ink.fillStyle = color;
+        ink.translate(256, 384);
+        ink.rotate(Math.PI);
+      }
     }
   } else {
     ink.strokeStyle = "#d3a977";

@@ -54,7 +54,7 @@ export function AirHockeyRoom({
   const [, setDragWithMouse] = useState(false);
   const [overhead, setOverhead] = useState(false);
   const direction = seat === 0 ? 1 : -1;
- const sideways=!overhead && window.innerWidth>=window.innerHeight;
+  const sideways = !overhead && window.innerWidth >= window.innerHeight;
 
   useEffect(() => {
     const element = rink.current;
@@ -127,8 +127,8 @@ export function AirHockeyRoom({
     if (!active || !updates) return;
     const from = target.current ?? updates.latest.mallets[seat];
     target.current = clampAirHockeyMallet(seat, {
-      x: from.x + (sideways?y:x) * direction,
-      y: from.y + (sideways?-x:y) * direction,
+      x: from.x + (sideways ? y : x) * direction,
+      y: from.y + (sideways ? -x : y) * direction,
     });
   }
 
@@ -185,9 +185,11 @@ export function AirHockeyRoom({
   } else if (serving && frame) {
     status =
       frame.lastGoal === null
-        ? frame.rally===0 ? "Get ready" : room.debugAutoplay !== undefined
-          ? "Face-off at center."
-          : "Puck stuck. Face-off at center."
+        ? frame.rally === 0
+          ? "Get ready"
+          : room.debugAutoplay !== undefined
+            ? "Face-off at center."
+            : "Puck stuck. Face-off at center."
         : frame.lastGoal === seat
           ? "You scored!"
           : `${game?.seats[opponent].nickname} scored!`;
@@ -216,7 +218,8 @@ export function AirHockeyRoom({
                 return;
               }
               if (event.pointerType === "mouse") {
-                event.currentTarget.focus({preventScroll:true});pushShot();
+                event.currentTarget.focus({ preventScroll: true });
+                pushShot();
                 return;
               }
               event.currentTarget.focus({ preventScroll: true });
@@ -300,8 +303,7 @@ export function AirHockeyRoom({
                     ) : (
                       <>
                         <span className="air-hockey-key-hint">
-                          Move mouse to glide · Click to strike{" "}
-                          · Space to push
+                          Move mouse to glide · Click to strike · Space to push
                         </span>
                         <span className="air-hockey-touch-hint">
                           Drag to move

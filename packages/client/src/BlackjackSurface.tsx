@@ -1,9 +1,9 @@
 import { useEffect, useMemo } from "react";
 import { CanvasTexture, SRGBColorSpace } from "three";
 import { atSeat, seatAngles, wagerPosition } from "./blackjackLayout";
-import {Studio,wool} from "./Studio"
 import { cardSymbols } from "./cardSymbols";
 import { feltRadius, tableScale } from "./homeTableMotion";
+import { Studio, wool } from "./Studio";
 
 function createFelt() {
   const canvas = document.createElement("canvas");
@@ -72,17 +72,20 @@ function createFelt() {
     ink.fillText(cardSymbols[suit], x, -0.54);
   }
 
-  ink.fillStyle="#edc699"
-  ink.font="bold 0.34px Georgia,serif"
-  ink.fillText("B L A C K J A C K",0,.03)
-  ink.font="bold 0.135px Arial,sans-serif"
-  ink.fillText("P A Y S    3   T O   2",0,.39)
-  ink.lineWidth=.012
-  ink.strokeStyle="#dfa779"
-  for(const side of [-1,1]){
-   ink.beginPath();ink.moveTo(.89*side,.39);ink.lineTo(1.55*side,.39);ink.stroke()
+  ink.fillStyle = "#edc699";
+  ink.font = "bold 0.34px Georgia,serif";
+  ink.fillText("B L A C K J A C K", 0, 0.03);
+  ink.font = "bold 0.135px Arial,sans-serif";
+  ink.fillText("P A Y S    3   T O   2", 0, 0.39);
+  ink.lineWidth = 0.012;
+  ink.strokeStyle = "#dfa779";
+  for (const side of [-1, 1]) {
+    ink.beginPath();
+    ink.moveTo(0.89 * side, 0.39);
+    ink.lineTo(1.55 * side, 0.39);
+    ink.stroke();
   }
-  wool(ink)
+  wool(ink);
   const map = new CanvasTexture(canvas);
   map.colorSpace = SRGBColorSpace;
   map.anisotropy = 4;
@@ -95,7 +98,7 @@ export function BlackjackSurface({ onDraw }: { onDraw?: () => void }) {
 
   return (
     <>
-      <Studio/>
+      <Studio />
       <ambientLight intensity={0.65} />
       <directionalLight
         castShadow

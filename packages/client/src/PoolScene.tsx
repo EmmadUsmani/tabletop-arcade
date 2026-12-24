@@ -1,4 +1,3 @@
-import {Studio} from "./Studio";
 import { Billboard, Line } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
@@ -24,6 +23,8 @@ import { type PoolControls, PoolPointer } from "./PoolPointer";
 import PoolTable from "./PoolTable";
 import type { PoolCameraView } from "./poolCameraPreferences";
 import { buildPoolFollow } from "./poolFollow";
+import { Studio } from "./Studio";
+import { sound } from "./sound";
 
 const { ballRadius } = poolTable;
 function PoolBalls({
@@ -56,8 +57,47 @@ function PoolBalls({
     return () => window.clearTimeout(timer);
   }, [invalidate, shotTiming]);
 
+  const played = useRef(-1);
+  useLayoutEffect(() => {
+    played.current =
+      shotTiming && shotTiming.startsAt < performance.now() - 120
+        ? Math.floor(
+            ((playback?.frames.length ?? 0) *
+              (performance.now() - shotTiming.startsAt)) /
+              (playback?.durationMs ?? 1),
+          )
+        : -1;
+  }, [playback, shotTiming]);
   useFrame(() => {
     const elapsed = shotTiming ? performance.now() - shotTiming.startsAt : 0;
+    if (playback && elapsed >= 0 && !reducedMotion) {
+      const { frames, durationMs } = playback;
+      const end = Math.min(
+        frames.length - 1,
+        Math.floor((elapsed / durationMs) * (frames.length - 1)),
+      );
+      if (played.current < 0) sound.play("double", 0.77);
+      // A step in velocity between recorded server poses marks an impact.
+      let impulse = 0,
+        drop = false;
+      for (let t = Math.max(2, played.current + 1, end - 9); t <= end; t++) {
+        for (let i = 0; i < 16; i++) {
+          const a = frames[t - 2]?.[i],
+            b = frames[t - 1]?.[i],
+            c = frames[t]?.[i];
+          if (b && !c) drop = true;
+          if (a && b && c)
+            impulse = Math.max(
+              impulse,
+              Math.hypot(a[0] + c[0] - 2 * b[0], a[1] + c[1] - 2 * b[1]),
+            );
+        }
+      }
+      if (drop) sound.play("stack", 0.71);
+      else if (impulse > 29)
+        sound.play("click", 1.14, Math.min(1, impulse / 190));
+      played.current = end;
+    }
     const poseAt =
       playback &&
       samplePoolPlayback(
@@ -224,7 +264,7 @@ export default function PoolScene({
         frameloop="demand"
         dpr={[1, 1.5]}
       >
-        <Studio/>
+        <Studio />
         <hemisphereLight args={["#fff4d9", "#61594a", 1.19]} />
         <directionalLight
           color="#fff0d4"
@@ -255,7 +295,22 @@ export default function PoolScene({
             showSpin={cameraView === "aim"}
           />
         )}
-        {cue && shot && !preview && <Line points={[[cue.x,.004,-cue.y],[cue.x+shot.direction.x*.46,.004,-cue.y-shot.direction.y*.46]]} color="#fff9da" transparent opacity={.5} lineWidth={1.5}/>}
+        {cue && shot && !preview && (
+          <Line
+            points={[
+              [cue.x, 0.004, -cue.y],
+              [
+                cue.x + shot.direction.x * 0.46,
+                0.004,
+                -cue.y - shot.direction.y * 0.46,
+              ],
+            ]}
+            color="#fff9da"
+            transparent
+            opacity={0.5}
+            lineWidth={1.5}
+          />
+        )}
         {cue && preview && (
           <AimGuide
             cue={cue}

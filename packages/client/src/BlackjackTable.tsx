@@ -52,19 +52,25 @@ const outcomeLabels: Record<BlackjackOutcome, string> = {
   loss: "Loss",
 };
 
-export function SeatCamera({ angle, intimate=false }: { angle: number; intimate?:boolean }) {
+export function SeatCamera({
+  angle,
+  intimate = false,
+}: {
+  angle: number;
+  intimate?: boolean;
+}) {
   const camera = useThree(({ camera }) => camera);
   const { width, height } = useThree(({ size }) => size);
   useLayoutEffect(() => {
     if (!(camera instanceof PerspectiveCamera) || !width || !height) return;
     positionBlackjackCamera(camera, angle, width, height);
-    if(intimate && width/height>=1.36){
-      camera.position.set(0,4.5,5.85)
-      camera.lookAt(0,0,.72)
-      camera.fov=39
-      camera.setViewOffset(width,height,0,height*.036,width,height)
+    if (intimate && width / height >= 1.36) {
+      camera.position.set(0, 4.5, 5.85);
+      camera.lookAt(0, 0, 0.72);
+      camera.fov = 39;
+      camera.setViewOffset(width, height, 0, height * 0.036, width, height);
     }
-  }, [angle, camera, height, width,intimate]);
+  }, [angle, camera, height, width, intimate]);
   return null;
 }
 
@@ -253,10 +259,14 @@ function BetStack({ amount, onBet }: { amount: number; onBet?: () => void }) {
       <group position={stackPosition}>
         <Chips values={chipPieces(amount)} position={origin} />
         {onBet && (
-          <group position={[0, 0.008, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <group
+            position={[0, 0.008, 0]}
+            rotation={[-Math.PI / 2, 0, 0]}
+            scale={0.56}
+          >
             <mesh scale={[1, 1.18, 1]}>
               <circleGeometry args={[0.29, 40]} />
-              <meshBasicMaterial color="#2a644c" />
+              <meshBasicMaterial color="#741430" />
             </mesh>
             <mesh position={[0, 0, 0.001]} scale={[1, 1.18, 1]}>
               <ringGeometry args={[0.266, 0.29, 40]} />
@@ -404,7 +414,10 @@ export function BlackjackTable({
 
   return (
     <>
-      <SeatCamera angle={seatAngles[ownIndex] ?? 0} intimate={ownIndex===0 && players.length<=3}/>
+      <SeatCamera
+        angle={seatAngles[ownIndex] ?? 0}
+        intimate={ownIndex === 0 && players.length <= 3}
+      />
       <DealerPieces
         view={view}
         step={step}
@@ -421,7 +434,7 @@ export function BlackjackTable({
       <group position={dealerPosition}>
         <TableLabel
           portal={labelLayer}
-          position={[0, 0.55, -0.72]}
+          position={[0, 0.4, -0.72]}
           className="table-dealer-label"
           cue={dealerCue}
         >
@@ -502,7 +515,13 @@ export function BlackjackTable({
                   // biome-ignore lint/suspicious/noArrayIndexKey: Labels follow each hand's slot on the felt.
                   key={handIndex}
                   portal={labelLayer}
-                  position={[handOffset(handIndex, hands.length), 0.055, -0.66]}
+                  position={[
+                    hands.length === 1
+                      ? -0.59
+                      : handOffset(handIndex, hands.length),
+                    0.055,
+                    hands.length === 1 ? -0.45 : -0.66,
+                  ]}
                   active={currentHand}
                   className={
                     hands.length > 1

@@ -41,8 +41,8 @@ import { createPoolDebugScenario } from "./pool-debug";
 import { poolNextTurnText, summarizePoolShot } from "./pool-summary";
 
 const roomGraceMs = 60_000;
-const poolCameraFlightMs = 650;
-const poolCameraHoldMs = 500;
+const poolCameraFlightMs = 410;
+const poolCameraHoldMs = 90;
 const fastPoolCameraFlightMs = 280;
 const fastPoolCameraHoldMs = 180;
 const poolSummaryMs = 2_500;

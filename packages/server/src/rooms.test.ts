@@ -2176,9 +2176,9 @@ describe("Pool rooms", () => {
     });
     const playback = watching?.playback;
     if (!playback) throw new Error("Expected a recorded shot");
-    expect(playback.cameraSettlesAt - performance.now()).toBe(650);
-    expect(playback.startsAt - playback.cameraSettlesAt).toBe(500);
-    vi.advanceTimersByTime(650);
+    expect(playback.cameraSettlesAt - performance.now()).toBe(410);
+    expect(playback.startsAt - playback.cameraSettlesAt).toBe(90);
+    vi.advanceTimersByTime(410);
     guest.close();
     const holdingGuest = player(connect);
     expect(
@@ -2193,7 +2193,7 @@ describe("Pool rooms", () => {
     expect(holdingGuest.request({ ...place, revision: 2 })).toMatchObject({
       code: "pool_action_unavailable",
     });
-    vi.advanceTimersByTime(499);
+    vi.advanceTimersByTime(89);
     expect(currentPool(host).pool?.playback).toEqual(playback);
     vi.advanceTimersByTime(1);
     const half = Math.floor(playback.durationMs / 2);

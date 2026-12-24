@@ -117,7 +117,11 @@ function setTarget(
         (onScreenHeight + 2 * poolRailWidth) / tableHeight,
       ) /
       (2 * Math.tan((Math.PI * camera.fov) / 360));
-    camera.position.set(tableCenter.x, height*(portrait?1:.94), -tableCenter.y+(portrait?0:height*.36));
+    camera.position.set(
+      tableCenter.x,
+      height * (portrait ? 1 : 0.94),
+      -tableCenter.y + (portrait ? 0 : height * 0.36),
+    );
     camera.up.set(portrait ? 1 : 0, 0, portrait ? 0 : -1);
     focus.set(tableCenter.x, 0, -tableCenter.y);
     camera.lookAt(focus);

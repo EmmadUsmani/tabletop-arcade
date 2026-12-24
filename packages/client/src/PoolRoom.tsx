@@ -463,7 +463,7 @@ export function PoolRoom({
                 canShoot
                   ? {
                       mode: "aim",
- overview:view==="overhead",
+                      overview: view === "overhead",
                       aim,
                       onAim: changeAim,
                       onPower: setPower,
@@ -619,100 +619,122 @@ export function PoolRoom({
                       shoot(power);
                     }}
                   >
-                    <output className="force" style={{background:"linear-gradient(90deg,#def95b44 "+power+"%,#ffffff0c 0)"}}>{power}%</output><p className="pool-hint">
-                      {view==="overhead"?"Point at the target · Pull down & release to strike":"Drag sideways to aim · Pull the cue down to strike"}
+                    <output
+                      className="force"
+                      style={{
+                        background:
+                          "linear-gradient(90deg,#def95b44 " +
+                          power +
+                          "%,#ffffff0c 0)",
+                      }}
+                    >
+                      {power}%
+                    </output>
+                    <p className="pool-hint">
+                      {view === "overhead"
+                        ? "Aim at a ball · Pull down & release"
+                        : "Drag to aim · Pull the cue to strike"}
                     </p>
-                    <details className="fine"><summary>Fine aim & spin</summary><div className="pool-range-grid">
-                      <label>
-                        <span>
-                          Aim{" "}
-                          <span className="pool-value" aria-hidden="true">
-                            {aim}°
-                          </span>
-                        </span>
-                        <input
-                          type="range"
-                          min="0"
-                          max="359.95"
-                          step="0.05"
-                          value={aim}
-                          aria-valuetext={`${aim} degrees`}
-                          disabled={disabled}
-                          onChange={(event) =>
-                            changeAim(event.currentTarget.valueAsNumber)
-                          }
-                        />
-                      </label>
-                      <label>
-                        <span>
-                          Power{" "}
-                          <span className="pool-value" aria-hidden="true">
-                            {power}%
-                          </span>
-                        </span>
-                        <input
-                          type="range"
-                          min="1"
-                          max="100"
-                          value={power}
-                          aria-valuetext={`${power} percent`}
-                          disabled={disabled}
-                          onChange={(event) =>
-                            setPower(event.currentTarget.valueAsNumber)
-                          }
-                        />
-                      </label>
-                    </div>
-                    <div className="pool-spin">
-                      <span className="pool-spin-ball" aria-hidden="true">
-                        <span
-                          className="pool-spin-contact"
-                          style={{
-                            left: `${50 + tip.x * 0.4}%`,
-                            top: `${50 - tip.y * 0.4}%`,
-                          }}
-                        />
-                      </span>
+                    <details className="fine">
+                      <summary>Fine aim & spin</summary>
                       <div className="pool-range-grid">
                         <label>
-                          Side spin
+                          <span>
+                            Aim{" "}
+                            <span className="pool-value" aria-hidden="true">
+                              {aim}°
+                            </span>
+                          </span>
                           <input
                             type="range"
-                            min="-100"
-                            max="100"
-                            value={tip.x}
-                            aria-valuetext={
-                              tip.x === 0
-                                ? "Center"
-                                : `${Math.abs(tip.x)} percent ${tip.x > 0 ? "right" : "left"}`
-                            }
+                            min="0"
+                            max="359.95"
+                            step="0.05"
+                            value={aim}
+                            aria-valuetext={`${aim} degrees`}
                             disabled={disabled}
                             onChange={(event) =>
-                              updateTip("x", event.currentTarget.valueAsNumber)
+                              changeAim(event.currentTarget.valueAsNumber)
                             }
                           />
                         </label>
                         <label>
-                          Top / back spin
+                          <span>
+                            Power{" "}
+                            <span className="pool-value" aria-hidden="true">
+                              {power}%
+                            </span>
+                          </span>
                           <input
                             type="range"
-                            min="-100"
+                            min="1"
                             max="100"
-                            value={tip.y}
-                            aria-valuetext={
-                              tip.y === 0
-                                ? "Center"
-                                : `${Math.abs(tip.y)} percent ${tip.y > 0 ? "top" : "back"}`
-                            }
+                            value={power}
+                            aria-valuetext={`${power} percent`}
                             disabled={disabled}
                             onChange={(event) =>
-                              updateTip("y", event.currentTarget.valueAsNumber)
+                              setPower(event.currentTarget.valueAsNumber)
                             }
                           />
                         </label>
                       </div>
-                    </div>
-                  </details></form>
+                      <div className="pool-spin">
+                        <span className="pool-spin-ball" aria-hidden="true">
+                          <span
+                            className="pool-spin-contact"
+                            style={{
+                              left: `${50 + tip.x * 0.4}%`,
+                              top: `${50 - tip.y * 0.4}%`,
+                            }}
+                          />
+                        </span>
+                        <div className="pool-range-grid">
+                          <label>
+                            Side spin
+                            <input
+                              type="range"
+                              min="-100"
+                              max="100"
+                              value={tip.x}
+                              aria-valuetext={
+                                tip.x === 0
+                                  ? "Center"
+                                  : `${Math.abs(tip.x)} percent ${tip.x > 0 ? "right" : "left"}`
+                              }
+                              disabled={disabled}
+                              onChange={(event) =>
+                                updateTip(
+                                  "x",
+                                  event.currentTarget.valueAsNumber,
+                                )
+                              }
+                            />
+                          </label>
+                          <label>
+                            Top / back spin
+                            <input
+                              type="range"
+                              min="-100"
+                              max="100"
+                              value={tip.y}
+                              aria-valuetext={
+                                tip.y === 0
+                                  ? "Center"
+                                  : `${Math.abs(tip.y)} percent ${tip.y > 0 ? "top" : "back"}`
+                              }
+                              disabled={disabled}
+                              onChange={(event) =>
+                                updateTip(
+                                  "y",
+                                  event.currentTarget.valueAsNumber,
+                                )
+                              }
+                            />
+                          </label>
+                        </div>
+                      </div>
+                    </details>
+                  </form>
                 ) : null}
                 <div className="pool-actions">
                   {view === "place" && (

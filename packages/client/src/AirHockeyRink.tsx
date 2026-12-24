@@ -34,15 +34,48 @@ function createIce() {
     }
   }
   ink.fill();
-  for(const end of [0,1]){
-   const glow=ink.createLinearGradient(0,end*896,0,end*896+(end?-1:1)*280)
-   glow.addColorStop(0,end?"#ff285b99":"#087affbb")
-   glow.addColorStop(1,"#ffffff00")
-   ink.fillStyle=glow;ink.fillRect(0,0,512,896)
+  for (const end of [0, 1]) {
+    const glow = ink.createLinearGradient(
+      0,
+      end * 896,
+      0,
+      end * 896 + (end ? -1 : 1) * 280,
+    );
+    glow.addColorStop(0, end ? "#ff285b99" : "#087affbb");
+    glow.addColorStop(1, "#ffffff00");
+    ink.fillStyle = glow;
+    ink.fillRect(0, 0, 512, 896);
   }
-  ink.translate(256,448);ink.rotate(-Math.PI/2)
-  ink.fillStyle="#49799844";ink.font="italic bold 23px Arial";ink.textAlign="center"
-  ink.fillText("TABLETOP",0,-10);ink.fillText("ARCADE",0,25)
+  // Grazing light from the two rail strips and fine skate marks in the acrylic.
+  for (const start of [0, 512]) {
+    const spill = ink.createLinearGradient(start, 0, start === 0 ? 48 : 464, 0);
+    spill.addColorStop(0, "#03081abd");
+    spill.addColorStop(0.23, "#e9ffff7a");
+    spill.addColorStop(1, "#ffffff00");
+    ink.fillStyle = spill;
+    ink.fillRect(0, 0, 512, 896);
+  }
+  ink.lineWidth = 0.6;
+  for (let i = 0; i < 1700; i++) {
+    ink.strokeStyle = i % 2 ? "#07346210" : "#ffffff46";
+    const angle = Math.random() * 6.28;
+    ink.beginPath();
+    ink.arc(
+      Math.random() * 512,
+      Math.random() * 896,
+      10 + Math.random() * 80,
+      angle,
+      angle + Math.random() * 1.6,
+    );
+    ink.stroke();
+  }
+  ink.translate(256, 448);
+  ink.rotate(-Math.PI / 2);
+  ink.fillStyle = "#49799844";
+  ink.font = "italic bold 23px Arial";
+  ink.textAlign = "center";
+  ink.fillText("TABLETOP", 0, -10);
+  ink.fillText("ARCADE", 0, 25);
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
   texture.anisotropy = 8;
@@ -66,7 +99,12 @@ function Goal({ side }: { side: number }) {
           args={[endRail, 0.042, railWidth]}
           radius={0.006}
         >
-          <meshStandardMaterial color="#13203b" metalness={0.33} />
+          <meshStandardMaterial
+            color="#344559"
+            metalness={0.46}
+            envMapIntensity={3.8}
+            roughness={0.25}
+          />
         </RoundedBox>
       ))}
       <RoundedBox
@@ -162,7 +200,8 @@ export function AirHockeyRink({ onDraw }: { onDraw?: () => void }) {
         <meshStandardMaterial
           color={ice ? "#ffffff" : "#e3eff5"}
           map={ice}
-          roughness={.32} envMapIntensity={2}
+          roughness={0.32}
+          envMapIntensity={2}
         />
       </mesh>
       <mesh position={[0, 0.0025, 0]}>
@@ -186,7 +225,12 @@ export function AirHockeyRink({ onDraw }: { onDraw?: () => void }) {
             args={[railWidth, 0.042, length + 2 * railWidth]}
             radius={0.007}
           >
-            <meshStandardMaterial color="#13203b" metalness={0.33} />
+            <meshStandardMaterial
+              color="#344559"
+              metalness={0.46}
+              envMapIntensity={3.8}
+              roughness={0.25}
+            />
           </RoundedBox>
           <mesh position={[side * (halfWidth + 0.012), -0.081, 0]}>
             <boxGeometry args={[0.033, 0.009, length - 0.06]} />
@@ -203,6 +247,24 @@ export function AirHockeyRink({ onDraw }: { onDraw?: () => void }) {
             >
               <boxGeometry args={[0.011, 0.002, length * 0.42]} />
               <meshBasicMaterial color={color} />
+            </mesh>
+          ))}
+          <mesh position={[side * (halfWidth + 0.03), -0.049, 0]}>
+            <boxGeometry args={[0.004, 0.006, length]} />
+            <meshBasicMaterial color="#98eeff" />
+          </mesh>
+          {[-1, 0, 1].map((i) => (
+            <mesh
+              key={i}
+              position={[side * (halfWidth + 0.014), 0.035, i * halfLength]}
+            >
+              <cylinderGeometry args={[0.009, 0.009, 0.002, 12]} />
+              <meshStandardMaterial
+                color="#afbfcd"
+                metalness={0.64}
+                roughness={0.22}
+                envMapIntensity={4}
+              />
             </mesh>
           ))}
           <Goal side={side} />

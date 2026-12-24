@@ -38,7 +38,8 @@ export class RoomAirHockey {
     cpuSeat?: AirHockeySeat,
   ) {
     this.serveDelayTicks = fastMotion ? 15 : airHockeyStepsPerSecond;
-    if(!fastMotion)this.state={...this.state,serveTicks:airHockeyStepsPerSecond*3};
+    if (!fastMotion)
+      this.state = { ...this.state, serveTicks: airHockeyStepsPerSecond * 3 };
     if (cpuSeat !== undefined) this.cpuSeats.add(cpuSeat);
   }
 

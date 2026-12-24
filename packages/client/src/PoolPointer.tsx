@@ -12,7 +12,8 @@ const dragThreshold = 5;
 
 export type PoolControls =
   | {
-      mode: "aim"; overview:boolean;
+      mode: "aim";
+      overview: boolean;
       aim: number;
       onAim: (angle: number) => void;
       onPower: (power: number) => void;
@@ -61,6 +62,10 @@ export function PoolPointer(setup: Setup) {
     const cloth = new Plane(new Vector3(0, 1, 0));
     const hit = new Vector3();
     let gesture: Gesture | undefined;
+    const gauge = document.createElement("div");
+    gauge.className = "shot-gauge";
+    gauge.hidden = true;
+    document.body.append(gauge);
 
     function project(point: Vector3, rect: DOMRect) {
       point.project(camera);
@@ -70,7 +75,8 @@ export function PoolPointer(setup: Setup) {
       );
     }
 
-    function onCloth(event: PointerEvent, rect: DOMRect) {
+    function onCloth(event: PointerEvent, rect: DOMRect, height = 0) {
+      cloth.constant = -height;
       raycaster.setFromCamera(
         new Vector2(
           ((event.clientX - rect.left) / rect.width) * 2 - 1,
@@ -118,12 +124,19 @@ export function PoolPointer(setup: Setup) {
       }
       if (!cue || !shot) return;
       const { direction, tipOffset, power } = shot;
-      if(controls.overview){
-       const point=onCloth(event,rect)
-       if(!point)return
-       const x=point.x-cue.x,y=-point.z-cue.y
-       if(Math.hypot(x,y)>ballRadius && !event.shiftKey)controls.onAim(Math.atan2(y,x)*180/Math.PI)
-       return {...pointer,kind:"cue",backward:new Vector2(0,1),initial:Math.round(power*100)}
+      if (controls.overview) {
+        const point = onCloth(event, rect, ballRadius);
+        if (!point) return;
+        const x = point.x - cue.x,
+          y = -point.z - cue.y;
+        if (Math.hypot(x, y) > ballRadius && !event.shiftKey)
+          controls.onAim((Math.atan2(y, x) * 180) / Math.PI);
+        return {
+          ...pointer,
+          kind: "cue",
+          backward: new Vector2(0, 1),
+          initial: Math.round(power * 100),
+        };
       }
       const { x: cueX, y: cueY } = cue;
       function local(x: number, y: number, right: number) {
@@ -164,7 +177,11 @@ export function PoolPointer(setup: Setup) {
         0,
         reach,
       );
-      if (Math.abs(start.x-rect.left-rect.width/2)<65 && start.y>center.y+radius || start.distanceTo(tip.addScaledVector(backward, along)) <= tolerance)
+      if (
+        (Math.abs(start.x - rect.left - rect.width / 2) < 65 &&
+          start.y > center.y + radius) ||
+        start.distanceTo(tip.addScaledVector(backward, along)) <= tolerance
+      )
         return {
           ...pointer,
           kind: "cue",
@@ -210,6 +227,11 @@ export function PoolPointer(setup: Setup) {
       const { controls } = latest.current;
       if (controls.mode === "aim" && gesture.kind === "cue") {
         controls.onPower(1);
+        gauge.hidden = false;
+        gauge.style.left = `${event.clientX}px`;
+        gauge.style.top = `${event.clientY}px`;
+        gauge.textContent = "Pull ↓";
+        gauge.style.setProperty("--pull", "0%");
       } else if (controls.mode === "aim" && gesture.kind === "placement") {
         controls.onStartPlacement?.();
       } else if (controls.mode === "place" && gesture.kind === "placement") {
@@ -220,8 +242,11 @@ export function PoolPointer(setup: Setup) {
 
     function move(event: PointerEvent) {
       if (!gesture) {
-        const {controls}=latest.current
-        if(controls.mode==="aim" && controls.overview){canvas.style.cursor="crosshair";return}
+        const { controls } = latest.current;
+        if (controls.mode === "aim" && controls.overview) {
+          canvas.style.cursor = "crosshair";
+          return;
+        }
         const kind = pick(event)?.kind;
         canvas.style.cursor = kind && kind !== "aim" ? "grab" : "";
         return;
@@ -252,7 +277,12 @@ export function PoolPointer(setup: Setup) {
           break;
         }
         case "cue":
-          controls.onPower(Math.max(1, pull(event, gesture)));
+          {
+            const value = pull(event, gesture);
+            gauge.style.setProperty("--pull", `${value}%`);
+            gauge.textContent = value > 0 ? `${value}%` : "Pull ↓";
+            controls.onPower(Math.max(1, value));
+          }
           break;
       }
     }
@@ -261,6 +291,7 @@ export function PoolPointer(setup: Setup) {
       if (!gesture || gesture.id !== event.pointerId) return;
       const action = gesture;
       gesture = undefined;
+      gauge.hidden = true;
       canvas.style.cursor = "";
       const { controls } = latest.current;
       const released = event.type === "pointerup";
@@ -298,6 +329,7 @@ export function PoolPointer(setup: Setup) {
     canvas.addEventListener("pointercancel", finish);
     canvas.addEventListener("lostpointercapture", finish);
     return () => {
+      gauge.remove();
       canvas.removeEventListener("pointerdown", start);
       canvas.removeEventListener("pointermove", move);
       canvas.removeEventListener("pointerup", finish);

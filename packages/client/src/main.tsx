@@ -14,6 +14,7 @@ createRoot(root).render(
     <App />
   </StrictMode>,
 );
+
 import "@fontsource/anton/latin-400.css";
 import "@fontsource-variable/dm-sans/index.css";
 import "./club.css";

@@ -83,7 +83,7 @@ class ArcadeSound {
     }
   }
 
-  play(clip: Sound) {
+  play(clip: Sound, rate = 1, level = 1) {
     const { context, output } = this;
     if (!this.gain || !context || !output) return;
     const startedAt = performance.now();
@@ -100,7 +100,11 @@ class ArcadeSound {
       try {
         const source = context.createBufferSource();
         source.buffer = buffer;
-        source.connect(output);
+        source.playbackRate.value = rate;
+        const gain = context.createGain();
+        gain.gain.value = level;
+        source.connect(gain);
+        gain.connect(output);
         source.start();
       } catch {
         // Audio may become unavailable while the page is running.

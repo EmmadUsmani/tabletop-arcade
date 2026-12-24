@@ -6,9 +6,9 @@ import {
 } from "@tabletop-arcade/shared";
 import { type Ref, useEffect, useMemo } from "react";
 import { CanvasTexture, type Group, SRGBColorSpace } from "three";
-import {Contact} from "./Studio";
 import { cuePullback, cueSpinPoint } from "./PoolPointer";
 import { poolBallColor } from "./poolBallColors";
+import { Contact } from "./Studio";
 
 const { ballRadius } = poolTable;
 
@@ -75,7 +75,9 @@ export function PoolBallModel({
 
   return (
     <group ref={groupRef} position={[position.x, 0, -position.y]}>
-      <group position={[0,.001,0]}><Contact radius={ballRadius}/></group>
+      <group position={[0, 0.001, 0]}>
+        <Contact radius={ballRadius} />
+      </group>
       <mesh
         rotation={[-Math.PI / 2, 0, shadowAngle]}
         position={[shadowX, 0.0014, shadowZ]}
@@ -96,7 +98,8 @@ export function PoolBallModel({
           <meshStandardMaterial
             map={texture}
             color={texture ? "#fff" : poolBallColor(number)}
-            roughness={0.08} envMapIntensity={9}
+            roughness={0.08}
+            envMapIntensity={9}
           />
         </mesh>
       </group>

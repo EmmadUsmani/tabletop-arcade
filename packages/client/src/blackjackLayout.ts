@@ -157,7 +157,12 @@ export function cardLayout(view: BlackjackView): CardPose[] {
   }
 
   for (const [index, { id, hands }] of view.players.entries()) {
-    const scale = hands.length === 1 ? .565 : hands.length <= 2 ? 0.42 : 1.04 / hands.length;
+    const scale =
+      hands.length === 1
+        ? 0.565
+        : hands.length <= 2
+          ? 0.42
+          : 1.04 / hands.length;
     for (const [handIndex, hand] of hands.entries()) {
       fan(
         { playerId: id, handIndex },

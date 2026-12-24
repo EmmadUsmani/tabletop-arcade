@@ -41,3 +41,7 @@ Glass bell recordings by **Hansjörg Malthaner** (Varkalandar).
 | `win.mp3` | `hjm-glass_bell_3.wav` |
 | `low-time.mp3` | `hjm-glass_bell_4.wav` |
 | `game-over.mp3` | `hjm-glass_bell_5.wav` |
+
+After Hours also reuses the Kenney recordings above for cue strikes,
+ball and rail contact, pocket drops and puck impacts at adjusted playback
+rates and levels. Goal cues reuse the existing win and loss effects.

@@ -1,18 +1,67 @@
-import {useEffect,useMemo} from "react"
-import {CanvasTexture,SRGBColorSpace} from 'three'
-import {wool} from './Studio'
-function clothMap(){
- const c=document.createElement('canvas');c.width=2048;c.height=1024
- const g=c.getContext('2d')!
- g.scale(2,1)
- const light=g.createRadialGradient(512,480,32,512,512,710)
- light.addColorStop(0,'#26967c');light.addColorStop(.65,'#106b59');light.addColorStop(1,'#08382e')
- g.fillStyle=light;g.fillRect(0,0,1024,1024)
- g.shadowBlur=32;g.shadowColor='#001914';g.strokeStyle='#042421';g.lineWidth=6;g.strokeRect(0,0,1024,1024)
- g.shadowBlur=0;g.fillStyle='#e2eed544';g.fillRect(256,0,.65,1024)
- wool(g)
- const t=new CanvasTexture(c);t.repeat.set(1/length,1/width);t.colorSpace=SRGBColorSpace;t.anisotropy=8;return t
+import { useEffect, useMemo } from "react";
+import { CanvasTexture, SRGBColorSpace } from "three";
+import { wool } from "./Studio";
+
+function walnut() {
+  const c = document.createElement("canvas");
+  c.width = 1024;
+  c.height = 512;
+  const g = c.getContext("2d");
+  if (!g) return;
+  g.fillStyle = "#512a20";
+  g.fillRect(0, 0, c.width, c.height);
+  for (let i = 0; i < 1800; i++) {
+    const y = Math.random() * 512;
+    g.strokeStyle = i % 2 ? "#d383452e" : "#0d030639";
+    g.lineWidth = 0.2 + Math.random() * 1.3;
+    g.beginPath();
+    g.moveTo(0, y);
+    g.bezierCurveTo(
+      300,
+      y + 8 * Math.sin(y / 12),
+      550,
+      y - 20 * Math.sin(y / 16),
+      1024,
+      y + Math.random() * 3,
+    );
+    g.stroke();
+  }
+  const map = new CanvasTexture(c);
+  map.colorSpace = SRGBColorSpace;
+  map.offset.set(0.06, 0.1);
+  map.repeat.set(0.88 / length, 0.8 / width);
+  map.anisotropy = 4;
+  return map;
 }
+function clothMap() {
+  const c = document.createElement("canvas");
+  c.width = 2048;
+  c.height = 1024;
+  const g = c.getContext("2d");
+  if (!g) return;
+  g.scale(2, 1);
+  const light = g.createRadialGradient(512, 480, 32, 512, 512, 710);
+  light.addColorStop(0, "#26967c");
+  light.addColorStop(0.65, "#106b59");
+  light.addColorStop(1, "#08382e");
+  g.fillStyle = light;
+  g.fillRect(0, 0, 1024, 1024);
+  g.shadowBlur = 32;
+  g.shadowColor = "#001914";
+  g.strokeStyle = "#042421";
+  g.lineWidth = 6;
+  g.strokeRect(0, 0, 1024, 1024);
+  g.shadowBlur = 0;
+  g.fillStyle = "#e2eed544";
+  g.fillRect(256, 0, 0.65, 1024);
+  wool(g);
+  const t = new CanvasTexture(c);
+  t.repeat.set(1 / length, 1 / width);
+  t.colorSpace = SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
+
 import { RoundedBox } from "@react-three/drei";
 import { poolTable } from "@tabletop-arcade/shared";
 import { BackSide, Vector2 } from "three";
@@ -108,8 +157,10 @@ export default function PoolTable({
   onDraw?: () => void;
   showFloor?: boolean;
 }) {
- const felt=useMemo(clothMap,[])
- useEffect(()=>()=>felt.dispose(),[felt])
+  const felt = useMemo(clothMap, []);
+  const wood = useMemo(walnut, []);
+  useEffect(() => () => wood?.dispose(), [wood]);
+  useEffect(() => () => felt?.dispose(), [felt]);
   return (
     <>
       {showFloor && (
@@ -141,7 +192,8 @@ export default function PoolTable({
           <extrudeGeometry args={[rail, railDepth]} />
           <meshStandardMaterial
             attach="material-0"
-            color="#35242a"
+            map={wood}
+            envMapIntensity={2.4}
             roughness={0.22}
           />
           <meshStandardMaterial
