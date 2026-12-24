@@ -7,13 +7,12 @@ import {
 import { GameArt } from "./ClubArt";
 
 const gameDetails = {
-  blackjack: { icon: "♠", detail: "Beat the dealer without going over 21." },
-  pool: { icon: "8", detail: "Take your shot in 8-ball or 9-ball." },
+  blackjack: { detail: "Beat the dealer without going over 21." },
+  pool: { detail: "Take your shot in 8-ball or 9-ball." },
   air_hockey: {
-    icon: "",
     detail: `First to ${airHockeyWinningScore} goals wins.`,
   },
-} satisfies Record<RoomGame, { icon: string; detail: string }>;
+} satisfies Record<RoomGame, { detail: string }>;
 
 export function HomePlayMenu({
   game,

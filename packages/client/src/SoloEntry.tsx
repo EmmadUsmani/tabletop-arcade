@@ -8,6 +8,7 @@ import {
   soloSettingsSchema,
 } from "@tabletop-arcade/shared";
 import { type FormEvent, useState } from "react";
+import { GameArt } from "./ClubArt";
 import {
   AutoStandField,
   BlackjackHandsField,
@@ -86,7 +87,9 @@ export function SoloEntry({
   return (
     <div className="menu-panel">
       <MenuBack onClick={onBack} />
-      <h1>Single player</h1>
+      <h1 className="solo-heading">
+        Single player <GameArt game={game} />
+      </h1>
       <form className="room-form" onSubmit={submit}>
         <div className="room-fields">
           <label>

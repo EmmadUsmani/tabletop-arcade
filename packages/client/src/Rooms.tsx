@@ -26,6 +26,7 @@ import {
 } from "react";
 import { BlackjackHud } from "./BlackjackHud";
 import { BlackjackScoreboard } from "./BlackjackScoreboard";
+import { GameArt, Sun } from "./ClubArt";
 import { DebugControls } from "./DebugControls";
 import { SoundSettings } from "./SoundSettings";
 import type { RoomIntent } from "./transport";
@@ -556,6 +557,7 @@ export function RoomView({
     <div className="room-view">
       <div className="room-top">
         <div className="room-identity">
+          <GameArt game={room.game} />
           <h1 ref={heading} tabIndex={-1}>
             {room.name}
           </h1>
@@ -671,6 +673,7 @@ export function RoomView({
                 {room.players.map((player) => (
                   <li key={player.id}>
                     <span className="seat-name">
+                      <Sun />
                       {player.nickname}
                       {player.id === playerId && (
                         <span className="seat-you"> (you)</span>

@@ -22,7 +22,7 @@ export function Wake({
     const target = track();
     let previous = target;
     for (const disc of discs.current) {
-      if (!disc || !previous || !target || !target.visible || reduce.matches) {
+      if (!disc || !previous || !target?.visible || reduce.matches) {
         if (disc) disc.visible = false;
         continue;
       }
