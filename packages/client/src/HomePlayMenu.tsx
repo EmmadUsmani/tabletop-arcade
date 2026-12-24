@@ -17,6 +17,6 @@ export function HomePlayMenu({game,selectGame,selectMode,notice,quick,disabled}:
  <div className="launch"><button type="button" className="instant" onClick={quick} disabled={disabled}><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M3 1v14l12-7Z"/></svg>Quick play</button><button type="button" onClick={()=>selectMode("multiplayer")}>Host room <span>↗</span></button></div>
  <button className="configure" type="button" onClick={()=>selectMode("solo")}><svg width="18" height="18" viewBox="0 0 18 18" stroke="currentColor" fill="none" strokeWidth="1.5" aria-hidden="true"><path d="M1 5h4m4 0h8M1 13h8m4 0h4"/><circle cx="7" cy="5" r="2"/><circle cx="11" cy="13" r="2"/></svg>Solo settings</button>
  {notice&&<p role="alert">{notice}</p>}</div>
- <nav aria-label="Choose a game">{games.map((g,j)=><button type="button" key={g} aria-pressed={g===game} onClick={()=>selectGame(g)}><Symbol game={g}/>{roomGameLabels[g]}<small>0{j+1}</small></button>)}</nav>
+ <nav aria-label="Choose a game">{games.map((g,j)=><button type="button" key={g} aria-label={roomGameLabels[g]} aria-pressed={g===game} onClick={()=>selectGame(g)}><Symbol game={g}/>{roomGameLabels[g]}<small>0{j+1}</small></button>)}</nav>
  </section>
 }

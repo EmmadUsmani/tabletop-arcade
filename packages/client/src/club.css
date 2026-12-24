@@ -40,3 +40,49 @@ button,input,select{font:inherit}
 .room-button.primary,.room-button.primary.compact,.entry-modes button[aria-pressed=true]{background:var(--orange);color:#0c1011;border-color:transparent}
 .room-button:hover:enabled{background:#fff5df;color:#101717}
 @media(max-width:800px){.club-header .connection-status{display:none}.club-header button{margin-left:auto;padding:8px}.club-header strong{font-size:21px}.showcase nav button{padding:16px 2px;font-size:18px;justify-content:center}.showcase nav :is(svg,small){display:none}.launch button{min-width:0;padding:10px 15px;height:50px}.showcase h1,.menu-screen:not([data-home-game=pool]) .showcase h1{font-size:17vw}.title-block{transform:translateY(9vh)}.title-block p{font-size:16px;margin-bottom:18px}.menu-scene:after{background:linear-gradient(#050b0fcc,transparent 30%,#050b0fee 80%)}}
+.room-screen{--room-panel:#101618ed;--room-inset:26px;color:var(--white)}
+.room-scene:after{background:linear-gradient(#03080cc9,transparent 19%,transparent 78%,#03080cac),radial-gradient(ellipse,transparent 57%,#02070880)}
+.room-screen :is(.room-tools,.room-identity){background:none;border:none;box-shadow:none;padding:0}
+.room-screen .room-identity{border-left:4px solid var(--orange);padding-left:15px}
+.room-identity h1{font-size:36px}
+.room-screen .room-details{color:#d2dad8;margin-top:6px}
+.room-screen :is(.room-tools,.pool-actions) .compact,.air-hockey-actions button{padding:10px 16px}
+.room-screen :is(.scoreboard,.pool-controls,.blackjack-controls,.waiting-panel,.room-popover,.blackjack-details,.table-label){border:1px solid #ffffff24;background:var(--room-panel);border-radius:10px;color:var(--white)}
+.room-screen .waiting-panel{align-self:center;justify-self:center;max-height:100%;width:min(480px,100%)}
+.waiting-content{padding:22px;box-shadow:none;border:0}
+.room-screen:has(.waiting-panel) .room-scene:after{background:#070c0f80;backdrop-filter:blur(5px)}
+.room-screen .air-hockey-stage,.air-hockey-screen:has(.waiting-panel) .air-hockey-stage{inset:0}
+.air-hockey-board{position:absolute;top:0;inline-size:min(370px,42vw)}
+.air-hockey-score{padding:5px 20px;font-size:16px}
+.air-hockey-score dd{font:700 46px "Barlow Condensed"}
+.air-hockey-controls{display:flex;justify-content:center;gap:24px}
+.room-screen .air-hockey-rink[data-active=true]{cursor:crosshair}
+.room-screen .table-label[data-active=true]{background:var(--orange);color:#151515}
+.room-screen .table-label[data-active=true] *{color:inherit}
+.room-screen .table-label{border-radius:5px;padding:5px 9px}
+.room-screen .blackjack-scoreboard tbody tr[data-own=true],.room-screen .pool-scoreboard-players li[aria-current=true]{background:#ff603d36;color:white}
+.room-screen .pool-turn{font:700 23px "Barlow Condensed";text-transform:uppercase;color:white}
+.room-screen .pool-range-grid input{accent-color:var(--orange)}
+.room-screen .pool-hint{color:#bac5c6}
+.room-screen .pool-value{color:#ffa88f}
+.room-screen .pool-controls{justify-self:center;width:auto}
+.wager{width:48px;height:48px;font-weight:bold;color:white;background:#bc311f;border:4px dashed #ffedce;border-radius:50%;box-shadow:inset 0 0 0 2px #0004,0 3px #0a0d0e;cursor:pointer}
+.wager:nth-child(2){background:#126794}.wager:nth-child(3){background:#007e63}.wager:nth-child(4){background:#694da7}.wager:nth-child(5){background:#161b22}
+.wager:hover{translate:0 -4px}
+@media(min-width:1050px){
+.blackjack-hud{grid-template-columns:auto;justify-content:center}
+.blackjack-controls,.room-screen .pool-controls{display:flex;align-items:center;gap:20px;padding:14px 20px}
+.blackjack-control-footer,.blackjack-bet,.blackjack-actions,.pool-actions,.blackjack-controls .blackjack-next{margin:0;align-items:center}
+.blackjack-control-footer{flex-direction:column}
+.blackjack-details[data-visible=true]{position:absolute;bottom:110px;right:0;pointer-events:auto}
+.blackjack-actions button{min-width:104px;height:48px}
+.pool-control-top{flex-direction:column;gap:5px}
+.pool-controls>#pool-shot{display:grid;grid-template-columns:240px 270px;column-gap:20px}
+#pool-shot .pool-hint{grid-column:1/-1}
+.pool-actions{max-width:260px}
+.pool-actions .room-button.primary{min-width:92px}
+.pool-controls>.pool-hint{max-width:120px}
+.room-screen .pool-controls[data-summary=true]{max-width:540px}
+.pool-scoreboard,.blackjack-scoreboard{position:absolute;justify-self:center;top:0}
+}
+@media(prefers-reduced-motion:reduce){.title-block{animation:none}}

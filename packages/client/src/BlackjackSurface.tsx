@@ -17,8 +17,8 @@ function createFelt() {
   ink.scale(canvas.width / (2 * radiusX), canvas.height / (2 * radiusZ));
 
   const dye = ink.createRadialGradient(-1.8, -0.8, 0.3, 0, 0, 5.2);
-  dye.addColorStop(0, "#2b6350");
-  dye.addColorStop(1, "#17372e");
+  dye.addColorStop(0, "#137565");
+  dye.addColorStop(1, "#062524");
   ink.fillStyle = dye;
   ink.fillRect(-radiusX, -radiusZ, 2 * radiusX, 2 * radiusZ);
 
@@ -39,7 +39,7 @@ function createFelt() {
     ink.save();
     ink.translate(x, z);
     ink.rotate(-angle);
-    ink.fillStyle = "#1c473a";
+    ink.fillStyle = "#103f37";
     ink.strokeStyle = "#c6b17c";
     ink.lineWidth = 0.015;
     ink.beginPath();
@@ -71,6 +71,15 @@ function createFelt() {
     ink.fillText(cardSymbols[suit], x, -0.54);
   }
 
+  ink.fillStyle="#e8c38b";
+  ink.font="bold .25px Georgia";ink.fillText("BLACKJACK   PAYS   3  :  2",0,.03);
+  ink.font=".16px Georgia";ink.fillText("DEALER STANDS ON ALL 17s",0,.32);
+  const image=ink.getImageData(0,0,canvas.width,canvas.height);
+  for(let i=0;i<image.data.length;i+=4){
+    const grain=(Math.random()-.5)*18;
+    for(let j=0;j<3;j++)image.data[i+j]=image.data[i+j]!+grain;
+  }
+  ink.putImageData(image,0,0);
   const map = new CanvasTexture(canvas);
   map.colorSpace = SRGBColorSpace;
   map.anisotropy = 4;
@@ -83,11 +92,11 @@ export function BlackjackSurface({ onDraw }: { onDraw?: () => void }) {
 
   return (
     <>
-      <ambientLight intensity={0.65} />
+      <ambientLight intensity={0.3} /><pointLight position={[0,3,1]} intensity={16} color="#ffffe2"/>
       <directionalLight
         castShadow
         position={[-3, 6, 3]}
-        intensity={2.3}
+        intensity={1.35}
         color="#fff0cd"
         shadow-mapSize={[1024, 1024]}
         shadow-camera-left={-6}
@@ -107,6 +116,7 @@ export function BlackjackSurface({ onDraw }: { onDraw?: () => void }) {
         </group>
       ))}
       <group scale={[tableScale.x, 1, tableScale.z]}>
+        {[3.413,3.593].map(r=><mesh key={r} rotation-x={-Math.PI/2} position-y={.067}><torusGeometry args={[r,.009,8,160]}/><meshStandardMaterial color="#bd9049" metalness={.6}/></mesh>)}
         <mesh position={[0, -0.23, 0]} receiveShadow>
           <cylinderGeometry args={[3.65, 3.46, 0.31, 96]} />
           <meshStandardMaterial color="#523326" roughness={0.52} />
@@ -133,7 +143,7 @@ export function BlackjackSurface({ onDraw }: { onDraw?: () => void }) {
         </mesh>
         <mesh position={[0, -0.055, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <torusGeometry args={[3.505, 0.15, 16, 96]} />
-          <meshStandardMaterial color="#493025" roughness={0.68} />
+          <meshStandardMaterial color="#231719" roughness={0.68} />
         </mesh>
         <mesh position={[0, 0.009, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <torusGeometry args={[3.376, 0.012, 8, 96]} />

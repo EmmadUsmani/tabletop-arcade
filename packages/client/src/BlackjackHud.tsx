@@ -188,6 +188,11 @@ export function BlackjackHud({
             ref={betForm}
             onSubmit={submitBet}
           >
+            {[5,10,25,50,100].map(n=><button type="button" className="wager" key={n} aria-label={`Bet ${n} now`} disabled={disabled} onClick={()=>{
+              const form=betForm.current;if(!form)return;
+              const field=form.elements.namedItem("bet");
+              if(field instanceof HTMLInputElement){field.value=String(n);form.requestSubmit()}
+            }}>{n}</button>)}
             <label>
               Bet (chips)
               <input

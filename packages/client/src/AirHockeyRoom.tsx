@@ -1,3 +1,5 @@
+import {PerspectiveCamera,Vector3,Raycaster,Plane} from "three";
+import {positionAirHockeyCamera} from "./airHockeyCamera";
 import {
   type AirHockeyRoomSnapshot,
   airHockeyPushCooldownSteps,
@@ -122,8 +124,21 @@ export function AirHockeyRoom({
     return () => clearInterval(timer);
   }, [active, rally, moveMallet, updates]);
 
+  function track(event:PointerEvent<HTMLElement>){
+    if(!active || locked || dragWithMouse || event.pointerType!=="mouse")return;
+    const box=event.currentTarget.getBoundingClientRect();
+    const camera=new PerspectiveCamera();
+    positionAirHockeyCamera(camera,seat,box.width/box.height,overhead?1:0);
+    camera.updateMatrixWorld();
+    const ray=new Raycaster();
+    ray.setFromCamera({x:2*(event.clientX-box.left)/box.width-1,y:1-2*(event.clientY-box.top)/box.height} as import("three").Vector2,camera);
+    const point=ray.ray.intersectPlane(new Plane(new Vector3(0,1,0),0),new Vector3());
+    if(point) target.current=clampAirHockeyMallet(seat,{x:point.x,y:point.z});
+  }
+
   function nudge(x: number, y: number) {
     if (!active || !updates) return;
+    if(!overhead && rink.current && rink.current.clientWidth>=rink.current.clientHeight)[x,y]=[y,-x];
     const from = target.current ?? updates.latest.mallets[seat];
     target.current = clampAirHockeyMallet(seat, {
       x: from.x + x * direction,
@@ -216,14 +231,14 @@ export function AirHockeyRoom({
               }
               if (event.pointerType === "mouse" && !dragWithMouse) {
                 event.preventDefault();
-                lockMouse();
+                event.currentTarget.focus({preventScroll:true});track(event);pushShot();
                 return;
               }
               event.currentTarget.focus({ preventScroll: true });
               event.currentTarget.setPointerCapture(event.pointerId);
               dragFrom.current = { x: event.clientX, y: event.clientY };
             }}
-            onPointerMove={dragMallet}
+            onPointerMove={event=>{track(event);dragMallet(event)}}
             onLostPointerCapture={() => {
               dragFrom.current = undefined;
             }}
@@ -302,7 +317,7 @@ export function AirHockeyRoom({
                         <span className="air-hockey-key-hint">
                           {dragWithMouse
                             ? "Drag or use arrow keys"
-                            : "Arrow keys to move"}{" "}
+                            : "Move mouse · Click to push"}{" "}
                           · Space to push
                         </span>
                         <span className="air-hockey-touch-hint">

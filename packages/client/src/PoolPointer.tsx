@@ -13,6 +13,7 @@ const dragThreshold = 5;
 export type PoolControls =
   | {
       mode: "aim";
+      plan?:boolean;
       aim: number;
       onAim: (angle: number) => void;
       onPower: (power: number) => void;
@@ -118,6 +119,14 @@ export function PoolPointer(setup: Setup) {
       }
       if (!cue || !shot) return;
       const { direction, tipOffset, power } = shot;
+      if(controls.plan){
+        if(event.type!=="pointerdown")return;
+        const point=onCloth(event,rect);
+        if(!point)return;
+        if(Math.hypot(point.x-cue.x,point.z+cue.y)>.035)
+          controls.onAim(Math.atan2(-point.z-cue.y,point.x-cue.x)*180/Math.PI);
+        return {...pointer,kind:"cue",backward:new Vector2(0,1),initial:Math.round(power*100)};
+      }
       const { x: cueX, y: cueY } = cue;
       function local(x: number, y: number, right: number) {
         return new Vector3(

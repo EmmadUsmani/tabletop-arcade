@@ -118,10 +118,14 @@ function setTarget(
       ) /
       (2 * Math.tan((Math.PI * camera.fov) / 360));
     camera.position.set(tableCenter.x, height, -tableCenter.y);
+    if(!portrait && size.height>480){
+      camera.fov=31;
+      camera.position.set(tableCenter.x,2.72, -tableCenter.y+2.18);
+    }
     camera.up.set(portrait ? 1 : 0, 0, portrait ? 0 : -1);
     focus.set(tableCenter.x, 0, -tableCenter.y);
     camera.lookAt(focus);
-    const offset = insets
+    const offset = !portrait && size.height>480 ? 0 : insets
       ? (insets.bottom - insets.top) / 2
       : size.height * (portrait ? (size.height < 760 ? 0.095 : 0.065) : 0.01);
     camera.setViewOffset(
