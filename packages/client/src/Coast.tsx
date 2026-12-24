@@ -1,10 +1,10 @@
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 
 // Paint at one logical resolution. Only the water, birds and passing poles
 // move. Never resample a moving texture in camera space.
 export function Coast({ home = false }: { home?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const canvas = ref.current;
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
@@ -184,7 +184,7 @@ export function Coast({ home = false }: { home?: boolean }) {
       }
       // Stationmaster, ears and cap
       ink.save();
-      ink.translate(home ? 38 : 56, sill + 2);
+      ink.translate(home ? 38 : 30, home ? sill + 2 : sill - 14);
       if (home) ink.scale(1.45, 1.45);
       const fur = "#e58041",
         lit = "#ffb752";

@@ -222,7 +222,7 @@ export default function PoolScene({
         aria-hidden="true"
         camera={{ near: 0.025, far: 30 }}
         frameloop="demand"
-        dpr={[1, 1.5]}
+        dpr={[1, 1.25]}
       >
         <fog attach="fog" args={["#272921", 3.8, 12]} />
         <Cabin />

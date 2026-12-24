@@ -42,7 +42,7 @@ export default function TablePreview({
         camera={{ position: [0, 5.5, 5.8], fov: inRoom ? 40 : 50 }}
         shadows="percentage"
         frameloop="demand"
-        dpr={[1, 1.5]}
+        dpr={[1, 1.25]}
         style={inRoom ? { pointerEvents: "inherit" } : undefined}
       >
         {!inRoom && <MenuTableCamera />}
