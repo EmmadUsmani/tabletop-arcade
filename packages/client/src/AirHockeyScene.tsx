@@ -24,6 +24,7 @@ import { AirHockeyMallet, AirHockeyPuck } from "./AirHockeyPieces";
 import { AirHockeyRink } from "./AirHockeyRink";
 import { positionAirHockeyCamera } from "./airHockeyCamera";
 import type { AirHockeyUpdates } from "./airHockeyUpdates";
+import { splash } from "./Lake";
 import { Reflections } from "./Reflections";
 
 const initial = createAirHockey();
@@ -101,6 +102,8 @@ function Pieces({
   active: boolean;
 }) {
   const puck = useRef<Mesh>(null);
+  const travel = useRef({ dx: 0, dy: 0, last: 0 });
+  const screenPoint = useRef(new Vector3());
   const first = useRef<Group>(null);
   const second = useRef<Group>(null);
   const local = useRef(initial.mallets[seat]);
@@ -136,7 +139,35 @@ function Pieces({
   useFrame((_, delta) => {
     const now = performance.now();
     const frame = updates?.sample(now) ?? initial;
-    puck.current?.position.set(frame.puck.x, 0.01, frame.puck.y);
+    if (puck.current) {
+      const deltaX = frame.puck.x - puck.current.position.x,
+        deltaY = frame.puck.y - puck.current.position.z;
+      const speed = Math.hypot(deltaX, deltaY);
+      const prev = travel.current;
+      if (
+        active &&
+        speed > 0.002 &&
+        speed < 0.16 &&
+        now - prev.last > 140 &&
+        deltaX * prev.dx + deltaY * prev.dy < -0.000003
+      ) {
+        const point = screenPoint.current
+          .copy(puck.current.position)
+          .project(camera);
+        const rect = gl.domElement.getBoundingClientRect();
+        splash(
+          (1 + point.x) / 2,
+          (rect.top + ((1 - point.y) * rect.height) / 2) / innerHeight,
+          0.48,
+        );
+        prev.last = now;
+      }
+      if (speed > 0.0001) {
+        prev.dx = deltaX;
+        prev.dy = deltaY;
+      }
+      puck.current.position.set(frame.puck.x, 0.01, frame.puck.y);
+    }
     const aim = active ? target.current : undefined;
     const moving =
       aim && now - pushedAt.current < airHockeyPushSteps * airHockeyStepMs

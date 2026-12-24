@@ -14,6 +14,7 @@ import {
   MenuBack,
   RoomGameField,
 } from "./Rooms";
+import { Token } from "./Tokens";
 import type { RoomAction } from "./useRooms";
 
 const defaultNickname = "Me";
@@ -85,6 +86,7 @@ export function SoloEntry({
 
   return (
     <div className="menu-panel">
+      <Token game={game} />
       <MenuBack onClick={onBack} />
       <h1>Single player</h1>
       <form className="room-form" onSubmit={submit}>

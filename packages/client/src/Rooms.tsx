@@ -28,6 +28,7 @@ import { BlackjackHud } from "./BlackjackHud";
 import { BlackjackScoreboard } from "./BlackjackScoreboard";
 import { DebugControls } from "./DebugControls";
 import { SoundSettings } from "./SoundSettings";
+import { Token } from "./Tokens";
 import type { RoomIntent } from "./transport";
 import type { BlackjackControls } from "./useBlackjackControls";
 import { type RoomAction, roomLink } from "./useRooms";
@@ -235,6 +236,7 @@ export function RoomEntry({
 
   return (
     <div className="menu-panel">
+      {!joinMode && <Token game={game} />}
       {invite ? (
         <>
           <a className="back-link" href={roomLink().href}>

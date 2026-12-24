@@ -118,8 +118,7 @@ export function PoolPointer(setup: Setup) {
         };
       }
       if (!cue || !shot) return;
-      if (controls.overhead)
-        return { ...pointer, kind: "aim", angle: controls.aim };
+
       const { direction, tipOffset, power } = shot;
       const { x: cueX, y: cueY } = cue;
       function local(x: number, y: number, right: number) {
@@ -136,9 +135,16 @@ export function PoolPointer(setup: Setup) {
       );
       const tolerance = event.pointerType === "touch" ? 24 : 15;
       const dot = project(local(...cueSpinPoint(tipOffset)), rect);
-      if (start.distanceTo(dot) <= Math.max(tolerance, radius * 0.22))
+      if (
+        !controls.overhead &&
+        start.distanceTo(dot) <= Math.max(tolerance, radius * 0.22)
+      )
         return { ...pointer, kind: "spin", center, radius, initial: tipOffset };
-      if (controls.onStartPlacement && start.distanceTo(center) <= radius) {
+      if (
+        !controls.overhead &&
+        controls.onStartPlacement &&
+        start.distanceTo(center) <= radius
+      ) {
         return {
           ...pointer,
           kind: "placement",
@@ -212,7 +218,7 @@ export function PoolPointer(setup: Setup) {
       gesture = pick(event);
       if (!gesture) return;
       canvas.setPointerCapture(event.pointerId);
-      if (lineUp(event)) return;
+      if (gesture.kind === "aim" && lineUp(event)) return;
       if (gesture.kind !== "aim") canvas.style.cursor = "grabbing";
       const { controls } = latest.current;
       if (controls.mode === "aim" && gesture.kind === "cue") {

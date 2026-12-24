@@ -84,7 +84,7 @@ function PoolBalls({
           ) > 0.009
         ) {
           struck.current.add(ball.number);
-          spark(group, camera, ball.number ? 0.43 : 1);
+          spark(group, camera, ball.number ? 0.68 : 1.2);
         }
       }
       group.visible = position !== null;

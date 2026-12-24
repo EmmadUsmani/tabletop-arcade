@@ -12,13 +12,15 @@ export function Lake({ play }: { play: boolean }) {
   useEffect(() => {
     const canvas = view.current;
     if (!canvas) return;
-    const c = canvas.getContext("2d")!;
+    const c = canvas.getContext("2d");
     if (!c) return;
     // A fixed cel for the landscape, with a separate low-rate water pass.
     const bg = document.createElement("canvas");
     bg.width = 480;
     bg.height = 300;
-    const g = bg.getContext("2d")!;
+    const context = bg.getContext("2d");
+    if (!context) return;
+    const g = context;
     let seed = 938;
     const rand = () => {
       seed = (seed * 16807) % 2147483647;
@@ -51,7 +53,7 @@ export function Lake({ play }: { play: boolean }) {
     function glow(x: number, y: number, r: number, color: string, ctx = g) {
       const light = ctx.createRadialGradient(x, y, 0, x, y, r);
       light.addColorStop(0, color);
-      light.addColorStop(1, color.slice(0, 7) + "00");
+      light.addColorStop(1, `${color.slice(0, 7)}00`);
       ctx.fillStyle = light;
       ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
     }
@@ -223,7 +225,9 @@ export function Lake({ play }: { play: boolean }) {
           y,
           5 + Math.floor(rand() * 7),
           3 + Math.floor(rand() * 4),
-          ["#381e42", "#612647", "#9b3957", "#d14a5b"][Math.floor(rand() * 4)]!,
+          ["#381e42", "#612647", "#9b3957", "#d14a5b"][
+            Math.floor(rand() * 4)
+          ] ?? ink,
         );
         for (let j = 0; j < 7; j++)
           rect(
@@ -269,8 +273,9 @@ export function Lake({ play }: { play: boolean }) {
     }
     window.addEventListener("splash", hit);
     function paint() {
+      if (!c) return;
       const t = performance.now() / 1000;
-      c!.drawImage(bg, 0, 0);
+      c.drawImage(bg, 0, 0);
       for (let i = 0; i < 85; i++) {
         const x = (i * 137) % 480,
           y = shore + ((i * 71) % 117);
@@ -285,18 +290,33 @@ export function Lake({ play }: { play: boolean }) {
         }
       }
       for (const wave of waves) {
-        const k = (performance.now() - wave.at) / 1100;
+        const k =
+          (performance.now() - wave.at) / (wave.strength > 2 ? 1750 : 1100);
+        if (wave.strength > 2 && k < 1) {
+          for (const cx of [117, 363]) {
+            for (let j = 0; j < 48; j++) {
+              const r = (j % 2 ? 39 : 29) * (1 - (1 - k) ** 3),
+                a = (j * Math.PI) / 24;
+              const x = cx + Math.cos(a) * r,
+                y = 49 + Math.sin(a) * r + k * k * 20;
+              c.globalAlpha = Math.min(1, 2 - 2 * k);
+              rect(x, y, 2, 2, j % 2 ? "#fff3b2" : "#ff9375", c);
+              rect(x * 0.9 + cx * 0.1, y * 0.9 + 5, 1, 1, "#fff7cd", c);
+            }
+            c.globalAlpha = 1;
+          }
+        }
         if (k > 1) continue;
         const x = wave.x * 480,
           y = wave.y * 300;
-        c!.globalAlpha = (1 - k) * 0.85;
+        c.globalAlpha = (1 - k) * 0.85;
         for (const side of [-1, 1]) {
           const a = x + side * k * 490;
           glow(a, y, 70 * wave.strength, "#ffad4dbb", c);
           for (let j = 0; j < 32; j++)
             rect(a - side * j * 2, y + Math.sin(j) * j * 2, 5, 1, "#ffe998", c);
         }
-        c!.globalAlpha = 1;
+        c.globalAlpha = 1;
       }
     }
     paint();
@@ -312,13 +332,7 @@ export function Lake({ play }: { play: boolean }) {
     <>
       <Token game="frog" />
       {play && <Sparks />}
-      <canvas
-        className="lake"
-        width="480"
-        height="300"
-        ref={view}
-        role="presentation"
-      />
+      <canvas className="lake" width="480" height="300" ref={view} />
     </>
   );
 }
@@ -334,9 +348,9 @@ export function Sparks() {
     function draw(now: number) {
       if (!g) return;
       g.clearRect(0, 0, 480, 300);
-      active = active.filter((e) => now - e.at < 650);
+      active = active.filter((e) => now - e.at < (e.strength > 2 ? 1140 : 650));
       for (const { x, y, strength, at } of active) {
-        const t = Math.max(0, (now - at) / 650);
+        const t = Math.max(0, (now - at) / (strength > 2 ? 1140 : 650));
         for (let i = 0; i < strength * 22; i++) {
           const a = i * 2.4,
             r = (1 - (1 - t) ** 3) * (14 + (i % 7) * 4) * strength;
@@ -347,7 +361,7 @@ export function Sparks() {
                 52 * t * (1 - t) * strength +
                 12 * t * t,
             );
-          g.fillStyle = ["#fff8ce", "#ffc754", "#ff8356"][i % 3]!;
+          g.fillStyle = ["#fff8ce", "#ffc754", "#ff8356"][i % 3] ?? "#fff8ce";
           g.globalAlpha = Math.min(1, 2 - 2 * t);
           g.fillRect(px, py, 2, 1);
           if (i % 4 === 0) {
@@ -369,13 +383,5 @@ export function Sparks() {
       window.removeEventListener("splash", hit);
     };
   }, []);
-  return (
-    <canvas
-      className="lake sparks"
-      ref={ref}
-      width="480"
-      height="300"
-      role="presentation"
-    />
-  );
+  return <canvas className="lake sparks" ref={ref} width="480" height="300" />;
 }

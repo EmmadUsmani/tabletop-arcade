@@ -197,8 +197,9 @@ export function BlackjackHud({
                 aria-label={`Bet ${amount} chips`}
                 onClick={() => {
                   const form = betForm.current;
-                  if (form) {
-                    form.querySelector("input")!.value = String(amount);
+                  const input = form?.querySelector("input");
+                  if (form && input) {
+                    input.value = String(amount);
                     form.requestSubmit();
                   }
                 }}

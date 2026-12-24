@@ -28,7 +28,8 @@ function map(
   const sheet = document.createElement("canvas");
   sheet.width = w;
   sheet.height = h;
-  const g = sheet.getContext("2d")!;
+  const g = sheet.getContext("2d");
+  if (!g) throw new Error("Unable to create surface texture");
   paint(g);
   const texture = new CanvasTexture(sheet);
   texture.colorSpace = SRGBColorSpace;

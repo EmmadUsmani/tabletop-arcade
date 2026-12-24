@@ -266,6 +266,7 @@ export function PoolRoom({
   const [selectedPosition, setSelectedPosition] =
     useState<RevisionValue<PoolVector>>();
   const [power, setPower] = useState(80);
+  const [charging, setCharging] = useState(false);
   const [tip, setTip] = useState<PoolVector>({ x: 0, y: 0 });
   const aim =
     selectedAim?.revision === revision
@@ -281,7 +282,9 @@ export function PoolRoom({
         ? "place"
         : requestedView?.revision === revision
           ? requestedView.value
-          : "aim";
+          : state?.isBreak
+            ? "aim"
+            : "overhead";
   const shot = useMemo(
     () => ({
       direction: aimDirection(aim),
@@ -438,6 +441,7 @@ export function PoolRoom({
         return;
       e.preventDefault();
       began = performance.now();
+      setCharging(true);
       timer = window.setInterval(
         () =>
           setPower(Math.min(100, Math.ceil((performance.now() - began) / 10))),
@@ -447,6 +451,7 @@ export function PoolRoom({
     function stop() {
       clearInterval(timer);
       began = 0;
+      setCharging(false);
     }
     function release(e: KeyboardEvent) {
       if (e.code !== "Space" || !began) return;
@@ -488,6 +493,12 @@ export function PoolRoom({
   return (
     <main ref={screen} className="room-screen pool-screen">
       <Lake play />
+      {charging && (
+        <div className="charge" aria-hidden="true">
+          <span className="meter" style={{ width: `${power}%` }} />
+          {power}%
+        </div>
+      )}
       <figure
         className="room-scene"
         aria-label="Pool table"
@@ -595,7 +606,10 @@ export function PoolRoom({
                         className="room-button compact"
                         aria-keyshortcuts="V"
                         disabled={disabled}
-                        onClick={togglePlanningView}
+                        onClick={(event) => {
+                          togglePlanningView();
+                          if (event.detail > 0) event.currentTarget.blur();
+                        }}
                       >
                         {view === "aim" ? "Overhead view (V)" : "Aim view (V)"}
                       </button>
@@ -671,9 +685,9 @@ export function PoolRoom({
                   >
                     <p className="pool-hint">
                       {view === "overhead"
-                        ? "Click the cloth to line up a shot"
-                        : "Drag to aim · Drag the red dot for spin"}{" "}
-                      · Hold Space for power, release to shoot
+                        ? "Click to aim · Pull the cue or hold Space"
+                        : "Drag to aim · Red dot for spin · Hold Space"}{" "}
+                      · Release to shoot
                     </p>
                     <div className="pool-range-grid">
                       <label>

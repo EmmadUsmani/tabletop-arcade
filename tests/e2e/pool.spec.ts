@@ -30,7 +30,7 @@ async function createPool(
   name = roomName,
 ) {
   await page.goto("/");
-  await page.getByRole("button", { name: "Multiplayer" }).click();
+  await page.getByRole("button", { name: "Play with friends" }).click();
   await page.getByLabel("Game").selectOption("pool");
   await page.getByLabel("Your nickname").fill("Rae");
   await page.getByLabel("Room name").fill(name);
@@ -132,7 +132,7 @@ test("two players aim and shoot 8-ball, then place the cue after a foul", async 
     await expect(host.getByRole("button", { name: "Add CPU" })).toBeEnabled();
 
     await guest.goto("/");
-    await guest.getByRole("button", { name: "Multiplayer" }).click();
+    await guest.getByRole("button", { name: "Play with friends" }).click();
     await guest.getByLabel("Your nickname").fill("Lee");
     const listing = guest.getByRole("listitem").filter({
       has: guest.getByText(name, { exact: true }),
@@ -189,7 +189,7 @@ test("two players aim and shoot 8-ball, then place the cue after a foul", async 
     await expectPoolScene(host, "overhead");
     await expect(
       controls(host).getByRole("button", { name: "Shoot" }),
-    ).toHaveCount(0);
+    ).toBeEnabled();
     await controls(host).getByRole("button", { name: "Aim view" }).click();
     await expect(aim).toHaveValue("6.05");
 
@@ -590,7 +590,7 @@ test("single-player pool starts a 9-ball rack and plays to a winner", async ({
   const views = observePool(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
-  await page.getByRole("button", { name: "Single player" }).click();
+  await page.getByRole("button", { name: "Solo settings" }).click();
   await page.getByLabel("Your nickname").fill("Rae");
   await page.getByLabel("Game").selectOption("pool");
   const opponents = page.getByLabel("CPU opponents");
@@ -1012,7 +1012,7 @@ test("V switches the pool planning view and preserves saved camera settings", as
   const overhead = hud.getByRole("button", { name: "Overhead view (V)" });
   const aim = hud.getByRole("button", { name: "Aim view (V)" });
   await expect(overhead).toHaveAttribute("aria-keyshortcuts", "V");
-  await expect(hud.getByText(/V switches view/)).toBeVisible();
+  await expect(hud.getByText(/Release to shoot/)).toBeVisible();
   for (const key of ["Control+v", "Alt+v", "Meta+v"]) {
     await page.keyboard.press(key);
     await expect(table(page)).toHaveAttribute("data-camera", "aim");
@@ -1032,7 +1032,7 @@ test("V switches the pool planning view and preserves saved camera settings", as
   await expect(table(page)).toHaveAttribute("data-camera", "overhead");
   await expect(
     hud.getByRole("button", { name: "Shoot", exact: true }),
-  ).toHaveCount(0);
+  ).toBeEnabled();
   await page.keyboard.press("v");
   await expect(overhead).toBeVisible();
   await expect(table(page)).toHaveAttribute("data-camera", "aim");

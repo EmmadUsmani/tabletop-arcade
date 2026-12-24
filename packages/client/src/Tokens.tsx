@@ -146,12 +146,6 @@ export function Token({ game }: { game: RoomGame | "frog" }) {
     }
   }, [game]);
   return (
-    <canvas
-      className={"token " + game}
-      width="72"
-      height="52"
-      role="presentation"
-      ref={ref}
-    />
+    <canvas className={`token ${game}`} width="72" height="52" ref={ref} />
   );
 }

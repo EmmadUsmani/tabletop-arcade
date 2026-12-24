@@ -8,7 +8,7 @@ async function createRoom(
   hands = "15",
 ) {
   await page.goto("/");
-  await page.getByRole("button", { name: "Multiplayer" }).click();
+  await page.getByRole("button", { name: "Play with friends" }).click();
   await page.getByLabel("Your nickname").fill("Rae");
   await page.getByLabel("Room name").fill(name);
   await page.getByLabel("Visibility").selectOption(visibility);
@@ -273,7 +273,7 @@ test("friends share a private room by code and by link, then hand over the host 
     );
 
     await lee.goto("/");
-    await lee.getByRole("button", { name: "Multiplayer" }).click();
+    await lee.getByRole("button", { name: "Play with friends" }).click();
     await expect(lee.getByRole("status")).toHaveText("Connected");
     const browserList = lee.getByRole("region", { name: "Public rooms" });
     await expect(
@@ -333,7 +333,7 @@ test("two players complete five hands and see the same final standings", async (
   try {
     const name = "Friday Blackjack";
     await observer.goto("/");
-    await observer.getByRole("button", { name: "Multiplayer" }).click();
+    await observer.getByRole("button", { name: "Play with friends" }).click();
     await createRoom(page, name, "public", "5");
     const listing = observer
       .getByRole("region", { name: "Public rooms" })
@@ -511,7 +511,7 @@ test("hosts manage settings and CPU seats while other players see live updates",
     const name = "Evening Blackjack";
     const newName = "After Dinner";
     await observer.goto("/");
-    await observer.getByRole("button", { name: "Multiplayer" }).click();
+    await observer.getByRole("button", { name: "Play with friends" }).click();
     const directory = observer.getByRole("region", { name: "Public rooms" });
     const listing = directory.getByRole("listitem").filter({ hasText: name });
     const renamed = directory
@@ -585,7 +585,7 @@ test("hosts manage settings and CPU seats while other players see live updates",
 
     if (process.env.UPDATE_SCREENSHOTS === "1") {
       await expect(page.getByText("Loading 3D preview…")).not.toBeVisible();
-      await expect(page.locator("canvas")).toBeVisible();
+      await expect(page.locator(".room-scene canvas")).toBeVisible();
       await page
         .getByRole("textbox", { name: "Invite link" })
         .evaluate((input: HTMLInputElement) => {
@@ -610,7 +610,7 @@ test("hosts manage settings and CPU seats while other players see live updates",
     });
     await expect(guestAutoStand).toBeChecked();
     if (process.env.UPDATE_SCREENSHOTS === "1") {
-      await expect(guest.locator("canvas")).toBeVisible();
+      await expect(guest.locator(".room-scene canvas")).toBeVisible();
       await guest
         .getByRole("textbox", { name: "Invite link" })
         .evaluate((input: HTMLInputElement) => {
@@ -640,7 +640,7 @@ for (const cpuCount of [0, 3]) {
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
-    await page.getByRole("button", { name: "Single player" }).click();
+    await page.getByRole("button", { name: "Solo settings" }).click();
     await page.getByLabel("Your nickname").fill("Rae");
     await page.getByLabel("CPU opponents").selectOption(String(cpuCount));
     await page
@@ -798,7 +798,7 @@ test("the public room browser updates and the host keeps their seat through reco
     await Promise.all([guest.goto("/"), observer.goto("/")]);
     await Promise.all(
       [guest, observer].map((client) =>
-        client.getByRole("button", { name: "Multiplayer" }).click(),
+        client.getByRole("button", { name: "Play with friends" }).click(),
       ),
     );
     const name = "Sunday Cards";

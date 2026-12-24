@@ -1,5 +1,5 @@
 import { Html, RoundedBox, useCursor } from "@react-three/drei";
-import { useThree } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import {
   type BlackjackOutcome,
   type BlackjackView,
@@ -52,8 +52,34 @@ const outcomeLabels: Record<BlackjackOutcome, string> = {
   loss: "Loss",
 };
 
-export function SeatCamera({ angle }: { angle: number }) {
+export function SeatCamera({
+  angle,
+  lean = false,
+}: {
+  angle: number;
+  lean?: boolean;
+}) {
   const camera = useThree(({ camera }) => camera);
+  const progress = useRef(0);
+  useFrame(({ invalidate }, delta) => {
+    if (!(camera instanceof PerspectiveCamera)) return;
+    const goal =
+      lean &&
+      width > 1100 &&
+      height > 720 &&
+      !matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? 1
+        : 0;
+    if (progress.current === goal) return;
+    const diff = goal - progress.current;
+    progress.current =
+      Math.abs(diff) < 0.002
+        ? goal
+        : progress.current + diff * (1 - Math.exp(-Math.min(delta, 0.05) * 9));
+    camera.zoom = 1 + progress.current * 0.17;
+    camera.updateProjectionMatrix();
+    invalidate();
+  }, -2);
   const { width, height } = useThree(({ size }) => size);
   useLayoutEffect(() => {
     if (!(camera instanceof PerspectiveCamera) || !width || !height) return;
@@ -398,7 +424,10 @@ export function BlackjackTable({
 
   return (
     <>
-      <SeatCamera angle={seatAngles[ownIndex] ?? 0} />
+      <SeatCamera
+        lean={!!hitAction && players.length <= 3}
+        angle={seatAngles[ownIndex] ?? 0}
+      />
       <DealerPieces
         view={view}
         step={step}
@@ -496,7 +525,7 @@ export function BlackjackTable({
                   // biome-ignore lint/suspicious/noArrayIndexKey: Labels follow each hand's slot on the felt.
                   key={handIndex}
                   portal={labelLayer}
-                  position={[handOffset(handIndex, hands.length), 0.055, -0.66]}
+                  position={[handOffset(handIndex, hands.length), 0.055, -0.99]}
                   active={currentHand}
                   className={
                     hands.length > 1

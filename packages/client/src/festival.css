@@ -248,9 +248,7 @@ body
   ) {
   font-size: 1rem;
 }
-body .room-tools .connection-status[data-status="connected"] {
-  display: none;
-}
+
 body .room-tools {
   padding: 0.22rem;
 }
@@ -266,9 +264,7 @@ body .air-hockey-board {
 body .air-hockey-score dd {
   font: 400 3.6rem / 0.9 var(--title);
 }
-body .air-hockey-stage {
-  inset: 7rem 0 5rem;
-}
+
 body .air-hockey-controls {
   padding: 0.5rem 1rem;
   width: fit-content;
@@ -279,9 +275,7 @@ body .air-hockey-status:not(:empty) {
   color: #ffe590;
   text-shadow: 2px 3px #28172e;
 }
-body .room-scene canvas {
-  filter: drop-shadow(0 18px 13px #120b23a6);
-}
+
 @media (min-width: 1000px) and (min-height: 650px) {
   .blackjack-hud {
     display: flex;
@@ -338,9 +332,6 @@ body .room-scene canvas {
   }
   #pool-shot .pool-range-grid label {
     width: 8.2rem;
-  }
-  .pool-screen .frog {
-    bottom: 23%;
   }
 }
 @media (max-width: 700px) {
@@ -425,9 +416,7 @@ body .air-hockey-stage {
 body .pool-screen .frog {
   display: none;
 }
-body .room-scene canvas {
-  filter: none;
-}
+
 body .room-screen .lake:not(.sparks) {
   filter: blur(0.5px) brightness(0.85);
 }
@@ -437,6 +426,7 @@ body .room-screen:has(.waiting-panel) .room-scene {
 body .room-screen:has(.waiting-panel) .waiting-panel {
   justify-self: center;
   min-width: min(32rem, 90vw);
+  align-self: center;
 }
 body .room-screen:has(.waiting-panel) .frog {
   left: 7%;
@@ -476,19 +466,13 @@ body .room-screen:has(.waiting-panel) .frog {
   .pool-screen:has([data-view="overhead"]) #pool-shot {
     display: grid;
   }
-  .pool-screen:has([data-view="overhead"]) .pool-control-top {
+  .pool-screen:has([data-view="overhead"])
+    .pool-controls:has(#pool-shot)
+    .pool-control-top {
     display: grid;
   }
   .pool-screen:has([data-view="overhead"]) #pool-shot .pool-spin {
     display: flex;
-  }
-}
-@keyframes leap {
-  45% {
-    translate: 0 -25px;
-  }
-  100% {
-    translate: 0 0;
   }
 }
 @keyframes arrive {
@@ -504,4 +488,81 @@ body .room-screen:has(.waiting-panel) .frog {
   .rafts {
     animation: arrive 0.32s steps(7);
   }
+}
+body .share-room,
+body .room-settings,
+body .seat-list li,
+body .share-link input {
+  background: #362947;
+  border-color: #79536a;
+  color: #ffeacb;
+}
+body .room-code {
+  font: 400 1.6rem var(--title);
+  color: #ffc95e;
+}
+
+body .scoreboard th:first-child {
+  width: 4rem;
+}
+body .scoreboard th:nth-child(3) {
+  width: 4.75rem;
+}
+body .room-tools .connection-status[data-status="connected"],
+.masthead {
+  display: flex;
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  pointer-events: none;
+}
+body .masthead:has(.connection-status:not([data-status="connected"])) {
+  clip-path: none;
+  width: fit-content;
+  height: fit-content;
+  background: #2d1937;
+}
+body .pool-turn {
+  font-size: 1.78rem;
+}
+body .air-hockey-rink[data-active="true"] {
+  cursor: crosshair;
+}
+body .pool-screen .room-scene[data-view="overhead"] canvas {
+  cursor: crosshair;
+}
+body .menu-main .menu-panel .token {
+  float: right;
+  width: 92px;
+  margin: -8px 0 -12px;
+}
+body .room-screen:not(.air-hockey-screen) .frog {
+  bottom: 7%;
+  left: 3%;
+}
+.charge {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  bottom: 20%;
+  translate: -50% 0;
+  isolation: isolate;
+  width: 220px;
+  padding: 2px;
+  background: #23182fe0;
+  outline: 4px solid #291633;
+  border: 2px solid #fbcd6d;
+  color: white;
+  font: 400 1.7rem var(--title);
+  text-shadow: 2px 2px #120820;
+  text-align: center;
+  pointer-events: none;
+}
+.charge > .meter {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: repeating-linear-gradient(90deg, #ffb54e 0 7px, #b2454e 7px 10px);
 }

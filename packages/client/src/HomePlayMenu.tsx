@@ -25,7 +25,8 @@ export function HomePlayMenu({
       const games = roomGameSchema.options;
       if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
         const next =
-          games[(games.indexOf(game) + (e.key === "ArrowRight" ? 1 : 2)) % 3]!;
+          games[(games.indexOf(game) + (e.key === "ArrowRight" ? 1 : 2)) % 3] ??
+          game;
         selectGame(next);
         document.getElementById(next)?.focus();
       }
