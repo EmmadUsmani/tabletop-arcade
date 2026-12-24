@@ -1,8 +1,4 @@
-import {
-  debugPath,
-  type RoomGame,
-  roomGameLabels,
-} from "@tabletop-arcade/shared";
+import { debugPath, type RoomGame } from "@tabletop-arcade/shared";
 import { lazy, useEffect, useState } from "react";
 import { AirHockeyRoom } from "./AirHockeyRoom";
 import { DebugGameList } from "./DebugGameList";
@@ -17,7 +13,6 @@ import { useBlackjackControls } from "./useBlackjackControls";
 import { useRooms } from "./useRooms";
 
 const TablePreview = lazy(() => import("./TablePreview"));
-const HomePreview = lazy(() => import("./HomePreview"));
 
 const connectionLabels: Record<ConnectionStatus, string> = {
   connecting: "Connecting…",
@@ -63,6 +58,9 @@ export function App() {
     </span>
   );
 
+  useEffect(() => {
+    if (membership) setMode(undefined);
+  }, [membership]);
   if (membership) {
     const { room, playerId, blackjack } = membership;
     const viewProps = {
@@ -112,19 +110,8 @@ export function App() {
     );
   }
 
-  const home = !debug && !invite;
-  const backdropGame = invite ? "blackjack" : game;
-
   return (
-    <div className="menu-screen" data-home-game={home ? game : undefined}>
-      <header className="masthead">
-        <span aria-hidden="true" className="arcade-mark">
-          ◆
-        </span>
-        <span>Tabletop Arcade</span>
-        {connectionStatus}
-      </header>
-
+    <div className="menu-screen">
       <main className="menu-main">
         {restoring ? (
           <p className="seat-restoring">Rejoining your seat…</p>
@@ -154,30 +141,14 @@ export function App() {
           />
         ) : (
           <HomePlayMenu
+            act={act}
+            disabled={disabled}
             game={game}
             selectGame={setGame}
             selectMode={setMode}
             notice={notice}
           />
         )}
-        <figure
-          className="menu-scene"
-          aria-label={
-            debug
-              ? "Table backdrop"
-              : `${roomGameLabels[backdropGame]} table backdrop`
-          }
-        >
-          <div className="preview-scene">
-            <ScenePreview>
-              {debug ? (
-                <TablePreview />
-              ) : (
-                <HomePreview game={backdropGame} interactive={!restoring} />
-              )}
-            </ScenePreview>
-          </div>
-        </figure>
       </main>
     </div>
   );

@@ -14,3 +14,5 @@ createRoot(root).render(
     <App />
   </StrictMode>,
 );
+
+import "./sunset.css";

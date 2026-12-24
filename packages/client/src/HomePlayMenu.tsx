@@ -1,70 +1,111 @@
 import {
-  airHockeyWinningScore,
   type RoomGame,
   roomGameLabels,
   roomGameSchema,
 } from "@tabletop-arcade/shared";
+import { useEffect, useEffectEvent } from "react";
+import { readNickname } from "./SoloEntry";
+import type { RoomAction } from "./useRooms";
 
-const gameDetails = {
-  blackjack: { icon: "♠", detail: "Beat the dealer" },
-  pool: { icon: "8", detail: "8-ball and 9-ball" },
-  air_hockey: { icon: "", detail: `First to ${airHockeyWinningScore}` },
-} satisfies Record<RoomGame, { icon: string; detail: string }>;
-
+const details = {
+  blackjack: "10 hands",
+  pool: "8-ball",
+  air_hockey: "First to 7",
+};
+const games = roomGameSchema.options;
 export function HomePlayMenu({
   game,
   selectGame,
   selectMode,
   notice,
+  act,
+  disabled,
 }: {
   game: RoomGame;
   selectGame: (game: RoomGame) => void;
   selectMode: (mode: "solo" | "multiplayer") => void;
   notice: string;
+  act: (action: RoomAction) => void;
+  disabled: boolean;
 }) {
+  function ride(next: RoomGame) {
+    if (disabled) return;
+    selectGame(next);
+    act({
+      type: "create_solo_room",
+      nickname: readNickname() || "Me",
+      settings:
+        next === "blackjack"
+          ? { game: next, cpuCount: 1, hands: 10, autoStand: false }
+          : { game: next, cpuCount: 1 },
+    });
+  }
+  const navigate = useEffectEvent((event: KeyboardEvent) => {
+    if (event.altKey || event.metaKey || event.ctrlKey) return;
+    if (event.key === "Enter" && event.target === document.body) {
+      ride(game);
+      return;
+    }
+    if (!["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+    const next =
+      games[(games.indexOf(game) + (event.key === "ArrowRight" ? 1 : 2)) % 3];
+    if (next) {
+      selectGame(next);
+      document.getElementById(next)?.focus();
+    }
+  });
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => navigate(e);
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, []);
   return (
-    <section className="menu-panel home-play" aria-labelledby="play-heading">
-      <h1 id="play-heading">Play</h1>
-      <div className="play-modes">
+    <section className="station" aria-label="Tabletop Arcade">
+      <h1>Sunset Limited</h1>
+      <div className="cars">
+        {games.map((option, index) => (
+          <button
+            key={option}
+            id={option}
+            type="button"
+            className="car"
+            disabled={disabled}
+            aria-label={roomGameLabels[option]}
+            aria-describedby={option + "-rules"}
+            onFocus={() => selectGame(option)}
+            onPointerEnter={() => selectGame(option)}
+            onClick={() => ride(option)}
+            data-lit={game === option}
+          >
+            <span className="glass">
+              <i />
+            </span>
+            <strong>{roomGameLabels[option]}</strong>
+            <span id={option + "-rules"}>
+              0{index + 1} &nbsp; / &nbsp; {details[option]}
+            </span>
+          </button>
+        ))}
+      </div>
+      <div className="platform">
+        <span>Choose a window to play vs CPU</span>
         <button
-          className="room-button primary"
           type="button"
+          className="room-button"
+          aria-label="Single player"
           onClick={() => selectMode("solo")}
         >
-          Single player
+          Solo settings
         </button>
         <button
-          className="room-button primary"
           type="button"
+          className="room-button primary"
+          aria-label="Multiplayer"
           onClick={() => selectMode("multiplayer")}
         >
           Multiplayer
         </button>
       </div>
-      <fieldset className="game-picker" aria-label="Choose a game">
-        {roomGameSchema.options.map((option) => (
-          <button
-            key={option}
-            className="game-pick"
-            data-game={option}
-            aria-pressed={option === game}
-            aria-label={roomGameLabels[option]}
-            aria-describedby={`picker-detail-${option}`}
-            type="button"
-            onClick={() => selectGame(option)}
-          >
-            <span className="game-pick-icon" aria-hidden="true">
-              {gameDetails[option].icon}
-            </span>
-            <span className="game-pick-label">
-              <strong>{roomGameLabels[option]}</strong>
-              <small id={`picker-detail-${option}`}>
-                {gameDetails[option].detail}
-              </small>
-            </span>
-          </button>
-        ))}
-      </fieldset>
       {notice && (
         <p className="room-error" role="alert">
           {notice}

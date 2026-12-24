@@ -1,0 +1,293 @@
+@import "@fontsource/pixelify-sans/latin-700.css";
+@import "@fontsource/vt323/latin-400.css";
+:root {
+  --type: "Pixelify Sans", monospace;
+  --board: "VT323", monospace;
+  --night: #17172b;
+  --gold: #ffcd69;
+  --paper: #fff0c9;
+  --sea: #214958;
+}
+.menu-screen {
+  background: #18162c;
+}
+.menu-main {
+  place-items: center;
+  padding: 3vh 3vw;
+}
+.menu-screen::before,
+.station::before,
+.room-screen::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  image-rendering: pixelated;
+  background: center / 100% 100% url("/limited.png");
+  pointer-events: none;
+  z-index: -1;
+}
+.menu-screen::before {
+  filter: brightness(0.37) saturate(0.7) blur(4px);
+  background-size: cover;
+}
+.station {
+  width: min(100vw, 177.78vh);
+  height: min(100vh, 70vw);
+  position: relative;
+  isolation: isolate;
+  font-family: var(--board);
+  color: var(--paper);
+  container-type: size;
+}
+.menu-main:has(.station) {
+  padding: 0;
+}
+.station h1 {
+  position: absolute;
+  top: 22%;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  background: var(--night);
+  color: var(--gold);
+  font: 400 2cqw / 1 var(--board);
+  text-transform: uppercase;
+  letter-spacing: 0.33em;
+  padding: 0.1em 0.22em 0.1em 0.55em;
+  box-shadow:
+    0 0 0 0.21cqw #feab62,
+    0 0 0 0.46cqw var(--night);
+}
+.cars {
+  position: absolute;
+  left: 6.25%;
+  width: 87.5%;
+  top: 34%;
+  height: 43%;
+  display: flex;
+}
+.car {
+  position: relative;
+  width: 33.333%;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  color: #ffefc7;
+  font: 400 1.77cqw var(--board);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  outline: none;
+}
+.glass {
+  position: relative;
+  width: 91%;
+  height: 69%;
+  border-radius: 1.3cqw;
+}
+.car strong {
+  margin-top: 1.4cqh;
+  font: 700 3cqw / 1 var(--type);
+  color: var(--paper);
+  text-shadow: 0 0.23cqw var(--night);
+  letter-spacing: -0.035em;
+}
+.car[data-lit="true"] strong,
+.car:focus-visible strong {
+  color: #ffee75;
+}
+.car[data-lit="true"] .glass,
+.car:focus-visible .glass {
+  box-shadow:
+    0 0 0 0.42cqw #ffeb8c,
+    0 0 0 0.82cqw #442443,
+    0 0 2cqw #ffc15c;
+}
+.car[data-lit="true"] .glass::before {
+  content: "";
+  position: absolute;
+  left: 45%;
+  width: 10%;
+  top: -15%;
+  height: 12%;
+  background: #fff88a;
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% 30%,
+    80% 30%,
+    80% 60%,
+    60% 60%,
+    60% 90%,
+    40% 90%,
+    40% 60%,
+    20% 60%,
+    20% 30%,
+    0 30%
+  );
+  animation: bob 1s steps(3) infinite alternate;
+}
+@keyframes bob {
+  to {
+    transform: translateY(-25%);
+  }
+}
+.platform {
+  display: flex;
+  position: absolute;
+  bottom: 2.9%;
+  height: 10%;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 1.8cqw;
+  text-shadow: 0 0.2cqw var(--night);
+  font-size: 2.25cqw;
+}
+.station .room-error {
+  position: absolute;
+  top: 74%;
+  width: 100%;
+  background: var(--night);
+  text-align: center;
+  font-size: 2cqw;
+}
+.room-button,
+.room-button.compact,
+.room-button.primary,
+.room-form input:not([type="checkbox"]),
+.room-form select,
+.pool-camera-menu select,
+.share-link input {
+  border-radius: 0;
+  border: 2px solid #101426;
+  background: var(--sea);
+  color: var(--paper);
+  box-shadow:
+    inset 0 2px #559494,
+    0 3px #101426;
+  cursor: pointer;
+  font: 700 17px / 1.12 var(--type);
+}
+.room-button.primary,
+.room-button.primary:hover:enabled {
+  background: #ffc358;
+  color: #301f34;
+  box-shadow:
+    inset 0 3px #ffeb97,
+    inset 0 -4px #dc6944,
+    0 3px var(--night);
+}
+.platform .room-button {
+  font-size: 1.85cqw;
+  padding: 0.5em 1.1em;
+  min-height: 0;
+}
+.room-button:hover:enabled {
+  filter: brightness(1.2);
+  background: #326676;
+}
+.room-button:active:enabled {
+  transform: translateY(2px);
+}
+.room-form input:not([type="checkbox"]),
+.room-form select,
+.share-link input {
+  background: #11162b;
+  box-shadow: 0 2px #49506a;
+  font: 400 23px var(--board);
+  cursor: auto;
+}
+.menu-panel h1,
+.room-identity h1,
+.pool-turn,
+.pool-summary h2,
+.waiting-panel h2 {
+  font-family: var(--type);
+  font-weight: 700;
+  color: var(--gold);
+  letter-spacing: -0.04em;
+}
+.menu-main > .menu-panel,
+.room-screen
+  :is(
+    .room-popover,
+    .waiting-panel,
+    .room-notice,
+    .blackjack-details,
+    .blackjack-controls,
+    .pool-controls,
+    .scoreboard,
+    .room-tools,
+    .room-identity
+  ) {
+  background: #1c1b33f7;
+  border: 2px solid #eb9960;
+  border-radius: 0;
+  box-shadow:
+    0 0 0 4px #181426,
+    0 6px 0 3px #120f23aa,
+    inset 0 0 0 3px #412940;
+  color: var(--paper);
+}
+.menu-main > .menu-panel {
+  width: min(32rem, 100%);
+  padding: 1.6rem;
+  animation: ticket 0.25s steps(6);
+}
+@keyframes ticket {
+  from {
+    transform: translateY(32px);
+    opacity: 0;
+  }
+}
+.menu-panel h1 {
+  margin-top: 0.6rem;
+  font-size: 2.65rem;
+}
+.room-form label,
+.room-form .auto-stand-field,
+.menu-panel .back-link,
+.entry-modes button,
+.public-rooms h2 {
+  font: 400 22px / 1 var(--board);
+  color: var(--paper);
+}
+.room-form .auto-stand-field {
+  font-size: 19px;
+}
+.room-screen::before {
+  background-image: url("/cabin.png");
+  filter: blur(0.48px);
+}
+.room-screen::after {
+  pointer-events: none;
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 85% 78% at 50% 42%, transparent 45%, #1b0b28a8),
+    radial-gradient(ellipse 30% 31% at 73% 20%, #ff952728, transparent);
+}
+.room-screen {
+  background: #221a32;
+  animation: board 0.44s steps(10);
+}
+@keyframes board {
+  from {
+    clip-path: inset(49% 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .room-screen,
+  .car[data-lit="true"] .glass::before,
+  .menu-main > .menu-panel {
+    animation: none;
+  }
+}
