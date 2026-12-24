@@ -50,7 +50,7 @@ function createFelt(count: number) {
   ink.fillText("LUCKY CATS", 0, 0.135);
   ink.font = "bold .165px sans-serif";
   ink.fillText("BLACKJACK PAYS 3 : 2", 0, 0.452);
-  const spot = wagerPosition(0, 1);
+  const spot = wagerPosition(0, 1, count);
   for (let i = 0; i < count; i++) {
     const { angle, position } = station(i, count);
     const [x, , z] = atSeat(spot, angle, position);

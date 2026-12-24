@@ -118,7 +118,22 @@ function silk() {
   ink.fillStyle = "#b0fee22a";
   ink.font = "bold 96px sans-serif";
   ink.textAlign = "center";
-  ink.fillText("8", 0, 33);
+  ink.beginPath();
+  ink.ellipse(0, 21, 36, 25, 0, 0, 2 * Math.PI);
+  ink.fill();
+  for (const x of [-1.5, -0.5, 0.5, 1.5]) {
+    ink.beginPath();
+    ink.ellipse(
+      x * 27,
+      -40 + Math.abs(x) * 14,
+      11,
+      15,
+      x * 0.28,
+      0,
+      2 * Math.PI,
+    );
+    ink.fill();
+  }
   for (const s of [-1, 1]) {
     ink.strokeStyle = "#9effcb28";
     ink.lineWidth = 2;

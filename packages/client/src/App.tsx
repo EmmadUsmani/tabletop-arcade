@@ -133,7 +133,7 @@ export function App() {
   }
 
   const home = !invite && !mode && !debug;
-  const focus = home || debug ? -1 : roomGameSchema.options.indexOf(game);
+  const focus = home ? -1 : roomGameSchema.options.indexOf(game);
   return (
     <div className="menu-screen" data-home-game={home ? game : undefined}>
       <main className="menu-main">
@@ -142,18 +142,18 @@ export function App() {
             <Festival focus={focus} hover={home ? hover : -1} />
           </ScenePreview>
         </figure>
-        {home && (
-          <header className="river-tools">
-            {connectionStatus}
+        <div className="river-tools">
+          {connectionStatus}
+          {home && (
             <button
               className="room-button"
               type="button"
               onClick={() => setMode("join")}
             >
-              Join room ↗
+              Join room <span aria-hidden="true">↗</span>
             </button>
-          </header>
-        )}
+          )}
+        </div>
         {restoring ? (
           <p className="seat-restoring">Rejoining your seat…</p>
         ) : debug && !invite ? (

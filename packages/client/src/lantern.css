@@ -125,7 +125,7 @@ button {
   padding: 0.28em 0.72em;
   transition: 0.2s;
 }
-.boats small {
+.boats button small {
   margin-top: 2vh;
   font:
     900 min(1.94vh, 1.8vw) "Nunito Variable",
@@ -206,7 +206,7 @@ button {
   border-radius: 20px;
   margin-bottom: 22px;
 }
-.tabs button {
+.ticket .tabs button {
   flex: 1;
   font:
     900 16px "Nunito Variable",
@@ -217,7 +217,7 @@ button {
   padding: 10px;
   color: var(--ink);
 }
-.tabs [aria-pressed="true"] {
+.ticket .tabs [aria-pressed="true"] {
   background: #fff9e7;
   box-shadow: 0 2px 3px #74263b45;
 }
@@ -244,8 +244,8 @@ body .room-button.compact {
   padding-inline: 16px;
 }
 body .room-button.primary,
-body .room-button:hover:enabled,
-body .river-tools .room-button {
+body .river-tools .room-button,
+body .room-button:hover:enabled {
   background: var(--gold);
   color: var(--ink);
   box-shadow:
@@ -656,4 +656,32 @@ body :is(.room-screen, .menu-screen) {
   .ticket {
     max-height: 94dvh;
   }
+}
+.menu-main .debug-menu .public-list li {
+  background: #f6d4a4;
+  border-color: #edbb83;
+  border-radius: 16px;
+  padding: 14px;
+}
+.menu-main
+  .debug-menu
+  :is(.listing-details, .auto-stand-field, .back-link, strong) {
+  color: #592747;
+}
+.menu-main .debug-menu select {
+  background: #fff6dc;
+  color: #371b36;
+}
+.menu-scene > .preview-status {
+  position: absolute;
+  top: 38%;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+}
+.river-tools {
+  pointer-events: none;
+}
+body .menu-main .river-tools .room-button {
+  pointer-events: auto;
 }

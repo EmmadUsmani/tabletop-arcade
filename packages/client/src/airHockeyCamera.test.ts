@@ -12,53 +12,27 @@ describe("air hockey camera", () => {
   const length = airHockeyTable.length / 2 + airHockeyGoalDepth;
 
   it.each([0.45, 0.63, 1.6, 4.5])(
-    "fits the overhead rink at aspect %s and keeps each player's end closest",
+    "keeps both goals visible and the local goal on the left at %s",
     (aspect) => {
-      const camera = new PerspectiveCamera(45, aspect, 0.1, 12);
+      const camera = new PerspectiveCamera(45, aspect, 0.1, 30);
       for (const seat of [0, 1] as const) {
-        positionAirHockeyCamera(camera, seat, aspect, 1);
-        camera.updateMatrixWorld();
-        for (const x of [-width, width]) {
-          for (const z of [-length, length]) {
-            const corner = new Vector3(x, 0.053, z).project(camera);
-            expect(Math.abs(corner.x)).toBeLessThan(0.86);
-            expect(Math.abs(corner.y)).toBeLessThan(0.86);
-            expect(corner.z).toBeLessThan(1);
-          }
-        }
         const side = seat === 0 ? 1 : -1;
-        expect(new Vector3(0, 0, side * length).project(camera).y).toBeLessThan(
-          0,
-        );
-        expect(
-          new Vector3(side * width, 0, 0).project(camera).x,
-        ).toBeGreaterThan(0);
+        for (const flight of [0, 0.25, 0.5, 0.75, 1]) {
+          positionAirHockeyCamera(camera, seat, aspect, flight);
+          expect(
+            new Vector3(0, 0, length * side).project(camera).x,
+          ).toBeLessThan(0);
+          expect(
+            new Vector3(width * side, 0, 0).project(camera).y,
+          ).toBeLessThan(0);
+          for (const z of [-length, length])
+            for (const x of [-width, width]) {
+              const corner = new Vector3(x, 0.053, z).project(camera);
+              expect(Math.abs(corner.x)).toBeLessThan(1);
+              expect(Math.abs(corner.y)).toBeLessThan(1);
+            }
+        }
       }
     },
   );
-
-  it("raises the camera around the rink without rolling through either seat", () => {
-    const camera = new PerspectiveCamera();
-    const side = -1;
-    function samplePose(progress: number) {
-      positionAirHockeyCamera(camera, 1, 1.6, progress);
-      camera.updateMatrixWorld();
-      expect(new Vector3(0, 0, side * length).project(camera).y).toBeLessThan(
-        new Vector3(0, 0, -side * length).project(camera).y,
-      );
-      expect(new Vector3(side * width, 0, 0).project(camera).x).toBeGreaterThan(
-        0,
-      );
-      return camera.position.clone();
-    }
-    const first = samplePose(0);
-    const middle = samplePose(0.5);
-    const overhead = samplePose(1);
-    expect(first.y).toBeCloseTo(0.92);
-    expect(first.z).toBeCloseTo(-1.945);
-    expect(middle.y).toBeGreaterThan(first.y);
-    expect(middle.z).toBeGreaterThan(first.z);
-    expect(overhead.y).toBeGreaterThan(middle.y);
-    expect(overhead.z).toBeCloseTo(0);
-  });
 });

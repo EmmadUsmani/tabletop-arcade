@@ -5,9 +5,9 @@ test.use({ launchOptions: { args: ["--disable-webgl", "--mute-audio"] } });
 test("the landing page remains readable without WebGL", async ({ page }) => {
   await page.goto("/");
 
-  await expect(page.getByRole("heading", { name: "Play" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Lucky Cats/ })).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Single player" }),
+    page.getByRole("button", { name: "Blackjack", exact: true }),
   ).toBeVisible();
   await expect(page.getByText("3D preview unavailable.")).toBeVisible();
   await expect(
@@ -37,7 +37,8 @@ test("the room and blackjack controls work without WebGL", async ({ page }) => {
     Object.defineProperty(window, "AudioContext", { value: undefined });
   });
   await page.goto("/");
-  await page.getByRole("button", { name: "Multiplayer" }).click();
+  await page.getByRole("button", { name: "Blackjack", exact: true }).click();
+  await page.getByRole("button", { name: "Host room" }).click();
   await page.getByLabel("Your nickname").fill("Rae");
   await page.getByLabel("Room name").fill("Blackjack with no WebGL");
   await page.getByRole("button", { name: "Create blackjack room" }).click();
@@ -57,7 +58,9 @@ test("the room and blackjack controls work without WebGL", async ({ page }) => {
     page.getByRole("region", { name: "Table details" }),
   ).toContainText("11 bet");
   await expect(page.getByRole("region", { name: "Dealer" })).toBeVisible();
-  await expect(page.getByRole("banner")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: /Lucky Cats/ })).toHaveCount(
+    0,
+  );
   await page.getByRole("button", { name: "Leave room" }).click();
-  await expect(page.getByRole("banner")).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Lucky Cats/ })).toBeVisible();
 });

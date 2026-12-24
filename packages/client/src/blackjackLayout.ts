@@ -98,9 +98,15 @@ export function handOffset(index: number, handCount: number) {
   return (index - (handCount - 1) / 2) * gap;
 }
 
-export function wagerPosition(index: number, handCount: number): Point {
+export function wagerPosition(
+  index: number,
+  handCount: number,
+  players = 7,
+): Point {
   return handCount === 1
-    ? [0.46, 0, -0.62]
+    ? players <= 3
+      ? [0.92, 0, -0.71]
+      : [0.46, 0, -0.62]
     : [handOffset(index, handCount), 0, -0.6];
 }
 
@@ -114,7 +120,9 @@ export function chipLocation(
   const { angle, position } = station(index, view.players.length);
   const count = view.players[index]?.hands.length ?? 1;
   const point =
-    location === "stack" ? stackPosition : wagerPosition(hand.handIndex, count);
+    location === "stack"
+      ? stackPosition
+      : wagerPosition(hand.handIndex, count, view.players.length);
   return atSeat(point, angle, position);
 }
 

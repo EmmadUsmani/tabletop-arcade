@@ -8,7 +8,8 @@ async function createRoom(
   hands = "15",
 ) {
   await page.goto("/");
-  await page.getByRole("button", { name: "Multiplayer" }).click();
+  await page.getByRole("button", { name: "Blackjack", exact: true }).click();
+  await page.getByRole("button", { name: "Host room" }).click();
   await page.getByLabel("Your nickname").fill("Rae");
   await page.getByLabel("Room name").fill(name);
   await page.getByLabel("Visibility").selectOption(visibility);
@@ -33,10 +34,12 @@ function playerHand(page: Page, nickname: string) {
 
 async function expectFullScreenRoom(page: Page) {
   const canvas = page
-    .getByRole("figure", { name: "Blackjack table" })
+    .getByRole("figure", { name: /Blackjack table|Waiting at the festival/ })
     .locator("canvas");
   await expect(canvas).toBeVisible();
-  await expect(page.getByRole("banner")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: /Lucky Cats/ })).toHaveCount(
+    0,
+  );
   await expect
     .poll(() => canvas.boundingBox())
     .toEqual({
@@ -142,7 +145,7 @@ test("a narrow room keeps the scene fixed while a full waiting panel scrolls", a
     });
   }
   await page.getByRole("button", { name: "Leave room" }).click();
-  await expect(page.getByRole("banner")).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Lucky Cats/ })).toBeVisible();
 });
 
 test("the last seat at a full table can read every label on a narrow screen", async ({
@@ -273,14 +276,14 @@ test("friends share a private room by code and by link, then hand over the host 
     );
 
     await lee.goto("/");
-    await lee.getByRole("button", { name: "Multiplayer" }).click();
+    await lee.getByRole("button", { name: "Join room", exact: true }).click();
     await expect(lee.getByRole("status")).toHaveText("Connected");
     const browserList = lee.getByRole("region", { name: "Public rooms" });
     await expect(
       browserList.getByText("Loading public rooms…"),
     ).not.toBeVisible();
     await expect(browserList.getByText(name)).toHaveCount(0);
-    await lee.getByRole("button", { name: "Join by code" }).click();
+
     await lee.getByLabel("Your nickname").fill("Lee");
     await lee.getByLabel("Room code").fill("00000");
     await lee.getByRole("button", { name: "Join room" }).click();
@@ -333,7 +336,9 @@ test("two players complete five hands and see the same final standings", async (
   try {
     const name = "Friday Blackjack";
     await observer.goto("/");
-    await observer.getByRole("button", { name: "Multiplayer" }).click();
+    await observer
+      .getByRole("button", { name: "Join room", exact: true })
+      .click();
     await createRoom(page, name, "public", "5");
     const listing = observer
       .getByRole("region", { name: "Public rooms" })
@@ -360,7 +365,7 @@ test("two players complete five hands and see the same final standings", async (
       listing.getByRole("button", { name: `Join ${name}` }),
     ).toHaveCount(0);
     const table = page
-      .getByRole("figure", { name: "Blackjack table" })
+      .getByRole("figure", { name: /Blackjack table|Waiting at the festival/ })
       .locator("canvas");
     await page.emulateMedia({ reducedMotion: "no-preference" });
     const captureTable = () =>
@@ -511,7 +516,9 @@ test("hosts manage settings and CPU seats while other players see live updates",
     const name = "Evening Blackjack";
     const newName = "After Dinner";
     await observer.goto("/");
-    await observer.getByRole("button", { name: "Multiplayer" }).click();
+    await observer
+      .getByRole("button", { name: "Join room", exact: true })
+      .click();
     const directory = observer.getByRole("region", { name: "Public rooms" });
     const listing = directory.getByRole("listitem").filter({ hasText: name });
     const renamed = directory
@@ -640,7 +647,7 @@ for (const cpuCount of [0, 3]) {
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
-    await page.getByRole("button", { name: "Single player" }).click();
+    await page.getByRole("button", { name: "Blackjack", exact: true }).click();
     await page.getByLabel("Your nickname").fill("Rae");
     await page.getByLabel("CPU opponents").selectOption(String(cpuCount));
     await page
@@ -700,7 +707,7 @@ for (const cpuCount of [0, 3]) {
     }
     await page.getByRole("button", { name: "Exit game" }).click();
     await expect(
-      page.getByRole("heading", { name: "Single player" }),
+      page.getByRole("heading", { name: /Lucky Cats/ }),
     ).toBeVisible();
   });
 }
@@ -798,7 +805,7 @@ test("the public room browser updates and the host keeps their seat through reco
     await Promise.all([guest.goto("/"), observer.goto("/")]);
     await Promise.all(
       [guest, observer].map((client) =>
-        client.getByRole("button", { name: "Multiplayer" }).click(),
+        client.getByRole("button", { name: "Join room", exact: true }).click(),
       ),
     );
     const name = "Sunday Cards";

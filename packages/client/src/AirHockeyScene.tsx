@@ -11,9 +11,12 @@ import {
 } from "@tabletop-arcade/shared";
 import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 import {
+  Color,
   type Group,
+  type InstancedMesh,
   MathUtils,
   type Mesh,
+  Object3D,
   PerspectiveCamera,
   Plane,
   Raycaster,
@@ -22,27 +25,67 @@ import {
 } from "three";
 import { AirHockeyMallet, AirHockeyPuck } from "./AirHockeyPieces";
 import { AirHockeyRink } from "./AirHockeyRink";
+
+import { positionAirHockeyCamera } from "./airHockeyCamera";
 import { Court } from "./Courts";
 
-function positionAirHockeyCamera(
-  camera: PerspectiveCamera,
-  seat: AirHockeySeat,
-  aspect: number,
-  t: number,
-) {
-  const angle = 0.925 + t * 0.6457;
-  const distance = Math.max(2.87, 4.54 / aspect);
-  camera.position.set(
-    (seat === 0 ? 1 : -1) * Math.cos(angle) * distance,
-    Math.sin(angle) * distance,
-    0,
+function GoalBurst({ updates }: { updates: AirHockeyUpdates | null }) {
+  const group = useRef<InstancedMesh>(null);
+  const particle = useRef(new Object3D());
+  const rally = useRef(updates?.latest.rally);
+  const birth = useRef(-10);
+  useFrame(({ clock }) => {
+    const mesh = group.current;
+    const frame = updates?.latest;
+    if (!mesh || !frame) return;
+    if (frame.rally !== rally.current) {
+      rally.current = frame.rally;
+      if (
+        frame.lastGoal !== null &&
+        !matchMedia("(prefers-reduced-motion: reduce)").matches
+      ) {
+        birth.current = clock.elapsedTime;
+        mesh.position.z = frame.lastGoal === 0 ? -1 : 1;
+        for (let i = 0; i < 66; i++)
+          mesh.setColorAt(
+            i,
+            new Color(
+              i % 2 ? "#ffbf27" : frame.lastGoal === 0 ? "#fa4148" : "#009fff",
+            ),
+          );
+        if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      }
+    }
+    const t = clock.elapsedTime - birth.current;
+    mesh.visible = t < 1.12;
+    if (!mesh.visible) return;
+    const o = particle.current;
+    for (let i = 0; i < 66; i++) {
+      const a = i * 2.39996;
+      const y =
+        0.03 + (1.03 + 0.87 * Math.abs(Math.sin(i * 69))) * t - 1.9 * t * t;
+      o.position.set(
+        Math.cos(a) * (0.07 + t * 0.75),
+        y,
+        Math.sin(a) * t * 0.31,
+      );
+      o.rotation.set(t * 11 + i, a, t * 17);
+      o.scale.setScalar(y > 0 ? 1 : 0);
+      o.updateMatrix();
+      mesh.setMatrixAt(i, o.matrix);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+  });
+  return (
+    <instancedMesh
+      ref={group}
+      args={[undefined, undefined, 66]}
+      frustumCulled={false}
+    >
+      <boxGeometry args={[0.018, 0.006, 0.043]} />
+      <meshBasicMaterial />
+    </instancedMesh>
   );
-  camera.up.set(seat === 0 ? -1 : 1, 0, 0);
-  camera.lookAt(0, 0, 0);
-  camera.aspect = aspect;
-  camera.fov = 39;
-  camera.updateProjectionMatrix();
-  camera.updateMatrixWorld();
 }
 function Tracker({
   seat,
@@ -235,6 +278,7 @@ export default function AirHockeyScene({
         <Court hockey />
       </group>
       <AirHockeyRink />
+      <GoalBurst updates={props.updates} />
       <Tracker {...props} />
       <Pieces {...props} />
     </Canvas>

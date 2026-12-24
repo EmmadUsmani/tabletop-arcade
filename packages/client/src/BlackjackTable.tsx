@@ -417,7 +417,7 @@ export function BlackjackTable({
       <group position={dealerPosition}>
         <TableLabel
           portal={labelLayer}
-          position={[-0.025, 0.25, -0.72]}
+          position={[0, 0.39, -0.72]}
           className="table-dealer-label"
           cue={dealerCue}
         >

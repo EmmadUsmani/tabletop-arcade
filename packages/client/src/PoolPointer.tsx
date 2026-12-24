@@ -84,6 +84,10 @@ export function PoolPointer(setup: Setup) {
         ),
         camera,
       );
+      cloth.constant =
+        latest.current.controls.mode === "aim" && latest.current.mapAim
+          ? -ballRadius
+          : 0;
       return raycaster.ray.intersectPlane(cloth, hit);
     }
 
@@ -133,12 +137,12 @@ export function PoolPointer(setup: Setup) {
             ? controls.aim
             : (Math.atan2(dy, dx) * 180) / Math.PI;
         const a = (angle * Math.PI) / 180;
-        const backward = project(new Vector3(cue.x, 0, -cue.y), rect)
+        const backward = project(new Vector3(cue.x, ballRadius, -cue.y), rect)
           .sub(
             project(
               new Vector3(
                 cue.x + 0.1 * Math.cos(a),
-                0,
+                ballRadius,
                 -cue.y - 0.1 * Math.sin(a),
               ),
               rect,
