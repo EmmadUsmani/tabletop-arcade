@@ -40,7 +40,7 @@ export default function TablePreview({
         aria-hidden="true"
         camera={{ position: [0, 5.5, 5.8], fov: inRoom ? 40 : 50 }}
         shadows="percentage"
-        frameloop="demand"
+        frameloop="always"
         dpr={[1, 1.5]}
         style={inRoom ? { pointerEvents: "inherit" } : undefined}
       >

@@ -26,11 +26,11 @@ export function positionBlackjackCamera(
   const halfWidth = MathUtils.degToRad(aspect < 1 ? 30 : 26.5);
   const fitHeight = 2 * Math.atan(Math.tan(halfWidth) / aspect);
   const side = Math.sin(angle);
-  camera.position.set(side * 9.4, 6.65, Math.cos(angle) * 8.45);
-  camera.lookAt(0, 0, 0);
+  camera.position.set(side * 1.4, 7.6, 8.85);
+  camera.lookAt(0, 0, -.18);
   // The long axis extends toward the camera at the end seats.
-  camera.fov = Math.max(37 + 9 * side ** 2, MathUtils.radToDeg(fitHeight));
-  camera.setViewOffset(width, height, 0, height * 0.052, width, height);
+  camera.fov = Math.max(41 + 1.5 * side ** 2, MathUtils.radToDeg(fitHeight));
+  camera.setViewOffset(width, height, 0, height * 0.018, width, height);
 }
 
 export const pileCardScale = 0.35;
@@ -157,7 +157,7 @@ export function cardLayout(view: BlackjackView): CardPose[] {
   }
 
   for (const [index, { id, hands }] of view.players.entries()) {
-    const scale = hands.length <= 2 ? 0.42 : 1.04 / hands.length;
+    const scale = hands.length <= 2 ? 0.522 : 1.04 / hands.length;
     for (const [handIndex, hand] of hands.entries()) {
       fan(
         { playerId: id, handIndex },
@@ -170,7 +170,7 @@ export function cardLayout(view: BlackjackView): CardPose[] {
       );
     }
   }
-  fan("dealer", view.dealer, 0.47, 0, 0);
+  fan("dealer", view.dealer, 0.56, 0, 0);
   return layout;
 }
 

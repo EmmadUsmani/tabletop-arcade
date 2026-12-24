@@ -101,7 +101,7 @@ function setTarget(
     const onScreenWidth = portrait ? width : length;
     const onScreenHeight = portrait ? length : width;
     // Short landscape layouts leave space beside the table for controls.
-    const insets = portrait || size.height > 480 ? hudInsets : undefined;
+    const insets = portrait ? hudInsets : undefined;
     const defaultHeight = portrait
       ? Math.min(0.62, Math.max(0.42, 1 - 300 / size.height))
       : Math.min(0.73, Math.max(0.38, 1 - 215 / size.height));
@@ -113,11 +113,11 @@ function setTarget(
       : defaultHeight;
     const height =
       Math.max(
-        (onScreenWidth + 2 * poolRailWidth) / (aspect * 0.86),
+        (onScreenWidth + 2 * poolRailWidth) / (aspect * 0.825),
         (onScreenHeight + 2 * poolRailWidth) / tableHeight,
       ) /
       (2 * Math.tan((Math.PI * camera.fov) / 360));
-    camera.position.set(tableCenter.x, height, -tableCenter.y);
+    if(portrait)camera.position.set(tableCenter.x,height,-tableCenter.y);else camera.position.set(tableCenter.x,height*.828,-tableCenter.y+height*.47);
     camera.up.set(portrait ? 1 : 0, 0, portrait ? 0 : -1);
     focus.set(tableCenter.x, 0, -tableCenter.y);
     camera.lookAt(focus);

@@ -31,3 +31,47 @@ body .room-button.primary,body .room-button:hover:enabled,body .river-tools .roo
 .ticket .room-error,.ticket [role=alert]{color:#aa194a}
 .ticket .public-list li,.waiting-panel .seat-list li{background:#f6d6aa;color:var(--ink);border-radius:12px}
 @media(max-width:850px){.menu-main{justify-content:center}.boats{height:44%}.boats strong{border-width:2px}.festival h1{top:16%}}
+.room-screen{--room-panel:#321c49f5;--room-inset:20px}
+.room-screen :is(.room-identity,.room-tools,.room-popover,.blackjack-controls,.pool-controls,.scoreboard,.table-label,.air-hockey-status){background:var(--room-panel);border:2px solid #673b6e;border-radius:19px;color:#fff0c6;box-shadow:0 4px #190f30a8}
+.room-screen .room-tools{background:none;border:none;box-shadow:none}
+.room-screen .room-identity h1,.pool-turn,.air-hockey-status,.blackjack-message{font:400 26px/1.05 var(--display);color:#ffe6a7}
+.room-tools .connection-status{color:white;text-shadow:0 1px 5px black}
+.room-screen .waiting-panel{align-self:center;justify-self:end;margin-right:6vw;max-height:100%;padding:12px}
+.room-screen .waiting-content{padding:12px}
+.waiting-panel .share-room,.waiting-panel .room-settings,.waiting-panel .room-seats{background:transparent;border-color:#ca996a}
+.room-screen .air-hockey-stage,.room-screen:has(.waiting-panel) .air-hockey-stage{inset:0}
+.air-hockey-rink[data-active=true]{cursor:crosshair}
+.air-hockey-screen .air-hockey-board{position:fixed;top:22px;left:50%;transform:translateX(-50%);width:380px;overflow:hidden}
+.air-hockey-score dd{font:400 35px var(--display)}
+.air-hockey-score-name{font-size:18px}
+.air-hockey-controls{display:flex;align-items:center;left:50%;transform:translateX(-50%);width:max-content;background:var(--room-panel);border-radius:32px;padding:9px 16px}
+.air-hockey-controls p{font-weight:850;color:#fff3cf}
+.room-screen .air-hockey-status{font-size:44px;padding:18px 34px;animation:pop .3s}
+.table-label[data-active=true],.table-label[data-cue=true]{background:#ffce50;color:#361635;border-color:#fff1a3}
+.room-screen .table-label{border-radius:12px;font-weight:900}
+@media(min-width:940px){
+.blackjack-hud{display:flex;justify-content:center}
+.blackjack-controls,.blackjack-bet,.blackjack-actions,.blackjack-control-footer,.pool-controls,.pool-actions,.pool-control-top,#pool-shot,.pool-spin{display:flex;align-items:center;margin:0;gap:12px;overflow:visible}
+.blackjack-controls,.pool-controls{padding:12px 20px;gap:22px}
+.blackjack-details{position:absolute;bottom:98px;right:0}
+.blackjack-controls .blackjack-actions>button,.blackjack-controls .primary,.pool-actions .primary{font:400 22px var(--display);padding-inline:24px}
+.blackjack-control-hint{display:none}
+.blackjack-bet input{width:75px}
+.blackjack-status h2{font-size:14px;color:#ffa781;font-weight:900}
+.room-screen .blackjack-phase[data-playing=true]{position:static;inline-size:auto;block-size:auto;clip-path:none}
+.pool-controls{justify-self:center;width:auto;max-width:100%;gap:15px}
+.pool-controls[data-summary=true]{display:block;width:410px}
+.pool-control-top{display:grid;gap:6px}
+.pool-controls .pool-hint{max-width:160px;color:#ffe9c9;font-weight:800;font-size:14px}
+.pool-controls .pool-range-grid{display:flex;gap:12px}
+.pool-controls .pool-range-grid label{width:105px;color:#fff3d2;font-weight:850}
+.pool-controls .pool-range-grid input{accent-color:#ffb635}
+.pool-actions{gap:6px}
+.pool-screen .room-scene[data-view=overhead] canvas{cursor:crosshair}
+}
+.chip-bet{background:#d83c55;font:400 22px var(--display);color:#fff5ce;padding:0;border:4px dashed #ffdf98;border-radius:50%;width:55px;height:55px;box-shadow:0 4px #781f45,inset 0 0 0 3px #521a3866}
+.chip-bet:nth-child(2){background:#2471c2}
+.chip-bet:nth-child(3){background:#07866e}
+.chip-bet:nth-child(4){background:#af4baf}
+.chip-bet:nth-child(5){background:#312741}
+.chip-bet:hover{transform:translateY(-5px)}

@@ -1,10 +1,11 @@
+import {Court} from "./Courts"
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
   type AirHockeySeat,
   airHockeyPushSteps,
   airHockeyPushTarget,
   airHockeyStepMs,
-  createAirHockey,
+  createAirHockey,clampAirHockeyMallet,
   moveAirHockeyMallet,
   type Vector2,
 } from "@tabletop-arcade/shared";
@@ -12,7 +13,35 @@ import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 import { type Group, MathUtils, type Mesh, PerspectiveCamera } from "three";
 import { AirHockeyMallet, AirHockeyPuck } from "./AirHockeyPieces";
 import { AirHockeyRink } from "./AirHockeyRink";
-import { positionAirHockeyCamera } from "./airHockeyCamera";
+import {Plane,Raycaster,Vector2 as ScreenPoint,Vector3} from "three";
+function positionAirHockeyCamera(camera:PerspectiveCamera,seat:AirHockeySeat,aspect:number,t:number){
+ const angle=(.925+t*.6457)
+ const distance=Math.max(2.4,3.87/aspect)
+ camera.position.set((seat===0?1:-1)*Math.cos(angle)*distance,Math.sin(angle)*distance,0)
+ camera.up.set(seat===0?-1:1,0,0)
+ camera.lookAt(0,0,0)
+ camera.aspect=aspect
+ camera.fov=39
+ camera.updateProjectionMatrix()
+ camera.updateMatrixWorld()
+}
+function Tracker({seat,target,active}:Pick<Parameters<typeof Pieces>[0],"seat"|"target"|"active">){
+ const {gl,camera}=useThree()
+ useLayoutEffect(()=>{
+ if(!active)return
+ const canvas=gl.domElement
+ const ray=new Raycaster(),plane=new Plane(new Vector3(0,1,0)),point=new Vector3()
+ function move(e:PointerEvent){
+ if(e.pointerType!=="mouse"||document.pointerLockElement)return
+ const r=canvas.getBoundingClientRect()
+ ray.setFromCamera(new ScreenPoint(2*(e.clientX-r.left)/r.width-1,1-2*(e.clientY-r.top)/r.height),camera)
+ if(ray.ray.intersectPlane(plane,point))target.current=clampAirHockeyMallet(seat,{x:point.x,y:point.z})
+ }
+ canvas.addEventListener("pointermove",move)
+ return ()=>canvas.removeEventListener("pointermove",move)
+ },[gl,camera,seat,target,active])
+ return null
+}
 import type { AirHockeyUpdates } from "./airHockeyUpdates";
 
 const initial = createAirHockey();
@@ -135,12 +164,12 @@ export default function AirHockeyScene({
   ...props
 }: Parameters<typeof Pieces>[0] & { overhead: boolean }) {
   return (
-    <Canvas camera={{ near: 0.1, far: 12 }} dpr={[1, 1.5]}>
+    <Canvas camera={{ near: 0.1, far: 30 }} dpr={[1, 1.5]}>
       <Camera seat={props.seat} overhead={overhead} />
-      <ambientLight intensity={1.5} />
-      <directionalLight position={[-2, 4, 3]} intensity={2} />
-      <AirHockeyRink />
-      <Pieces {...props} />
+      <hemisphereLight args={["#fffaff","#edacd5",1.61]}/>
+      <directionalLight position={[-2, 4, 3]} intensity={1.6} />
+      <group rotation={[0,props.seat===0?Math.PI/2:-Math.PI/2,0]}><Court hockey/></group><AirHockeyRink />
+      <Tracker {...props}/><Pieces {...props} />
     </Canvas>
   );
 }

@@ -1,3 +1,4 @@
+import {Court} from "./Courts"
 import { Billboard, Line } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
@@ -121,9 +122,9 @@ function AimGuide({
       <Line
         points={[onCloth(cue), onCloth(ghost)]}
         color="#f2ebcc"
-        lineWidth={1.4}
+        lineWidth={2.6}
         transparent
-        opacity={0.55}
+        opacity={0.87}
         depthWrite={false}
       />
       <Line
@@ -220,11 +221,11 @@ export default function PoolScene({
       <Canvas
         aria-hidden="true"
         camera={{ near: 0.025, far: 30 }}
-        frameloop="demand"
+        frameloop="always"
         dpr={[1, 1.5]}
       >
-        <fog attach="fog" args={["#272921", 3.8, 12]} />
-        <hemisphereLight args={["#fff4d9", "#61594a", 1.58]} />
+        <group position={[poolTable.length/2,0,-poolTable.width/2]}><Court/></group>
+        <hemisphereLight args={["#fff4d9", "#ed9fdb", 1.58]} />
         <directionalLight
           color="#fff0d4"
           intensity={2.15}
@@ -239,7 +240,7 @@ export default function PoolScene({
           shotTiming={shotTiming}
           reducedMotion={reducedMotion}
         />
-        <PoolTable onDraw={ready ? undefined : () => setReady(true)} />
+        <PoolTable showFloor={false} onDraw={ready ? undefined : () => setReady(true)} />
         <PoolBalls
           balls={balls}
           playback={playback}
@@ -275,7 +276,7 @@ export default function PoolScene({
         )}
         {controls && (
           <PoolPointer
-            key={revision}
+            mapAim={cameraView==="overhead"} key={revision}
             cue={cue}
             shot={shot}
             controls={controls}

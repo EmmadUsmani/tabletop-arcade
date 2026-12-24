@@ -70,7 +70,7 @@ function CabinetBase() {
       {[0.021 - poolRailWidth, width + poolRailWidth - 0.021].map((z) => (
         <group key={z} position={[length / 2, -0.104, -z]}>
           <RoundedBox args={[length - 0.18, 0.14, 0.045]} radius={0.018}>
-            <meshStandardMaterial color="#503124" roughness={0.58} />
+            <meshStandardMaterial color="#cd4150" roughness={0.58} />
           </RoundedBox>
           <mesh position={[0, -0.041, 0]}>
             <boxGeometry args={[length - 0.26, 0.007, 0.048]} />
@@ -118,38 +118,38 @@ export default function PoolTable({
         </mesh>
         <mesh onAfterRender={onDraw}>
           <shapeGeometry args={[cloth, 16]} />
-          <meshStandardMaterial color="#165e47" roughness={0.98} />
+          <meshStandardMaterial color="#078680" roughness={0.98} />
         </mesh>
         <mesh position={[0, 0, -0.053]}>
           <extrudeGeometry args={[rail, railDepth]} />
           <meshStandardMaterial
             attach="material-0"
-            color="#774530"
+            color="#562349"
             roughness={0.48}
           />
           <meshStandardMaterial
             attach="material-1"
-            color="#694431"
+            color="#8c2453"
             roughness={0.68}
           />
         </mesh>
         <mesh position={[0, 0, 0.0525]}>
           <shapeGeometry args={[trim, 16]} />
           <meshStandardMaterial
-            color="#bc8959"
+            color="#ffc653"
             metalness={0.27}
             roughness={0.44}
           />
         </mesh>
         <mesh position={[0, 0, 0.004]}>
           <extrudeGeometry args={[cushionFaces, cushionDepth]} />
-          <meshStandardMaterial color="#245c47" roughness={0.86} />
+          <meshStandardMaterial color="#075559" roughness={0.86} />
         </mesh>
         {poolPocketCaps.map(({ id, cap }) => (
           <mesh key={id} position={[0, 0, 0.051]}>
             <extrudeGeometry args={[cap, pocketCapDepth]} />
             <meshStandardMaterial
-              color="#ad7d52"
+              color="#ffab35"
               metalness={0.45}
               roughness={0.34}
             />

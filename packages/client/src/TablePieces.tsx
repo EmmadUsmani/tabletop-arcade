@@ -22,7 +22,7 @@ function createCardFace(rank: string, suit: string, color: string) {
     throw new Error("A 2D canvas is required to draw the preview cards.");
   }
 
-  ink.fillStyle = rank ? "#fff5dc" : "#502c27";
+  ink.fillStyle = rank ? "#fff5dc" : "#b71c50";
   ink.fillRect(0, 0, canvas.width, canvas.height);
   ink.strokeStyle = "#dfcfab";
   ink.lineWidth = 2;
@@ -34,7 +34,7 @@ function createCardFace(rank: string, suit: string, color: string) {
   if (rank) {
     ink.fillText(suit, 128, 201);
   } else {
-    ink.strokeStyle = "#d3a977";
+    ink.strokeStyle = "#ffcd48";
     ink.strokeRect(19, 19, 218, 346);
     ink.lineWidth = 3;
     for (const [x, y] of [
@@ -55,9 +55,9 @@ function createCardFace(rank: string, suit: string, color: string) {
   }
 
   const drawCorner = () => {
-    ink.font = "bold 48px Georgia, serif";
+    ink.font = "bold 61px sans-serif, serif";
     ink.fillText(rank, 39, 47);
-    ink.font = "38px Georgia, serif";
+    ink.font = "45px sans-serif, serif";
     ink.fillText(suit, 39, 88);
   };
 

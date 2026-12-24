@@ -27,8 +27,9 @@ export type PoolControls =
       onPlace: (position: PoolVector) => void;
     };
 
-type Setup = { cue?: PoolVector; shot?: PoolShot; controls: PoolControls };
+type Setup = { mapAim?:boolean; cue?: PoolVector; shot?: PoolShot; controls: PoolControls };
 type Gesture = { id: number; start: Vector2 } & (
+  | {kind:"draw"; initial:number;backward:Vector2;angle:number}
   | { kind: "aim"; angle: number }
   | { kind: "spin"; center: Vector2; radius: number; initial: PoolVector }
   | { kind: "cue"; backward: Vector2; initial: number }
@@ -117,6 +118,15 @@ export function PoolPointer(setup: Setup) {
         };
       }
       if (!cue || !shot) return;
+      if(latest.current.mapAim){
+        const point=onCloth(event,rect)
+        if(!point)return
+        const dx=point.x-cue.x,dy=-point.z-cue.y
+        const angle=Math.hypot(dx,dy)<ballRadius?controls.aim:Math.atan2(dy,dx)*180/Math.PI
+        const a=angle*Math.PI/180
+        const backward=project(new Vector3(cue.x,0,-cue.y),rect).sub(project(new Vector3(cue.x+.1*Math.cos(a),0,-cue.y-.1*Math.sin(a)),rect)).normalize()
+        return {...pointer,kind:"draw",initial:Math.round(shot.power*100),backward,angle}
+      }
       const { direction, tipOffset, power } = shot;
       const { x: cueX, y: cueY } = cue;
       function local(x: number, y: number, right: number) {
@@ -180,7 +190,7 @@ export function PoolPointer(setup: Setup) {
 
     function pull(
       event: PointerEvent,
-      action: Extract<Gesture, { kind: "cue" }>,
+      action: Extract<Gesture, { kind: "cue"|"draw" }>,
     ) {
       const delta = new Vector2(event.clientX, event.clientY).sub(action.start);
       const distance = delta.dot(action.backward);
@@ -201,7 +211,7 @@ export function PoolPointer(setup: Setup) {
       canvas.setPointerCapture(event.pointerId);
       if (gesture.kind !== "aim") canvas.style.cursor = "grabbing";
       const { controls } = latest.current;
-      if (controls.mode === "aim" && gesture.kind === "cue") {
+      if(controls.mode==="aim"&&gesture.kind==="draw"){controls.onAim(gesture.angle)}else if (controls.mode === "aim" && gesture.kind === "cue") {
         controls.onPower(1);
       } else if (controls.mode === "aim" && gesture.kind === "placement") {
         controls.onStartPlacement?.();
@@ -242,6 +252,7 @@ export function PoolPointer(setup: Setup) {
           });
           break;
         }
+        case "draw":
         case "cue":
           controls.onPower(Math.max(1, pull(event, gesture)));
           break;
@@ -267,7 +278,7 @@ export function PoolPointer(setup: Setup) {
             controls.onPlace(next);
           }
         }
-      } else if (controls.mode === "aim" && action.kind === "cue") {
+      } else if (controls.mode === "aim" && (action.kind === "cue"||action.kind==="draw")) {
         const power = released ? pull(event, action) : 0;
         controls.onPower(power || action.initial);
         if (power) controls.onShoot(power);

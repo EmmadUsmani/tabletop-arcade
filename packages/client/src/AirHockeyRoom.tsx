@@ -126,8 +126,8 @@ export function AirHockeyRoom({
     if (!active || !updates) return;
     const from = target.current ?? updates.latest.mallets[seat];
     target.current = clampAirHockeyMallet(seat, {
-      x: from.x + x * direction,
-      y: from.y + y * direction,
+      x: from.x + y * direction,
+      y: from.y - x * direction,
     });
   }
 
@@ -216,7 +216,7 @@ export function AirHockeyRoom({
               }
               if (event.pointerType === "mouse" && !dragWithMouse) {
                 event.preventDefault();
-                lockMouse();
+                event.currentTarget.focus({preventScroll:true});pushShot();
                 return;
               }
               event.currentTarget.focus({ preventScroll: true });
@@ -302,8 +302,8 @@ export function AirHockeyRoom({
                         <span className="air-hockey-key-hint">
                           {dragWithMouse
                             ? "Drag or use arrow keys"
-                            : "Arrow keys to move"}{" "}
-                          · Space to push
+                            : "Move mouse on the left · Click to push"}{" "}
+                          · Arrows + Space
                         </span>
                         <span className="air-hockey-touch-hint">
                           Drag to move
@@ -312,7 +312,7 @@ export function AirHockeyRoom({
                     )}
                     <span className="air-hockey-key-hint">
                       {" "}
-                      · V to switch view
+                      · V for view
                     </span>
                   </p>
                 )}

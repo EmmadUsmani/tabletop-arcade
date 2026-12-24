@@ -280,7 +280,7 @@ export function PoolRoom({
         ? "place"
         : requestedView?.revision === revision
           ? requestedView.value
-          : "aim";
+          : "overhead";
   const shot = useMemo(
     () => ({
       direction: aimDirection(aim),
@@ -299,7 +299,7 @@ export function PoolRoom({
     !!state &&
     !!placePoolCueBall(state, playerId, position);
   const canAim = ownTurn && cue !== undefined && view !== "place";
-  const showShotControls = view === "aim" && canAim;
+  const showShotControls = canAim;
   const canShoot = showShotControls && !disabled;
   const shownShot = playback
     ? undefined
@@ -546,7 +546,7 @@ export function PoolRoom({
                         disabled={disabled}
                         onClick={togglePlanningView}
                       >
-                        {view === "aim" ? "Overhead view (V)" : "Aim view (V)"}
+                        {view === "aim" ? "River view (V)" : "Cue view (V)"}
                       </button>
                     )}
                   </div>
@@ -619,8 +619,7 @@ export function PoolRoom({
                     }}
                   >
                     <p className="pool-hint">
-                      Drag the cloth to aim, the dot for spin, or pull and
-                      release the cue. V switches view.
+                      {view==="overhead"?"Click a target to aim · Pull back & release to shoot":"Drag to aim · Pull the cue to shoot"}
                     </p>
                     <div className="pool-range-grid">
                       <label>
