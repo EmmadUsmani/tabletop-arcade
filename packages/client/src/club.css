@@ -199,6 +199,9 @@
   color: var(--paper);
   border-radius: 7px;
 }
+.entry-modes button {
+  padding-inline: 16px;
+}
 select option {
   background: #161815;
 }
@@ -566,9 +569,7 @@ select option {
   font-family: "DM Sans Variable", sans-serif;
   font-weight: 600;
 }
-.entry-modes button {
-  padding-inline: 16px;
-}
+
 .room-identity h1:focus {
   outline: none;
 }
@@ -758,4 +759,30 @@ select option {
 }
 .masthead button:hover span {
   color: inherit;
+}
+@media (max-width: 760px) {
+  .menu-main:has(.cover) > .menu-panel {
+    align-self: center;
+    max-block-size: 100%;
+  }
+  .table-label {
+    padding: 2px 4px;
+    font-size: 10.5px;
+    line-height: 1.08;
+    border-radius: 4px;
+  }
+  .room-tools .room-button {
+    padding: 6px 10px;
+  }
+  .blackjack-status h2 {
+    font-size: 17px;
+  }
+  .dealer-read,
+  .wagers,
+  .director {
+    display: none;
+  }
+  .blackjack-bet {
+    margin-top: 0.3rem;
+  }
 }

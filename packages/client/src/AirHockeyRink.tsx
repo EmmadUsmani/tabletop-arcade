@@ -6,6 +6,7 @@ import {
   airHockeyGoalDepth,
   airHockeyRailWidth as railWidth,
 } from "./airHockeyCamera";
+import { weave } from "./Club";
 
 const { width, length, goalWidth } = airHockeyTable;
 const halfWidth = width / 2;
@@ -48,6 +49,26 @@ function createIce() {
     ink.fillStyle = ink.strokeStyle;
     ink.fillRect(0, 448 + side * 130, 512, 5);
   }
+  // Scuffed laminate catches the light along the path of previous rallies.
+  for (let i = 0; i < 480; i++) {
+    ink.beginPath();
+    ink.strokeStyle = i % 2 ? "#ffffff35" : "#57687e14";
+    ink.lineWidth = 0.55;
+    ink.arc(
+      256 + 280 * Math.sin(i * 57),
+      448 + 466 * Math.cos(i * 13),
+      90 + (i % 168),
+      i * 0.37,
+      i * 0.37 + 0.2 + 0.22 * Math.sin(i) ** 2,
+    );
+    ink.stroke();
+  }
+  ink.shadowColor = "#0a1739ca";
+  ink.shadowBlur = 15;
+  ink.strokeStyle = "#2f465d";
+  ink.lineWidth = 6;
+  ink.strokeRect(-2, -2, 516, 900);
+  weave(ink, 10);
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
   texture.anisotropy = 8;
@@ -206,6 +227,24 @@ export function AirHockeyRink({ onDraw }: { onDraw?: () => void }) {
             <boxGeometry args={[0.033, 0.009, length - 0.06]} />
             <meshStandardMaterial color="#597d90" metalness={0.35} />
           </mesh>
+          <mesh position={[side * (halfWidth + 0.002), 0.03, 0]}>
+            <boxGeometry args={[0.005, 0.005, length]} />
+            <meshStandardMaterial
+              color="#c4cee1"
+              metalness={0.54}
+              roughness={0.26}
+            />
+          </mesh>
+          {[-0.99, -0.77, -0.42, -0.15, 0.15, 0.42, 0.77, 0.99].map((z) => (
+            <mesh key={z} position={[side * (halfWidth + 0.016), 0.034, z]}>
+              <cylinderGeometry args={[0.0048, 0.006, 0.003, 12]} />
+              <meshStandardMaterial
+                color="#b7b8be"
+                metalness={0.55}
+                roughness={0.3}
+              />
+            </mesh>
+          ))}
           {seatColors.map((color, seat) => (
             <mesh
               key={color}
@@ -215,7 +254,7 @@ export function AirHockeyRink({ onDraw }: { onDraw?: () => void }) {
                 (seat === 0 ? 1 : -1) * halfLength * 0.58,
               ]}
             >
-              <boxGeometry args={[0.004, 0.002, length * 0.29]} />
+              <boxGeometry args={[0.006, 0.002, length * 0.29]} />
               <meshBasicMaterial color={color} />
             </mesh>
           ))}

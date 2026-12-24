@@ -49,7 +49,7 @@ function ballTexture(number: number) {
     context.fillRect(0, 33, canvas.width, 62);
   }
   if (number) {
-    for (const x of [0, 64, 128, 192, 256]) {
+    for (const x of [0, 128, 256]) {
       context.fillStyle = "#fff6df";
       context.beginPath();
       context.arc(x, 64, 20, 0, 2 * Math.PI);
@@ -58,7 +58,8 @@ function ballTexture(number: number) {
       context.font = "bold 24px Arial";
       context.textAlign = "center";
       context.textBaseline = "middle";
-      context.fillText(String(number), x, 65);
+      context.fillText(String(number), x, 64);
+      if (number === 6 || number === 9) context.fillRect(x - 6, 75, 12, 1.6);
     }
   } else {
     context.fillStyle = "#c8bea6";
