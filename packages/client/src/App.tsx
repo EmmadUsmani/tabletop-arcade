@@ -1,8 +1,4 @@
-import {
-  debugPath,
-  type RoomGame,
-  roomGameLabels,
-} from "@tabletop-arcade/shared";
+import { debugPath, type RoomGame } from "@tabletop-arcade/shared";
 import { lazy, useEffect, useState } from "react";
 import { AirHockeyRoom } from "./AirHockeyRoom";
 import { DebugGameList } from "./DebugGameList";
@@ -17,7 +13,6 @@ import { useBlackjackControls } from "./useBlackjackControls";
 import { useRooms } from "./useRooms";
 
 const TablePreview = lazy(() => import("./TablePreview"));
-const HomePreview = lazy(() => import("./HomePreview"));
 
 const connectionLabels: Record<ConnectionStatus, string> = {
   connecting: "Connecting…",
@@ -113,16 +108,39 @@ export function App() {
   }
 
   const home = !debug && !invite;
-  const backdropGame = invite ? "blackjack" : game;
+  const gallery = home && !mode && !restoring;
+  function open(choice: RoomGame, next: "solo" | "multiplayer") {
+    setGame(choice);
+    setMode(next);
+  }
 
   return (
-    <div className="menu-screen" data-home-game={home ? game : undefined}>
+    <div
+      className="menu-screen"
+      data-gallery={gallery}
+      data-home-game={home ? game : undefined}
+    >
       <header className="masthead">
-        <span aria-hidden="true" className="arcade-mark">
-          ◆
-        </span>
-        <span>Tabletop Arcade</span>
+        <svg
+          viewBox="0 0 46 36"
+          width="46"
+          height="36"
+          aria-hidden="true"
+          fill="currentColor"
+        >
+          <path d="M12 2h32l-4 9H8zM7 14h12l-9 20H0zM22 14h12l-9 20H13z" />
+        </svg>
+        Tabletop Arcade
         {connectionStatus}
+        {gallery && (
+          <button
+            type="button"
+            aria-label="Multiplayer"
+            onClick={() => setMode("multiplayer")}
+          >
+            Room browser <span aria-hidden="true">↗</span>
+          </button>
+        )}
       </header>
 
       <main className="menu-main">
@@ -154,30 +172,39 @@ export function App() {
           />
         ) : (
           <HomePlayMenu
-            game={game}
-            selectGame={setGame}
-            selectMode={setMode}
+            open={open}
             notice={notice}
+            disabled={disabled}
+            play={(choice) => {
+              setGame(choice);
+              void act({
+                type: "create_solo_room",
+                nickname: "Me",
+                settings:
+                  choice === "blackjack"
+                    ? { game: choice, cpuCount: 1, hands: 5, autoStand: false }
+                    : { game: choice, cpuCount: 1 },
+              });
+            }}
           />
         )}
-        <figure
-          className="menu-scene"
-          aria-label={
-            debug
-              ? "Table backdrop"
-              : `${roomGameLabels[backdropGame]} table backdrop`
-          }
-        >
-          <div className="preview-scene">
-            <ScenePreview>
-              {debug ? (
+        {debug && (
+          <figure className="menu-scene" aria-label="Table backdrop">
+            <div className="preview-scene">
+              <ScenePreview>
                 <TablePreview />
-              ) : (
-                <HomePreview game={backdropGame} interactive={!restoring} />
-              )}
-            </ScenePreview>
-          </div>
-        </figure>
+              </ScenePreview>
+            </div>
+          </figure>
+        )}
+        {!debug && !gallery && (
+          <div
+            className="cover"
+            style={{
+              backgroundImage: `url(/club/${invite ? "lounge" : game}.webp)`,
+            }}
+          />
+        )}
       </main>
     </div>
   );
