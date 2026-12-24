@@ -4,12 +4,23 @@ import {
   airHockeyPushSteps,
   airHockeyPushTarget,
   airHockeyStepMs,
+  airHockeyTable,
+  clampAirHockeyMallet,
   createAirHockey,
   moveAirHockeyMallet,
   type Vector2,
 } from "@tabletop-arcade/shared";
 import { type RefObject, useLayoutEffect, useRef, useState } from "react";
-import { type Group, MathUtils, type Mesh, PerspectiveCamera } from "three";
+import {
+  type Group,
+  MathUtils,
+  type Mesh,
+  PerspectiveCamera,
+  Plane,
+  Raycaster,
+  Vector2 as ScreenPoint,
+  Vector3,
+} from "three";
 import { AirHockeyMallet, AirHockeyPuck } from "./AirHockeyPieces";
 import { AirHockeyRink } from "./AirHockeyRink";
 import { positionAirHockeyCamera } from "./airHockeyCamera";
@@ -83,6 +94,43 @@ function Camera({
   return null;
 }
 
+// Raycast with the actual moving camera so the mouse stays aligned during V flights.
+function TrackPointer({
+  seat,
+  target,
+}: {
+  seat: AirHockeySeat;
+  target: RefObject<Vector2 | undefined>;
+}) {
+  const { gl, camera } = useThree();
+  useLayoutEffect(() => {
+    const canvas = gl.domElement;
+    const plane = new Plane(new Vector3(0, 1, 0), 0);
+    const ray = new Raycaster();
+    const point = new Vector3();
+    const screen = new ScreenPoint();
+    function track(event: PointerEvent) {
+      if (document.pointerLockElement || event.pointerType !== "mouse") return;
+      const bounds = canvas.getBoundingClientRect();
+      if (bounds.width < bounds.height) return;
+      screen.set(
+        (2 * (event.clientX - bounds.left)) / bounds.width - 1,
+        1 - (2 * (event.clientY - bounds.top)) / bounds.height,
+      );
+      ray.setFromCamera(screen, camera);
+      if (!ray.ray.intersectPlane(plane, point)) return;
+      if (
+        Math.abs(point.x) > airHockeyTable.width / 2 + 0.08 ||
+        Math.abs(point.z) > airHockeyTable.length / 2 + 0.08
+      )
+        return;
+      target.current = clampAirHockeyMallet(seat, { x: point.x, y: point.z });
+    }
+    canvas.addEventListener("pointermove", track);
+    return () => canvas.removeEventListener("pointermove", track);
+  }, [camera, gl, seat, target]);
+  return null;
+}
 function Pieces({
   seat,
   updates,
@@ -139,11 +187,15 @@ function Pieces({
 
 export default function AirHockeyScene({
   overhead,
+  pointerAim,
   ...props
-}: Parameters<typeof Pieces>[0] & { overhead: boolean }) {
+}: Parameters<typeof Pieces>[0] & { overhead: boolean; pointerAim: boolean }) {
   return (
     <Canvas shadows="percentage" camera={{ near: 0.1, far: 12 }} dpr={[1, 1.5]}>
       <Camera seat={props.seat} overhead={overhead} />
+      {pointerAim && props.active && (
+        <TrackPointer seat={props.seat} target={props.target} />
+      )}
       <Club intensity={0.31} />
       <ambientLight intensity={0.76} />
       <directionalLight
@@ -156,7 +208,9 @@ export default function AirHockeyScene({
         shadow-camera-right={1.6}
         shadow-camera-top={1.6}
         shadow-camera-bottom={-1.6}
-        shadow-bias={-0.0002}
+        shadow-camera-far={10}
+        shadow-radius={4}
+        shadow-bias={-0.0001}
       />
       <pointLight
         position={[-0.2, 0.5, -0.95]}

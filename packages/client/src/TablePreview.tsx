@@ -11,6 +11,7 @@ import { useBlackjackLabelLayout } from "./useBlackjackLabelLayout";
 
 export default function TablePreview({
   blackjack,
+  director = false,
   inRoom = false,
   playerId,
   roomPlayers = [],
@@ -18,6 +19,7 @@ export default function TablePreview({
   onHit,
 }: {
   blackjack?: BlackjackUpdates | null;
+  director?: boolean;
   inRoom?: boolean;
   playerId?: string;
   roomPlayers?: RoomPlayer[];
@@ -51,6 +53,7 @@ export default function TablePreview({
         <BlackjackSurface onDraw={blackjack ? onDraw : undefined} />
         {blackjack ? (
           <BlackjackTable
+            director={director}
             updates={blackjack}
             playerId={playerId}
             roomPlayers={roomPlayers}

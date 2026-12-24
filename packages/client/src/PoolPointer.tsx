@@ -58,6 +58,9 @@ export function PoolPointer(setup: Setup) {
   });
   useLayoutEffect(() => {
     const canvas = gl.domElement;
+    const meter = canvas
+      .closest(".pool-screen")
+      ?.querySelector<HTMLElement>(".pull-power");
     const raycaster = new Raycaster();
     const cloth = new Plane(new Vector3(0, 1, 0));
     const hit = new Vector3();
@@ -281,6 +284,12 @@ export function PoolPointer(setup: Setup) {
           break;
         }
         case "cue":
+          if (meter) {
+            meter.style.left = `${event.clientX}px`;
+            meter.style.top = `${event.clientY}px`;
+            meter.hidden = false;
+            meter.dataset.pulling = "true";
+          }
           controls.onPower(Math.max(1, pull(event, gesture)));
           break;
       }
@@ -288,6 +297,7 @@ export function PoolPointer(setup: Setup) {
 
     function finish(event: PointerEvent) {
       if (!gesture || gesture.id !== event.pointerId) return;
+      if (meter) delete meter.dataset.pulling;
       const action = gesture;
       gesture = undefined;
       canvas.style.cursor = "";
@@ -327,6 +337,7 @@ export function PoolPointer(setup: Setup) {
     canvas.addEventListener("pointercancel", finish);
     canvas.addEventListener("lostpointercapture", finish);
     return () => {
+      if (meter) delete meter.dataset.pulling;
       canvas.removeEventListener("pointerdown", start);
       canvas.removeEventListener("pointermove", move);
       canvas.removeEventListener("pointerup", finish);

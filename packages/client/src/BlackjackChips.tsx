@@ -67,7 +67,7 @@ export function Chips({
         rotation={[0, pose.angle, 0]}
         scale={pose.scale}
       >
-        <Chip {...chipColors[value]} />
+        <Chip value={value} {...chipColors[value]} />
       </group>
     );
   });
@@ -198,7 +198,7 @@ export function Wagers({
           lift={0.095}
           spin={0.8}
         >
-          <Chip {...chipColors[value]} />
+          <Chip value={value} {...chipColors[value]} />
         </MovingPiece>
       ))}
     </>

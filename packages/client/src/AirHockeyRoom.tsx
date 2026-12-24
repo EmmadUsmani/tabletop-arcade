@@ -157,30 +157,6 @@ export function AirHockeyRoom({
   }
 
   function dragMallet(event: PointerEvent<HTMLElement>) {
-    if (active && event.pointerType === "mouse" && !locked && !dragWithMouse) {
-      const bounds = event.currentTarget.getBoundingClientRect();
-      if (bounds.width >= bounds.height) {
-        const aspect = bounds.width / bounds.height;
-        const pitch = overhead ? Math.PI / 2 : 1;
-        const distance = Math.max(2.32, 3.61 / aspect);
-        const unit = Math.tan((39 * Math.PI) / 360);
-        const v =
-          (1 - (2 * (event.clientY - bounds.top)) / bounds.height) * unit;
-        const depth =
-          (distance * Math.sin(pitch)) /
-          (Math.sin(pitch) - v * Math.cos(pitch));
-        target.current = clampAirHockeyMallet(seat, {
-          x: (-direction * depth * v) / Math.sin(pitch),
-          y:
-            (-direction *
-              depth *
-              unit *
-              (2 * (event.clientX - bounds.left) - bounds.width)) /
-            bounds.height,
-        });
-        return;
-      }
-    }
     const from = dragFrom.current;
     if (
       !active ||
@@ -287,6 +263,7 @@ export function AirHockeyRoom({
                 updates={updates}
                 target={target}
                 pushedAt={pushedAt}
+                pointerAim={!locked && !dragWithMouse}
                 active={active}
                 overhead={overhead}
               />

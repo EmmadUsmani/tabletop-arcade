@@ -428,6 +428,15 @@ export function PoolRoom({
       void act({ type: "pool_place_cue", revision, position: next });
   }
 
+  function moveSpin(event: React.PointerEvent<HTMLButtonElement>) {
+    if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
+    const box = event.currentTarget.getBoundingClientRect();
+    const x = (event.clientX - box.left - box.width / 2) / (0.4 * box.width);
+    const y = (box.top + box.height / 2 - event.clientY) / (0.4 * box.height);
+    const factor = 100 / Math.max(1, Math.hypot(x, y));
+    setTip({ x: Math.trunc(x * factor), y: Math.trunc(y * factor) });
+  }
+
   function updateTip(axis: "x" | "y", value: number) {
     const other = tip[axis === "x" ? "y" : "x"];
     const limit = Math.floor(Math.sqrt(100 * 100 - other * other));
@@ -438,6 +447,9 @@ export function PoolRoom({
 
   return (
     <main ref={screen} className="room-screen pool-screen">
+      <div className="pull-power" aria-hidden="true">
+        {power}%
+      </div>
       <figure
         className="room-scene"
         aria-label="Pool table"
@@ -666,7 +678,23 @@ export function PoolRoom({
                       </label>
                     </div>
                     <div className="pool-spin">
-                      <span className="pool-spin-ball" aria-hidden="true">
+                      <button
+                        type="button"
+                        className="pool-spin-ball"
+                        aria-label="Drag to set spin. Double-click to center."
+                        title="Drag to set spin · Double-click to center"
+                        onPointerDown={(event) => {
+                          event.currentTarget.setPointerCapture(
+                            event.pointerId,
+                          );
+                          moveSpin(event);
+                        }}
+                        onPointerMove={moveSpin}
+                        onClick={(event) => {
+                          if (!event.detail || event.detail === 2)
+                            setTip({ x: 0, y: 0 });
+                        }}
+                      >
                         <span
                           className="pool-spin-contact"
                           style={{
@@ -674,7 +702,7 @@ export function PoolRoom({
                             top: `${50 - tip.y * 0.4}%`,
                           }}
                         />
-                      </span>
+                      </button>
                       <div className="pool-range-grid">
                         <label>
                           Side spin

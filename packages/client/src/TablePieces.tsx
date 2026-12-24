@@ -52,7 +52,35 @@ function createCardFace(rank: string, suit: string, color: string) {
         ink.fillText(suit, 128, 259);
       }
     } else {
-      ink.fillText(suit, 128, 201);
+      if (rank === "A") {
+        ink.fillText(suit, 128, 201);
+      } else {
+        for (const angle of [0, Math.PI]) {
+          ink.save();
+          ink.translate(128, 192);
+          ink.rotate(angle);
+          ink.fillStyle = "#dbc493";
+          ink.fillRect(-58, -136, 116, 136);
+          ink.fillStyle = color;
+          ink.fillRect(-52, -130, 104, 130);
+          ink.fillStyle = "#f0c166";
+          ink.beginPath();
+          ink.moveTo(-36, -117);
+          ink.lineTo(-15, -99);
+          ink.lineTo(0, -122);
+          ink.lineTo(15, -99);
+          ink.lineTo(36, -117);
+          ink.lineTo(26, -84);
+          ink.lineTo(-26, -84);
+          ink.fill();
+          ink.fillStyle = "#fffae5";
+          ink.font = "bold 62px Georgia,serif";
+          ink.fillText(rank, 0, -49);
+          ink.font = "29px Georgia,serif";
+          ink.fillText(suit, 32, -17);
+          ink.restore();
+        }
+      }
     }
   } else {
     ink.strokeStyle = "#d3a977";
@@ -214,7 +242,49 @@ const chipEdgeStripes = mergeGeometries(
   ),
 );
 
-export function Chip({ color, accent }: { color: string; accent: string }) {
+const chipFaces = new Map<number, CanvasTexture>();
+function chipFace(value: number, color: string, accent: string) {
+  const cached = chipFaces.get(value);
+  if (cached) return cached;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 128;
+  const c = canvas.getContext("2d");
+  if (!c) return;
+  c.fillStyle = color;
+  c.fillRect(0, 0, 128, 128);
+  c.translate(64, 64);
+  c.fillStyle = accent;
+  for (let i = 0; i < 6; i++) {
+    c.fillRect(-7, -65, 14, 15);
+    c.rotate(Math.PI / 3);
+  }
+  for (const radius of [44, 40]) {
+    c.beginPath();
+    c.arc(0, 0, radius, 0, Math.PI * 2);
+    c.strokeStyle = accent;
+    c.lineWidth = 2;
+    c.stroke();
+  }
+  c.font = "bold 34px sans-serif";
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  c.fillText(String(value), 0, 2, 64);
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = SRGBColorSpace;
+  texture.anisotropy = 4;
+  chipFaces.set(value, texture);
+  return texture;
+}
+
+export function Chip({
+  color,
+  accent,
+  value,
+}: {
+  color: string;
+  accent: string;
+  value?: number;
+}) {
   return (
     <>
       <mesh castShadow receiveShadow>
@@ -222,8 +292,20 @@ export function Chip({ color, accent }: { color: string; accent: string }) {
         <meshStandardMaterial color={color} roughness={0.62} />
       </mesh>
       <mesh position={[0, 0.038, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[0.19, 0.205, 40]} />
-        <meshStandardMaterial color={accent} />
+        {value ? (
+          <>
+            <circleGeometry args={[chipRadius, 40]} />
+            <meshStandardMaterial
+              map={chipFace(value, color, accent)}
+              roughness={0.45}
+            />
+          </>
+        ) : (
+          <>
+            <ringGeometry args={[0.19, 0.205, 40]} />
+            <meshStandardMaterial color={accent} />
+          </>
+        )}
       </mesh>
       <mesh geometry={chipEdgeStripes}>
         <meshStandardMaterial color={accent} />

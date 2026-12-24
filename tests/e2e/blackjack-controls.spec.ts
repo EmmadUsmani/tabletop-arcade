@@ -24,7 +24,7 @@ test("two blackjack players click or tap their own chips to wager whole amounts"
   try {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
-    await page.getByRole("button", { name: "Multiplayer" }).click();
+    await page.getByRole("button", { name: "Host Blackjack" }).click();
     await page.getByLabel("Your nickname").fill("Rae");
     await page.getByLabel("Room name").fill("Blackjack Night");
     await page.getByLabel("Visibility").selectOption("private");
@@ -41,7 +41,7 @@ test("two blackjack players click or tap their own chips to wager whole amounts"
 
     // These points land on the stacks from each player's seat camera.
     // These points land on the stacks from each player's seat camera.
-    const hostStack = { x: 862, y: 655 };
+    const hostStack = { x: 866, y: 726 };
     const guestStackFromHost = { x: 1173, y: 533 };
     const guestStack = { x: 252, y: 391 };
     const bet = page.getByRole("spinbutton", { name: "Bet (chips)" });

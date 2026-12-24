@@ -62,3 +62,26 @@ describe("air hockey camera", () => {
     expect(overhead.z).toBeCloseTo(0);
   });
 });
+
+it("mirrors the sideline for both seats, keeping the local goal on the left throughout the flight", () => {
+  const camera = new PerspectiveCamera();
+  for (const seat of [0, 1] as const) {
+    const side = seat === 0 ? 1 : -1;
+    for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+      positionAirHockeyCamera(camera, seat, 1.6, t, true);
+      camera.updateMatrixWorld();
+      const goal = new Vector3(
+        0,
+        0,
+        (side * airHockeyTable.length) / 2,
+      ).project(camera);
+      expect(goal.x).toBeLessThan(-0.65);
+      expect(goal.y).toBeCloseTo(0);
+      for (const x of [-0.62, 0.62]) {
+        const corner = new Vector3(x, 0.04, side * 1.05).project(camera);
+        expect(Math.abs(corner.x)).toBeLessThan(1);
+        expect(Math.abs(corner.y)).toBeLessThan(0.9);
+      }
+    }
+  }
+});

@@ -57,6 +57,13 @@ async function dragMallet(page: Page, touch: CDPSession) {
   });
 }
 
+async function moveLocked(page: Page, movementX: number, movementY: number) {
+  await rink(page).dispatchEvent("mousemove", {
+    movementX,
+    movementY,
+    bubbles: true,
+  });
+}
 async function goalColors(page: Page) {
   const frame = await rink(page).locator("canvas").screenshot({ scale: "css" });
   return page.evaluate(async (base64) => {
@@ -67,31 +74,36 @@ async function goalColors(page: Page) {
     if (!context) throw new Error("Could not read the rink frame");
     context.drawImage(image, 0, 0);
     image.close();
-    const bandWidth = Math.floor(width * 0.07);
-    const bandHeight = Math.floor(height * 0.17);
-    const left = Math.floor((width - bandWidth) / 2);
-    return [0.05, 0.78].map((top) => {
-      const { data } = context.getImageData(
-        left,
-        Math.floor(height * top),
-        bandWidth,
-        bandHeight,
-      );
-      for (let row = 0; row < bandHeight; row++) {
-        let orange = 0;
-        let cyan = 0;
-        for (let column = 0; column < bandWidth; column++) {
-          const index = (row * bandWidth + column) * 4;
-          const red = data[index] ?? 0;
-          const green = data[index + 1] ?? 0;
-          const blue = data[index + 2] ?? 0;
-          if (red > 160 && red - green > 40 && green - blue > 25) orange++;
-          if (blue > 150 && green - red > 45 && blue - red > 45) cyan++;
+    const landscape = width > height;
+    const { data } = context.getImageData(0, 0, width, height);
+    return [-1, 1].map((end) => {
+      let red = 0,
+        blue = 0;
+      for (
+        let along = 0.22;
+        along < 0.49;
+        along += 1 / (landscape ? width : height)
+      ) {
+        for (
+          let across = -0.05;
+          across < 0.05;
+          across += 1 / (landscape ? height : width)
+        ) {
+          const x = Math.floor(
+            width * (0.5 + (landscape ? end * along : across)),
+          );
+          const y = Math.floor(
+            height * (0.5 + (landscape ? across : end * along)),
+          );
+          const i = 4 * (y * width + x);
+          const r = data[i] ?? 0,
+            g = data[i + 1] ?? 0,
+            b = data[i + 2] ?? 0;
+          if (r > 145 && r - g > 90 && r - b > 80) red++;
+          if (b > 145 && b - r > 90 && b - g > 60) blue++;
         }
-        if (orange > bandWidth * 0.9) return "orange";
-        if (cyan > bandWidth * 0.9) return "cyan";
       }
-      return "missing";
+      return Math.max(red, blue) < 10 ? "missing" : red > blue ? "red" : "blue";
     });
   }, frame.toString("base64"));
 }
@@ -118,7 +130,7 @@ test("the locked mouse can move and push the mallet, and both Air hockey seats s
   const guestFrames = observe(guest);
   try {
     await host.goto("/");
-    await host.getByRole("button", { name: "Multiplayer" }).click();
+    await host.getByRole("button", { name: "Host Blackjack" }).click();
     await host.getByLabel("Game").selectOption("air_hockey");
     await host.getByLabel("Your nickname").fill("Rae");
     await host.getByLabel("Room name").fill(roomName);
@@ -133,7 +145,7 @@ test("the locked mouse can move and push the mallet, and both Air hockey seats s
       .inputValue();
 
     await guest.goto("/");
-    await guest.getByRole("button", { name: "Multiplayer" }).click();
+    await guest.getByRole("button", { name: "Host Blackjack" }).click();
     await expect(
       guest.getByRole("listitem").filter({
         has: guest.getByText(roomName, { exact: true }),
@@ -185,8 +197,7 @@ test("the locked mouse can move and push the mallet, and both Air hockey seats s
       .poll(() => hostFrames.at(-1)?.frame.mallets[1].x ?? 0)
       .toBe(railLimit);
 
-    const center = { x: 720, y: 450 };
-    await host.mouse.click(center.x, center.y);
+    await host.getByRole("button", { name: "Lock mouse" }).click();
     await expect(rink(host)).toHaveAttribute("data-locked", "true");
     await expect(
       host.getByText(
@@ -212,8 +223,8 @@ test("the locked mouse can move and push the mallet, and both Air hockey seats s
       })
       .toBe(true);
     await expect(rink(host)).toHaveAttribute("data-locked", "true");
-    await expect.poll(() => goalColors(host)).toEqual(["cyan", "orange"]);
-    await expect.poll(() => goalColors(guest)).toEqual(["orange", "cyan"]);
+    await expect.poll(() => goalColors(host)).toEqual(["red", "blue"]);
+    await expect.poll(() => goalColors(guest)).toEqual(["red", "blue"]);
     if (process.env.UPDATE_SCREENSHOTS === "1") {
       await Promise.all([
         host.screenshot({
@@ -231,11 +242,11 @@ test("the locked mouse can move and push the mallet, and both Air hockey seats s
       .poll(async () => firstPerson.equals(await captureHostCamera()))
       .toBe(true);
     await host.keyboard.press("v");
-    await host.mouse.move(center.x + 40, center.y - 180);
+    await moveLocked(host, 180, 40);
     await expect
       .poll(() => hostFrames.at(-1)?.frame.mallets[0].x ?? 0)
       .toBeCloseTo(0.1, 2);
-    await host.mouse.move(center.x, center.y - 180);
+    await moveLocked(host, 0, -40);
     await expect
       .poll(() => hostFrames.at(-1)?.frame.mallets[0])
       .toMatchObject({ x: expect.closeTo(0, 2), y: expect.closeTo(0.247, 2) });
@@ -331,7 +342,7 @@ test("a solo Air hockey host can add a CPU, rejoin, and play to seven", async ({
   const frames = observe(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
-  await page.getByRole("button", { name: "Multiplayer" }).click();
+  await page.getByRole("button", { name: "Host Blackjack" }).click();
   await page.getByLabel("Game").selectOption("air_hockey");
   await page.getByLabel("Your nickname").fill("Rae");
   await page.getByLabel("Room name").fill("Solo practice");
@@ -400,7 +411,7 @@ test("single-player air hockey resumes after refresh and plays to seven", async 
   const frames = observe(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await page.getByRole("button", { name: "Single player" }).click();
+  await page.getByRole("button", { name: "Configure Blackjack" }).click();
   await page.getByLabel("Game").selectOption("air_hockey");
   await page.getByLabel("Your nickname").fill("Rae");
   await expect(page.getByText("First to 7 · 1 CPU opponent")).toBeVisible();
@@ -525,7 +536,7 @@ for (const [layout, viewport] of [
       });
 
       await page.goto("/");
-      await page.getByRole("button", { name: "Single player" }).click();
+      await page.getByRole("button", { name: "Configure Blackjack" }).click();
       await page.getByLabel("Game").selectOption("air_hockey");
       await page.getByRole("button", { name: "Play air hockey" }).click();
       await expect(rink(page).locator("canvas")).toBeVisible();
@@ -565,7 +576,7 @@ test("both Air hockey seats resume at the same score after a corner stall", asyn
   const guestFrames = observe(guest);
   try {
     await host.goto("/");
-    await host.getByRole("button", { name: "Multiplayer" }).click();
+    await host.getByRole("button", { name: "Host Blackjack" }).click();
     await host.getByLabel("Game").selectOption("air_hockey");
     await host.getByLabel("Your nickname").fill("Rae");
     await host.getByLabel("Room name").fill("Corner rally");
@@ -590,9 +601,9 @@ test("both Air hockey seats resume at the same score after a corner stall", asyn
         y: expect.closeTo(-0.922, 4),
       });
 
-    await host.mouse.click(720, 450);
+    await host.getByRole("button", { name: "Lock mouse" }).click();
     await expect(rink(host)).toHaveAttribute("data-locked", "true");
-    await host.mouse.move(692, 285);
+    await moveLocked(host, 165, -28);
     await expect
       .poll(() => hostFrames.at(-1)?.frame.mallets[0])
       .toMatchObject({
@@ -674,7 +685,7 @@ test("both Air hockey seats resume at the same score after a corner stall", asyn
       .poll(() => hostFrames.at(-1)?.frame.mallets[1].x ?? 0)
       .toBeGreaterThan(0.4);
     await rink(host).focus();
-    for (let i = 0; i < 14; i += 1) await host.keyboard.press("ArrowUp");
+    for (let i = 0; i < 14; i += 1) await host.keyboard.press("ArrowRight");
     await expect(score(host, "You")).toHaveText("1");
     await expect(score(guest, "Rae")).toHaveText("1");
   } finally {

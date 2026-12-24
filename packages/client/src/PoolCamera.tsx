@@ -55,11 +55,11 @@ function setTarget(
     const behindCue = distanceToEdge(cue, { x: -x, y: -y }, 0);
     camera.position.set(
       cue.x - x * 0.42,
-      0.18 + Math.max(0, 0.24 - behindCue) * 0.9,
+      0.125 + Math.max(0, 0.24 - behindCue) * 0.9,
       -cue.y + y * 0.42,
     );
     camera.up.set(0, 1, 0);
-    focus.set(cue.x + x * 0.49, ballRadius, -cue.y - y * 0.49);
+    focus.set(cue.x + x * 0.47, ballRadius, -cue.y - y * 0.47);
     camera.lookAt(focus);
     const offset = portrait
       ? size.height < 760
@@ -67,7 +67,7 @@ function setTarget(
         : 0.12
       : size.height < 480
         ? 0.1
-        : 0.035;
+        : 0.055;
     camera.setViewOffset(
       size.width,
       size.height,
@@ -166,7 +166,7 @@ function setFollowTarget(
   const inset = 0.075;
   camera.position.set(
     MathUtils.clamp(point.x - direction.x * 0.5, inset, length - inset),
-    0.34,
+    0.247,
     -MathUtils.clamp(point.y - direction.y * 0.5, inset, width - inset),
   );
   focus.set(

@@ -6,6 +6,7 @@ import {
 } from "@tabletop-arcade/shared";
 import { type Ref, useEffect, useMemo } from "react";
 import { CanvasTexture, type Group, SRGBColorSpace } from "three";
+import { resinLights } from "./Club";
 import { cuePullback, cueSpinPoint } from "./PoolPointer";
 import { poolBallColor } from "./poolBallColors";
 
@@ -19,6 +20,20 @@ const shadowAngle = Math.atan2(-shadowZ, shadowX);
 const shadowStretch =
   Math.hypot(poolKeyLight.x, poolKeyLight.y, poolKeyLight.z) / poolKeyLight.y;
 
+function shadowMap() {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 128;
+  const c = canvas.getContext("2d");
+  if (!c) return;
+  const falloff = c.createRadialGradient(64, 64, 1, 64, 64, 64);
+  falloff.addColorStop(0, "#000f");
+  falloff.addColorStop(0.39, "#000c");
+  falloff.addColorStop(0.7, "#0005");
+  falloff.addColorStop(1, "#0000");
+  c.fillStyle = falloff;
+  c.fillRect(0, 0, 128, 128);
+  return new CanvasTexture(canvas);
+}
 function ballTexture(number: number) {
   const canvas = document.createElement("canvas");
   canvas.width = 256;
@@ -69,6 +84,8 @@ export function PoolBallModel({
   groupRef?: Ref<Group>;
   sphereRef?: Ref<Group>;
 }) {
+  const shade = useMemo(shadowMap, []);
+  useEffect(() => () => shade?.dispose(), [shade]);
   const texture = useMemo(() => ballTexture(number), [number]);
   useEffect(() => () => texture?.dispose(), [texture]);
 
@@ -76,14 +93,15 @@ export function PoolBallModel({
     <group ref={groupRef} position={[position.x, 0, -position.y]}>
       <mesh
         rotation={[-Math.PI / 2, 0, shadowAngle]}
-        position={[shadowX, 0.0014, shadowZ]}
+        position={[shadowX * 0.68, 0.0014, shadowZ * 0.68]}
         scale={[shadowStretch, 1, 1]}
       >
-        <circleGeometry args={[ballRadius, 18]} />
+        <planeGeometry args={[ballRadius * 3.6, ballRadius * 3.6]} />
         <meshBasicMaterial
           color="#03130c"
           transparent
-          opacity={0.58}
+          map={shade}
+          opacity={0.97}
           depthWrite={false}
         />
       </mesh>
@@ -94,7 +112,8 @@ export function PoolBallModel({
           <meshStandardMaterial
             map={texture}
             color={texture ? "#fff" : poolBallColor(number)}
-            roughness={0.13}
+            onBeforeCompile={resinLights}
+            roughness={0.115}
             envMapIntensity={2.4}
           />
         </mesh>

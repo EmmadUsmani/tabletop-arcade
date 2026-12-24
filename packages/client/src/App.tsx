@@ -21,7 +21,8 @@ const connectionLabels: Record<ConnectionStatus, string> = {
 };
 
 export function App() {
-  const [mode, setMode] = useState<"solo" | "multiplayer">();
+  const [director, setDirector] = useState(true);
+  const [mode, setMode] = useState<"solo" | "multiplayer" | "browse">();
   const [game, setGame] = useState<RoomGame>("blackjack");
   useEffect(() => {
     document.addEventListener("click", enableSoundOnClick, true);
@@ -93,6 +94,7 @@ export function App() {
         <figure className="room-scene" aria-label="Blackjack table">
           <ScenePreview>
             <TablePreview
+              director={director}
               inRoom
               blackjack={blackjack}
               roomPlayers={room.players}
@@ -102,7 +104,24 @@ export function App() {
             />
           </ScenePreview>
         </figure>
-        <RoomView room={room} {...viewProps} />
+        <RoomView
+          room={room}
+          {...viewProps}
+          gameTools={
+            blackjack &&
+            blackjack.current.players.length <= 3 && (
+              <button
+                type="button"
+                className="room-button compact director"
+                aria-pressed={director}
+                title="Move closer to your hand during your turn"
+                onClick={() => setDirector(!director)}
+              >
+                Close-ups {director ? "on" : "off"}
+              </button>
+            )
+          }
+        />
       </main>
     );
   }
@@ -135,8 +154,8 @@ export function App() {
         {gallery && (
           <button
             type="button"
-            aria-label="Multiplayer"
-            onClick={() => setMode("multiplayer")}
+            aria-label="Room browser"
+            onClick={() => setMode("browse")}
           >
             Room browser <span aria-hidden="true">↗</span>
           </button>
@@ -148,8 +167,9 @@ export function App() {
           <p className="seat-restoring">Rejoining your seat…</p>
         ) : debug && !invite ? (
           <DebugGameList disabled={disabled} notice={notice} act={act} />
-        ) : invite || mode === "multiplayer" ? (
+        ) : invite || mode === "browse" || mode === "multiplayer" ? (
           <RoomEntry
+            initialBrowse={mode === "browse"}
             act={(intent) => void act(intent)}
             debug={debug}
             invite={invite}
@@ -201,7 +221,7 @@ export function App() {
           <div
             className="cover"
             style={{
-              backgroundImage: `url(/club/${invite ? "lounge" : game}.webp)`,
+              backgroundImage: `url(/club/${invite || mode === "browse" ? "lounge" : game}.webp)`,
             }}
           />
         )}

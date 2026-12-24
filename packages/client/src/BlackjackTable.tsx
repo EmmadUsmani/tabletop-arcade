@@ -1,5 +1,5 @@
 import { Html, RoundedBox, useCursor } from "@react-three/drei";
-import { useThree } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import {
   type BlackjackOutcome,
   type BlackjackView,
@@ -55,22 +55,57 @@ const outcomeLabels: Record<BlackjackOutcome, string> = {
 export function SeatCamera({
   angle,
   close = false,
+  focusHand = false,
 }: {
   angle: number;
   close?: boolean;
+  focusHand?: boolean;
 }) {
-  const camera = useThree(({ camera }) => camera);
+  const { camera, invalidate } = useThree();
+  const zoom = useRef(0);
+  const zoomTarget = focusHand ? 1 : 0;
+  useLayoutEffect(() => {
+    if (zoom.current !== zoomTarget) invalidate();
+  }, [invalidate, zoomTarget]);
   const { width, height } = useThree(({ size }) => size);
   useLayoutEffect(() => {
     if (!(camera instanceof PerspectiveCamera) || !width || !height) return;
     positionBlackjackCamera(camera, angle, width, height);
     if (close && width / height > 1.3) {
-      camera.position.set(0.8, 5.2, 6.2);
+      camera.position.set(0.54, 5.65, 6.5);
       camera.lookAt(0, 0, 0.38);
       camera.fov = 36;
-      camera.setViewOffset(width, height, 0, height * 0.033, width, height);
+      camera.setViewOffset(width, height, 0, height * 0.056, width, height);
     }
   }, [angle, camera, height, width, close]);
+  useFrame((_, dt) => {
+    if (
+      !(camera instanceof PerspectiveCamera) ||
+      !close ||
+      width / height <= 1.3
+    )
+      return;
+    if (zoom.current === zoomTarget && !zoomTarget) return;
+    const step = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? 1
+      : Math.min(0.04, dt) * 1.8;
+    zoom.current += Math.min(step, Math.max(-step, zoomTarget - zoom.current));
+    const t = zoom.current ** 2 * (3 - 2 * zoom.current);
+    camera.position.set(
+      0.54 * (1 - t) + Math.sin(angle) * 5 * t,
+      5.65 - 2.65 * t,
+      6.5 + (Math.cos(angle) * 5.05 - 6.5) * t,
+    );
+    camera.lookAt(
+      3.82 * Math.sin(angle) * t,
+      0,
+      0.38 + (2.08 * Math.cos(angle) - 0.38) * t,
+    );
+    camera.fov = 36 - 7 * t;
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+    if (zoom.current !== zoomTarget) invalidate();
+  }, -1);
   return null;
 }
 
@@ -262,7 +297,7 @@ function BetStack({ amount, onBet }: { amount: number; onBet?: () => void }) {
           <group position={[0, 0.008, 0]} rotation={[-Math.PI / 2, 0, 0]}>
             <mesh scale={[1, 1.18, 1]}>
               <circleGeometry args={[0.29, 40]} />
-              <meshBasicMaterial color="#2a644c" />
+              <meshBasicMaterial color="#d5ad50" transparent opacity={0.16} />
             </mesh>
             <mesh position={[0, 0, 0.001]} scale={[1, 1.18, 1]}>
               <ringGeometry args={[0.266, 0.29, 40]} />
@@ -371,6 +406,7 @@ function DealerPieces({
 }
 
 export function BlackjackTable({
+  director,
   updates,
   playerId,
   roomPlayers,
@@ -378,6 +414,7 @@ export function BlackjackTable({
   onBet,
   onHit,
 }: {
+  director: boolean;
   updates: BlackjackUpdates;
   playerId: string | undefined;
   roomPlayers: RoomPlayer[];
@@ -400,6 +437,14 @@ export function BlackjackTable({
   const dealerScore = marks.length ? blackjackTotal(marks).total : null;
   const dealerCue = step?.cues.find(({ hand }) => hand === "dealer")?.label;
   const stepNumber = useRef(0);
+  // The DOM portal and the R3F root can commit in either order.
+  useFrame(() => {
+    const layer = labelLayer.current;
+    if (layer && !layer.dataset.tableMotion) {
+      layer.dataset.tableMotion = step?.kind ?? "idle";
+      layer.dataset.tableStep = String(++stepNumber.current);
+    }
+  });
 
   useLayoutEffect(() => {
     const layer = labelLayer.current;
@@ -412,6 +457,7 @@ export function BlackjackTable({
     <>
       <SeatCamera
         close={players.length <= 3}
+        focusHand={director && ownIndex >= 0 && turn?.playerId === playerId}
         angle={seatAngles[ownIndex] ?? 0}
       />
       <DealerPieces

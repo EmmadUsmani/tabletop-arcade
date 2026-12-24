@@ -233,6 +233,11 @@ export function BlackjackHud({
           </form>
         )}
         {actions.length > 0 && (
+          <div className="dealer-read">
+            Dealer <strong>{dealerTotal}</strong>
+          </div>
+        )}
+        {actions.length > 0 && (
           <div className="blackjack-actions">
             {actions.map((action) => (
               <button

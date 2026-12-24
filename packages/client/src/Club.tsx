@@ -1,9 +1,16 @@
 import { useTexture } from "@react-three/drei";
 import { useThree } from "@react-three/fiber";
-import { useLayoutEffect } from "react";
+import { Suspense, useLayoutEffect } from "react";
 import { EquirectangularReflectionMapping, SRGBColorSpace } from "three";
 
-export function Club({ intensity = 0.52 }: { intensity?: number }) {
+export function Club({ intensity = 0.68 }: { intensity?: number }) {
+  return (
+    <Suspense fallback={null}>
+      <Lighting intensity={intensity} />
+    </Suspense>
+  );
+}
+function Lighting({ intensity }: { intensity: number }) {
   const environment = useTexture("/club/lounge.webp");
   const { scene, invalidate } = useThree();
   useLayoutEffect(() => {
@@ -11,7 +18,7 @@ export function Club({ intensity = 0.52 }: { intensity?: number }) {
     environment.colorSpace = SRGBColorSpace;
     scene.environment = scene.background = environment;
     scene.backgroundIntensity = intensity;
-    scene.backgroundBlurriness = 0.082;
+    scene.backgroundBlurriness = 0.028;
     scene.environmentIntensity = 0.82;
     scene.backgroundRotation.y = Math.PI;
     scene.environmentRotation.y = Math.PI;
@@ -35,4 +42,22 @@ export function weave(ctx: CanvasRenderingContext2D, amount: number) {
       pixels.data[channel] = (pixels.data[channel] ?? 0) + delta;
   }
   ctx.putImageData(pixels, 0, 0);
+}
+
+// Project the two banks of lamps above the playfield into polished resin.
+// Use the world reflection vector, so highlights stay put as the ball spins.
+export function resinLights(shader: { fragmentShader: string }) {
+  shader.fragmentShader = shader.fragmentShader.replace(
+    "#include <opaque_fragment>",
+    `
+   vec3 reflected = inverseTransformDirection(reflect(-normalize(vViewPosition), normal),viewMatrix);
+   vec2 ceiling = reflected.xz/max(0.01,reflected.y);
+   vec2 panel = abs(vec2(abs(ceiling.x)-.6,ceiling.y));
+   float lamp = (1.-smoothstep(.09,.14,panel.x))*(1.-smoothstep(.48,.58,panel.y));
+   float grid = smoothstep(.006,.026,abs(mod(panel.y+.125,.25)-.125));
+   outgoingLight += vec3(.97,.93,.8)*lamp*(.23+.68*grid)*step(.01,reflected.y);
+   outgoingLight += vec3(.02,.07,.05)*smoothstep(.1,.7,-reflected.y);
+   #include <opaque_fragment>
+ `,
+  );
 }

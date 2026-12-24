@@ -257,7 +257,12 @@ select option {
     height: 34px;
   }
   .masthead .connection-status[data-status="connected"] {
-    display: none;
+    display: inline-flex;
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
   }
   .gallery {
     display: block;
@@ -343,7 +348,12 @@ select option {
   padding: 10px 18px;
 }
 .room-tools .connection-status[data-status="connected"] {
-  display: none;
+  display: inline-flex;
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
 }
 .room-screen:has(.waiting-panel) .room-scene {
   filter: blur(5px) brightness(0.55);
@@ -563,5 +573,181 @@ select option {
   }
   .pool-actions .primary {
     font-size: 16px;
+  }
+}
+.menu-screen {
+  background: #111310;
+}
+.masthead .connection-status {
+  font-family: "DM Sans Variable", sans-serif;
+  font-weight: 600;
+}
+.entry-modes button {
+  padding-inline: 16px;
+}
+.room-identity h1:focus {
+  outline: none;
+}
+.air-hockey-rink[data-active="true"] {
+  cursor: crosshair;
+}
+.room-screen .air-hockey-score-name {
+  font-weight: 800;
+}
+.room-screen:has(.waiting-panel) .room-scene {
+  transform: none;
+}
+@media (min-width: 1000px) and (min-height: 600px) {
+  .pool-screen:has([data-view="aim"]) .pool-controls {
+    justify-self: start;
+    flex-direction: column;
+    gap: 8px;
+    width: 340px;
+    align-items: stretch;
+  }
+  .pool-screen:has([data-view="aim"]) #pool-shot {
+    display: block;
+  }
+  .pool-screen:has([data-view="aim"]) .pool-control-top {
+    flex-direction: row;
+    align-items: center;
+  }
+  .pool-screen:has([data-view="aim"]) .pool-actions {
+    display: flex;
+  }
+}
+.dealer-read {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+}
+.dealer-read strong {
+  background: var(--paper);
+  color: #151311;
+  padding: 5px 10px;
+  border-radius: 6px;
+}
+.director[aria-pressed="true"]:before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--acid);
+  margin-right: 8px;
+}
+@media (max-aspect-ratio: 13 / 10) {
+  .director {
+    display: none;
+  }
+}
+@media (min-aspect-ratio: 1301 / 1000) {
+  .room-screen:has(.director[aria-pressed="true"]):has(.blackjack-actions)
+    .table-label[data-active="false"] {
+    opacity: 0;
+  }
+}
+.room-settings,
+.room-seats .seat-list li {
+  background: #ffffff07;
+  border-color: #ffffff1c;
+  border-radius: 9px;
+}
+.room-settings summary::marker,
+.host-label,
+.room-code,
+.back-link {
+  color: var(--acid);
+}
+.waiting-content .share-room {
+  background: linear-gradient(110deg, #2c3623, #1d221a);
+  padding: 20px;
+}
+.waiting-content .share-heading {
+  align-items: center;
+}
+.waiting-content .share-heading h2 {
+  font:
+    30px "Bebas Neue",
+    sans-serif;
+}
+.waiting-content .share-code {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  font-size: 12px;
+}
+.waiting-content .seat-name:before {
+  content: "";
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--acid);
+  margin-right: 12px;
+}
+.waiting-content .seat-name:has(+ .seat-labels .seat-away):before {
+  background: #999;
+}
+.waiting-content .seat-name:has(+ .seat-labels .seat-personality):before {
+  background: #a8a8f3;
+}
+.waiting-content .share-link input {
+  min-width: 0;
+}
+@media (max-width: 600px) {
+  .waiting-content .share-heading h2 {
+    font-size: 22px;
+  }
+  .waiting-content .share-code code {
+    font-size: 16px;
+  }
+  .wagers {
+    gap: 4px;
+  }
+  .wagers button {
+    width: 39px;
+    height: 39px;
+    font-size: 13px;
+  }
+}
+.pool-spin-ball {
+  border: none;
+  cursor: crosshair;
+  touch-action: none;
+  padding: 0;
+  box-shadow:
+    inset -3px -4px 6px #42250f50,
+    0 3px 5px #0009;
+}
+.pool-spin-contact {
+  background: #dd1a2c;
+  width: 8px;
+  pointer-events: none;
+}
+.pull-power {
+  display: none;
+  position: fixed;
+  pointer-events: none;
+  z-index: 5;
+  background: var(--acid);
+  color: var(--ink);
+  font:
+    26px / 1 "Bebas Neue",
+    sans-serif;
+  padding: 7px 13px;
+  border-radius: 8px;
+  transform: translate(16px, -120%);
+}
+.pull-power[data-pulling] {
+  display: block;
+}
+@media (min-width: 1000px) and (min-height: 600px) {
+  .pool-spin {
+    grid-template-columns: 46px minmax(0, 1fr);
+  }
+  .pool-spin-ball {
+    width: 46px;
   }
 }

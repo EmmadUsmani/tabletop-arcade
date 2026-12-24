@@ -6,6 +6,7 @@ import {
 import type { Ref } from "react";
 import type { Group, Mesh } from "three";
 import { seatColors } from "./AirHockeyRink";
+import { resinLights } from "./Club";
 
 const { malletRadius, puckRadius } = airHockeyTable;
 
@@ -19,7 +20,7 @@ export function AirHockeyPuck({
   return (
     <mesh castShadow ref={meshRef} position={[position.x, 0.01, position.y]}>
       <cylinderGeometry args={[puckRadius, puckRadius, 0.014, 40]} />
-      <meshStandardMaterial color="#172339" roughness={0.38} />
+      <meshStandardMaterial color="#080e17" roughness={0.69} />
     </mesh>
   );
 }
@@ -52,6 +53,7 @@ export function AirHockeyMallet({
         <sphereGeometry args={[malletRadius * 0.47, 40, 24]} />
         <meshStandardMaterial
           color={color}
+          onBeforeCompile={resinLights}
           roughness={0.13}
           envMapIntensity={2}
         />

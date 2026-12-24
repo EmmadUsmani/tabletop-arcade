@@ -123,11 +123,11 @@ test("debug seats restore independently and stay out of the public room browser"
   const name = "Regular blackjack room";
   try {
     await observer.goto("/");
-    await observer.getByRole("button", { name: "Multiplayer" }).click();
+    await observer.getByRole("button", { name: "Host Blackjack" }).click();
     const publicRooms = observer.getByRole("region", { name: "Public rooms" });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
-    await page.getByRole("button", { name: "Multiplayer" }).click();
+    await page.getByRole("button", { name: "Host Blackjack" }).click();
     await page.getByLabel("Your nickname").fill("Rae");
     await page.getByLabel("Room name").fill(name);
     await page.getByRole("button", { name: "Create blackjack room" }).click();
@@ -212,7 +212,7 @@ test("debug seats restore independently and stay out of the public room browser"
     await expect(page.getByRole("heading", { name })).toBeVisible();
     await expect(page.getByText(/private · waiting/i)).toBeVisible();
     await page.getByRole("button", { name: "Leave room" }).click();
-    await page.getByRole("button", { name: "Multiplayer" }).click();
+    await page.getByRole("button", { name: "Host Blackjack" }).click();
     await expect(
       page.getByRole("heading", { name: "Public rooms" }),
     ).toBeVisible();
@@ -558,7 +558,7 @@ async function copyDebugInvite(page: Page) {
 
 async function joinDebugRoom(page: Page, link: string, name: string) {
   await page.goto("/");
-  await page.getByRole("button", { name: "Multiplayer" }).click();
+  await page.getByRole("button", { name: "Host Blackjack" }).click();
   await expect(page.getByText("Loading public rooms…")).toHaveCount(0);
   await expect(
     page.getByRole("region", { name: "Public rooms" }).getByText(name),
@@ -592,55 +592,35 @@ async function expectPoolPocketHousings(page: Page) {
         context.drawImage(frame, 0, 0);
         frame.close();
 
-        const isWood = (red: number, green: number) =>
-          red > 85 && red - green > 20;
-        function railBounds(pixels: Uint8ClampedArray) {
-          let first = -1;
-          let last = -1;
-          for (let i = 0; i < pixels.length; i += 4) {
-            if (isWood(pixels[i] ?? 0, pixels[i + 1] ?? 0)) {
-              if (first < 0) first = i / 4;
-              last = i / 4;
-            }
-          }
-          return [first, last] as const;
-        }
-        // The camera fits the table around the HUD, so locate its edges first.
-        const [left, right] = railBounds(
-          context.getImageData(0, height / 2, width, 1).data,
-        );
-        const [top, bottom] = railBounds(
-          context.getImageData(width / 2, 0, 1, height).data,
-        );
-        if (left === right || top === bottom) return [];
-
+        // Perspective puts the far pockets closer together. Look for a
+        // dark mouth with a continuous brass lip on the outside of each rail.
+        const pixels = context.getImageData(0, 0, width, height).data;
         return [-1, 1].flatMap((end) =>
           [-1, 0, 1].map((side) => {
-            const read = (xInset: number, yInset: number) =>
-              context.getImageData(
-                Math.round(
-                  (left + right) / 2 + side * (0.5 - xInset) * (right - left),
-                ),
-                Math.round(
-                  (top + bottom) / 2 + end * (0.5 - yInset) * (bottom - top),
-                ),
-                1,
-                1,
-              ).data;
-            const [openingRed = 255, openingGreen = 255] = read(0.057, 0.097);
-            const [railRed = 0, railGreen = 0] = read(
-              0.023,
-              side === 0 ? 0.017 : 0.032,
+            const cx = Math.round(
+              width * (0.5 + side * (end < 0 ? 0.294 : 0.354)),
             );
-            return {
-              darkOpening: openingRed < 45 && openingGreen < 35,
-              woodBehind: isWood(railRed, railGreen),
-            };
+            const cy = Math.round(height * (end < 0 ? 0.33 : 0.76));
+            let linedColumns = 0;
+            for (let x = cx - 32; x <= cx + 32; x++) {
+              let hasLip = false;
+              let depth = 0;
+              for (let y = cy + end * 96; end * (y - cy) > -85; y -= end) {
+                const i = 4 * (y * width + x);
+                const red = pixels[i] ?? 0,
+                  green = pixels[i + 1] ?? 0,
+                  blue = pixels[i + 2] ?? 0;
+                if (red > 125 && green > 85 && red - blue > 70) hasLip = true;
+                if (hasLip && red < 24 && green < 18 && blue < 15) depth++;
+              }
+              if (depth >= 12) linedColumns++;
+            }
+            return linedColumns > 8;
           }),
         );
       }, png.toString("base64"));
     })
-    .toEqual(Array(6).fill({ darkOpening: true, woodBehind: true }));
+    .toEqual(Array(6).fill(true));
 }
 
 async function poolGuidePixels(page: Page, color: "cue" | "foul") {
@@ -773,6 +753,7 @@ test("8-ball pool debug presets and a copied invite share the same rack through 
     const aim = controls.getByRole("slider", { name: "Aim", exact: true });
     const spin = controls.getByRole("slider", { name: "Top / back spin" });
     const power = controls.getByRole("slider", { name: "Power", exact: true });
+    await controls.getByRole("button", { name: "Cue view" }).click();
     const straight = await aim.inputValue();
     await power.fill("75");
     await spin.fill("-70");
@@ -812,14 +793,14 @@ test("8-ball pool debug presets and a copied invite share the same rack through 
         });
       }
     }
-    await controls.getByRole("button", { name: "Overhead view" }).click();
+    await controls.getByRole("button", { name: "Table view" }).click();
     await expectPoolPocketHousings(page);
     if (process.env.UPDATE_SCREENSHOTS === "1") {
       await page.screenshot({
         path: "docs/screenshots/pool-rails-overhead.png",
       });
     }
-    await controls.getByRole("button", { name: "Aim view" }).click();
+    await controls.getByRole("button", { name: "Cue view" }).click();
     await debugTools(page).click();
     const speed = page.getByRole("combobox", { name: "Auto-play speed" });
     await expect(speed).toHaveValue("normal");

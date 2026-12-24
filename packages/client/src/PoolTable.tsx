@@ -88,6 +88,36 @@ function CabinetBase() {
   );
 }
 
+function createWalnut() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1024;
+  canvas.height = 768;
+  const c = canvas.getContext("2d");
+  if (!c) return;
+  c.fillStyle = "#643c24";
+  c.fillRect(0, 0, 1024, 768);
+  for (let i = -10; i < 1560; i++) {
+    c.strokeStyle = i % 3 ? "#2d0c0740" : "#f5b57744";
+    c.lineWidth = 0.4 + Math.sin(i * 73) ** 4 * 1.9;
+    c.beginPath();
+    for (let x = 0; x <= 1024; x += 8) {
+      const y =
+        i / 2 +
+        Math.sin(x / 77 + i / 55) * 3 +
+        Math.sin(x / 217 + i / 43) * 6 +
+        Math.sin(i * 46 + x / 119) * 1.7;
+      c.lineTo(x, y);
+    }
+    c.stroke();
+  }
+  weave(c, 16);
+  const map = new CanvasTexture(canvas);
+  map.colorSpace = SRGBColorSpace;
+  map.repeat.set(1 / (length + 0.3), 1 / (width + 0.3));
+  map.offset.set(0.15 / (length + 0.3), 0.15 / (width + 0.3));
+  map.anisotropy = 8;
+  return map;
+}
 function createBaize() {
   const canvas = document.createElement("canvas");
   canvas.width = 2048;
@@ -105,7 +135,7 @@ function createBaize() {
   c.shadowBlur = 42;
   c.lineWidth = 8;
   c.strokeRect(0, 0, 1024, 1024);
-  weave(c, 36);
+  weave(c, 25);
   const map = new CanvasTexture(canvas);
   map.colorSpace = SRGBColorSpace;
   map.repeat.set(1 / length, 1 / width);
@@ -119,6 +149,8 @@ export default function PoolTable({
   onDraw?: () => void;
   showFloor?: boolean;
 }) {
+  const wood = useMemo(createWalnut, []);
+  useEffect(() => () => wood?.dispose(), [wood]);
   const felt = useMemo(createBaize, []);
   useEffect(() => () => felt?.dispose(), [felt]);
   return (
@@ -156,7 +188,7 @@ export default function PoolTable({
           <extrudeGeometry args={[rail, railDepth]} />
           <meshStandardMaterial
             attach="material-0"
-            color="#502a17"
+            map={wood}
             roughness={0.21}
           />
           <meshStandardMaterial
