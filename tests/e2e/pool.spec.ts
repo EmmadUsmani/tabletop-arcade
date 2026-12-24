@@ -421,15 +421,15 @@ test("cue and spin drags share the aim guide and a narrow ball drag places it", 
     const vertical = hostHud.getByRole("slider", { name: "Top / back spin" });
     const aim = hostHud.getByRole("slider", { name: "Aim", exact: true });
 
-    await host.mouse.move(720, 638);
+    await host.mouse.move(720, 657);
     await expect.poll(() => cursor(host)).toBe("grab");
     await host.mouse.down();
     // Deliver the last two spin updates together to exercise relay throttling.
     holdSpinAim = true;
-    await host.mouse.move(734, 625);
+    await host.mouse.move(733, 644);
     await expect.poll(() => heldSpinAim).toBeDefined();
     holdSpinAim = false;
-    await host.mouse.move(746, 614);
+    await host.mouse.move(740, 638);
     await host.mouse.up();
     const sideOffset = Number(await side.inputValue());
     const topOffset = Number(await vertical.inputValue());
@@ -459,7 +459,7 @@ test("cue and spin drags share the aim guide and a narrow ball drag places it", 
     await expectPoolScene(host, "overhead");
     const guideFrame = await guestCanvas.screenshot();
     await hostHud.getByRole("button", { name: "Aim view" }).click();
-    await host.mouse.move(666, 606);
+    await host.mouse.move(692, 639);
     await expect.poll(() => cursor(host)).toBe("grab");
     await host.mouse.down();
     await expectPoolScene(host, "place");
@@ -1133,12 +1133,13 @@ test("pool defaults to Immersive and saves camera presets per browser", async ({
     await expect
       .poll(() => aimUpdates.at(-1)?.shot?.direction.y)
       .toBeCloseTo(0.048, 3);
-    const farRail = () =>
-      guest.screenshot({ clip: { x: 20, y: 220, width: 100, height: 58 } });
-    let linedUp = await farRail();
+    // Sample the stationary window wall clear of the balls and HUD.
+    const windowWall = () =>
+      guest.screenshot({ clip: { x: 15, y: 116, width: 100, height: 55 } });
+    let linedUp = await windowWall();
     await expect
       .poll(async () => {
-        const frame = await farRail();
+        const frame = await windowWall();
         const settled = linedUp.equals(frame);
         linedUp = frame;
         return settled;
@@ -1158,7 +1159,7 @@ test("pool defaults to Immersive and saves camera presets per browser", async ({
       expect(table(host)).toHaveAttribute("data-shot-phase", "rolling"),
       expect(table(guest)).toHaveAttribute("data-shot-phase", "rolling"),
     ]);
-    expect(linedUp.equals(await farRail())).toBe(true);
+    expect(linedUp.equals(await windowWall())).toBe(true);
     if (capture) {
       await Promise.all([
         host.screenshot({ path: "docs/screenshots/pool-follow-desktop.png" }),

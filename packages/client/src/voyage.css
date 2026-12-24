@@ -643,8 +643,10 @@
 .room-view .room-identity h1:focus:not(:focus-visible) {
   outline: none;
 }
-.room-screen .room-status-bar:not(:has(.air-hockey-board)) .scoreboard {
-  font-size: 14px;
+@media (min-width: 960px) and (min-height: 600px) {
+  .room-screen .room-status-bar:not(:has(.air-hockey-board)) .scoreboard {
+    font-size: 14px;
+  }
 }
 @media (min-width: 960px) {
   .pool-controls:has(#pool-shot) .pool-actions {
@@ -803,5 +805,23 @@
   .moorings {
     position: absolute;
     inset: 0;
+  }
+}
+@media (max-width: 800px) {
+  .air-hockey-screen .air-hockey-board {
+    position: static;
+    transform: none;
+    width: min(80vw, 320px);
+  }
+  .air-hockey-screen .air-hockey-score dd {
+    font-size: 23px;
+  }
+  .air-hockey-screen .air-hockey-controls {
+    flex-direction: column;
+    gap: 4px;
+  }
+  .air-hockey-screen .air-hockey-controls p {
+    font-size: 12px;
+    padding: 5px;
   }
 }

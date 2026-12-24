@@ -11,14 +11,15 @@ and vary their aim, power and spin.
 ## Taking a shot
 
 - Drag horizontally on the cloth to aim. Drag the red dot on the cue ball
-  to set spin, then pull the cue back and release to shoot. The Aim slider
+  or click the larger spin control to set spin, then pull the cue back and release to shoot. The Aim slider
   adjusts in 0.05° increments. Power, Side spin, Top / back spin and Shoot
   also work from the HUD with the keyboard.
 - Everyone sees the aim guide while the shooter lines up. The ghost ring
   shows where the cue ball will meet its first object ball, and a red ring
   marks a foul on that contact. The amber and teal lines show the object
   ball's direction and the cue ball's response. Press **V** or choose
-  **Overhead view (V)** to plan. Press **V** again or choose **Aim view
+  **Overhead view (V)** to plan. Click a point on the cloth to aim through it
+  and return to the cue. To keep your current angle, press **V** again or choose **Aim view
   (V)** to return to first-person aiming and shoot.
 - Immersive is the starting camera preset. It follows shots from low over
   the cloth and shows the shooter's live aim. Open **Camera** between shots

@@ -588,25 +588,32 @@ async function expectPoolPocketHousings(page: Page) {
         context.drawImage(frame, 0, 0);
         frame.close();
 
+        // The deck is teak too. Locate the teal cushion edges, then account
+        // for the 80 mm wooden strip beyond the cushion on either side.
         const isWood = (red: number, green: number) =>
-          red > 85 && red - green > 20;
-        function railBounds(pixels: Uint8ClampedArray) {
+          red > 35 && red - green > 12;
+        function railBounds(pixels: Uint8ClampedArray, axis: number) {
           let first = -1;
           let last = -1;
           for (let i = 0; i < pixels.length; i += 4) {
-            if (isWood(pixels[i] ?? 0, pixels[i + 1] ?? 0)) {
+            if (
+              (pixels[i + 1] ?? 0) - (pixels[i] ?? 0) > 18 &&
+              (pixels[i + 2] ?? 0) > (pixels[i] ?? 0) + 10
+            ) {
               if (first < 0) first = i / 4;
               last = i / 4;
             }
           }
-          return [first, last] as const;
+          const strip = ((last - first) * 0.08) / (axis + 0.13);
+          return [first - strip, last + strip] as const;
         }
-        // The camera fits the table around the HUD, so locate its edges first.
         const [left, right] = railBounds(
           context.getImageData(0, height / 2, width, 1).data,
+          2.54,
         );
         const [top, bottom] = railBounds(
-          context.getImageData(width / 2, 0, 1, height).data,
+          context.getImageData(width * 0.4, 0, 1, height).data,
+          1.27,
         );
         if (left === right || top === bottom) return [];
 
