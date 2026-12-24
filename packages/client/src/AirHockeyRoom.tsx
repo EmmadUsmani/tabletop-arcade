@@ -185,9 +185,11 @@ export function AirHockeyRoom({
   } else if (serving && frame) {
     status =
       frame.lastGoal === null
-        ? room.debugAutoplay !== undefined
-          ? "Face-off at center."
-          : "Puck stuck. Face-off at center."
+        ? frame.rally === 0
+          ? "Get ready · Face-off at center"
+          : room.debugAutoplay !== undefined
+            ? "Face-off at center."
+            : "Puck stuck. Face-off at center."
         : frame.lastGoal === seat
           ? "You scored!"
           : `${game?.seats[opponent].nickname} scored!`;

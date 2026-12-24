@@ -118,10 +118,12 @@ test("the locked mouse can move and push the mallet, and both Air hockey seats s
   const guestFrames = observe(guest);
   try {
     await host.goto("/");
-    await host.getByRole("button", { name: "Multiplayer" }).click();
+    await host.getByRole("button", { name: "Host friends" }).click();
+    await host.getByRole("button", { name: "Blackjack", exact: true }).click();
     await host.getByLabel("Game").selectOption("air_hockey");
     await host.getByLabel("Your nickname").fill("Rae");
     await host.getByLabel("Room name").fill(roomName);
+    await host.getByLabel("Visibility").selectOption("public");
     await host.getByRole("button", { name: "Create air hockey room" }).click();
     const start = host.getByRole("button", { name: "Start game" });
     await expect(start).toBeDisabled();
@@ -133,7 +135,7 @@ test("the locked mouse can move and push the mallet, and both Air hockey seats s
       .inputValue();
 
     await guest.goto("/");
-    await guest.getByRole("button", { name: "Multiplayer" }).click();
+    await guest.getByRole("button", { name: "Join a room" }).click();
     await expect(
       guest.getByRole("listitem").filter({
         has: guest.getByText(roomName, { exact: true }),
@@ -186,7 +188,7 @@ test("the locked mouse can move and push the mallet, and both Air hockey seats s
       .toBe(railLimit);
 
     const center = { x: 720, y: 450 };
-    await host.mouse.click(center.x, center.y);
+    await host.getByRole("button", { name: "Lock mouse" }).click();
     await expect(rink(host)).toHaveAttribute("data-locked", "true");
     await expect(
       host.getByText(
@@ -331,7 +333,8 @@ test("a solo Air hockey host can add a CPU, rejoin, and play to seven", async ({
   const frames = observe(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
-  await page.getByRole("button", { name: "Multiplayer" }).click();
+  await page.getByRole("button", { name: "Host friends" }).click();
+  await page.getByRole("button", { name: "Blackjack", exact: true }).click();
   await page.getByLabel("Game").selectOption("air_hockey");
   await page.getByLabel("Your nickname").fill("Rae");
   await page.getByLabel("Room name").fill("Solo practice");
@@ -400,7 +403,7 @@ test("single-player air hockey resumes after refresh and plays to seven", async 
   const frames = observe(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await page.getByRole("button", { name: "Single player" }).click();
+  await page.getByRole("button", { name: "Game settings" }).click();
   await page.getByLabel("Game").selectOption("air_hockey");
   await page.getByLabel("Your nickname").fill("Rae");
   await expect(page.getByText("First to 7 · 1 CPU opponent")).toBeVisible();
@@ -525,7 +528,7 @@ for (const [layout, viewport] of [
       });
 
       await page.goto("/");
-      await page.getByRole("button", { name: "Single player" }).click();
+      await page.getByRole("button", { name: "Game settings" }).click();
       await page.getByLabel("Game").selectOption("air_hockey");
       await page.getByRole("button", { name: "Play air hockey" }).click();
       await expect(rink(page).locator("canvas")).toBeVisible();
@@ -565,7 +568,8 @@ test("both Air hockey seats resume at the same score after a corner stall", asyn
   const guestFrames = observe(guest);
   try {
     await host.goto("/");
-    await host.getByRole("button", { name: "Multiplayer" }).click();
+    await host.getByRole("button", { name: "Host friends" }).click();
+    await host.getByRole("button", { name: "Blackjack", exact: true }).click();
     await host.getByLabel("Game").selectOption("air_hockey");
     await host.getByLabel("Your nickname").fill("Rae");
     await host.getByLabel("Room name").fill("Corner rally");

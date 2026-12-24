@@ -642,7 +642,7 @@ export function PoolRoom({
                     }}
                   >
                     <p className="pool-hint">
-                      Drag to aim · Pull the cue to shoot
+                      Drag to aim · Pull the cue to shoot · V switches view
                     </p>
                     <div className="pool-range-grid">
                       <label>

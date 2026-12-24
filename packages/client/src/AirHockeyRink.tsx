@@ -218,6 +218,40 @@ export function AirHockeyRink({ onDraw }: { onDraw?: () => void }) {
               <meshBasicMaterial color={color} />
             </mesh>
           ))}
+          {[-1, 1].map((end) => (
+            <group
+              key={end}
+              position={[
+                side * (halfWidth + 0.001),
+                0,
+                end * (halfLength + 0.001),
+              ]}
+            >
+              <RoundedBox
+                args={[0.065, 0.166, 0.065]}
+                radius={0.015}
+                position={[0, -0.046, 0]}
+              >
+                <meshStandardMaterial
+                  color="#edba74"
+                  roughness={0.18}
+                  metalness={0.83}
+                />
+              </RoundedBox>
+              <mesh position={[0, 0.038, 0]}>
+                <cylinderGeometry args={[0.007, 0.007, 0.003, 16]} />
+                <meshStandardMaterial color="#513928" metalness={0.7} />
+              </mesh>
+            </group>
+          ))}
+          <mesh position={[0, -0.057, side * (halfLength + railWidth + 0.001)]}>
+            <boxGeometry args={[width, 0.009, 0.002]} />
+            <meshStandardMaterial color="#9b3322" />
+          </mesh>
+          <mesh position={[0, -0.078, side * (halfLength + railWidth + 0.001)]}>
+            <boxGeometry args={[width, 0.004, 0.002]} />
+            <meshStandardMaterial color="#b07934" metalness={0.65} />
+          </mesh>
           <Goal side={side} />
         </group>
       ))}

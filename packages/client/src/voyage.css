@@ -255,9 +255,15 @@
   border-color: #ffdda2;
 }
 @media (max-width: 800px) {
-  .location,
-  .ship-header .connection-status {
+  .location {
     display: none;
+  }
+  .ship-header .connection-status {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
   }
   .ship-header {
     justify-content: space-between;
@@ -339,7 +345,11 @@
   letter-spacing: -0.04em;
 }
 .room-tools .connection-status[data-status="connected"] {
-  display: none;
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
 }
 .room-identity:before {
   content: "MERIDIAN    /    07";
@@ -710,7 +720,12 @@
     inset: 0;
     z-index: 4;
     pointer-events: none;
-    animation: approach 0.8s cubic-bezier(0.27, 0.6, 0.42, 1) forwards;
+    animation: approach 1.45s cubic-bezier(0.27, 0.6, 0.42, 1) forwards;
+    transition:
+      opacity 0.45s,
+      visibility 0s 0.46s;
+    opacity: 0;
+    visibility: hidden;
     transform-origin: 16% 55%;
   }
   .pool-screen:before {
@@ -719,18 +734,77 @@
   .air-hockey-screen:before {
     transform-origin: 84% 55%;
   }
+  .room-screen:has(.preview-status:not(.preview-unavailable)):before {
+    opacity: 1;
+    visibility: visible;
+    transition: none;
+  }
   @keyframes approach {
-    0% {
-      opacity: 1;
+    from {
       transform: scale(1);
     }
-    32% {
-      opacity: 1;
+    to {
+      transform: scale(1.9);
     }
-    100% {
-      transform: scale(2.25);
-      opacity: 0;
-      visibility: hidden;
-    }
+  }
+}
+@media (max-width: 959px) {
+  .room-view .room-identity h1 {
+    font-size: 20px;
+  }
+  .room-view .room-identity:before {
+    display: none;
+  }
+  .room-view .room-button {
+    font-size: 12px;
+    padding: 0.35em 0.55em;
+  }
+  .room-view .pool-spin:before {
+    display: none;
+  }
+  .room-view .pool-actions {
+    flex-wrap: nowrap;
+  }
+  .room-view .blackjack-bet {
+    gap: 4px;
+  }
+  .stakes button {
+    height: 34px;
+    width: 34px;
+    font-size: 12px;
+  }
+}
+@media (max-height: 440px) {
+  .pool-screen .room-top {
+    gap: 0;
+  }
+  .pool-screen .room-identity {
+    padding: 0;
+  }
+  .pool-screen .room-identity h1 {
+    font-size: 16px;
+  }
+  .pool-screen .room-tools {
+    padding: 0;
+  }
+  .pool-screen .pool-controls {
+    padding: 5px;
+  }
+  .pool-screen .pool-controls .room-button {
+    min-height: 26px;
+    font-size: 11px;
+    padding: 4px;
+  }
+  .pool-screen .pool-hint {
+    margin: 0;
+  }
+  .pool-screen .pool-actions {
+    margin-top: 3px;
+  }
+}
+@media (min-width: 801px) {
+  .moorings {
+    position: absolute;
+    inset: 0;
   }
 }

@@ -8,7 +8,8 @@ async function createRoom(
   hands = "15",
 ) {
   await page.goto("/");
-  await page.getByRole("button", { name: "Multiplayer" }).click();
+  await page.getByRole("button", { name: "Host friends" }).click();
+  await page.getByRole("button", { name: "Blackjack", exact: true }).click();
   await page.getByLabel("Your nickname").fill("Rae");
   await page.getByLabel("Room name").fill(name);
   await page.getByLabel("Visibility").selectOption(visibility);
@@ -273,7 +274,7 @@ test("friends share a private room by code and by link, then hand over the host 
     );
 
     await lee.goto("/");
-    await lee.getByRole("button", { name: "Multiplayer" }).click();
+    await lee.getByRole("button", { name: "Join a room" }).click();
     await expect(lee.getByRole("status")).toHaveText("Connected");
     const browserList = lee.getByRole("region", { name: "Public rooms" });
     await expect(
@@ -307,7 +308,7 @@ test("friends share a private room by code and by link, then hand over the host 
 
     await page.getByRole("button", { name: "Leave room" }).click();
     await expect(
-      page.getByRole("heading", { name: "Blackjack", exact: true }),
+      page.getByRole("button", { name: "Blackjack", exact: true }),
     ).toBeVisible();
     await expect(page).toHaveURL(/\/$/);
     await expect(seat(lee, "Lee")).toContainText("Host");
@@ -333,7 +334,7 @@ test("two players complete five hands and see the same final standings", async (
   try {
     const name = "Friday Blackjack";
     await observer.goto("/");
-    await observer.getByRole("button", { name: "Multiplayer" }).click();
+    await observer.getByRole("button", { name: "Join a room" }).click();
     await createRoom(page, name, "public", "5");
     const listing = observer
       .getByRole("region", { name: "Public rooms" })
@@ -511,7 +512,7 @@ test("hosts manage settings and CPU seats while other players see live updates",
     const name = "Evening Blackjack";
     const newName = "After Dinner";
     await observer.goto("/");
-    await observer.getByRole("button", { name: "Multiplayer" }).click();
+    await observer.getByRole("button", { name: "Join a room" }).click();
     const directory = observer.getByRole("region", { name: "Public rooms" });
     const listing = directory.getByRole("listitem").filter({ hasText: name });
     const renamed = directory
@@ -640,7 +641,7 @@ for (const cpuCount of [0, 3]) {
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
-    await page.getByRole("button", { name: "Single player" }).click();
+    await page.getByRole("button", { name: "Game settings" }).click();
     await page.getByLabel("Your nickname").fill("Rae");
     await page.getByLabel("CPU opponents").selectOption(String(cpuCount));
     await page
@@ -700,7 +701,7 @@ for (const cpuCount of [0, 3]) {
     }
     await page.getByRole("button", { name: "Exit game" }).click();
     await expect(
-      page.getByRole("heading", { name: "Single player" }),
+      page.getByRole("button", { name: "Single player" }),
     ).toBeVisible();
   });
 }
@@ -798,7 +799,7 @@ test("the public room browser updates and the host keeps their seat through reco
     await Promise.all([guest.goto("/"), observer.goto("/")]);
     await Promise.all(
       [guest, observer].map((client) =>
-        client.getByRole("button", { name: "Multiplayer" }).click(),
+        client.getByRole("button", { name: "Join a room" }).click(),
       ),
     );
     const name = "Sunday Cards";

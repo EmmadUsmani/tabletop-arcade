@@ -167,14 +167,18 @@ export default function AirHockeyScene({
   overhead,
   ...props
 }: Parameters<typeof Pieces>[0] & { overhead: boolean }) {
+  const [ready, setReady] = useState(false);
   return (
-    <Canvas camera={{ near: 0.1, far: 12 }} dpr={[1, 1.5]}>
-      <Camera seat={props.seat} overhead={overhead} />
-      <Lounge floor={-0.435} />
-      <ambientLight intensity={0.82} />
-      <directionalLight position={[-2, 4, 3]} intensity={2} />
-      <AirHockeyRink />
-      <Pieces {...props} />
-    </Canvas>
+    <>
+      {!ready && <p className="preview-status">Preparing the rink…</p>}
+      <Canvas camera={{ near: 0.1, far: 12 }} dpr={[1, 1.5]}>
+        <Camera seat={props.seat} overhead={overhead} />
+        <Lounge floor={-0.435} />
+        <ambientLight intensity={0.82} />
+        <directionalLight position={[-2, 4, 3]} intensity={2} />
+        <AirHockeyRink onDraw={ready ? undefined : () => setReady(true)} />
+        <Pieces {...props} />
+      </Canvas>
+    </>
   );
 }

@@ -214,7 +214,46 @@ const chipEdgeStripes = mergeGeometries(
   ),
 );
 
-export function Chip({ color, accent }: { color: string; accent: string }) {
+const chipFaces = new Map<number, CanvasTexture>();
+function printedChip(value: number, color: string, accent: string) {
+  const cached = chipFaces.get(value);
+  if (cached) return cached;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 128;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  ctx.translate(64, 64);
+  ctx.fillStyle = color;
+  ctx.fillRect(-64, -64, 128, 128);
+  ctx.fillStyle = accent;
+  for (let i = 0; i < 12; i++) {
+    ctx.rotate(Math.PI / 6);
+    ctx.fillRect(-6, 48, 12, 18);
+  }
+  ctx.beginPath();
+  ctx.arc(0, 0, 41, 0, 2 * Math.PI);
+  ctx.fill();
+  ctx.fillStyle = color;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font =
+    "bold " + (value >= 1000 ? 28 : value >= 100 ? 37 : 49) + "px Arial";
+  ctx.fillText(String(value), 0, 2);
+  const map = new CanvasTexture(canvas);
+  map.colorSpace = SRGBColorSpace;
+  map.anisotropy = 4;
+  chipFaces.set(value, map);
+  return map;
+}
+export function Chip({
+  color,
+  accent,
+  value,
+}: {
+  color: string;
+  accent: string;
+  value?: number;
+}) {
   return (
     <>
       <mesh castShadow receiveShadow>
@@ -222,8 +261,20 @@ export function Chip({ color, accent }: { color: string; accent: string }) {
         <meshStandardMaterial color={color} roughness={0.62} />
       </mesh>
       <mesh position={[0, 0.038, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[0.19, 0.205, 40]} />
-        <meshStandardMaterial color={accent} />
+        {value ? (
+          <>
+            <circleGeometry args={[chipRadius, 40]} />
+            <meshStandardMaterial
+              map={printedChip(value, color, accent)}
+              roughness={0.54}
+            />
+          </>
+        ) : (
+          <>
+            <ringGeometry args={[0.19, 0.205, 40]} />
+            <meshStandardMaterial color={accent} />
+          </>
+        )}
       </mesh>
       <mesh geometry={chipEdgeStripes}>
         <meshStandardMaterial color={accent} />

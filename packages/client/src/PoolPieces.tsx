@@ -19,6 +19,22 @@ const shadowAngle = Math.atan2(-shadowZ, shadowX);
 const shadowStretch =
   Math.hypot(poolKeyLight.x, poolKeyLight.y, poolKeyLight.z) / poolKeyLight.y;
 
+function makeContactShadow() {
+  const c = document.createElement("canvas");
+  c.width = c.height = 96;
+  const ctx = c.getContext("2d");
+  if (ctx) {
+    const g = ctx.createRadialGradient(48, 48, 0, 48, 48, 48);
+    g.addColorStop(0, "#000000fa");
+    g.addColorStop(0.27, "#000000b3");
+    g.addColorStop(0.62, "#00000055");
+    g.addColorStop(1, "#00000000");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 96, 96);
+  }
+  return new CanvasTexture(c);
+}
+let softShadow: CanvasTexture | undefined;
 function ballTexture(number: number) {
   const canvas = document.createElement("canvas");
   canvas.width = 256;
@@ -69,6 +85,7 @@ export function PoolBallModel({
   groupRef?: Ref<Group>;
   sphereRef?: Ref<Group>;
 }) {
+  const contact = useMemo(() => (softShadow ??= makeContactShadow()), []);
   const texture = useMemo(() => ballTexture(number), [number]);
   useEffect(() => () => texture?.dispose(), [texture]);
 
@@ -79,13 +96,18 @@ export function PoolBallModel({
         position={[shadowX, 0.0014, shadowZ]}
         scale={[shadowStretch, 1, 1]}
       >
-        <circleGeometry args={[ballRadius, 18]} />
+        <planeGeometry args={[ballRadius * 3.4, ballRadius * 3.4]} />
         <meshBasicMaterial
           color="#0a2119"
           transparent
-          opacity={0.38}
+          map={contact}
+          opacity={0.8}
           depthWrite={false}
         />
+      </mesh>
+      <mesh rotation-x={-Math.PI / 2} position={[0, 0.0015, 0]}>
+        <planeGeometry args={[ballRadius * 2.2, ballRadius * 2.2]} />
+        <meshBasicMaterial map={contact} transparent depthWrite={false} />
       </mesh>
       <group ref={sphereRef} position={[0, ballRadius, 0]}>
         {/* The cue emblem starts just to the side of the break's strike point. */}
