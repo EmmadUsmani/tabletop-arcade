@@ -45,7 +45,7 @@ export default function TablePreview({
         dpr={[1, 1.5]}
         style={inRoom ? { pointerEvents: "inherit" } : undefined}
       >
-        {inRoom && <Lounge scale={3.45} floor={-1.27} sideways />}{" "}
+        {inRoom && <Lounge scale={3.45} floor={-1.27} sideways />}
         {!inRoom && <MenuTableCamera />}
         {inRoom && !blackjack && <SeatCamera angle={0} />}
         <BlackjackSurface onDraw={blackjack ? onDraw : undefined} />

@@ -178,7 +178,7 @@ export function Lounge({
       {[-1, 1].flatMap((side) =>
         [-1.25, 0.05, 1.35].map((depth) => (
           <group
-            key={side + "-" + depth}
+            key={`${side}-${depth}`}
             position={[side * 1.98, 0.005, depth]}
           >
             <Stool x={0} z={0} />

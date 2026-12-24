@@ -236,8 +236,7 @@ function printedChip(value: number, color: string, accent: string) {
   ctx.fillStyle = color;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.font =
-    "bold " + (value >= 1000 ? 28 : value >= 100 ? 37 : 49) + "px Arial";
+  ctx.font = `bold ${value >= 1000 ? 28 : value >= 100 ? 37 : 49}px Arial`;
   ctx.fillText(String(value), 0, 2);
   const map = new CanvasTexture(canvas);
   map.colorSpace = SRGBColorSpace;

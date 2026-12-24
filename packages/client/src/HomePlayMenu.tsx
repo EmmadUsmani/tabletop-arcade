@@ -4,6 +4,7 @@ import {
   roomGameSchema,
 } from "@tabletop-arcade/shared";
 import { useState } from "react";
+import { readNickname } from "./SoloEntry";
 import type { RoomAction } from "./useRooms";
 
 export function Crest() {
@@ -44,14 +45,7 @@ export function HomePlayMenu({
       selectMode("multiplayer");
       return;
     }
-    let nickname = "Me";
-    try {
-      nickname =
-        localStorage
-          .getItem("tabletop-arcade:solo-nickname")
-          ?.trim()
-          .slice(0, 24) || nickname;
-    } catch {}
+    const nickname = readNickname() || "Me";
     act({
       type: "create_solo_room",
       nickname,

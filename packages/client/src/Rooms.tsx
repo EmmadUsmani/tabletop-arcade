@@ -122,7 +122,7 @@ function RoomSettingFields({
           name="name"
           required
           maxLength={40}
-          defaultValue={settings?.name ?? roomGameLabels[game] + " night"}
+          defaultValue={settings?.name ?? `${roomGameLabels[game]} night`}
         />
       </label>
       <div className="room-fields">

@@ -78,18 +78,18 @@ async function goalColors(page: Page) {
         bandHeight,
       );
       for (let row = 0; row < bandHeight; row++) {
-        let orange = 0;
-        let cyan = 0;
+        let vermilion = 0;
+        let cobalt = 0;
         for (let column = 0; column < bandWidth; column++) {
           const index = (row * bandWidth + column) * 4;
           const red = data[index] ?? 0;
           const green = data[index + 1] ?? 0;
           const blue = data[index + 2] ?? 0;
-          if (red > 160 && red - green > 40 && green - blue > 25) orange++;
-          if (blue > 150 && green - red > 45 && blue - red > 45) cyan++;
+          if (red > 170 && red - green > 110 && red - blue > 120) vermilion++;
+          if (blue > 155 && blue - green > 50 && blue - red > 110) cobalt++;
         }
-        if (orange > bandWidth * 0.9) return "orange";
-        if (cyan > bandWidth * 0.9) return "cyan";
+        if (vermilion > bandWidth * 0.9) return "vermilion";
+        if (cobalt > bandWidth * 0.9) return "cobalt";
       }
       return "missing";
     });
@@ -214,8 +214,8 @@ test("the locked mouse can move and push the mallet, and both Air hockey seats s
       })
       .toBe(true);
     await expect(rink(host)).toHaveAttribute("data-locked", "true");
-    await expect.poll(() => goalColors(host)).toEqual(["cyan", "orange"]);
-    await expect.poll(() => goalColors(guest)).toEqual(["orange", "cyan"]);
+    await expect.poll(() => goalColors(host)).toEqual(["cobalt", "vermilion"]);
+    await expect.poll(() => goalColors(guest)).toEqual(["vermilion", "cobalt"]);
     if (process.env.UPDATE_SCREENSHOTS === "1") {
       await Promise.all([
         host.screenshot({
@@ -594,7 +594,7 @@ test("both Air hockey seats resume at the same score after a corner stall", asyn
         y: expect.closeTo(-0.922, 4),
       });
 
-    await host.mouse.click(720, 450);
+    await host.getByRole("button", { name: "Lock mouse" }).click();
     await expect(rink(host)).toHaveAttribute("data-locked", "true");
     await host.mouse.move(692, 285);
     await expect

@@ -420,12 +420,22 @@ export function BlackjackTable({
   const dealerCue = step?.cues.find(({ hand }) => hand === "dealer")?.label;
   const stepNumber = useRef(0);
 
-  useLayoutEffect(() => {
+  // Loading the environment can temporarily detach the HTML portal. Publish
+  // the initial motion state on the first frame that actually has a label layer.
+  const published = useRef<{ layer: HTMLDivElement; step: typeof step }>(
+    undefined,
+  );
+  useFrame(() => {
     const layer = labelLayer.current;
-    if (!layer) return;
+    if (
+      !layer ||
+      (layer === published.current?.layer && step === published.current.step)
+    )
+      return;
+    published.current = { layer, step };
     layer.dataset.tableMotion = step?.kind ?? "idle";
     layer.dataset.tableStep = String(++stepNumber.current);
-  }, [labelLayer, step]);
+  });
 
   return (
     <>
