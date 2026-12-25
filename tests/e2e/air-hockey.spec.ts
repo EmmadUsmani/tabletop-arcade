@@ -58,7 +58,9 @@ async function dragMallet(page: Page, touch: CDPSession) {
 }
 
 async function goalColors(page: Page) {
-  const frame = await rink(page).locator("canvas").screenshot({ scale: "css" });
+  const frame = await rink(page)
+    .locator("canvas")
+    .screenshot({ scale: "css", style: ".coast { visibility:hidden }" });
   return page.evaluate(async (base64) => {
     const bytes = Uint8Array.from(atob(base64), (byte) => byte.charCodeAt(0));
     const image = await createImageBitmap(new Blob([bytes]));
@@ -146,7 +148,9 @@ test("the locked mouse can move and push the mallet, and both Air hockey seats s
     await expect(
       guest.getByRole("heading", { name: "Players 2/2" }),
     ).toBeVisible();
-    await start.click();
+    // Park the pointer before hover control starts so locked deltas have a known origin.
+    await host.mouse.move(720, 450);
+    await start.press("Enter");
 
     for (const page of [host, guest]) {
       await expect(
@@ -186,7 +190,7 @@ test("the locked mouse can move and push the mallet, and both Air hockey seats s
       .toBe(railLimit);
 
     const center = { x: 720, y: 450 };
-    await host.mouse.click(center.x, center.y);
+    await host.getByRole("button", { name: "Lock mouse" }).press("Enter");
     await expect(rink(host)).toHaveAttribute("data-locked", "true");
     await expect(
       host.getByText(
@@ -196,7 +200,8 @@ test("the locked mouse can move and push the mallet, and both Air hockey seats s
     // Keyboard input can add a focus outline over the canvas.
     const captureHostCamera = () =>
       hostCanvas.screenshot({
-        style: ".air-hockey-rink:focus-visible { outline: none; }",
+        style:
+          ".air-hockey-rink:focus-visible { outline: none; } .coast { visibility: hidden; }",
       });
     const firstPerson = await captureHostCamera();
     await host.keyboard.press("v");

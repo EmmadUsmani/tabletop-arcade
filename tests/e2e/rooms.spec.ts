@@ -585,7 +585,7 @@ test("hosts manage settings and CPU seats while other players see live updates",
 
     if (process.env.UPDATE_SCREENSHOTS === "1") {
       await expect(page.getByText("Loading 3D preview…")).not.toBeVisible();
-      await expect(page.locator("canvas")).toBeVisible();
+      await expect(page.locator(".room-scene canvas")).toBeVisible();
       await page
         .getByRole("textbox", { name: "Invite link" })
         .evaluate((input: HTMLInputElement) => {
