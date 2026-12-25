@@ -1,7 +1,13 @@
 # Sound credits
 
-The game uses short sound effects. Each clip was trimmed, peak-normalized,
-faded at the end and encoded as mono MP3.
+The cards, chips and bells are recordings, listed below. Each clip was
+trimmed, peak-normalized, faded at the end and encoded as mono MP3.
+
+Everything else is synthesized in the browser by
+[`sound.ts`](../packages/client/src/sound.ts) and uses no outside material:
+pool balls, cushions, pockets, mallets, rails and the train wheels are
+modelled from decaying partials and filtered noise, and the buttons, scores
+and fanfares are square and triangle waves.
 
 ## Casino Audio
 

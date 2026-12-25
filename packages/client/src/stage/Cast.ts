@@ -172,7 +172,7 @@ export class Actor {
       const age = this.bubble.left;
       const pop = age > 0.1 ? 0 : 2;
       const bx = x + 20;
-      const by = y - 84 + pop - (Math.sin(clock * 4) > 0 ? 1 : 0);
+      const by = Math.max(5, y - 84) + pop - (Math.sin(clock * 4) > 0 ? 1 : 0);
       const bit = bitNames.indexOf(this.bubble.bit) * 16;
       // A paper bubble made of two puffs, with the sign on top.
       for (const [dx, dy] of [

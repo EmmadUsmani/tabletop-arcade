@@ -41,10 +41,10 @@ function paint(value: ChipValue) {
     c.save();
     c.rotate((k / spots) * Math.PI * 2);
     c.beginPath();
-    c.moveTo(78, -23);
+    c.moveTo(86, -23);
     c.lineTo(130, -30);
     c.lineTo(130, 30);
-    c.lineTo(78, 23);
+    c.lineTo(86, 23);
     c.fill();
     c.fillStyle = base;
     c.fillRect(100, -5, 32, 10);
@@ -52,20 +52,20 @@ function paint(value: ChipValue) {
     c.restore();
   }
   c.beginPath();
-  c.arc(0, 0, 82, 0, 7);
+  c.arc(0, 0, 90, 0, 7);
   c.fillStyle = base;
   c.fill();
   c.beginPath();
-  c.arc(0, 0, 74, 0, 7);
+  c.arc(0, 0, 84, 0, 7);
   c.fillStyle = "#f3ead6";
   c.fill();
   c.lineWidth = 3;
   c.strokeStyle = ink;
   c.beginPath();
-  c.arc(0, 0, 66, 0, 7);
+  c.arc(0, 0, 77, 0, 7);
   c.stroke();
   c.fillStyle = ink;
-  c.font = `${value >= 1000 ? 46 : value >= 100 ? 58 : 74}px Limelight, serif`;
+  c.font = `${value >= 1000 ? 62 : value >= 100 ? 74 : 104}px Limelight, serif`;
   c.textAlign = "center";
   c.textBaseline = "middle";
   c.fillText(value >= 1000 ? `${value / 1000}K` : String(value), 0, 5);

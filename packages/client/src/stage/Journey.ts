@@ -26,7 +26,8 @@ export class Journey {
   clock = 0;
   /** Sideways lean of the lamp, in radians. */
   sway = 0;
-  tunnelsAllowed = true;
+  /** No tunnels and no sweeping lamps for people who asked for less motion. */
+  private readonly calm = window.matchMedia("(prefers-reduced-motion: reduce)");
   private at = 0;
   private untilTunnel = 48;
   private inTunnel = 0;
@@ -75,7 +76,8 @@ export class Journey {
       this.joint = 0;
       this.onJoint?.();
     }
-    if (pace > 0.8 && this.tunnelsAllowed) {
+    const calm = this.calm.matches;
+    if (pace > 0.8 && !calm) {
       if (this.inTunnel > 0) {
         this.inTunnel -= seconds;
         if (this.inTunnel <= 0) {
@@ -93,7 +95,7 @@ export class Journey {
     this.tunnel = this.inTunnel > 0 ? 1 : 0;
 
     this.untilLamp -= seconds * pace;
-    if (this.untilLamp <= 0) {
+    if (this.untilLamp <= 0 && !calm) {
       this.untilLamp = this.inTunnel > 0 ? 1.15 : 5 + Math.random() * 7;
       this.lampPass = 0;
     }

@@ -50,7 +50,8 @@ const settle = (t: number) => (t < 0 ? 0 : t > 1 ? 1 : 1 - (1 - t) ** 3);
 const chipScale = 1.12;
 export const tokens = [1, 5, 25, 100] as const;
 const tokenAt = (index: number) =>
-  new Vector3(-0.21 + index * 0.14, 0.0095, 0.722);
+  new Vector3(-0.27 + index * 0.16, 0.0008, 0.43);
+const tokenScale = 1.5;
 
 const matrix = new Matrix4();
 const place = new Vector3();
@@ -369,7 +370,8 @@ export class BlackjackScene extends CarriageScene<BlackjackRoomSnapshot> {
       !this.room.debugAutoplay &&
       view?.phase === "betting" &&
       view.players.find(({ id }) => id === this.playerId)?.hands.length === 0 &&
-      !this.presentation.step
+      // Other people's chips can be in the air while you choose yours.
+      (!this.presentation.step || this.presentation.step.kind === "bet")
     );
   }
 
@@ -417,11 +419,12 @@ export class BlackjackScene extends CarriageScene<BlackjackRoomSnapshot> {
     z: number,
     spin: number,
     tip = 0,
+    scale = chipScale,
   ) {
     turn.setFromEuler(angles.set(tip, spin, tip * 0.6));
     this.props?.chips.add(
       value,
-      matrix.compose(place.set(x, y, z), turn, size.setScalar(chipScale)),
+      matrix.compose(place.set(x, y, z), turn, size.setScalar(scale)),
     );
   }
 
@@ -576,14 +579,18 @@ export class BlackjackScene extends CarriageScene<BlackjackRoomSnapshot> {
       for (const [index, value] of tokens.entries()) {
         const at = tokenAt(index);
         const bob = this.hovering.card === index + 1 ? 0.006 : 0;
-        this.putChip(value, at.x, at.y + bob, at.z, 0.2 + index);
-        this.putChip(
-          value,
-          at.x + 0.002,
-          at.y + chipThickness * chipScale + bob,
-          at.z - 0.001,
-          1.2 + index,
-        );
+        const rise = chipThickness * tokenScale;
+        for (let k = 0; k < 3; k++)
+          this.putChip(
+            value,
+            at.x + (k === 1 ? 0.002 : 0),
+            at.y + k * rise + (k === 2 ? bob : 0),
+            at.z,
+            k === 2 ? 0 : 1.3 * k + index + 0.5,
+            0,
+            tokenScale,
+          );
+        this.props?.contact.add(at.x, at.z, 0.16);
       }
 
     if (!view) return;
@@ -794,7 +801,7 @@ export class BlackjackScene extends CarriageScene<BlackjackRoomSnapshot> {
       stage.project(place.set(x, y, z));
     for (const [index, value] of tokens.entries()) {
       const p = tokenAt(index);
-      const q = at(p.x, p.y + 0.012, p.z);
+      const q = at(p.x, p.y + 0.024, p.z);
       theatre.pin(`token:${value}`, q.x, q.y, this.canBet);
     }
     const bet = at(yourBet.x, 0, yourBet.z);

@@ -34,7 +34,7 @@ export const discards: Place = {
 export const tray: Spot = { x: 0, z: -0.575, turn: 0 };
 export const you: Spot = { x: 0, z: 0.395, turn: 0 };
 export const yourBet: Spot = { x: 0, z: 0.155, turn: 0 };
-export const yourBank: Spot = { x: 0.4, z: 0.42, turn: 0 };
+export const yourBank: Spot = { x: 0.46, z: 0.42, turn: 0 };
 
 /** The other players line the far side, in turn order from left to right. */
 export function farSeat(index: number, count: number): Spot {

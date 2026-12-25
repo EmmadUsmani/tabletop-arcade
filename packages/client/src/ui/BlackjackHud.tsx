@@ -206,6 +206,8 @@ export function BlackjackHud({
   else if (step?.kind === "shuffle") caption = "Shuffling the shoe";
   else if (view.phase === "dealer") caption = "The dealer plays";
   else if (view.phase === "results") caption = "Settling up";
+  else if (view.turn?.playerId === playerId && !room.debugAutoplay)
+    caption = "";
   else if (activeName && view.turn) caption = `${activeName} is thinking`;
   else if (activeName) caption = `${activeName} is betting`;
 
@@ -282,7 +284,9 @@ export function BlackjackHud({
               onPointerEnter={() => scene.hover(index + 1)}
               onPointerLeave={() => scene.hover(0)}
               onClick={() => scene.addToken(value)}
-            />
+            >
+              <span aria-hidden="true">{value}</span>
+            </button>
           </Pin>
         ))}
       {canBet && (

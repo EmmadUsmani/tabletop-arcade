@@ -698,7 +698,7 @@ input[type="range"]::-webkit-slider-thumb {
 .emote .icon {
   width: calc(var(--px) * 16);
 }
-[data-scene="pool"] .emotes {
+[data-scene="pool"] .carriage:not(:has(.stub)) .emotes {
   right: auto;
   left: calc(var(--px) * 5);
 }
@@ -789,8 +789,24 @@ input[type="range"]::-webkit-slider-thumb {
   transform: translate(-50%, -50%);
 }
 .token {
-  width: calc(var(--px) * 24);
-  height: calc(var(--px) * 17);
+  width: calc(var(--px) * 30);
+  height: calc(var(--px) * 26);
+}
+.token span {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--px) * 29);
+  transform: translateX(-50%);
+  padding: var(--px) calc(var(--px) * 3) 0;
+  background: var(--ink);
+  color: var(--cream);
+  font:
+    400 calc(var(--px) * 8) / 1 "Tiny5",
+    monospace;
+}
+.token:hover:enabled span {
+  background: var(--brass);
+  color: var(--ink);
 }
 .token:hover:enabled {
   background:
@@ -939,7 +955,7 @@ input[type="range"]::-webkit-slider-thumb {
 .stub {
   position: absolute;
   left: calc(var(--px) * 6);
-  top: calc(var(--px) * 6);
+  bottom: calc(var(--px) * 5);
   width: calc(var(--px) * 118);
   display: grid;
   justify-items: start;
