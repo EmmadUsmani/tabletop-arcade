@@ -566,3 +566,144 @@ body .room-screen:not(.air-hockey-screen) .frog {
   z-index: -1;
   background: repeating-linear-gradient(90deg, #ffb54e 0 7px, #b2454e 7px 10px);
 }
+@media (max-width: 800px) {
+  body .air-hockey-board {
+    position: static;
+    transform: none;
+    justify-self: center;
+  }
+  body .air-hockey-score dd {
+    font-size: 2rem;
+  }
+  body .air-hockey-controls {
+    display: grid;
+    font-size: 0.78rem;
+    gap: 0.2rem;
+  }
+  body .air-hockey-stage {
+    inset: 10rem 0 6.7rem;
+  }
+  body .room-identity h1 {
+    font-size: 1.6rem;
+  }
+  body .room-identity {
+    padding: 0.4rem;
+  }
+  body .room-details {
+    font-size: 0.8rem;
+  }
+  body .table-label {
+    font-size: 11px;
+    padding: 2px;
+  }
+  body .blackjack-scoreboard th {
+    width: auto;
+  }
+  .coin {
+    width: 38px;
+    height: 38px;
+    font-size: 1.12rem;
+    padding: 0;
+  }
+  body .blackjack-scoreboard {
+    font-size: 0.74rem;
+  }
+  body .blackjack-scoreboard table {
+    width: min(14rem, 82vw);
+  }
+  body .blackjack-scoreboard table th:first-child {
+    width: 3rem;
+  }
+  body .blackjack-scoreboard table th:nth-child(3) {
+    width: 3.2rem;
+  }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  body .room-view:has(.blackjack-hud) .room-identity {
+    padding: 0.25rem;
+  }
+  body .blackjack-controls {
+    padding: 0.25rem 0.45rem;
+  }
+  body .blackjack-controls .room-button {
+    font-size: 1.1rem;
+    padding: 0.17rem 0.35rem;
+  }
+  body .table-label {
+    font-size: 10.5px;
+    padding: 1px;
+    border-width: 1px;
+  }
+  body .blackjack-controls .blackjack-message {
+    font-size: 0.72rem;
+  }
+}
+@media (max-width: 800px) {
+  body .blackjack-scoreboard thead th {
+    font-size: 11px;
+    padding-inline: 2px;
+  }
+}
+@media (min-width: 1000px) and (min-height: 650px) {
+  .pool-screen:has([data-view="aim"]) #pool-shot .pool-spin {
+    display: grid;
+    grid-template-columns: 68px 8.2rem;
+    position: fixed;
+    right: var(--room-inset);
+    bottom: var(--room-inset);
+    gap: 1rem;
+    padding: 0.85rem 1rem;
+    background: var(--room-panel);
+    border: 2px solid #a56060;
+    box-shadow: 0 0 0 4px var(--night);
+  }
+  .pool-screen:has([data-view="aim"]) #pool-shot .pool-spin .pool-range-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.35rem;
+  }
+  .pool-screen:has([data-view="aim"]) .pool-spin-ball {
+    width: 68px;
+    cursor: crosshair;
+    touch-action: none;
+    box-shadow:
+      inset -7px -10px 14px #6c36295e,
+      0 5px 5px #110f25;
+  }
+  .pool-screen:has([data-view="aim"]) .pool-spin-contact {
+    width: 10px;
+    background: #d83628;
+  }
+}
+@media (max-height: 440px) and (orientation: landscape) {
+  body .pool-screen .room-button.compact {
+    font-size: 1rem;
+    min-height: 1.8rem;
+    padding: 0.24rem 0.38rem;
+  }
+  body .pool-screen .pool-turn {
+    font-size: 1.3rem;
+  }
+  body .pool-controls .pool-hint {
+    font-size: 0.78rem;
+    margin: 0;
+  }
+  body .pool-controls .pool-range-grid input {
+    min-height: 1rem;
+  }
+  body .pool-controls .pool-range-grid {
+    margin: 0;
+  }
+  body .pool-controls .pool-actions {
+    margin-top: 0.2rem;
+  }
+  body .pool-screen .scoreboard {
+    font-size: 0.78rem;
+  }
+  body .pool-screen .room-identity h1 {
+    font-size: 1.25rem;
+  }
+  body .pool-screen .room-details {
+    font-size: 0.72rem;
+  }
+}

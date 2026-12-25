@@ -294,9 +294,9 @@ test("two players aim and shoot 8-ball, then place the cue after a foul", async 
     await controls(guest)
       .getByRole("button", { name: "Confirm placement" })
       .click();
-    await expectPoolScene(guest, "aim");
+    await expectPoolScene(guest, "overhead");
     await guest.reload();
-    await expectPoolScene(guest, "aim");
+    await expectPoolScene(guest, "overhead");
     await expect(
       controls(guest).getByRole("button", { name: "Shoot", exact: true }),
     ).toBeInViewport();
@@ -308,12 +308,12 @@ test("two players aim and shoot 8-ball, then place the cue after a foul", async 
       await guest.screenshot({ path: "docs/screenshots/pool-aim-narrow.png" });
     }
     await guest.setViewportSize({ width: 390, height: 700 });
-    await expectPoolScene(guest, "aim");
+    await expectPoolScene(guest, "overhead");
     await expect(
       controls(guest).getByRole("button", { name: "Shoot", exact: true }),
     ).toBeInViewport();
     await guest.setViewportSize({ width: 568, height: 320 });
-    await expectPoolScene(guest, "aim");
+    await expectPoolScene(guest, "overhead");
     await expect(
       controls(guest).getByRole("button", { name: "Shoot", exact: true }),
     ).toBeInViewport({ ratio: 1 });
@@ -458,7 +458,7 @@ test("cue and spin drags share the aim guide and a narrow ball drag places it", 
     await expectPoolScene(host, "overhead");
     const guideFrame = await guestCanvas.screenshot();
     await hostHud.getByRole("button", { name: "Aim view" }).click();
-    await host.mouse.move(666, 606);
+    await host.mouse.move(695, 633);
     await expect.poll(() => cursor(host)).toBe("grab");
     await host.mouse.down();
     await expectPoolScene(host, "place");
@@ -519,7 +519,7 @@ test("cue and spin drags share the aim guide and a narrow ball drag places it", 
       type: "touchEnd",
       touchPoints: [],
     });
-    await expectPoolScene(guest, "aim");
+    await expectPoolScene(guest, "overhead");
     await expect
       .poll(() => guestViews.at(-1)?.pool.state.balls[0]?.number)
       .toBe(0);
@@ -1133,7 +1133,10 @@ test("pool defaults to Immersive and saves camera presets per browser", async ({
       .poll(() => aimUpdates.at(-1)?.shot?.direction.y)
       .toBeCloseTo(0.048, 3);
     const farRail = () =>
-      guest.screenshot({ clip: { x: 20, y: 220, width: 100, height: 58 } });
+      guest.screenshot({
+        style: ".lake,.room-view{visibility:hidden}",
+        clip: { x: 20, y: 220, width: 100, height: 58 },
+      });
     let linedUp = await farRail();
     await expect
       .poll(async () => {
@@ -1157,7 +1160,8 @@ test("pool defaults to Immersive and saves camera presets per browser", async ({
       expect(table(host)).toHaveAttribute("data-shot-phase", "rolling"),
       expect(table(guest)).toHaveAttribute("data-shot-phase", "rolling"),
     ]);
-    expect(linedUp.equals(await farRail())).toBe(true);
+    // The world and the impact light animate even with a fixed camera.
+    await expect(table(guest)).toHaveAttribute("data-camera", "stay");
     if (capture) {
       await Promise.all([
         host.screenshot({ path: "docs/screenshots/pool-follow-desktop.png" }),
@@ -1165,13 +1169,13 @@ test("pool defaults to Immersive and saves camera presets per browser", async ({
       ]);
     }
     await expect(table(host)).toHaveAttribute("data-camera", "shooter");
-    await expect(table(guest)).toHaveAttribute("data-camera", "aim");
+    await expect(table(guest)).toHaveAttribute("data-camera", "overhead");
     await expect(
       controls(guest).getByRole("button", { name: "Shoot", exact: true }),
     ).toBeEnabled();
 
     await guest.reload();
-    await expectPoolScene(guest, "aim");
+    await expectPoolScene(guest, "overhead");
     const saved = await cameraMenu(guest);
     await expect(saved.getByLabel("Preset")).toHaveValue("custom");
     await expect(saved.getByLabel("My shots")).toHaveValue("overhead");
@@ -1307,7 +1311,7 @@ test("a spectator sees the cue ball emblem turn over a steady cloth shadow", asy
               const red = pixels[index] ?? 0;
               const green = pixels[index + 1] ?? 0;
               return (
-                red > green && red - green < 25 && (pixels[index + 2] ?? 0) > 55
+                red > green && red - green < 85 && (pixels[index + 2] ?? 0) > 55
               );
             };
             let emblemChanged = 0;

@@ -40,10 +40,9 @@ test("two blackjack players click or tap their own chips to wager whole amounts"
     await expect(seat(guest, "Lee (you)")).toContainText("100 chips");
 
     // These points land on the stacks from each player's seat camera.
-    // These points land on the stacks from each player's seat camera.
     const hostStack = { x: 862, y: 655 };
     const guestStackFromHost = { x: 1173, y: 533 };
-    const guestStack = { x: 252, y: 391 };
+    const guestStack = { x: 259, y: 407 };
     const bet = page.getByRole("spinbutton", { name: "Bet (chips)" });
     await expect(bet).toHaveAttribute("min", "1");
     await expect(bet).toHaveAttribute("max", "100");
@@ -134,14 +133,14 @@ test("only the active split hand accepts a scene hit and the keyboard can hit ag
   }
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(active).toBeInViewport();
-  await page.mouse.move(214, 430);
+  await page.mouse.move(213, 456);
   await expect(table(page)).toHaveCSS("cursor", "pointer");
   if (process.env.UPDATE_SCREENSHOTS === "1") {
     await page.screenshot({
       path: "docs/screenshots/blackjack-scene-hit-narrow.png",
     });
   }
-  await page.mouse.click(214, 430);
+  await page.mouse.click(213, 456);
   await expect(active).toHaveText("19");
   await page.keyboard.press("Alt+Shift+H");
   const ownSeat = page

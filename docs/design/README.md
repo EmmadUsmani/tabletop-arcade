@@ -15,7 +15,7 @@ toward the shore. The frog jumps. A goal sets off fireworks above the houses.
 - **Pool** starts low behind the cue. Hold Space up to one second and release
   for the break. After the break, plan from above and click directly on
   the cloth to aim. V takes you back behind the cue for fine adjustment.
-  Try dragging the tip dot, then pulling back the stick.
+  Drag the red dot on the lower-right cue ball for spin, then pull back the stick.
 - **Blackjack** has one-click stake chips plus exact entry. The lens leans
   toward small tables when it's your decision. Click your cards to hit.
 - **Air hockey** maps the mouse through the camera onto the playing surface.
@@ -42,7 +42,10 @@ rally change and scorer.
 The scenery is built in code on a seeded 480 × 300 canvas. Mountain ridges,
 tiled roofs, cherry branches and reflections are painted once. Water glints
 and lights step at 12.5 Hz. The foreground effects use the same pixel grid.
-Sprites use 72 × 52 cells. Three.js renders independently with a 1.5 DPR cap.
+Sprites use 72 × 52 cells. They are drawn once and cached as PNGs to keep
+them visible when Chrome resets its drawing buffers. Three.js renders
+separately. The DPR cap is 1.25 for continuous hockey and 1.5 for the two
+on-demand scenes.
 Fonts and licenses are in [credits](../credits.md). Sound is unchanged.
 
 ## Decisions and limits
@@ -65,8 +68,15 @@ pool guide options. This branch keeps its existing CPU behaviour and guide.
 
 Screens in [after](after/) are 1440 × 900 CSS pixels. Local WebM clips are
 in the ignored video directory. The pool capture uses device scale 2.
-Review on the target Mac is still needed. Linux headless Chrome is useful
-for judging composition and input, but cannot certify M2 Pro frame rates.
+In three-second samples at 1440 × 900, headless Chrome on the build
+VM averaged 54 animation frames per second at 1× and 53 at 2× in hockey.
+These are short browser measurements. The M2 Pro remains untested.
+
+The build, typecheck, lint and 295 unit tests passed. Browser checks ran in
+batches with a single worker. They cover linked rooms, seat recovery, CPU
+play, card and chip input, cue placement, both hockey control modes and the
+new selector. The selector checks actual sprite pixels. Camera checks allow
+moving water and impact lighting while the view is locked.
 
 ### What changed after playback
 

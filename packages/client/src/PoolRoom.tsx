@@ -482,6 +482,14 @@ export function PoolRoom({
       void act({ type: "pool_place_cue", revision, position: next });
   }
 
+  function aimTip(event: React.PointerEvent<HTMLSpanElement>) {
+    if (disabled || event.buttons !== 1) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const x = (event.clientX - rect.left) / rect.width - 0.5,
+      y = 0.5 - (event.clientY - rect.top) / rect.height;
+    const factor = 100 / Math.max(0.4, Math.hypot(x, y));
+    setTip({ x: Math.trunc(x * factor), y: Math.trunc(y * factor) });
+  }
   function updateTip(axis: "x" | "y", value: number) {
     const other = tip[axis === "x" ? "y" : "x"];
     const limit = Math.floor(Math.sqrt(100 * 100 - other * other));
@@ -731,7 +739,24 @@ export function PoolRoom({
                       </label>
                     </div>
                     <div className="pool-spin">
-                      <span className="pool-spin-ball" aria-hidden="true">
+                      <span
+                        className="pool-spin-ball"
+                        aria-hidden="true"
+                        onPointerDown={(event) => {
+                          event.currentTarget.setPointerCapture(
+                            event.pointerId,
+                          );
+                          aimTip(event);
+                        }}
+                        onPointerMove={(event) => {
+                          if (
+                            event.currentTarget.hasPointerCapture(
+                              event.pointerId,
+                            )
+                          )
+                            aimTip(event);
+                        }}
+                      >
                         <span
                           className="pool-spin-contact"
                           style={{

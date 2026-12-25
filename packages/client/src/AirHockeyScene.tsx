@@ -205,7 +205,7 @@ export default function AirHockeyScene({
   ...props
 }: Parameters<typeof Pieces>[0] & { overhead: boolean }) {
   return (
-    <Canvas camera={{ near: 0.1, far: 12 }} dpr={[1, 1.5]}>
+    <Canvas camera={{ near: 0.1, far: 12 }} dpr={[1, 1.25]}>
       <Camera seat={props.seat} overhead={overhead} />
       <Reflections scale={0.55} />
       <ambientLight intensity={0.42} />

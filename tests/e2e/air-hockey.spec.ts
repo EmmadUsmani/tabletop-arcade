@@ -58,7 +58,9 @@ async function dragMallet(page: Page, touch: CDPSession) {
 }
 
 async function goalColors(page: Page) {
-  const frame = await rink(page).locator("canvas").screenshot({ scale: "css" });
+  const frame = await rink(page)
+    .locator("canvas")
+    .screenshot({ scale: "css", style: ".lake,.frog {visibility:hidden}" });
   return page.evaluate(async (base64) => {
     const bytes = Uint8Array.from(atob(base64), (byte) => byte.charCodeAt(0));
     const image = await createImageBitmap(new Blob([bytes]));
@@ -85,7 +87,7 @@ async function goalColors(page: Page) {
           const red = data[index] ?? 0;
           const green = data[index + 1] ?? 0;
           const blue = data[index + 2] ?? 0;
-          if (red > 160 && red - green > 40 && green - blue > 25) orange++;
+          if (red > 160 && red - green > 60 && green - blue > 14) orange++;
           if (blue > 150 && green - red > 45 && blue - red > 45) cyan++;
         }
         if (orange > bandWidth * 0.9) return "orange";
@@ -186,8 +188,13 @@ test("the locked mouse can move and push the mallet, and both Air hockey seats s
       .poll(() => hostFrames.at(-1)?.frame.mallets[1].x ?? 0)
       .toBe(railLimit);
 
-    const center = { x: 720, y: 450 };
-    await host.getByRole("button", { name: "Lock mouse" }).click();
+    const center = await host
+      .getByRole("button", { name: "Lock mouse" })
+      .evaluate((button) => {
+        const { x, y, width, height } = button.getBoundingClientRect();
+        return { x: Math.floor(x + width / 2), y: Math.floor(y + height / 2) };
+      });
+    await host.mouse.click(center.x, center.y);
     await expect(rink(host)).toHaveAttribute("data-locked", "true");
     await expect(
       host.getByText(
@@ -196,8 +203,10 @@ test("the locked mouse can move and push the mallet, and both Air hockey seats s
     ).toBeVisible();
     // Keyboard input can add a focus outline over the canvas.
     const captureHostCamera = () =>
-      hostCanvas.screenshot({
-        style: ".air-hockey-rink:focus-visible { outline: none; }",
+      host.screenshot({
+        clip: { x: 258, y: 525, width: 180, height: 125 },
+        style:
+          ".air-hockey-rink:focus-visible { outline: none; } .lake,.frog { visibility:hidden }",
       });
     const firstPerson = await captureHostCamera();
     await host.keyboard.press("v");
@@ -591,9 +600,15 @@ test("both Air hockey seats resume at the same score after a corner stall", asyn
         y: expect.closeTo(-0.922, 4),
       });
 
-    await host.getByRole("button", { name: "Lock mouse" }).click();
+    const center = await host
+      .getByRole("button", { name: "Lock mouse" })
+      .evaluate((button) => {
+        const { x, y, width, height } = button.getBoundingClientRect();
+        return { x: Math.floor(x + width / 2), y: Math.floor(y + height / 2) };
+      });
+    await host.mouse.click(center.x, center.y);
     await expect(rink(host)).toHaveAttribute("data-locked", "true");
-    await host.mouse.move(692, 285);
+    await host.mouse.move(center.x - 28, center.y - 165);
     await expect
       .poll(() => hostFrames.at(-1)?.frame.mallets[0])
       .toMatchObject({

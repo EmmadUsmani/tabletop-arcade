@@ -10,6 +10,21 @@ for (const width of [390, 1440]) {
     await expect(
       page.getByRole("button", { name: "Blackjack", exact: true }),
     ).toBeEnabled();
+    const art = page.locator(".rafts img");
+    await expect(art).toHaveCount(3);
+    for (const image of await art.all()) {
+      await expect(image).toBeVisible();
+      await expect
+        .poll(() =>
+          image.evaluate((img: HTMLImageElement) => {
+            const ctx = document.createElement("canvas").getContext("2d");
+            if (!ctx || !img.naturalWidth) return 0;
+            ctx.drawImage(img, 0, 0);
+            return ctx.getImageData(36, 26, 1, 1).data[3];
+          }),
+        )
+        .toBe(255);
+    }
     await page.keyboard.press("ArrowRight");
     await expect(
       page.getByRole("button", { name: "Pool", exact: true }),

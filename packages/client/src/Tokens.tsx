@@ -1,13 +1,18 @@
 import type { RoomGame } from "@tabletop-arcade/shared";
-import { useLayoutEffect, useRef } from "react";
 
 // Hand-placed sprites, drawn in whole texels on a 72 x 52 grid.
-export function Token({ game }: { game: RoomGame | "frog" }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useLayoutEffect(() => {
-    const g = ref.current?.getContext("2d");
-    if (!g) return;
-    g.clearRect(0, 0, 72, 52);
+type Sprite = RoomGame | "frog";
+const sprites = new Map<Sprite, string>();
+
+function sprite(game: Sprite) {
+  const src = sprites.get(game);
+  if (src) return src;
+  const canvas = document.createElement("canvas");
+  canvas.width = 72;
+  canvas.height = 52;
+  const g = canvas.getContext("2d", { willReadFrequently: true });
+  if (!g) return undefined;
+  function draw() {
     const ink = "#22192f",
       paper = "#fff3ce",
       red = "#f5523d",
@@ -144,8 +149,20 @@ export function Token({ game }: { game: RoomGame | "frog" }) {
       ellipse(51, 40, 7, 3, ink);
       box(45, 37, 5, 1, paper);
     }
-  }, [game]);
+  }
+  draw();
+  const url = canvas.toDataURL();
+  sprites.set(game, url);
+  return url;
+}
+
+export function Token({ game }: { game: Sprite }) {
   return (
-    <canvas className={`token ${game}`} width="72" height="52" ref={ref} />
+    <img
+      className={`token ${game}`}
+      src={sprite(game)}
+      alt=""
+      draggable={false}
+    />
   );
 }

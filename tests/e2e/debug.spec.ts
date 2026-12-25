@@ -573,7 +573,11 @@ async function expectPoolPocketHousings(page: Page) {
   await expect(table).toHaveAttribute("data-view", "overhead");
   await expect
     .poll(async () => {
-      const png = await table.locator("canvas").screenshot({ scale: "css" });
+      const png = await table.locator("canvas").screenshot({
+        scale: "css",
+        style:
+          ".lake,.room-view {visibility:hidden} .room-screen{background:black}",
+      });
       return page.evaluate(async (base64) => {
         const bytes = Uint8Array.from(atob(base64), (byte) =>
           byte.charCodeAt(0),
@@ -807,7 +811,9 @@ test("8-ball pool debug presets and a copied invite share the same rack through 
         });
       }
     }
-    await controls.getByRole("button", { name: "Overhead view" }).click();
+    await expect(
+      controls.getByRole("button", { name: "Aim view" }),
+    ).toBeVisible();
     await expectPoolPocketHousings(page);
     if (process.env.UPDATE_SCREENSHOTS === "1") {
       await page.screenshot({
