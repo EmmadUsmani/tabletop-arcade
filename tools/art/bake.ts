@@ -5,6 +5,7 @@ import { carriageArt } from "./carriages";
 import { countryArt } from "./country";
 import { bakeCritters } from "./critters";
 import type { Pixels } from "./pixels";
+import { stationArt } from "./station";
 
 const out = new URL("../../packages/client/public/art/", import.meta.url).pathname;
 const previews = process.env.PREVIEW;
@@ -18,6 +19,7 @@ const jobs: Record<string, () => Pixels> = {
   critters: bakeCritters,
   ...carriageArt,
   ...countryArt,
+  ...stationArt,
 };
 for (const [name, draw] of Object.entries(jobs)) {
   if (only.length && !only.includes(name)) continue;

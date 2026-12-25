@@ -1,5 +1,6 @@
 import {
   type AirHockeyDebugScenario,
+  type AirHockeyDifficulty,
   type AirHockeySeat,
   type AirHockeyView,
   airHockeyFrameSteps,
@@ -16,7 +17,7 @@ import {
   stepAirHockey,
   type Vector2,
 } from "@tabletop-arcade/shared";
-import { AirHockeyCpu } from "./air-hockey-cpu";
+import { AirHockeyCpu, airHockeyCpuLevels } from "./air-hockey-cpu";
 
 const seats = [0, 1] as const;
 
@@ -27,7 +28,7 @@ export class RoomAirHockey {
   private previousTime = 0;
   private backlog = 0;
   private readonly serveDelayTicks: number;
-  private readonly cpus = [new AirHockeyCpu(0), new AirHockeyCpu(1)] as const;
+  private readonly cpus: readonly [AirHockeyCpu, AirHockeyCpu];
   private readonly cpuSeats = new Set<AirHockeySeat>();
   private autoplay = false;
   private speed = 1;
@@ -36,15 +37,17 @@ export class RoomAirHockey {
     private players: AirHockeyView["seats"],
     fastMotion: boolean,
     cpuSeat?: AirHockeySeat,
+    difficulty: AirHockeyDifficulty = "medium",
   ) {
+    const level = airHockeyCpuLevels[difficulty];
+    this.cpus = [new AirHockeyCpu(0, level), new AirHockeyCpu(1, level)];
     this.serveDelayTicks = fastMotion ? 15 : airHockeyStepsPerSecond;
     if (cpuSeat !== undefined) this.cpuSeats.add(cpuSeat);
   }
 
   get frame(): AirHockeyView["frame"] {
-    const { tick, rally, puck, mallets, score, serveTicks, lastGoal, winner } =
-      this.state;
-    return { tick, rally, puck, mallets, score, serveTicks, lastGoal, winner };
+    const { cornerStallTicks: _, ...frame } = this.state;
+    return frame;
   }
 
   get view(): AirHockeyView {

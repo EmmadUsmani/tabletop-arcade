@@ -18,26 +18,26 @@ export type ChipTransfer = {
 };
 
 const duration = {
-  bet: 210,
-  shuffle: 420,
-  blackjack: 340,
-  hit: 240,
-  stand: 260,
-  double: 320,
-  split: 300,
-  "split-deal": 200,
-  bust: 280,
-  reveal: 240,
-  "dealer-hit": 220,
-  payout: 230,
-  push: 210,
-  collect: 210,
-  discard: 620,
+  bet: 380,
+  shuffle: 900,
+  blackjack: 620,
+  hit: 460,
+  stand: 320,
+  double: 560,
+  split: 460,
+  "split-deal": 380,
+  bust: 480,
+  reveal: 620,
+  "dealer-hit": 460,
+  payout: 480,
+  push: 400,
+  collect: 420,
+  discard: 760,
 };
 
 export const blackjackMotionRate = (fast: boolean) => (fast ? 5 : 1);
-export const openingCardFlightMs = 240;
-export const openingCardStaggerMs = 35;
+export const openingCardFlightMs = 420;
+export const openingCardStaggerMs = 130;
 export const chipStaggerMs = 28;
 
 const chipValues = [5000, 1000, 500, 100, 25, 5, 1] as const;

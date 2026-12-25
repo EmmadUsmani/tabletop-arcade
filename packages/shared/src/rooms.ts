@@ -58,6 +58,44 @@ export const roomSettingsSchema = tableRoomSettingsSchema.extend({
   autoStand: z.boolean().default(false),
 });
 
+/** The passengers a player can travel as. */
+export const passengers = [
+  "fox",
+  "bear",
+  "hare",
+  "owl",
+  "cat",
+  "frog",
+  "walrus",
+  "mouse",
+] as const;
+export const passengerSchema = z.enum(passengers);
+export type Passenger = z.infer<typeof passengerSchema>;
+/** What each passenger is called when the computer plays them. */
+export const passengerNames: Record<Passenger, string> = {
+  fox: "Saffron",
+  bear: "Bramble",
+  hare: "Juniper",
+  owl: "Mortimer",
+  cat: "Domino",
+  frog: "Puddle",
+  walrus: "Capt. Brine",
+  mouse: "Pip",
+};
+
+export const emoteSchema = z.enum(["wave", "cheer", "groan", "ponder"]);
+export type Emote = z.infer<typeof emoteSchema>;
+
+export const airHockeyDifficultySchema = z.enum(["easy", "medium", "hard"]);
+export type AirHockeyDifficulty = z.infer<typeof airHockeyDifficultySchema>;
+
+export const poolRoomSettingsSchema = tableRoomSettingsSchema.extend({
+  aimGuide: z.boolean().default(true),
+});
+export const airHockeyRoomSettingsSchema = tableRoomSettingsSchema.extend({
+  difficulty: airHockeyDifficultySchema.default("medium"),
+});
+
 const cpuPersonalitySchema = z.enum(["cautious", "balanced", "bold"]);
 export type CpuPersonality = z.infer<typeof cpuPersonalitySchema>;
 export const cpuPersonalityLabels: Record<CpuPersonality, string> = {
@@ -66,7 +104,11 @@ export const cpuPersonalityLabels: Record<CpuPersonality, string> = {
   bold: "Bold",
 };
 
-const playerFields = { id: playerIdSchema, nickname: nicknameSchema };
+const playerFields = {
+  id: playerIdSchema,
+  nickname: nicknameSchema,
+  look: passengerSchema.default("fox"),
+};
 const humanPlayerSchema = z.strictObject({
   ...playerFields,
   kind: z.literal("human"),
@@ -112,10 +154,12 @@ export const soloSettingsSchema = z.discriminatedUnion("game", [
   z.strictObject({
     game: z.literal("pool"),
     cpuCount: z.int().min(soloCpuCounts.pool.min).max(soloCpuCounts.pool.max),
+    aimGuide: poolRoomSettingsSchema.shape.aimGuide,
   }),
   z.strictObject({
     game: z.literal("air_hockey"),
     cpuCount: z.literal(soloCpuCounts.air_hockey.min),
+    difficulty: airHockeyRoomSettingsSchema.shape.difficulty,
   }),
 ]);
 
@@ -158,14 +202,14 @@ export const roomSnapshotSchema = z.discriminatedUnion("game", [
   }),
   z.strictObject({
     ...snapshotFields,
-    ...tableRoomSettingsSchema.shape,
+    ...poolRoomSettingsSchema.shape,
     game: z.literal("pool"),
     players: z.array(roomPlayerSchema).min(1).max(poolSeatCount.max),
     pool: poolViewSchema.nullable(),
   }),
   z.strictObject({
     ...snapshotFields,
-    ...tableRoomSettingsSchema.shape,
+    ...airHockeyRoomSettingsSchema.shape,
     game: z.literal("air_hockey"),
     players: z.array(roomPlayerSchema).min(1).max(airHockeySeatCount),
     airHockey: airHockeyViewSchema.nullable(),
@@ -176,6 +220,8 @@ export type RoomGame = z.infer<typeof roomGameSchema>;
 export type RoomListing = z.infer<typeof roomListingSchema>;
 export type RoomPlayer = z.infer<typeof roomPlayerSchema>;
 export type TableRoomSettings = z.infer<typeof tableRoomSettingsSchema>;
+export type PoolRoomSettings = z.infer<typeof poolRoomSettingsSchema>;
+export type AirHockeyRoomSettings = z.infer<typeof airHockeyRoomSettingsSchema>;
 export type RoomSettings = z.infer<typeof roomSettingsSchema>;
 export type RoomSnapshot = z.infer<typeof roomSnapshotSchema>;
 export type BlackjackRoomSnapshot = Extract<

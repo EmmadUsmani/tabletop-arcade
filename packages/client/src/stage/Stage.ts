@@ -119,6 +119,10 @@ export type LampRig = {
   angle: number;
   penumbra: number;
   softness: number;
+  lean?: number;
+  /** Radius and brightness of the shade in reflections. */
+  shade?: number;
+  gleam?: number;
 };
 
 /** The table camera, plus how the pixel world should be framed behind it. */
@@ -133,7 +137,8 @@ export class Stage {
   readonly world: World;
   readonly scene = new Scene();
   readonly camera = new PerspectiveCamera(32, 1.6, 0.05, 40);
-  readonly lamp = new SpotLight("#ffd39a", 30, 6, 0.8, 0.7, 2);
+  /** Always three, so that no scene change recompiles a material. */
+  readonly lamps = [0, 1, 2].map(() => new SpotLight("#ffd39a", 0, 6, 0.8, 0.7, 2)) as [SpotLight, SpotLight, SpotLight];
   readonly sun = new DirectionalLight("#ffb45e", 2);
   readonly table: WebGLRenderTarget;
   /** Device pixels per art pixel. */
@@ -177,12 +182,16 @@ export class Stage {
     this.world = new World(this.renderer);
     this.pmrem = new PMREMGenerator(this.renderer);
 
-    this.lamp.castShadow = true;
-    this.lamp.shadow.mapSize.set(2048, 2048);
-    this.lamp.shadow.camera.near = 0.3;
-    this.lamp.shadow.camera.far = 4;
-    this.lamp.shadow.bias = -0.0004;
-    this.lamp.shadow.normalBias = 0.004;
+    for (const [index, lamp] of this.lamps.entries()) {
+      lamp.castShadow = true;
+      lamp.shadow.mapSize.setScalar(index === 0 ? 2048 : 1024);
+      lamp.shadow.camera.near = 0.3;
+      lamp.shadow.camera.far = 4;
+      lamp.shadow.bias = -0.0004;
+      lamp.shadow.normalBias = 0.004;
+      lamp.shadow.autoUpdate = false;
+      this.scene.add(lamp, lamp.target);
+    }
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(2048, 1024);
     this.sun.shadow.bias = -0.0006;
@@ -195,7 +204,7 @@ export class Stage {
     reach.bottom = -1.4;
     reach.near = 0.5;
     reach.far = 9;
-    this.scene.add(this.lamp, this.lamp.target, this.sun, this.sun.target);
+    this.scene.add(this.sun, this.sun.target);
 
     this.table = new WebGLRenderTarget(4, 4, { type: HalfFloatType, samples: 4 });
     const small = () =>
@@ -264,14 +273,26 @@ export class Stage {
     this.sizeTable();
   }
 
-  setLamp(rig: LampRig) {
-    this.lamp.position.copy(rig.at);
-    this.lamp.color.set(rig.color);
-    this.lamp.intensity = rig.intensity;
-    this.lamp.angle = rig.angle;
-    this.lamp.penumbra = rig.penumbra;
-    this.lamp.shadow.radius = rig.softness;
-    this.world.lampAt.copy(rig.at);
+  /** Hangs up to three lamps. The first also lights the pixel carriage. */
+  setLamps(rigs: LampRig[], live = true) {
+    for (const [index, lamp] of this.lamps.entries()) {
+      const rig = rigs[index];
+      lamp.intensity = rig?.intensity ?? 0;
+      lamp.shadow.autoUpdate = !!rig && live;
+      this.world.shades[index]?.set(rig?.at.x ?? 0, rig?.at.z ?? 0, rig?.shade ?? 0.2, rig ? (rig.gleam ?? 11) : 0);
+      if (!rig) continue;
+      lamp.position.copy(rig.at);
+      lamp.target.position.set(rig.at.x + (rig.lean ?? 0), 0, rig.at.z);
+      lamp.color.set(rig.color);
+      lamp.angle = rig.angle;
+      lamp.penumbra = rig.penumbra;
+      lamp.shadow.radius = index === 0 ? rig.softness : rig.softness / 2;
+    }
+    if (rigs[0]) this.world.lampAt.copy(rigs[0].at);
+  }
+
+  refreshShadows() {
+    for (const lamp of this.lamps) lamp.shadow.needsUpdate = true;
   }
 
   /** Points the real sun wherever the window light is coming from. */
@@ -301,7 +322,11 @@ export class Stage {
     if (this.environmentAge > 1 / 15) {
       this.environmentAge = 0;
       world.renderEnvironment(this.view);
-      this.environment = this.pmrem.fromEquirectangular(world.environment.texture, this.environment);
+      this.environment = this.pmrem.fromEquirectangular(
+        world.environment.texture,
+        // The typings ask for a cube target, but this takes its own output back.
+        this.environment as never,
+      );
       this.scene.environment = this.environment.texture;
     }
     this.scene.environmentIntensity = this.environmentStrength;

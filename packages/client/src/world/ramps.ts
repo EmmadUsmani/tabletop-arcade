@@ -298,6 +298,8 @@ export const hours: Record<"noon" | "gold" | "dusk" | "night" | "dawn", Hour> = 
 };
 export type HourName = keyof typeof hours;
 
+const dyed = ["wall", "trim", "drape", "carpet"] as const;
+
 /** Fills one 8×64 RGBA palette for a carriage at a moment between two hours. */
 export function fillPalette(
   out: Uint8Array,
@@ -319,6 +321,12 @@ export function fillPalette(
     }
   };
   for (const [name, tones] of Object.entries(interior)) put(name, tones);
+  // The other two carriages keep their dyes in spare rows, for the platform,
+  // where all three stand in one picture.
+  for (const [bank, other] of (["billiard", "hockey"] as const).entries())
+    for (const [index, name] of dyed.entries())
+      for (const [tone, color] of (carriages[other][name] ?? []).entries())
+        out.set([...color, 255], ((56 + bank * 4 + index) * toneCount + tone) * 4);
   for (const [name, tones] of Object.entries(carriages[carriage])) put(name, tones);
   for (const [name, tones] of Object.entries(hours[from].ramps))
     put(name, tones, hours[to].ramps[name as keyof typeof R]);

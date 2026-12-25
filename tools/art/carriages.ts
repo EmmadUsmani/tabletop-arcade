@@ -245,7 +245,7 @@ function hockeyWall() {
     p.rect(0, y, wallTile, 1, ramp, 5.6, 0, 0.6);
   }
   p.rect(0, 206, wallTile, 58, R.drape, 2.8);
-  for (let x = 0; x < wallTile; x += 8) p.rect(x, 206, 1, 58, R.drape, 1.6);
+  for (let x = 0; x < wallTile; x += 44) p.bevel(x + 3, 212, 38, 46, R.drape, 2.6, 1);
   p.rect(0, 204, wallTile, 2, R.iron, 6, 0, 0.7);
   frame(p, 16, 44, 144, 110, 26, 26, R.iron, [2, 5.6, 6.4, 4.4, 2]);
   frame(p, 16, 44, 144, 110, 26, 26, R.trim, [2.2, 3.4]);
@@ -339,11 +339,10 @@ function floors() {
       p.set(64 + x, y, R.trim, v === 0 || x % 16 === 0 ? 1.6 : 3 + ((Math.floor((y + (flip ? 16 - (x % 16) : x % 16)) / 16) + flip) % 3) * 0.7);
     }
   // Hockey car: speckled lino in big checks.
-  const random = randomFrom(5);
   for (let y = 0; y < 64; y++)
     for (let x = 0; x < 64; x++) {
       const check = (Math.floor(x / 32) + Math.floor(y / 32)) % 2;
-      p.set(128 + x, y, check ? R.carpet : R.cream, (check ? 2.8 : 5) + (random() < 0.06 ? -1 : 0));
+      p.set(128 + x, y, R.carpet, check ? 2.6 : 3.8);
     }
   return p;
 }

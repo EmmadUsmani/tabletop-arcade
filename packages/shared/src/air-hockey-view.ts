@@ -11,6 +11,7 @@ export const airHockeyFrameSchema: z.ZodType<AirHockeyFrame> = z.strictObject({
   tick: z.int().nonnegative(),
   rally: z.int().nonnegative(),
   puck: airHockeyVectorSchema,
+  velocity: airHockeyVectorSchema,
   mallets: z.tuple([airHockeyVectorSchema, airHockeyVectorSchema]).readonly(),
   score: z.tuple([score, score]).readonly(),
   serveTicks: z.int().nonnegative(),

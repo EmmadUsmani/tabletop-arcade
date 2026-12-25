@@ -10,9 +10,9 @@ import {
   wagerPieces,
 } from "@tabletop-arcade/shared";
 import { describe, expect, it } from "vitest";
-import { cardLayout, sourceCardKey } from "./blackjackLayout";
 import { blackjackSounds } from "./blackjackSounds";
 import { BlackjackUpdates } from "./blackjackUpdates";
+import { cardLayout, sourceKey } from "./scenes/blackjackLayout";
 
 type Player = BlackjackView["players"][number];
 type Hand = Player["hands"][number];
@@ -222,7 +222,7 @@ describe("blackjack table animations", () => {
     expect(split?.kind).toBe("split");
     if (!split) throw new Error("Missing split step");
     expect(
-      cardLayout(split.after).map((pose) => sourceCardKey(pose, split)),
+      cardLayout(split.after, "Rae").map((pose) => sourceKey(pose, split)),
     ).toEqual([
       "Rae:0:0",
       "Rae:0:1",
@@ -304,7 +304,9 @@ describe("blackjack table animations", () => {
     const double = steps[0];
     if (!double) throw new Error("Missing double step");
     expect(
-      cardLayout(double.after).find(({ key }) => key === "Rae:0:2")?.angle,
+      cardLayout(double.after, "Rae").find(
+        ({ key }) => key === "Rae:0:2",
+      )?.turn,
     ).toBe(Math.PI / 2);
     expect(steps[4]?.transfers).toMatchObject([
       { from: "wager", to: "stack", amount: 20 },
@@ -314,7 +316,7 @@ describe("blackjack table animations", () => {
     expect(swept?.before.players).toEqual(after.players);
     expect(swept?.after.phase).toBe("clearing");
     const finished = { ...after, phase: "finished" } as const;
-    expect(cardLayout(tableOnArrival(finished))).toEqual([]);
+    expect(cardLayout(tableOnArrival(finished), "Rae")).toEqual([]);
     expect(tableOnArrival(finished).standings).toEqual(after.standings);
   });
 

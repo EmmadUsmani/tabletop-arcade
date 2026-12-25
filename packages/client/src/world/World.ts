@@ -31,6 +31,8 @@ import { type CarriageName, fillPalette, type HourName, hours, rampCount, toneCo
 export type WorldView = {
   /** Flat views show the side wall square on. Deep views look along the car. */
   deep: boolean;
+  /** 0 to 1: how far a flat view has dissolved into a deep one. */
+  depth?: number;
   eye: Vector3;
   yaw: number;
   pitch: number;
@@ -41,6 +43,8 @@ export type WorldView = {
   wallTop: number;
   /** Screen row (from the top) where the scenery strips end. */
   land: number;
+  /** Deep views: how far to lift the horizon, so the windows show the view. */
+  horizon?: number;
   /** Extra downward shift of the whole flat picture, for camera moves. */
   shiftX: number;
   shiftY: number;
@@ -67,6 +71,8 @@ export type SpriteDraw = {
   scale?: number;
   /** Swaps one ramp for another, for example a coat colour. */
   swap?: [number, number];
+  /** Uses the dyes of the second (1) or third (2) carriage. */
+  bank?: 0 | 1 | 2;
 };
 
 const common = /* glsl */ `
@@ -108,6 +114,7 @@ ${common}
 uniform int uMode;
 uniform vec2 uRes;
 uniform bool uDeep;
+uniform float uDepth;
 uniform vec3 uEye;
 uniform vec2 uTurn;
 uniform float uFocal;
@@ -130,6 +137,7 @@ uniform float uClock;
 uniform vec4 uOrb; // sun or moon: column, row, radius, tone
 uniform float uTunnel;
 uniform float uRain;
+uniform vec4 uEnvLamps[3]; // x, z, radius, power, hung at the lamp's height
 uniform vec4 uTableBox; // half width, half depth of the table on the floor, z centre
 out vec4 outColor;
 
@@ -192,8 +200,14 @@ vec4 rain(ivec2 px, vec4 color) {
   return color;
 }
 
-vec4 art(sampler2D sheet, ivec2 at, vec3 p, vec3 face, vec3 side, float beamAmount, ivec2 ditherAt, out bool hole) {
-  vec3 t = texelFetch(sheet, at, 0).rgb * 255.0;
+int smaller(float scale, float distance, float facing) {
+  // Which redrawn size fits: how many texels one screen pixel covers.
+  float texels = scale * distance / uFocal / max(0.12, facing);
+  return clamp(int(floor(log2(max(1.0, texels)) + 0.62)), 0, 4);
+}
+
+vec4 art(sampler2D sheet, ivec2 at, int lod, vec3 p, vec3 face, vec3 side, float beamAmount, ivec2 ditherAt, out bool hole) {
+  vec3 t = texelFetch(sheet, at >> lod, lod).rgb * 255.0;
   int ramp = int(t.r + 0.5);
   hole = ramp == 0;
   if (hole) return vec4(0.0);
@@ -202,39 +216,41 @@ vec4 art(sampler2D sheet, ivec2 at, vec3 p, vec3 face, vec3 side, float beamAmou
   float packed = floor(t.b + 0.5);
   vec2 n = (vec2(floor(packed / 16.0), mod(packed, 16.0)) - 8.0) / 7.0;
   vec3 normal = normalize(face * sqrt(max(0.15, 1.0 - dot(n, n))) + side * n.x + vec3(0.0, 1.0, 0.0) * n.y);
-  return ink(ramp, tone + lightTone(p, normal, beamAmount) + bayer(ditherAt) * 0.95);
+  return ink(ramp, tone + lightTone(p, normal, beamAmount) + bayer(ditherAt) * 0.7);
 }
 
-vec4 floorAt(vec3 p, float beamAmount) {
+vec4 floorAt(vec3 p, float beamAmount, int lod, ivec2 ditherAt) {
   ivec2 at = ivec2(floor(p.xz * 46.0));
   ivec2 cell = ivec2(((at.x % 64) + 64) % 64 + uFloorCell * 64, ((at.y % 64) + 64) % 64);
-  vec3 t = texelFetch(uFloor, cell, 0).rgb * 255.0;
+  vec3 t = texelFetch(uFloor, cell >> lod, lod).rgb * 255.0;
   vec2 d = max(abs(p.xz - vec2(0.0, uTableBox.z)) - uTableBox.xy, 0.0);
   float shade = 1.0 - smoothstep(0.0, 0.75, length(d));
-  return ink(int(t.r + 0.5), t.g / 32.0 + lightTone(p, vec3(0.0, 1.0, 0.0), beamAmount) - shade * 3.4 + bayer(at) * 0.95);
+  return ink(int(t.r + 0.5), t.g / 32.0 + lightTone(p, vec3(0.0, 1.0, 0.0), beamAmount) - shade * 3.4 + bayer(ditherAt) * 0.8);
 }
 
 void main() {
   ivec2 px = ivec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
-  bool hole;
-  if (uMode == 0 && !uDeep) {
+  bool hole = false;
+  bool deep = uDeep && uDepth > bayer(px) + 0.5;
+  if (uMode == 0 && !deep) {
     ivec2 at = px + ivec2(floor(uShift + 0.5));
     int fromCenter = at.x - int(uRes.x) / 2;
     int row = at.y - int(uFlat.y);
     int column = fromCenter + int(uFlat.x);
+    if (uWallTiles < 0.5) { outColor = country(at, fromCenter, 1.0); return; }
     float width = uWallTiles * 176.0;
     vec3 p = vec3(float(fromCenter) / uWallScale, uWallTopY - float(row) / uWallScale, uBoxMin.z);
     if (row < 0) { outColor = ink(7, 2.4 + lightTone(p, vec3(0.0, -0.4, 0.9), 0.0) + bayer(at) * 0.95); return; }
     if (row < 264) {
       ivec2 wall = ivec2(((column % int(width)) + int(width)) % int(width), row);
-      vec4 color = art(uWall, wall, p, vec3(0.0, 0.0, 1.0), vec3(1.0, 0.0, 0.0), 0.0, at, hole);
+      vec4 color = art(uWall, wall, 0, p, vec3(0.0, 0.0, 1.0), vec3(1.0, 0.0, 0.0), 0.0, at, hole);
       outColor = hole ? rain(at, country(at, fromCenter, 1.0)) : color;
       return;
     }
     float down = float(row - 264) + 14.0;
     float depth = 14.0 / down;
     vec3 f = vec3(float(fromCenter) / uWallScale * depth, uBoxMin.y, uBoxMin.z + (1.0 - depth) * 3.6);
-    outColor = floorAt(f, 0.0);
+    outColor = floorAt(f, 0.0, 0, at);
     return;
   }
 
@@ -256,19 +272,18 @@ void main() {
   float t = min(far.x, min(far.y, far.z));
   vec3 p = eye + dir * t;
   vec4 color;
-  float horizonRow = uMode == 1 ? uRes.y * 0.5 : uRes.y * 0.5 - tan(uTurn.y) * uFocal - uShift.y;
   if (t == far.y) {
-    if (dir.y < 0.0) color = floorAt(p, windowBeam(p));
+    if (dir.y < 0.0) color = floorAt(p, windowBeam(p), smaller(46.0, t, sqrt(-dir.y)), px);
     else {
       // Ceiling ribs, with a strip light down the middle of the hockey car.
       int rib = int(floor(p.x * 40.0));
       float tone = (((rib % 28) + 28) % 28) < 2 ? 2.4 : 4.2;
-      color = ink(7, tone + lightTone(p, vec3(0.0, -1.0, 0.0), 0.0) + bayer(ivec2(floor(p.xz * 40.0))) * 0.95);
+      color = ink(7, tone + lightTone(p, vec3(0.0, -1.0, 0.0), 0.0) + bayer(px) * 0.8);
     }
   } else if (t == far.x && uHasEnd) {
     float s = sign(dir.x);
     ivec2 at = ivec2(int(floor(p.z * uEndScale * s)) + 240, int(floor((uWallTopY - p.y) * uEndScale)));
-    color = art(uEnd, clamp(at, ivec2(0), ivec2(479, 263)), p, vec3(-s, 0.0, 0.0), vec3(0.0, 0.0, s), windowBeam(p) * 0.6, at, hole);
+    color = art(uEnd, clamp(at, ivec2(0), ivec2(479, 263)), smaller(uEndScale, t, 1.0), p, vec3(-s, 0.0, 0.0), vec3(0.0, 0.0, s), windowBeam(p) * 0.6, px, hole);
   } else {
     float s = t == far.z ? (dir.z < 0.0 ? 1.0 : -1.0) : 1.0;
     float along = t == far.z ? p.x * s : p.z;
@@ -276,12 +291,14 @@ void main() {
     int width = int(uWallTiles) * 176;
     ivec2 at = ivec2(int(floor(along * uWallScale)) + int(uFlat.x), int(floor((uWallTopY - p.y) * uWallScale)));
     ivec2 wall = ivec2(((at.x % width) + width) % width, clamp(at.y, 0, 263));
-    color = art(uWall, wall, p, face, vec3(s, 0.0, 0.0), dir.z > 0.0 ? windowBeam(p) * 0.8 : 0.0, at, hole);
+    color = art(uWall, wall, smaller(uWallScale, t, abs(dot(dir, face))), p, face, vec3(s, 0.0, 0.0), dir.z > 0.0 ? windowBeam(p) * 0.8 : 0.0, px, hole);
     if (hole) {
-      ivec2 view = ivec2(px.x, px.y - int(horizonRow) + int(uFlat.z) - 58);
-      int column = uMode == 1 ? int(atan(dir.x, -dir.z) * 260.0) : int(gl_FragCoord.x) - int(uRes.x) / 2;
-      if (uMode == 1) view.y = int(uFlat.z) - 58 - int(dir.y * 150.0);
-      color = country(view, column, uDeep && column < 0 ? -1.0 : 1.0);
+      // The country is anchored to the world, so it holds still when the
+      // camera turns and streams past on both sides when it looks ahead.
+      float reach = uMode == 1 ? 260.0 : uFocal;
+      int column = int(floor(atan(dir.x, abs(dir.z)) * reach));
+      int row = int(uFlat.z) - 58 - int(uFlat.w) - int(floor(dir.y / length(dir.xz) * reach));
+      color = country(ivec2(column, row), column, 1.0);
       color = rain(ivec2(gl_FragCoord.xy), color);
     }
   }
@@ -289,6 +306,13 @@ void main() {
     vec3 linear = pow(color.rgb, vec3(2.2));
     float glow = max(color.r, max(color.g, color.b));
     linear *= hole ? 1.5 + 2.6 * uBeamPower : 0.55 + smoothstep(0.85, 1.0, glow) * 5.0;
+    // The lit underside of each shade, so that lacquer and brass reflect it.
+    if (dir.y > 0.0)
+      for (int i = 0; i < 3; i++) {
+        vec3 q = eye + dir * ((uLampAt.y - eye.y) / dir.y);
+        float d = length(q.xz - uEnvLamps[i].xy);
+        linear += vec3(1.0, 0.82, 0.56) * uEnvLamps[i].w * (1.0 - smoothstep(uEnvLamps[i].z * 0.8, uEnvLamps[i].z, d));
+      }
     outColor = vec4(linear, 1.0);
     return;
   }
@@ -330,10 +354,16 @@ void main() {
   int ramp = int(t.r + 0.5);
   ivec2 px = ivec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
   if (ramp == 0 || vLook.y <= bayer(px) + 0.5) discard;
-  int from = int(vLook.w) / 64; int to = int(vLook.w) % 64;
+  int code = int(vLook.w);
+  int bank = code / 4096; code = code % 4096;
+  int from = code / 64; int to = code % 64;
   if (from > 0 && ramp == from) ramp = to;
+  if (bank > 0) {
+    int dye = ramp == 4 ? 0 : ramp == 5 ? 1 : ramp == 6 ? 2 : ramp == 10 ? 3 : -1;
+    if (dye >= 0) ramp = 52 + bank * 4 + dye;
+  }
   float tone = t.g / 32.0 + vLook.z;
-  if (vAt.w > 0.5 || ramp >= 32) { outColor = ink(ramp, tone); return; }
+  if (vAt.w > 0.5 || (ramp >= 32 && ramp < 56)) { outColor = ink(ramp, tone); return; }
   float packed = floor(t.b + 0.5);
   vec2 n = (vec2(floor(packed / 16.0), mod(packed, 16.0)) - 8.0) / 7.0;
   if (vLook.x > 0.5) n.x = -n.x;
@@ -343,7 +373,7 @@ void main() {
   float rim = pow(1.0 - nz, 1.6) * max(0.0, 0.55 + 0.45 * sign(-uBeamDir.x) * n.x + 0.3 * n.y);
   float b = windowBeam(vec3(p.x, max(p.y, 0.2), p.z)) * rim * 2.6;
   tone += lightTone(p, normalize(vec3(n, nz + 0.05)), b);
-  outColor = ink(ramp, tone + bayer(px) * 0.22);
+  outColor = ink(ramp, tone + bayer(px) * 0.16);
 }
 `;
 
@@ -370,6 +400,8 @@ export class World {
   readonly fillColor = new Color();
   readonly scroll = new Vector4();
   readonly orb = new Vector4(120, 60, 0, 7);
+  /** Lamp shades as the table sees them: x, z, radius and brightness. */
+  readonly shades = [new Vector4(0, 0, 0.2, 0), new Vector4(0, 0, 0.2, 0), new Vector4(0, 0, 0.2, 0)];
   readonly tableBox = new Vector4(1.5, 0.8, 0, 0);
   readonly boxMin = new Vector3(-6, -0.8, -1.9);
   readonly boxMax = new Vector3(6, 1.6, 1.9);
@@ -395,7 +427,7 @@ export class World {
       new WebGLRenderTarget(4, 4, { magFilter: NearestFilter, minFilter: NearestFilter, depthBuffer: false });
     this.back = target();
     this.front = target();
-    this.environment = new WebGLRenderTarget(256, 128, {
+    this.environment = new WebGLRenderTarget(512, 256, {
       type: HalfFloatType,
       magFilter: LinearFilter,
       minFilter: LinearFilter,
@@ -421,6 +453,7 @@ export class World {
         uRes: { value: new Vector2() },
         uMode: { value: 0 },
         uDeep: { value: false },
+        uDepth: { value: 1 },
         uEye: { value: new Vector3() },
         uTurn: { value: new Vector2() },
         uFocal: { value: 500 },
@@ -443,6 +476,7 @@ export class World {
         uOrb: { value: this.orb },
         uTunnel: { value: 0 },
         uRain: { value: 0 },
+        uEnvLamps: { value: this.shades },
         uTableBox: { value: this.tableBox },
       },
     });
@@ -487,6 +521,13 @@ export class World {
     (this.shared.uRes as { value: Vector2 }).value.set(width, height);
   }
 
+  /** No walls at all: the country fills the picture. */
+  undress(country: Country) {
+    this.uniform("uWallTiles").value = 0;
+    this.uniform("uCountry").value = country.texture;
+    beam.uBeamTrees.value = country.trees;
+  }
+
   dress(art: { wall: Sheet; end?: Sheet; floor: Sheet; floorCell: number; country: Country }) {
     this.uniform("uWall").value = art.wall.texture;
     this.uniform("uWallTiles").value = art.wall.width / 176;
@@ -519,10 +560,11 @@ export class World {
     this.uniform("uTunnel").value = this.tunnel > 0.5 ? 1 : 0;
     this.uniform("uRain").value = this.rain;
     this.uniform("uDeep").value = view.deep;
+    this.uniform("uDepth").value = view.depth ?? 1;
     (this.uniform("uEye").value as Vector3).copy(view.eye);
     (this.uniform("uTurn").value as Vector2).set(view.yaw, view.pitch);
     this.uniform("uFocal").value = view.focal;
-    (this.uniform("uFlat").value as Vector4).set(view.wallCenter, view.wallTop, view.land, 0);
+    (this.uniform("uFlat").value as Vector4).set(view.wallCenter, view.wallTop, view.land, view.horizon ?? 0);
     (this.uniform("uShift").value as Vector2).set(view.shiftX, view.shiftY);
     this.uniform("uWallScale").value = this.wallScale;
     this.uniform("uWallTopY").value = this.wallTopY;
@@ -533,10 +575,13 @@ export class World {
   renderEnvironment(view: WorldView) {
     this.update({ ...view, deep: true, eye: new Vector3(0, 0.12, 0) });
     this.uniform("uMode").value = 1;
+    const tiles = this.uniform("uWallTiles").value;
+    this.uniform("uWallTiles").value = 2;
     (this.uniform("uRes").value as Vector2).set(this.environment.width, this.environment.height);
     this.renderer.setRenderTarget(this.environment);
     this.renderer.render(this.roomScene, this.camera);
     this.uniform("uMode").value = 0;
+    this.uniform("uWallTiles").value = tiles;
   }
 
   render(view: WorldView) {
@@ -571,7 +616,7 @@ export class World {
         rect.setXYZW(n, s.x, s.y, s.w * scale, s.h * scale);
         cell.setXYZW(n, s.u, s.v, s.w, s.h);
         at.setXYZW(n, s.at?.x ?? 0, s.at?.y ?? 0, s.at?.z ?? 0, s.unlit || !s.at ? 1 : 0);
-        look.setXYZW(n, s.flip ? 1 : 0, s.fade ?? 1.1, s.lift ?? 0, s.swap ? s.swap[0] * 64 + s.swap[1] : 0);
+        look.setXYZW(n, s.flip ? 1 : 0, s.fade ?? 1.1, s.lift ?? 0, (s.swap ? s.swap[0] * 64 + s.swap[1] : 0) + (s.bank ?? 0) * 4096);
       }
       for (const attribute of this.attributes) attribute.needsUpdate = true;
       this.spriteMesh.geometry.instanceCount = end - start;

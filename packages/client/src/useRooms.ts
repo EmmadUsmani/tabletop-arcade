@@ -1,5 +1,6 @@
 import {
   debugWebSocketPath,
+  type Emote,
   type PoolShot,
   type RoomError,
   type RoomListing,
@@ -89,7 +90,12 @@ function readInitialRoom(seatKey: string) {
   };
 }
 
-export function useRooms(debug: boolean) {
+export function useRooms(
+  debug: boolean,
+  onEmote?: (playerId: string, emote: Emote) => void,
+) {
+  const heard = useRef(onEmote);
+  heard.current = onEmote;
   const seatKey = debug ? "tabletop-arcade-debug-seat" : "tabletop-arcade-seat";
   const [initial] = useState(() => readInitialRoom(seatKey));
   const [connection, setConnection] = useState<ConnectionStatus>("connecting");
@@ -174,6 +180,16 @@ export function useRooms(debug: boolean) {
         ?.request({ type: "pool_aim", revision, shot })
         .catch(() => {});
     }
+  }, []);
+
+  const emote = useCallback((emote: Emote) => {
+    void transport.current
+      ?.request({ type: "emote", emote })
+      .then((reply) => {
+        if (reply.type === "player_emoted")
+          heard.current?.(reply.playerId, reply.emote);
+      })
+      .catch(() => {});
   }, []);
 
   const act = useCallback(
@@ -307,6 +323,10 @@ export function useRooms(debug: boolean) {
             }
             break;
           }
+          case "player_emoted":
+            if (latestMembership.current?.room.code === message.code)
+              heard.current?.(message.playerId, message.emote);
+            break;
           case "seat_replaced":
             clearSeat();
             setNotice("This seat is now open in another tab.");
@@ -329,6 +349,7 @@ export function useRooms(debug: boolean) {
     browserError,
     busy,
     connection,
+    emote,
     invite,
     localTimeForServerTime,
     membership,

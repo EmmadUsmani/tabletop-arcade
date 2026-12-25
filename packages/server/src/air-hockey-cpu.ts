@@ -1,4 +1,5 @@
 import {
+  type AirHockeyDifficulty,
   type AirHockeySeat,
   type AirHockeyState,
   airHockeyStepsPerSecond,
@@ -8,12 +9,12 @@ import {
   type Vector2,
 } from "@tabletop-arcade/shared";
 
-const medium = {
-  reactionSteps: 12,
-  openingWaitSteps: 36,
-  topSpeed: 2.55,
-  aimError: 0.028,
-};
+/** Every level is the same player with different reflexes and aim. */
+export const airHockeyCpuLevels = {
+  easy: { reactionSteps: 21, openingWaitSteps: 60, topSpeed: 1.45, aimError: 0.06 },
+  medium: { reactionSteps: 12, openingWaitSteps: 36, topSpeed: 2.55, aimError: 0.028 },
+  hard: { reactionSteps: 6, openingWaitSteps: 24, topSpeed: 3.3, aimError: 0.012 },
+} as const satisfies Record<AirHockeyDifficulty, object>;
 
 const back = airHockeyTable.length / 2 - airHockeyTable.malletRadius;
 const sideRail = airHockeyTable.width / 2 - airHockeyTable.puckRadius;
@@ -29,7 +30,7 @@ export class AirHockeyCpu {
 
   constructor(
     readonly seat: AirHockeySeat,
-    private readonly difficulty = medium,
+    private readonly difficulty: (typeof airHockeyCpuLevels)[AirHockeyDifficulty] = airHockeyCpuLevels.medium,
   ) {}
 
   reset() {

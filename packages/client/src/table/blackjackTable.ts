@@ -1,30 +1,22 @@
-import { CanvasTexture, CylinderGeometry, Group, Mesh, SRGBColorSpace, Vector2 } from "three";
+import {
+  BoxGeometry,
+  CanvasTexture,
+  Color,
+  CylinderGeometry,
+  ExtrudeGeometry,
+  Group,
+  Mesh,
+  MeshPhysicalMaterial,
+  Shape,
+  SRGBColorSpace,
+  Vector2,
+} from "three";
 import { lacquer, matte, surface, tiled, underWindows } from "../stage/materials";
-import { MeshPhysicalMaterial, Color } from "three";
 import { drawSuit } from "./cards";
 import { arcProfile, panel, roundedPath, sweep } from "./shapes";
 
 /** Size of the cloth in metres. The dealer stands at the far (negative z) side. */
 export const cloth = { width: 2.9, depth: 1.34, radius: 0.6 };
-/** Seat 0 is you, at the near rail. The others sit along the far side. */
-export const youSpot = { x: 0, z: 0.36 };
-const farSpots: [number, number, number][] = [
-  // x, z, turn towards the middle
-  [0.62, -0.3, -0.08],
-  [-0.62, -0.3, 0.08],
-  [1.02, -0.2, -0.2],
-  [-1.02, -0.2, 0.2],
-  [1.27, 0.1, -0.62],
-  [-1.27, 0.1, 0.62],
-];
-export function farSpot(index: number) {
-  const [x, z, turn] = farSpots[index % farSpots.length] as [number, number, number];
-  return { x, z, turn };
-}
-export const dealerSpot = { x: 0, z: -0.42 };
-export const shoeSpot = { x: 0.36, z: -0.52 };
-export const discardSpot = { x: -0.36, z: -0.52 };
-
 export function clothMaterial(color: string, print?: CanvasTexture, sheen = 0.5) {
   const material = new MeshPhysicalMaterial({
     color: print ? "#ffffff" : color,
@@ -107,30 +99,23 @@ function printCloth() {
       at += widths[i] as number;
     }
   };
-  curved("BLACKJACK PAYS 3 TO 2", 0.085, 2.6, 0.03, gold, 0.014);
-  curved("DEALER STANDS ON ALL 17s", 0.036, 2.6, 0.108, pale, 0.009);
+  curved("BLACKJACK PAYS 3 TO 2", 0.062, 2.6, -0.075, gold, 0.011);
+  curved("DEALER STANDS ON ALL 17s", 0.03, 2.6, -0.014, pale, 0.008);
   for (const side of [-1, 1])
     for (const [k, suit] of (["spades", "hearts", "clubs", "diamonds"] as const).entries()) {
       c.fillStyle = gold;
-      drawSuit(c, suit, side * (0.76 + k * 0.066), -0.032 - k * 0.012, 0.036, side * -0.2);
+      drawSuit(c, suit, side * (0.3 + k * 0.07), 0.155 - k * 0.006, 0.036, side * -0.1);
     }
-  // Betting circles: one for you, one for each seat opposite.
-  const circle = (x: number, z: number, r: number) => {
-    c.strokeStyle = gold;
-    c.lineWidth = 0.006;
-    c.beginPath();
-    c.arc(x, z, r, 0, 7);
-    c.stroke();
-    c.lineWidth = 0.002;
-    c.beginPath();
-    c.arc(x, z, r - 0.011, 0, 7);
-    c.stroke();
-  };
-  circle(0, 0.235, 0.062);
-  for (let i = 0; i < 6; i++) {
-    const { x, z, turn } = farSpot(i);
-    circle(x + Math.sin(turn) * 0.135, z + Math.cos(turn) * 0.135, 0.044);
-  }
+  // Your betting circle. The others move with the number of players.
+  c.strokeStyle = gold;
+  c.lineWidth = 0.006;
+  c.beginPath();
+  c.arc(0, 0.155, 0.066, 0, 7);
+  c.stroke();
+  c.lineWidth = 0.002;
+  c.beginPath();
+  c.arc(0, 0.155, 0.055, 0, 7);
+  c.stroke();
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
   texture.anisotropy = 16;
@@ -210,5 +195,32 @@ export function buildBlackjackTable() {
     well.position.set(x, 0.0107, z);
     add(well, false);
   }
+  return group;
+}
+
+/** The dealing shoe: a lacquered wedge with a brass lip. */
+export function buildShoe() {
+  const group = new Group();
+  const black = lacquer({ color: "#1d1519", roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.08 });
+  const profile = new Shape();
+  profile.moveTo(-0.17, 0).lineTo(0.085, 0).lineTo(0.085, 0.022).lineTo(0.04, 0.042).lineTo(-0.15, 0.115).lineTo(-0.17, 0.112).closePath();
+  for (const side of [-1, 1]) {
+    const wall = new Mesh(new ExtrudeGeometry(profile, { depth: 0.008, bevelEnabled: true, bevelSize: 0.002, bevelThickness: 0.002, bevelSegments: 2 }), black);
+    wall.position.z = side * 0.058 - 0.004;
+    wall.castShadow = wall.receiveShadow = true;
+    group.add(wall);
+  }
+  const lid = new Mesh(new BoxGeometry(0.2, 0.006, 0.112), black);
+  lid.position.set(-0.06, 0.084, 0);
+  lid.rotation.z = -0.366;
+  const front = new Mesh(new BoxGeometry(0.006, 0.026, 0.112), brass());
+  front.position.set(0.084, 0.013, 0);
+  for (const mesh of [lid, front]) {
+    mesh.castShadow = mesh.receiveShadow = true;
+    group.add(mesh);
+  }
+  group.scale.setScalar(0.86);
+  group.position.set(0.42, 0, -0.545);
+  group.rotation.y = Math.PI + 0.62 - 0.12;
   return group;
 }

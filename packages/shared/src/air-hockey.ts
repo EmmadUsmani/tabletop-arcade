@@ -12,7 +12,7 @@ export type AirHockeySeat = 0 | 1;
 export const airHockeySeatCount = 2;
 export const airHockeyStepsPerSecond = 60;
 export const airHockeyStepMs = 1_000 / airHockeyStepsPerSecond;
-export const airHockeyFrameSteps = 3;
+export const airHockeyFrameSteps = 2;
 export const airHockeyWinningScore = 7;
 export const airHockeyPushSteps = 6;
 export const airHockeyPushCooldownSteps = 20;
@@ -52,6 +52,8 @@ export interface AirHockeyFrame {
   readonly tick: number;
   readonly rally: number;
   readonly puck: Vector2;
+  /** Lets each client carry the puck forward between frames. */
+  readonly velocity: Vector2;
   readonly mallets: readonly [Vector2, Vector2];
   readonly score: readonly [number, number];
   readonly serveTicks: number;
@@ -60,7 +62,6 @@ export interface AirHockeyFrame {
 }
 
 export interface AirHockeyState extends AirHockeyFrame {
-  readonly velocity: Vector2;
   readonly cornerStallTicks: number;
 }
 
