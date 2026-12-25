@@ -263,18 +263,6 @@ export function Boarding({
             </div>
           </Pin>
         ))}
-      {host && !full && (
-        <Pin name="empty" className="invite-pin">
-          <Button
-            kind="plain"
-            className="small"
-            disabled={disabled}
-            onClick={() => act({ type: "add_cpu" })}
-          >
-            + Add a CPU
-          </Button>
-        </Pin>
-      )}
       <aside className="stub" aria-label="Your ticket">
         <span className="ticket-line">{roomGameLabels[room.game]}</span>
         <span className="stub-label">Ticket no.</span>
@@ -392,22 +380,32 @@ export function Boarding({
                     : `${room.players.length} aboard`
                   : "Send the link, or add a CPU"}
             </p>
-            <Button
-              kind="go"
-              disabled={disabled || !ready}
-              onClick={() =>
-                act({
-                  type:
-                    room.game === "blackjack"
-                      ? "start_blackjack"
-                      : room.game === "pool"
-                        ? "start_pool"
-                        : "start_air_hockey",
-                })
-              }
-            >
-              Depart
-            </Button>
+            <div className="bar-actions">
+              {!full && (
+                <Button
+                  disabled={disabled}
+                  onClick={() => act({ type: "add_cpu" })}
+                >
+                  + Add a CPU
+                </Button>
+              )}
+              <Button
+                kind="go"
+                disabled={disabled || !ready}
+                onClick={() =>
+                  act({
+                    type:
+                      room.game === "blackjack"
+                        ? "start_blackjack"
+                        : room.game === "pool"
+                          ? "start_pool"
+                          : "start_air_hockey",
+                  })
+                }
+              >
+                Depart
+              </Button>
+            </div>
           </>
         ) : (
           <p className="caption">

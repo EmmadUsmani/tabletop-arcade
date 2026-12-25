@@ -743,11 +743,6 @@ input[type="range"]::-webkit-slider-thumb {
   margin: calc(var(--px) * -2) calc(var(--px) * -4) calc(var(--px) * -1) 0;
   padding: 0 calc(var(--px) * 4);
 }
-.invite-pin .btn {
-  position: absolute;
-  transform: translate(-50%, -50%);
-}
-
 .total-pin {
   z-index: 2;
 }

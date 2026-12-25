@@ -964,14 +964,9 @@ export class PoolScene extends CarriageScene<PoolRoomSnapshot> {
       theatre.pin(
         `seat:${player.id}`,
         actor?.x ?? 0,
-        (actor?.y ?? 0) - 98,
-        !!actor && actor.present > 0.3 && actor.y > 90 && this.dip < 0.5,
+        (actor?.y ?? 0) + 34,
+        !!actor && actor.present > 0.3,
       );
-    }
-    const count = this.others().length;
-    if (count < 5) {
-      const p = stage.project(temp.set(count === 0 ? 0 : -0.62, 0.25, -1.12));
-      theatre.pin("empty", p.x, p.y - 14, this.room.status === "waiting");
     }
     const from = this.placing ? this.spot : this.cueBall;
     if (from) {

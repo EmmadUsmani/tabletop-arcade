@@ -76,6 +76,25 @@ test("a public train is listed, joined by ticket number, and fills up", async ({
   await third.close();
 });
 
+test("a host seats a CPU, sends it home and seats another", async ({
+  page,
+}) => {
+  for (const car of ["Pool", "Air hockey"] as const) {
+    await page.goto("about:blank");
+    await page.addInitScript(() => sessionStorage.clear());
+    await openCarriage(page, car, "Rae");
+    const add = page.getByRole("button", { name: "Add a CPU" });
+    const depart = page.getByRole("button", { name: "Depart" });
+    await expect(depart).toBeDisabled();
+    await add.click();
+    await expect(depart).toBeEnabled();
+    await page.getByRole("button", { name: /^Remove / }).click();
+    await expect(depart).toBeDisabled();
+    await add.click();
+    await expect(depart).toBeEnabled();
+  }
+});
+
 test("with the aim guide off nobody sees a guide", async ({
   page,
   browser,

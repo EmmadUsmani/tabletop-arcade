@@ -104,8 +104,8 @@ function Announcement({ summary }: { summary: PoolShotSummary }) {
         {foul
           ? `Foul · ${fouls[foul]}`
           : potted.length
-            ? `${summary.shooter} pots ${potted.length > 1 ? potted.length : ""}`
-            : `${summary.shooter} misses`}
+            ? `${summary.shooter} pots ${potted.length > 1 ? potted.length : "one"}`
+            : `${summary.shooter} pots nothing`}
       </strong>
       {potted.length > 0 && (
         <span className="rack-balls">

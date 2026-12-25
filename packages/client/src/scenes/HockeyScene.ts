@@ -430,14 +430,14 @@ export class HockeyScene extends CarriageScene<AirHockeyRoomSnapshot> {
     const { width } = theatre.stage.world;
     theatre.pin("score-you", width / 2 - 99, 50);
     theatre.pin("score-them", width / 2 + 99, 50);
-    const p = theatre.stage.project(temp.set(-this.side * 1.36, 0.3, 0));
-    theatre.pin(
-      "empty",
-      p.x,
-      p.y - 8,
-      this.room.status === "waiting" && this.others().length === 0,
-    );
-    for (const player of this.others())
-      theatre.pin(`seat:${player.id}`, 0, 0, false);
+    for (const player of this.others()) {
+      const actor = this.actors.get(player.id);
+      theatre.pin(
+        `seat:${player.id}`,
+        actor?.x ?? 0,
+        (actor?.y ?? 0) + 26,
+        !!actor,
+      );
+    }
   }
 }

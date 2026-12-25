@@ -233,11 +233,6 @@ export class BlackjackScene extends CarriageScene<BlackjackRoomSnapshot> {
     };
   }
 
-  /** An empty chair, for the invitation that floats over it. */
-  emptySeat(index: number, count: number) {
-    return this.behind(farSeat(index, count).x);
-  }
-
   setUpdates(updates: BlackjackUpdates | null) {
     if (updates === this.updates || (!updates && !this.updates)) return;
     this.unsubscribe?.();
@@ -811,10 +806,6 @@ export class BlackjackScene extends CarriageScene<BlackjackRoomSnapshot> {
     for (const [index, player] of others.entries()) {
       const seat = this.seatFor(index, others.length);
       theatre.pin(`seat:${player.id}`, seat.x, seat.y + 34);
-    }
-    if (others.length < 6) {
-      const seat = this.emptySeat(others.length, others.length + 1);
-      theatre.pin("empty", seat.x, seat.y + 8, this.room.status === "waiting");
     }
     const shown = view?.dealer.length ?? 0;
     const d = at(dealerHand.x - 0.054 * shown, 0, dealerHand.z);
