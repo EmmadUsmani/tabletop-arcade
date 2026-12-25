@@ -109,10 +109,9 @@ describe("Pool rack and placement", () => {
               2,
             3,
           );
-          expect(rack.find(({ number }) => number === 9)?.position.y).toBeCloseTo(
-            middle,
-            3,
-          );
+          expect(
+            rack.find(({ number }) => number === 9)?.position.y,
+          ).toBeCloseTo(middle, 3);
           expect(poolShotTargets(state)).toEqual([1]);
         }
         for (const [i, { position: a }] of state.balls.entries()) {

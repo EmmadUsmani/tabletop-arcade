@@ -1,4 +1,4 @@
-import { Color, Vector3 } from "three";
+import { Color, type Vector3 } from "three";
 import { beam } from "../world/beam";
 import type { CarriageName, HourName } from "../world/ramps";
 import { hours } from "../world/ramps";
@@ -55,13 +55,20 @@ export class Journey {
 
   update(seconds: number) {
     this.clock += seconds;
-    this.speed += (this.target - this.speed) * (1 - Math.exp(-seconds * (this.target > this.speed ? 0.45 : 0.8)));
+    this.speed +=
+      (this.target - this.speed) *
+      (1 - Math.exp(-seconds * (this.target > this.speed ? 0.45 : 0.8)));
     if (this.target === 0 && this.speed < 1.5) this.speed = 0;
     this.distance += this.speed * seconds;
-    this.at += Math.max(-0.05, Math.min(0.05, this.progress - this.at)) * (1 - Math.exp(-seconds * 1.2));
+    this.at +=
+      Math.max(-0.05, Math.min(0.05, this.progress - this.at)) *
+      (1 - Math.exp(-seconds * 1.2));
     const pace = this.speed / 95;
     this.sway =
-      (Math.sin(this.clock * 1.35) * 0.6 + Math.sin(this.clock * 2.17 + 1) * 0.4) * 0.016 * pace;
+      (Math.sin(this.clock * 1.35) * 0.6 +
+        Math.sin(this.clock * 2.17 + 1) * 0.4) *
+      0.016 *
+      pace;
 
     this.joint += this.speed * seconds;
     if (this.joint > 118) {
@@ -116,7 +123,9 @@ export class Journey {
     beam.uBeamTreeScroll.value = d;
     const power = beam.uBeamPower.value;
     const high = 1 - night;
-    beam.uBeamDir.value.set(0.42 - along * 0.2, -0.24 - high * 0.09, 0.8).normalize();
+    beam.uBeamDir.value
+      .set(0.42 - along * 0.2, -0.24 - high * 0.09, 0.8)
+      .normalize();
     world.orb.set(
       -70 + along * 40,
       from === "night" || to === "night" ? 44 : 62 + (1 - high) * 14,
@@ -130,13 +139,19 @@ export class Journey {
       const swell = Math.exp(-((u * 1.9) ** 2));
       beam.uBeamDir.value.set(u * 1.25, -0.32, 0.8).normalize();
       beam.uBeamColor.value.lerp(passingLamp, this.tunnel ? 1 : swell);
-      beam.uBeamPower.value = (this.tunnel ? 0 : power * (1 - swell)) + swell * (this.tunnel ? 1.5 : 1.25);
+      beam.uBeamPower.value =
+        (this.tunnel ? 0 : power * (1 - swell)) +
+        swell * (this.tunnel ? 1.5 : 1.25);
       world.flash = swell * (this.tunnel ? 0.22 : 0.1);
     }
   }
 
   /** The hanging lamp swings with the car, and its light moves with it. */
   swing(at: Vector3, out: Vector3) {
-    return out.set(at.x + Math.sin(this.sway) * 0.9, at.y, at.z + Math.sin(this.sway * 0.7 + 0.01) * 0.25);
+    return out.set(
+      at.x + Math.sin(this.sway) * 0.9,
+      at.y,
+      at.z + Math.sin(this.sway * 0.7 + 0.01) * 0.25,
+    );
   }
 }

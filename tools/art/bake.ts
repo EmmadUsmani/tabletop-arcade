@@ -7,7 +7,8 @@ import { bakeCritters } from "./critters";
 import type { Pixels } from "./pixels";
 import { stationArt } from "./station";
 
-const out = new URL("../../packages/client/public/art/", import.meta.url).pathname;
+const out = new URL("../../packages/client/public/art/", import.meta.url)
+  .pathname;
 const previews = process.env.PREVIEW;
 mkdirSync(out, { recursive: true });
 if (previews) mkdirSync(previews, { recursive: true });
@@ -26,8 +27,19 @@ for (const [name, draw] of Object.entries(jobs)) {
   const sheet = draw();
   sheet.save(`${out}${name}.png`);
   if (previews) {
-    const set = name.includes("billiard") || name === "highlands" ? ["billiard", "night"] : name.includes("hockey") || name === "riviera" ? ["hockey", "noon"] : ["card", "dusk"];
-    fillPalette(palette, set[0] as "card", set[1] as "dusk", set[1] as "dusk", 0);
+    const set =
+      name.includes("billiard") || name === "highlands"
+        ? ["billiard", "night"]
+        : name.includes("hockey") || name === "riviera"
+          ? ["hockey", "noon"]
+          : ["card", "dusk"];
+    fillPalette(
+      palette,
+      set[0] as "card",
+      set[1] as "dusk",
+      set[1] as "dusk",
+      0,
+    );
     sheet.preview(`${previews}/${name}.png`, palette);
   }
   console.log(name, sheet.width, sheet.height);

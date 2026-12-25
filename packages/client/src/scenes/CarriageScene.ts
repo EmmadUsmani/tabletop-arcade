@@ -10,7 +10,9 @@ import type { GameScene, Pointer, Theatre } from "./Theatre";
 export type Seat = { x: number; y: number; at: Vector3 };
 
 /** What every carriage shares: the room, its passengers, the lamp and the ride. */
-export abstract class CarriageScene<Room extends RoomSnapshot> implements GameScene {
+export abstract class CarriageScene<Room extends RoomSnapshot>
+  implements GameScene
+{
   abstract readonly name: string;
   protected abstract readonly carriage: CarriageName;
   protected abstract readonly rigs: LampRig[];
@@ -45,7 +47,8 @@ export abstract class CarriageScene<Room extends RoomSnapshot> implements GameSc
   leave() {
     const { scene } = this.theatre.stage;
     for (const child of [...scene.children])
-      if (!("isLight" in child) && child.type !== "Object3D") scene.remove(child);
+      if (!("isLight" in child) && child.type !== "Object3D")
+        scene.remove(child);
     this.theatre.sparks.clear();
   }
 
@@ -95,23 +98,51 @@ export abstract class CarriageScene<Room extends RoomSnapshot> implements GameSc
         arrival.feel("happy", 1.6, "cheer", "hand");
       }
     }
-    for (const id of this.actors.keys()) if (!here.has(id) && id !== "dealer") this.actors.delete(id);
+    for (const id of this.actors.keys())
+      if (!here.has(id) && id !== "dealer") this.actors.delete(id);
   }
 
   emote(playerId: string, emote: Emote) {
     this.actors.get(playerId)?.emote(emote);
     if (playerId === this.playerId) {
       const { width, height } = this.theatre.stage.world;
-      const bit = { wave: "hand", cheer: "star", groan: "sweat", ponder: "dots" }[emote] as "star";
+      const bit = {
+        wave: "hand",
+        cheer: "star",
+        groan: "sweat",
+        ponder: "dots",
+      }[emote] as "star";
       for (let k = 0; k < 5; k++)
-        this.theatre.sparks.add({ bit, x: width / 2 + (k - 2) * 16, y: height - 34, vy: -46 - k * 4, vx: (k - 2) * 7, drag: 1, life: 1.2 });
+        this.theatre.sparks.add({
+          bit,
+          x: width / 2 + (k - 2) * 16,
+          y: height - 34,
+          vy: -46 - k * 4,
+          vx: (k - 2) * 7,
+          drag: 1,
+          life: 1.2,
+        });
       for (const actor of this.actors.values()) actor.watching = width / 2;
     }
     const notes: Record<Emote, [number, number][]> = {
-      wave: [[659, 0.05], [784, 0.07]],
-      cheer: [[659, 0.05], [784, 0.05], [1047, 0.1]],
-      groan: [[330, 0.09], [262, 0.14]],
-      ponder: [[440, 0.05], [0, 0.05], [440, 0.05]],
+      wave: [
+        [659, 0.05],
+        [784, 0.07],
+      ],
+      cheer: [
+        [659, 0.05],
+        [784, 0.05],
+        [1047, 0.1],
+      ],
+      groan: [
+        [330, 0.09],
+        [262, 0.14],
+      ],
+      ponder: [
+        [440, 0.05],
+        [0, 0.05],
+        [440, 0.05],
+      ],
     };
     sound.chip(notes[emote], 0.045);
   }

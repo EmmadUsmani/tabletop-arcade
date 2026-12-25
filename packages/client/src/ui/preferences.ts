@@ -1,4 +1,8 @@
-import { nicknameSchema, type Passenger, passengerSchema } from "@tabletop-arcade/shared";
+import {
+  nicknameSchema,
+  type Passenger,
+  passengerSchema,
+} from "@tabletop-arcade/shared";
 
 const nicknameKey = "tabletop-arcade:solo-nickname";
 const lookKey = "tabletop-arcade:passenger";
@@ -18,7 +22,9 @@ const write = (key: string, value: string) => {
   }
 };
 
-export const readNickname = () => nicknameSchema.safeParse(read(nicknameKey)).data ?? "";
+export const readNickname = () =>
+  nicknameSchema.safeParse(read(nicknameKey)).data ?? "";
 export const saveNickname = (nickname: string) => write(nicknameKey, nickname);
-export const readLook = (): Passenger => passengerSchema.safeParse(read(lookKey)).data ?? "fox";
+export const readLook = (): Passenger =>
+  passengerSchema.safeParse(read(lookKey)).data ?? "fox";
 export const saveLook = (look: Passenger) => write(lookKey, look);

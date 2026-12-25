@@ -1,13 +1,36 @@
-import type { BlackjackCard, BlackjackView, HandLocation, TableStep } from "@tabletop-arcade/shared";
+import type {
+  BlackjackCard,
+  BlackjackView,
+  HandLocation,
+  TableStep,
+} from "@tabletop-arcade/shared";
 import { cardWidth } from "../table/cards";
 
 /** Everything here is in metres on the cloth, with the dealer at negative z. */
 export type Spot = { x: number; z: number; turn: number };
-export type Place = { x: number; y: number; z: number; turn: number; scale: number };
+export type Place = {
+  x: number;
+  y: number;
+  z: number;
+  turn: number;
+  scale: number;
+};
 
 export const dealerHand: Spot = { x: 0, z: -0.4, turn: 0 };
-export const shoe: Place = { x: 0.37, y: 0.062, z: -0.5, turn: -0.5, scale: 0.92 };
-export const discards: Place = { x: -0.37, y: 0.004, z: -0.5, turn: 0.35, scale: 0.92 };
+export const shoe: Place = {
+  x: 0.37,
+  y: 0.062,
+  z: -0.5,
+  turn: -0.5,
+  scale: 0.92,
+};
+export const discards: Place = {
+  x: -0.37,
+  y: 0.004,
+  z: -0.5,
+  turn: 0.35,
+  scale: 0.92,
+};
 export const tray: Spot = { x: 0, z: -0.575, turn: 0 };
 export const you: Spot = { x: 0, z: 0.395, turn: 0 };
 export const yourBet: Spot = { x: 0, z: 0.155, turn: 0 };
@@ -18,13 +41,23 @@ export function farSeat(index: number, count: number): Spot {
   const left = Math.floor(count / 2);
   const gap = count <= 4 ? 0.4 : 0.31;
   const first = count <= 4 ? 0.56 : 0.5;
-  const x = index < left ? -first - (left - 1 - index) * gap : first + (index - left) * gap;
-  return { x, z: -0.27 + Math.max(0, Math.abs(x) - 0.75) * 0.12, turn: -x * 0.16 };
+  const x =
+    index < left
+      ? -first - (left - 1 - index) * gap
+      : first + (index - left) * gap;
+  return {
+    x,
+    z: -0.27 + Math.max(0, Math.abs(x) - 0.75) * 0.12,
+    turn: -x * 0.16,
+  };
 }
 
 export type Seating = { me: number; count: number };
 export function seating(view: BlackjackView, playerId: string): Seating {
-  return { me: view.players.findIndex(({ id }) => id === playerId), count: view.players.length };
+  return {
+    me: view.players.findIndex(({ id }) => id === playerId),
+    count: view.players.length,
+  };
 }
 
 export function seatSpot(player: number, { me, count }: Seating): Spot {
@@ -40,16 +73,29 @@ const nudge = (spot: Spot, along: number, towards: number): Spot => ({
   turn: spot.turn,
 });
 
-export function handSpot(player: number, hand: number, hands: number, seats: Seating): Spot {
+export function handSpot(
+  player: number,
+  hand: number,
+  hands: number,
+  seats: Seating,
+): Spot {
   const seat = seatSpot(player, seats);
   const mine = player === seats.me;
   const gap = mine ? (hands > 2 ? 0.27 : 0.36) : hands > 2 ? 0.1 : 0.13;
   return nudge(seat, (hand - (hands - 1) / 2) * gap, 0);
 }
 
-export function betSpot(player: number, hand: number, hands: number, seats: Seating): Spot {
+export function betSpot(
+  player: number,
+  hand: number,
+  hands: number,
+  seats: Seating,
+): Spot {
   const mine = player === seats.me;
-  if (mine) return hands === 1 ? yourBet : nudge(handSpot(player, hand, hands, seats), 0, -0.21);
+  if (mine)
+    return hands === 1
+      ? yourBet
+      : nudge(handSpot(player, hand, hands, seats), 0, -0.21);
   return nudge(handSpot(player, hand, hands, seats), 0, 0.145);
 }
 
@@ -66,19 +112,36 @@ export type CardPose = Place & {
 };
 
 function cardKey(hand: CardPose["hand"], index: number) {
-  return hand === "dealer" ? `dealer:${index}` : `${hand.playerId}:${hand.handIndex}:${index}`;
+  return hand === "dealer"
+    ? `dealer:${index}`
+    : `${hand.playerId}:${hand.handIndex}:${index}`;
 }
 
 export function cardLayout(view: BlackjackView, playerId: string): CardPose[] {
   const seats = seating(view, playerId);
   const poses: CardPose[] = [];
-  const fan = (hand: CardPose["hand"], cards: (BlackjackCard | null)[], spot: Spot, scale: number, room: number, sideways: boolean, mine = false) => {
+  const fan = (
+    hand: CardPose["hand"],
+    cards: (BlackjackCard | null)[],
+    spot: Spot,
+    scale: number,
+    room: number,
+    sideways: boolean,
+    mine = false,
+  ) => {
     const width = cardWidth * scale;
-    const step = Math.min(width * (hand === "dealer" ? 1.06 : mine ? 0.56 : 0.42), room / Math.max(1, cards.length - 1));
+    const step = Math.min(
+      width * (hand === "dealer" ? 1.06 : mine ? 0.56 : 0.42),
+      room / Math.max(1, cards.length - 1),
+    );
     for (const [index, card] of cards.entries()) {
       const offset = index - (cards.length - 1) / 2;
       const crossed = sideways && index === cards.length - 1;
-      const at = nudge(spot, offset * step, (crossed ? 0.045 * scale : 0) + index * 0.004 * scale);
+      const at = nudge(
+        spot,
+        offset * step,
+        (crossed ? 0.045 * scale : 0) + index * 0.004 * scale,
+      );
       poses.push({
         key: cardKey(hand, index),
         hand,
@@ -87,7 +150,9 @@ export function cardLayout(view: BlackjackView, playerId: string): CardPose[] {
         x: at.x,
         y: 0.0016 + index * 0.0024,
         z: at.z,
-        turn: spot.turn + (crossed ? Math.PI / 2 : hand === "dealer" ? 0 : -offset * 0.035),
+        turn:
+          spot.turn +
+          (crossed ? Math.PI / 2 : hand === "dealer" ? 0 : -offset * 0.035),
         scale,
       });
     }
@@ -112,11 +177,19 @@ export function cardLayout(view: BlackjackView, playerId: string): CardPose[] {
 /** The card a pose came from, following cards that move when a hand splits. */
 export function sourceKey(card: CardPose, step: TableStep) {
   const split = step.after.change;
-  if (step.kind !== "split" || split?.type !== "action" || card.hand === "dealer" || card.hand.playerId !== split.playerId)
+  if (
+    step.kind !== "split" ||
+    split?.type !== "action" ||
+    card.hand === "dealer" ||
+    card.hand.playerId !== split.playerId
+  )
     return card.key;
   if (card.hand.handIndex === split.handIndex + 1)
     return cardKey({ playerId: split.playerId, handIndex: split.handIndex }, 1);
   if (card.hand.handIndex > split.handIndex + 1)
-    return cardKey({ playerId: split.playerId, handIndex: card.hand.handIndex - 1 }, card.index);
+    return cardKey(
+      { playerId: split.playerId, handIndex: card.hand.handIndex - 1 },
+      card.index,
+    );
   return card.key;
 }

@@ -91,7 +91,13 @@ function chipGeometry() {
   const h = chipThickness;
   const r = chipRadius;
   const b = 0.0011;
-  const profile: { r: number; y: number; nr: number; ny: number; side: boolean }[] = [
+  const profile: {
+    r: number;
+    y: number;
+    nr: number;
+    ny: number;
+    side: boolean;
+  }[] = [
     { r: 0, y: h - 0.0003, nr: 0, ny: 1, side: false },
     { r: r * 0.6, y: h - 0.0003, nr: 0, ny: 1, side: false },
     { r: r * 0.64, y: h, nr: -0.3, ny: 1, side: false },
@@ -138,14 +144,22 @@ function chipGeometry() {
 
 export class ChipLayer {
   readonly group = new Group();
-  private readonly meshes = new Map<ChipValue, { mesh: InstancedMesh; count: number }>();
+  private readonly meshes = new Map<
+    ChipValue,
+    { mesh: InstancedMesh; count: number }
+  >();
   constructor(max = 260) {
     const geometry = chipGeometry();
     for (const key of Object.keys(looks)) {
       const value = Number(key) as ChipValue;
       const mesh = new InstancedMesh(
         geometry,
-        lacquer({ map: paint(value), roughness: 0.42, clearcoat: 0.15, clearcoatRoughness: 0.4 }),
+        lacquer({
+          map: paint(value),
+          roughness: 0.42,
+          clearcoat: 0.15,
+          clearcoatRoughness: 0.4,
+        }),
         max,
       );
       mesh.instanceMatrix.setUsage(DynamicDrawUsage);

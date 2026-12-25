@@ -34,7 +34,14 @@ export class HockeyScene extends CarriageScene<AirHockeyRoomSnapshot> {
   readonly name = "air_hockey";
   protected readonly carriage = "hockey" as const;
   protected readonly rigs: LampRig[] = [
-    { at: new Vector3(0, 1.32, 0), color: "#fff0dc", intensity: 4.4, angle: 1.02, penumbra: 0.85, softness: 10 },
+    {
+      at: new Vector3(0, 1.32, 0),
+      color: "#fff0dc",
+      intensity: 4.4,
+      angle: 1.02,
+      penumbra: 0.85,
+      softness: 10,
+    },
   ];
   updates?: AirHockeyUpdates;
   onMove?: (target: Vector2, push?: true) => boolean;
@@ -52,9 +59,12 @@ export class HockeyScene extends CarriageScene<AirHockeyRoomSnapshot> {
   private readonly wake: { x: number; z: number }[] = [];
   private finished = false;
 
-  constructor(...args: ConstructorParameters<typeof CarriageScene<AirHockeyRoomSnapshot>>) {
+  constructor(
+    ...args: ConstructorParameters<typeof CarriageScene<AirHockeyRoomSnapshot>>
+  ) {
     super(...args);
-    this.rink.onKnock = (kind, force, at, seat) => this.knock(kind, force, at, seat);
+    this.rink.onKnock = (kind, force, at, seat) =>
+      this.knock(kind, force, at, seat);
   }
 
   get seatIndex(): AirHockeySeat {
@@ -67,17 +77,25 @@ export class HockeyScene extends CarriageScene<AirHockeyRoomSnapshot> {
     return this.room.airHockey?.frame;
   }
   get paused() {
-    return this.room.players.some((player) => player.kind === "human" && !player.connected);
+    return this.room.players.some(
+      (player) => player.kind === "human" && !player.connected,
+    );
   }
   get active() {
-    return this.room.status === "playing" && !this.room.debugAutoplay && !this.paused;
+    return (
+      this.room.status === "playing" && !this.room.debugAutoplay && !this.paused
+    );
   }
 
   protected progress() {
     const score = this.frameNow?.score;
     if (this.room.status === "finished") return 1;
     if (!score) return 0;
-    return Math.min(0.95, (Math.max(...score) + Math.min(...score) * 0.4) / (airHockeyWinningScore + 1.5));
+    return Math.min(
+      0.95,
+      (Math.max(...score) + Math.min(...score) * 0.4) /
+        (airHockeyWinningScore + 1.5),
+    );
   }
 
   protected frame() {
@@ -120,7 +138,13 @@ export class HockeyScene extends CarriageScene<AirHockeyRoomSnapshot> {
       this.props = props;
       props.table.position.x = 0;
       props.contact.mesh.visible = true;
-      this.theatre.add(props.table, props.puck, ...props.mallets, props.contact.mesh, this.trail.mesh);
+      this.theatre.add(
+        props.table,
+        props.puck,
+        ...props.mallets,
+        props.contact.mesh,
+        this.trail.mesh,
+      );
     });
   }
 
@@ -133,9 +157,11 @@ export class HockeyScene extends CarriageScene<AirHockeyRoomSnapshot> {
       this.rallySeen = -1;
       return;
     }
-    if (before && frame.rally !== before.rally && before.rally >= 0) this.rallyEnded(frame);
+    if (before && frame.rally !== before.rally && before.rally >= 0)
+      this.rallyEnded(frame);
     if (frame.winner === null) this.finished = false;
-    else if (!this.finished && before && before.winner === null) this.arrive(frame);
+    else if (!this.finished && before && before.winner === null)
+      this.arrive(frame);
     if (frame.winner !== null) this.finished = true;
     this.changed();
   }
@@ -150,11 +176,27 @@ export class HockeyScene extends CarriageScene<AirHockeyRoomSnapshot> {
     this.theatre.shake = 1;
     const scoredAt = otherAirHockeySeat(frame.lastGoal);
     this.flash[scoredAt] = 1;
-    const end = stage.project(temp.set((scoredAt === 0 ? 1 : -1) * halfRinkL, 0.05, 0));
+    const end = stage.project(
+      temp.set((scoredAt === 0 ? 1 : -1) * halfRinkL, 0.05, 0),
+    );
     const x = end.x;
     const y = Math.min(stage.world.height - 24, end.y);
-    sparks.burst(x, y, 34, mine ? 170 : 120, mine ? ["star", "spark", "dot", "star"] : ["dot", "spark"], 0.9, 140);
-    for (const actor of this.actors.values()) actor.feel(mine ? "sad" : "happy", 2.2, mine ? undefined : "cheer", mine ? "sweat" : "star");
+    sparks.burst(
+      x,
+      y,
+      34,
+      mine ? 170 : 120,
+      mine ? ["star", "spark", "dot", "star"] : ["dot", "spark"],
+      0.9,
+      140,
+    );
+    for (const actor of this.actors.values())
+      actor.feel(
+        mine ? "sad" : "happy",
+        2.2,
+        mine ? undefined : "cheer",
+        mine ? "sweat" : "star",
+      );
   }
 
   private arrive(frame: AirHockeyFrame) {
@@ -166,17 +208,32 @@ export class HockeyScene extends CarriageScene<AirHockeyRoomSnapshot> {
       window.setTimeout(() => sound.fanfare(), 350);
     } else window.setTimeout(() => sound.lament(), 350);
     window.setTimeout(() => sound.whistle(), 1500);
-    for (const actor of this.actors.values()) actor.feel(won ? "sad" : "happy", 9, won ? undefined : "cheer");
+    for (const actor of this.actors.values())
+      actor.feel(won ? "sad" : "happy", 9, won ? undefined : "cheer");
   }
 
-  private knock(kind: "mallet" | "rail", force: number, at: Vector2, seat?: AirHockeySeat) {
+  private knock(
+    kind: "mallet" | "rail",
+    force: number,
+    at: Vector2,
+    seat?: AirHockeySeat,
+  ) {
     const { stage, sparks } = this.theatre;
     if (kind === "mallet") sound.malletHit(force);
     else sound.railHit(force);
     if (force < 0.22) return;
     const p = stage.project(temp.set(hockeyX(at.y), 0.02, hockeyZ(at.x)));
-    sparks.burst(p.x, p.y, Math.round(3 + force * 9), 50 + force * 90, ["spark", "dot", "dot"], 0.3, 0);
-    if (kind === "mallet" && force > 0.6) this.theatre.shake = Math.max(this.theatre.shake, (force - 0.6) * 0.8);
+    sparks.burst(
+      p.x,
+      p.y,
+      Math.round(3 + force * 9),
+      50 + force * 90,
+      ["spark", "dot", "dot"],
+      0.3,
+      0,
+    );
+    if (kind === "mallet" && force > 0.6)
+      this.theatre.shake = Math.max(this.theatre.shake, (force - 0.6) * 0.8);
     if (seat !== undefined && seat !== this.seatIndex && force > 0.5)
       for (const actor of this.actors.values()) actor.feel("happy", 0.5);
   }
@@ -196,19 +253,31 @@ export class HockeyScene extends CarriageScene<AirHockeyRoomSnapshot> {
     if (event.kind === "move" || event.kind === "down") {
       ray.setFromCamera(event.ndc, this.theatre.stage.camera);
       if (ray.ray.intersectPlane(surface, hit))
-        this.target = clampAirHockeyMallet(this.seatIndex, { x: -hit.z, y: hit.x });
+        this.target = clampAirHockeyMallet(this.seatIndex, {
+          x: -hit.z,
+          y: hit.x,
+        });
     }
-    if (event.kind === "down" && event.button === 0 && event.onTable) this.push();
+    if (event.kind === "down" && event.button === 0 && event.onTable)
+      this.push();
   }
 
   override key(event: KeyboardEvent) {
     if (!this.active) return;
     const step = 0.05 * this.side;
-    const move: Record<string, [number, number]> = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
+    const move: Record<string, [number, number]> = {
+      ArrowLeft: [-step, 0],
+      ArrowRight: [step, 0],
+      ArrowUp: [0, -step],
+      ArrowDown: [0, step],
+    };
     const by = move[event.key];
     if (by) {
       const from = this.target ?? this.rink.state.mallets[this.seatIndex];
-      this.target = clampAirHockeyMallet(this.seatIndex, { x: from.x + by[0], y: from.y + by[1] });
+      this.target = clampAirHockeyMallet(this.seatIndex, {
+        x: from.x + by[0],
+        y: from.y + by[1],
+      });
     } else if (event.key === " ") {
       if (!event.repeat) this.push();
     } else return;
@@ -236,11 +305,23 @@ export class HockeyScene extends CarriageScene<AirHockeyRoomSnapshot> {
     if (this.updates) this.receive(this.updates.latest, now);
     const serving = (this.rink.state.serveTicks ?? 0) > 0;
     const pushing = now - this.pushedAt < airHockeyPushSteps * airHockeyStepMs;
-    const target = this.active && this.target ? (pushing ? airHockeyPushTarget(seat, this.target) : this.target) : undefined;
-    if (this.room.status === "playing") this.rink.advance(seconds, seat, target, now);
+    const target =
+      this.active && this.target
+        ? pushing
+          ? airHockeyPushTarget(seat, this.target)
+          : this.target
+        : undefined;
+    if (this.room.status === "playing")
+      this.rink.advance(seconds, seat, target, now);
 
     this.sendWait -= seconds * 1000;
-    if (this.active && !serving && this.target && this.sendWait <= 0 && (this.target !== this.sent || this.pushQueued)) {
+    if (
+      this.active &&
+      !serving &&
+      this.target &&
+      this.sendWait <= 0 &&
+      (this.target !== this.sent || this.pushQueued)
+    ) {
       if (this.onMove?.(this.target, this.pushQueued ? true : undefined)) {
         this.sent = this.target;
         this.pushQueued = false;
@@ -260,9 +341,11 @@ export class HockeyScene extends CarriageScene<AirHockeyRoomSnapshot> {
     this.placePins();
     if (!props) return;
     props.puck.position.set(px, 0.0012, pz);
-    props.puck.rotation.y += Math.hypot(state.velocity.x, state.velocity.y) * seconds * 5;
+    props.puck.rotation.y +=
+      Math.hypot(state.velocity.x, state.velocity.y) * seconds * 5;
     const speed = Math.hypot(state.velocity.x, state.velocity.y);
-    (props.puck.material as MeshPhysicalMaterial).emissiveIntensity = 0.08 + Math.min(1, speed / 4) * 0.55;
+    (props.puck.material as MeshPhysicalMaterial).emissiveIntensity =
+      0.08 + Math.min(1, speed / 4) * 0.55;
     props.contact.begin();
     props.contact.add(px, pz, 0.115);
     for (const index of [0, 1] as const) {
@@ -274,19 +357,30 @@ export class HockeyScene extends CarriageScene<AirHockeyRoomSnapshot> {
     }
     props.contact.end();
     const tail = this.wake[0];
-    if (tail && Math.hypot(tail.x - px, tail.z - pz) > 0.2) this.wake.length = 0;
+    if (tail && Math.hypot(tail.x - px, tail.z - pz) > 0.2)
+      this.wake.length = 0;
     this.wake.unshift({ x: px, z: pz });
     if (this.wake.length > 16) this.wake.pop();
     if (speed > 1.1 && this.room.status === "playing")
-      this.trail.draw(this.wake, (t) => puckRadius * 1.7 * (1 - t), [1.6, 0.35, 0.12], (t) => (1 - t) * Math.min(0.42, (speed - 1.1) * 0.17));
+      this.trail.draw(
+        this.wake,
+        (t) => puckRadius * 1.7 * (1 - t),
+        [1.6, 0.35, 0.12],
+        (t) => (1 - t) * Math.min(0.42, (speed - 1.1) * 0.17),
+      );
     else this.trail.clear();
     for (const index of [0, 1] as const) {
-      this.flash[index] = Math.max(0, (this.flash[index] ?? 0) - seconds * 0.75);
+      this.flash[index] = Math.max(
+        0,
+        (this.flash[index] ?? 0) - seconds * 0.75,
+      );
       const light = props.goalLights[index];
       if (!light) continue;
       const f = this.flash[index] ?? 0;
       const on = f > 0 && Math.sin(now * 0.03) > -0.3 ? 5 : 1.1;
-      (light.material as MeshBasicMaterial).color.set(index === 0 ? "#ff7a35" : "#43d8cf").multiplyScalar(on);
+      (light.material as MeshBasicMaterial).color
+        .set(index === 0 ? "#ff7a35" : "#43d8cf")
+        .multiplyScalar(on);
     }
   }
 
@@ -297,13 +391,37 @@ export class HockeyScene extends CarriageScene<AirHockeyRoomSnapshot> {
     const { overlays, width } = stage.world;
     const frame = this.frameNow;
     const y = -1 + Math.round(theatre.journey.sway * 30);
-    const boardX = (side: number) => Math.round(width / 2) + (side === 0 ? -122 : 76);
-    for (const side of [0, 1]) overlays.push({ sheet: sheets.numerals, u: 0, v: 34, w: 46, h: 50, x: boardX(side), y, at: new Vector3(0, 1.1, 0.6), lift: 0.4 });
+    const boardX = (side: number) =>
+      Math.round(width / 2) + (side === 0 ? -122 : 76);
+    for (const side of [0, 1])
+      overlays.push({
+        sheet: sheets.numerals,
+        u: 0,
+        v: 34,
+        w: 46,
+        h: 50,
+        x: boardX(side),
+        y,
+        at: new Vector3(0, 1.1, 0.6),
+        lift: 0.4,
+      });
     if (!frame) return;
     const seat = this.seatIndex;
     for (const [side, index] of [seat, otherAirHockeySeat(seat)].entries()) {
-      const flashing = (this.flash[otherAirHockeySeat(index)] ?? 0) > 0 && Math.sin(performance.now() * 0.02) < 0;
-      overlays.push({ sheet: sheets.numerals, u: frame.score[index] * 21, v: 0, w: 20, h: 33, x: boardX(side) + 13, y: y + 11, unlit: true, lift: flashing ? -4 : 0 });
+      const flashing =
+        (this.flash[otherAirHockeySeat(index)] ?? 0) > 0 &&
+        Math.sin(performance.now() * 0.02) < 0;
+      overlays.push({
+        sheet: sheets.numerals,
+        u: frame.score[index] * 21,
+        v: 0,
+        w: 20,
+        h: 33,
+        x: boardX(side) + 13,
+        y: y + 11,
+        unlit: true,
+        lift: flashing ? -4 : 0,
+      });
     }
   }
 
@@ -313,7 +431,13 @@ export class HockeyScene extends CarriageScene<AirHockeyRoomSnapshot> {
     theatre.pin("score-you", width / 2 - 99, 50);
     theatre.pin("score-them", width / 2 + 99, 50);
     const p = theatre.stage.project(temp.set(-this.side * 1.36, 0.3, 0));
-    theatre.pin("empty", p.x, p.y - 8, this.room.status === "waiting" && this.others().length === 0);
-    for (const player of this.others()) theatre.pin(`seat:${player.id}`, 0, 0, false);
+    theatre.pin(
+      "empty",
+      p.x,
+      p.y - 8,
+      this.room.status === "waiting" && this.others().length === 0,
+    );
+    for (const player of this.others())
+      theatre.pin(`seat:${player.id}`, 0, 0, false);
   }
 }

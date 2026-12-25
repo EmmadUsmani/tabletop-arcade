@@ -5,6 +5,7 @@ import {
   Matrix4,
   MeshBasicMaterial,
   PlaneGeometry,
+  Vector3,
 } from "three";
 
 /** Soft dark contact patches, where things sit too close for shadow maps. */
@@ -12,6 +13,7 @@ export class ContactLayer {
   readonly mesh: InstancedMesh;
   private count = 0;
   private readonly matrix = new Matrix4();
+  private readonly scale = new Vector3();
   constructor(max: number, opacity = 0.62, y = 0.0008) {
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = 64;
@@ -47,9 +49,12 @@ export class ContactLayer {
   begin() {
     this.count = 0;
   }
-  add(x: number, z: number, size: number, depth = size) {
+  add(x: number, z: number, size: number, depth = size, turn = 0, y = this.y) {
     if (this.count >= this.mesh.instanceMatrix.count) return;
-    this.matrix.makeScale(size, 1, depth).setPosition(x, this.y, z);
+    this.matrix
+      .makeRotationY(turn)
+      .scale(this.scale.set(size, 1, depth))
+      .setPosition(x, y, z);
     this.mesh.setMatrixAt(this.count++, this.matrix);
   }
   end() {

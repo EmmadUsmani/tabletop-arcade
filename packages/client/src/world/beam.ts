@@ -1,4 +1,11 @@
-import { Color, DataTexture, NearestFilter, RedFormat, Vector2, Vector3 } from "three";
+import {
+  Color,
+  DataTexture,
+  NearestFilter,
+  RedFormat,
+  Vector2,
+  Vector3,
+} from "three";
 
 /**
  * The light that comes in through the carriage windows. The world shader and
@@ -56,7 +63,12 @@ float windowBeam(vec3 p) {
 `;
 
 /** Height of the nearest scenery in each column, as a one-row texture. */
-export function treeLine(pixels: Uint8ClampedArray, width: number, top: number, height: number) {
+export function treeLine(
+  pixels: Uint8ClampedArray,
+  width: number,
+  top: number,
+  height: number,
+) {
   const line = new Uint8Array(width);
   for (let x = 0; x < width; x++)
     for (let y = 0; y < height; y++)

@@ -1,12 +1,29 @@
-import { type BlackjackAction, type BlackjackCard, type BlackjackRoomSnapshot, type BlackjackView, blackjackTotal } from "@tabletop-arcade/shared";
-import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
+import {
+  type BlackjackAction,
+  type BlackjackCard,
+  type BlackjackRoomSnapshot,
+  type BlackjackView,
+  blackjackTotal,
+} from "@tabletop-arcade/shared";
+import {
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { type BlackjackScene, tokens } from "../scenes/BlackjackScene";
 import { sound } from "../sound";
 import type { RoomAction } from "../useRooms";
 import { Terminus } from "./Carriage";
 import { Button, Icon, Pin } from "./kit";
 
-const results = { blackjack: "Blackjack", win: "Win", push: "Push", loss: "Loss" } as const;
+const results = {
+  blackjack: "Blackjack",
+  win: "Win",
+  push: "Push",
+  loss: "Loss",
+} as const;
 const verbs: Record<BlackjackAction, { label: string; key: string }> = {
   hit: { label: "Hit", key: "H" },
   stand: { label: "Stand", key: "S" },
@@ -28,20 +45,55 @@ function place(view: BlackjackView, id: string) {
 const ordinal = (n: number) => `${n}${["th", "st", "nd", "rd"][n] ?? "th"}`;
 
 /** The hands of the game, drawn as stops along the line. */
-function Route({ round, hands, done }: { round: number; hands: number; done: boolean }) {
+function Route({
+  round,
+  hands,
+  done,
+}: {
+  round: number;
+  hands: number;
+  done: boolean;
+}) {
   return (
-    <div className="route" role="img" aria-label={done ? "Last stop" : `Hand ${round} of ${hands}`}>
-      <span className="route-label">{done ? "Last stop" : `Hand ${round} of ${hands}`}</span>
+    <div
+      className="route"
+      role="img"
+      aria-label={done ? "Last stop" : `Hand ${round} of ${hands}`}
+    >
+      <span className="route-label">
+        {done ? "Last stop" : `Hand ${round} of ${hands}`}
+      </span>
       <span className="route-line">
         {Array.from({ length: hands }, (_, index) => (
-          <i key={`stop-${index + 1}`} data-state={done || index + 1 < round ? "past" : index + 1 === round ? "here" : "ahead"} />
+          <i
+            key={`stop-${index + 1}`}
+            data-state={
+              done || index + 1 < round
+                ? "past"
+                : index + 1 === round
+                  ? "here"
+                  : "ahead"
+            }
+          />
         ))}
       </span>
     </div>
   );
 }
 
-export function BlackjackHud({ room, playerId, act, disabled, scene }: { room: BlackjackRoomSnapshot; playerId: string; act: (intent: RoomAction) => void; disabled: boolean; scene: BlackjackScene }) {
+export function BlackjackHud({
+  room,
+  playerId,
+  act,
+  disabled,
+  scene,
+}: {
+  room: BlackjackRoomSnapshot;
+  playerId: string;
+  act: (intent: RoomAction) => void;
+  disabled: boolean;
+  scene: BlackjackScene;
+}) {
   useSyncExternalStore(scene.subscribe, scene.snapshot);
   const live = room.blackjack;
   const view = scene.presentation.view;
@@ -63,7 +115,8 @@ export function BlackjackHud({ room, playerId, act, disabled, scene }: { room: B
 
   const settled = live?.phase === "round_over" && !step;
   const next = useEffectEvent(() => {
-    if (host && settled && live && !room.debugAutoplay) act({ type: "blackjack_next_round", round: live.round });
+    if (host && settled && live && !room.debugAutoplay)
+      act({ type: "blackjack_next_round", round: live.round });
   });
   useEffect(() => {
     if (!settled) return;
@@ -96,7 +149,14 @@ export function BlackjackHud({ room, playerId, act, disabled, scene }: { room: B
     act({ type: "blackjack_act", turnId: turn.id, action });
   }
   const onKey = useEffectEvent((event: KeyboardEvent) => {
-    if (event.target instanceof HTMLInputElement || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (
+      event.target instanceof HTMLInputElement ||
+      event.repeat ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.altKey
+    )
+      return;
     const key = event.key.toLowerCase();
     const focused = event.target instanceof HTMLButtonElement;
     if (canBet) {
@@ -110,7 +170,15 @@ export function BlackjackHud({ room, playerId, act, disabled, scene }: { room: B
       event.preventDefault();
       return;
     }
-    const action = ({ h: "hit", s: "stand", d: "double", p: "split", " ": focused ? undefined : "hit" } as const)[key];
+    const action = (
+      {
+        h: "hit",
+        s: "stand",
+        d: "double",
+        p: "split",
+        " ": focused ? undefined : "hit",
+      } as const
+    )[key];
     if (action && actions.includes(action)) {
       event.preventDefault();
       play(action);
@@ -124,8 +192,11 @@ export function BlackjackHud({ room, playerId, act, disabled, scene }: { room: B
 
   if (!live || !view) return null;
   const me = view.players.find(({ id }) => id === playerId);
-  const finished = room.status === "finished" && !step && view.phase === "finished";
-  const activeName = room.players.find(({ id }) => id === (view.turn?.playerId ?? view.bettingPlayerId))?.nickname;
+  const finished =
+    room.status === "finished" && !step && view.phase === "finished";
+  const activeName = room.players.find(
+    ({ id }) => id === (view.turn?.playerId ?? view.bettingPlayerId),
+  )?.nickname;
   const showing = !["clearing", "round_over", "finished"].includes(view.phase);
 
   let caption = "";
@@ -141,13 +212,22 @@ export function BlackjackHud({ room, playerId, act, disabled, scene }: { room: B
   return (
     <>
       <Route round={live.round} hands={room.hands} done={finished} />
-      {view.players
+      {(finished ? [] : view.players)
         .filter(({ id }) => id !== playerId)
         .map((player) => {
-          const active = player.id === (view.turn?.playerId ?? view.bettingPlayerId);
+          const active =
+            player.id === (view.turn?.playerId ?? view.bettingPlayerId);
           return (
-            <Pin key={player.id} name={`seat:${player.id}`} className="plate-pin">
-              <div className="plate" data-active={active} data-first={place(view, player.id) === 1}>
+            <Pin
+              key={player.id}
+              name={`seat:${player.id}`}
+              className="plate-pin"
+            >
+              <div
+                className="plate"
+                data-active={active}
+                data-first={place(view, player.id) === 1}
+              >
                 <strong>{player.nickname}</strong>
                 <span className="chips" data-debt={player.chips < 0}>
                   {player.chips}
@@ -171,8 +251,20 @@ export function BlackjackHud({ room, playerId, act, disabled, scene }: { room: B
             return (
               <Pin key={key} name={`hand:${key}`} className="total-pin">
                 {!landing && (
-                  <span className="total" data-own={player.id === playerId} data-tone={hand.outcome ?? (total > 21 ? "bust" : undefined)}>
-                    {hand.outcome ? (total > 21 ? "Bust" : results[hand.outcome]) : total > 21 ? "Bust" : totalText(hand.cards)}
+                  <span
+                    className="total"
+                    data-own={player.id === playerId}
+                    data-tone={
+                      hand.outcome ?? (total > 21 ? "bust" : undefined)
+                    }
+                  >
+                    {hand.outcome
+                      ? total > 21
+                        ? "Bust"
+                        : results[hand.outcome]
+                      : total > 21
+                        ? "Bust"
+                        : totalText(hand.cards)}
                   </span>
                 )}
               </Pin>
@@ -195,7 +287,13 @@ export function BlackjackHud({ room, playerId, act, disabled, scene }: { room: B
         ))}
       {canBet && (
         <Pin name="bet" className="bet-pin">
-          <button type="button" className="circle" aria-label="Take the bet back" disabled={disabled || !scene.pending} onClick={() => scene.setPending(0)} />
+          <button
+            type="button"
+            className="circle"
+            aria-label="Take the bet back"
+            disabled={disabled || !scene.pending}
+            onClick={() => scene.setPending(0)}
+          />
           <output className="bet-amount" aria-label="Your bet">
             {scene.pending}
           </output>
@@ -203,12 +301,21 @@ export function BlackjackHud({ room, playerId, act, disabled, scene }: { room: B
       )}
       {actions.includes("hit") && (
         <Pin name="mine" className="tap-pin">
-          <button type="button" tabIndex={-1} aria-hidden="true" className="tap" onClick={() => play("hit")} />
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-hidden="true"
+            className="tap"
+            onClick={() => play("hit")}
+          />
         </Pin>
       )}
       {me && !finished && (
         <div className="purse" data-debt={me.chips < 0}>
-          <Icon name={room.players.find(({ id }) => id === playerId)?.look ?? "fox"} size={24} />
+          <Icon
+            name={room.players.find(({ id }) => id === playerId)?.look ?? "fox"}
+            size={24}
+          />
           <span>
             <strong>{me.chips - (canBet ? scene.pending : 0)}</strong>
             <em>{ordinal(place(view, playerId))}</em>
@@ -219,18 +326,37 @@ export function BlackjackHud({ room, playerId, act, disabled, scene }: { room: B
         <section className="bar" aria-label="Your move">
           <p className="caption" role="status" data-loud={canBet || ready}>
             {caption}
-            {ready && turn?.remainingMs != null && <Countdown key={turn.id} ms={turn.remainingMs} />}
+            {ready && turn?.remainingMs != null && (
+              <Countdown key={turn.id} ms={turn.remainingMs} />
+            )}
           </p>
           <div className="bar-actions">
             {canBet && (
-              <Button kind="go" disabled={disabled || !scene.pending} onClick={bet} hint="Enter">
+              <Button
+                kind="go"
+                disabled={disabled || !scene.pending}
+                onClick={bet}
+                hint="Enter"
+              >
                 Deal me in
               </Button>
             )}
             {ready &&
               (Object.keys(verbs) as BlackjackAction[]).map((action) =>
                 actions.includes(action) ? (
-                  <Button key={action} kind={action === "hit" ? "go" : action === "stand" ? "warm" : "plain"} disabled={disabled} hint={verbs[action].key} onClick={() => play(action)}>
+                  <Button
+                    key={action}
+                    kind={
+                      action === "hit"
+                        ? "go"
+                        : action === "stand"
+                          ? "warm"
+                          : "plain"
+                    }
+                    disabled={disabled}
+                    hint={verbs[action].key}
+                    onClick={() => play(action)}
+                  >
                     {verbs[action].label}
                   </Button>
                 ) : null,
@@ -244,18 +370,30 @@ export function BlackjackHud({ room, playerId, act, disabled, scene }: { room: B
           playerId={playerId}
           act={act}
           disabled={disabled}
-          title={live.standings.some((row) => row.playerId === playerId && row.place === 1) ? "You win the ride" : `${live.players.find(({ id }) => id === live.standings[0]?.playerId)?.nickname ?? "Nobody"} wins`}
+          title={
+            live.standings.some(
+              (row) => row.playerId === playerId && row.place === 1,
+            )
+              ? "You win the ride"
+              : `${live.players.find(({ id }) => id === live.standings[0]?.playerId)?.nickname ?? "Nobody"} wins`
+          }
           rows={live.standings.map((row) => ({
             id: row.playerId,
-            name: live.players.find(({ id }) => id === row.playerId)?.nickname ?? "",
+            name:
+              live.players.find(({ id }) => id === row.playerId)?.nickname ??
+              "",
             score: `${row.chips}`,
             place: row.place,
           }))}
         />
       )}
       <p className="sr-only" aria-live="polite">
-        {me?.hands.map((hand, index) => `Hand ${index + 1}: ${hand.cards.map((card) => `${card.rank} of ${card.suit}`).join(", ")}${hand.cards.length ? `, total ${blackjackTotal(hand.cards).total}` : ""}. `)}
-        {view.dealer.length > 0 && `Dealer shows ${view.dealer.map((card) => (card ? `${card.rank} of ${card.suit}` : "a face-down card")).join(", ")}.`}
+        {me?.hands.map(
+          (hand, index) =>
+            `Hand ${index + 1}: ${hand.cards.map((card) => `${card.rank} of ${card.suit}`).join(", ")}${hand.cards.length ? `, total ${blackjackTotal(hand.cards).total}` : ""}. `,
+        )}
+        {view.dealer.length > 0 &&
+          `Dealer shows ${view.dealer.map((card) => (card ? `${card.rank} of ${card.suit}` : "a face-down card")).join(", ")}.`}
       </p>
     </>
   );

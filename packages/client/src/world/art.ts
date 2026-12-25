@@ -1,7 +1,19 @@
-import { DataTexture, NearestFilter, NearestMipmapNearestFilter, NoColorSpace, RGBAFormat, type Texture } from "three";
+import {
+  DataTexture,
+  NearestFilter,
+  NearestMipmapNearestFilter,
+  NoColorSpace,
+  RGBAFormat,
+  type Texture,
+} from "three";
 import { treeLine } from "./beam";
 
-export type Sheet = { texture: Texture; width: number; height: number; pixels: Pixels };
+export type Sheet = {
+  texture: Texture;
+  width: number;
+  height: number;
+  pixels: Pixels;
+};
 export type Country = Sheet & { trees: ReturnType<typeof treeLine> };
 
 async function loadBitmap(name: string) {
@@ -54,7 +66,10 @@ function halve(from: Uint8ClampedArray, width: number, height: number) {
           tone = sum / count;
         }
       }
-      out.set([from[best] as number, tone, from[best + 2] as number, 255], (y * w + x) * 4);
+      out.set(
+        [from[best] as number, tone, from[best + 2] as number, 255],
+        (y * w + x) * 4,
+      );
     }
   return { data: out, width: w, height: h };
 }
@@ -82,7 +97,12 @@ function sheetFrom(bitmap: ImageBitmap): Sheet {
   texture.generateMipmaps = false;
   texture.flipY = false;
   texture.needsUpdate = true;
-  return { texture, width, height, pixels: { data: levels[0]?.data ?? new Uint8ClampedArray(), width } };
+  return {
+    texture,
+    width,
+    height,
+    pixels: { data: levels[0]?.data ?? new Uint8ClampedArray(), width },
+  };
 }
 
 const sheets = new Map<string, Promise<Sheet>>();

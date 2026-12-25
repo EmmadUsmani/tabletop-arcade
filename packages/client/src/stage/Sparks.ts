@@ -24,10 +24,26 @@ export class Sparks {
 
   add(spark: Partial<Spark> & { bit: Bit; x: number; y: number }) {
     if (this.list.length > 380) this.list.shift();
-    this.list.push({ vx: 0, vy: 0, gravity: 0, drag: 0, life: 0.6, age: 0, ...spark });
+    this.list.push({
+      vx: 0,
+      vy: 0,
+      gravity: 0,
+      drag: 0,
+      life: 0.6,
+      age: 0,
+      ...spark,
+    });
   }
 
-  burst(x: number, y: number, count: number, speed: number, bits: Bit[], life = 0.6, gravity = 160) {
+  burst(
+    x: number,
+    y: number,
+    count: number,
+    speed: number,
+    bits: Bit[],
+    life = 0.6,
+    gravity = 160,
+  ) {
     for (let i = 0; i < count; i++) {
       const a = Math.random() * Math.PI * 2;
       const v = speed * (0.35 + Math.random() * 0.65);
@@ -44,7 +60,14 @@ export class Sparks {
     }
   }
 
-  steam(x: number, y: number, count: number, spread: number, rise = 34, life = 1.3) {
+  steam(
+    x: number,
+    y: number,
+    count: number,
+    spread: number,
+    rise = 34,
+    life = 1.3,
+  ) {
     for (let i = 0; i < count; i++)
       this.add({
         bit: "puff3",
@@ -59,7 +82,13 @@ export class Sparks {
   }
 
   confetti(width: number, count: number) {
-    const swaps: [number, number][] = [[36, 32], [36, 33], [36, 34], [36, 35], [36, 36]];
+    const swaps: [number, number][] = [
+      [36, 32],
+      [36, 33],
+      [36, 34],
+      [36, 35],
+      [36, 36],
+    ];
     for (let i = 0; i < count; i++)
       this.add({
         bit: Math.random() < 0.6 ? "square" : "dot",
@@ -97,7 +126,9 @@ export class Sparks {
   draw(out: SpriteDraw[], bits: Sheet) {
     for (const s of this.list) {
       const t = s.age / s.life;
-      const bit = s.puff ? (`puff${Math.max(0, 3 - Math.floor(t * 3.6))}` as Bit) : s.bit;
+      const bit = s.puff
+        ? (`puff${Math.max(0, 3 - Math.floor(t * 3.6))}` as Bit)
+        : s.bit;
       if (s.bit === "square" && Math.sin(s.age * 9 + s.vx) < -0.3) continue;
       out.push({
         sheet: bits,

@@ -1,10 +1,15 @@
-import { type PoolRoomSnapshot, type PoolShotSummary, type PoolState, poolShotTargets } from "@tabletop-arcade/shared";
+import {
+  type PoolRoomSnapshot,
+  type PoolShotSummary,
+  type PoolState,
+  poolShotTargets,
+} from "@tabletop-arcade/shared";
 import { type PointerEvent, useEffect, useSyncExternalStore } from "react";
 import type { PoolScene } from "../scenes/PoolScene";
 import type { RoomAction } from "../useRooms";
 import { Terminus } from "./Carriage";
 import { icons } from "./icons";
-import { Button, Icon, Pin, useTheatre } from "./kit";
+import { Button, Icon, useTheatre } from "./kit";
 
 const fouls: Record<PoolShotSummary["fouls"][number], string> = {
   scratch: "Scratch",
@@ -15,15 +20,34 @@ const fouls: Record<PoolShotSummary["fouls"][number], string> = {
   "ball-off-table": "Ball off the table",
 };
 
-function Ball({ number, down = false, label = "" }: { number: number; down?: boolean; label?: string }) {
-  return <img alt={label} className="ball" data-down={down} src={icons[`ball${number}`]} draggable={false} />;
+function Ball({
+  number,
+  down = false,
+  label = "",
+}: {
+  number: number;
+  down?: boolean;
+  label?: string;
+}) {
+  return (
+    <img
+      alt={label}
+      className="ball"
+      data-down={down}
+      src={icons[`ball${number}`]}
+      draggable={false}
+    />
+  );
 }
 
 function ballsFor(state: PoolState, id: string) {
   if (state.mode === "9-ball") return [];
   if (!state.solidsPlayerId) return [];
   const solids = state.solidsPlayerId === id;
-  const group = Array.from({ length: 7 }, (_, index) => index + (solids ? 1 : 9));
+  const group = Array.from(
+    { length: 7 },
+    (_, index) => index + (solids ? 1 : 9),
+  );
   return [...group, 8];
 }
 
@@ -38,11 +62,19 @@ function Rack({ room, state }: { room: PoolRoomSnapshot; state: PoolState }) {
         .map((player) => {
           const balls = ballsFor(state, player.id);
           return (
-            <div key={player.id} className="rack-row" data-active={state.turnId === player.id}>
+            <div
+              key={player.id}
+              className="rack-row"
+              data-active={state.turnId === player.id}
+            >
               <Icon name={player.look} size={20} />
               <strong>{player.nickname}</strong>
               {balls.length > 0 && (
-                <span className="rack-balls" role="img" aria-label={`${balls.filter((n) => up.has(n)).length} balls left`}>
+                <span
+                  className="rack-balls"
+                  role="img"
+                  aria-label={`${balls.filter((n) => up.has(n)).length} balls left`}
+                >
                   {balls.map((number) => (
                     <Ball key={number} number={number} down={!up.has(number)} />
                   ))}
@@ -56,7 +88,9 @@ function Rack({ room, state }: { room: PoolRoomSnapshot; state: PoolState }) {
           Next <Ball number={target} label={`${target} ball`} />
         </p>
       )}
-      {!nine && !state.solidsPlayerId && <p className="rack-note">Open table</p>}
+      {!nine && !state.solidsPlayerId && (
+        <p className="rack-note">Open table</p>
+      )}
     </section>
   );
 }
@@ -66,7 +100,13 @@ function Announcement({ summary }: { summary: PoolShotSummary }) {
   const foul = summary.fouls[0];
   return (
     <div className="ribbon" role="status" data-foul={!!foul}>
-      <strong>{foul ? `Foul · ${fouls[foul]}` : potted.length ? `${summary.shooter} pots ${potted.length > 1 ? potted.length : ""}` : `${summary.shooter} misses`}</strong>
+      <strong>
+        {foul
+          ? `Foul · ${fouls[foul]}`
+          : potted.length
+            ? `${summary.shooter} pots ${potted.length > 1 ? potted.length : ""}`
+            : `${summary.shooter} misses`}
+      </strong>
       {potted.length > 0 && (
         <span className="rack-balls">
           {potted.map((number) => (
@@ -80,7 +120,21 @@ function Announcement({ summary }: { summary: PoolShotSummary }) {
   );
 }
 
-export function PoolHud({ room, playerId, act, disabled, scene, sendAim }: { room: PoolRoomSnapshot; playerId: string; act: (intent: RoomAction) => void; disabled: boolean; scene: PoolScene; sendAim?: (revision: number, shot: PoolScene["shared"]) => void }) {
+export function PoolHud({
+  room,
+  playerId,
+  act,
+  disabled,
+  scene,
+  sendAim,
+}: {
+  room: PoolRoomSnapshot;
+  playerId: string;
+  act: (intent: RoomAction) => void;
+  disabled: boolean;
+  scene: PoolScene;
+  sendAim?: (revision: number, shot: PoolScene["shared"]) => void;
+}) {
   useSyncExternalStore(scene.subscribe, scene.snapshot);
   const theatre = useTheatre();
   const pool = room.pool;
@@ -90,7 +144,8 @@ export function PoolHud({ room, playerId, act, disabled, scene, sendAim }: { roo
 
   useEffect(() => {
     scene.onShoot = (shot) => act({ type: "pool_shoot", revision, shot });
-    scene.onPlace = (position) => act({ type: "pool_place_cue", revision, position });
+    scene.onPlace = (position) =>
+      act({ type: "pool_place_cue", revision, position });
   }, [scene, act, revision]);
 
   // Everyone else sees the cue move while you line up.
@@ -109,7 +164,14 @@ export function PoolHud({ room, playerId, act, disabled, scene, sendAim }: { roo
 
   // Hide the arrow while down on the shot.
   useEffect(() => {
-    theatre.canvas.parentElement?.setAttribute("data-cursor", scene.canAim && scene.down ? "none" : scene.placing || scene.canAim ? "aim" : "");
+    theatre.canvas.parentElement?.setAttribute(
+      "data-cursor",
+      scene.canAim && scene.down
+        ? "none"
+        : scene.placing || scene.canAim
+          ? "aim"
+          : "",
+    );
     return () => theatre.canvas.parentElement?.removeAttribute("data-cursor");
   });
 
@@ -118,17 +180,43 @@ export function PoolHud({ room, playerId, act, disabled, scene, sendAim }: { roo
   const finished = room.status === "finished";
   const shooter = room.players.find(({ id }) => id === state.turnId);
   const targets = poolShotTargets(state);
-  const aimAt = state.mode === "9-ball" ? `Hit the ${targets[0]} first` : state.solidsPlayerId ? (targets[0] === 8 && targets.length === 1 ? "Now the 8" : state.solidsPlayerId === state.turnId ? "You are solids" : "You are stripes") : state.isBreak ? "" : "Any solid or stripe";
+  const aimAt =
+    state.mode === "9-ball"
+      ? `Hit the ${targets[0]} first`
+      : state.solidsPlayerId
+        ? targets[0] === 8 && targets.length === 1
+          ? "Now the 8"
+          : state.solidsPlayerId === state.turnId
+            ? "You are solids"
+            : "You are stripes"
+        : state.isBreak
+          ? ""
+          : "Any solid or stripe";
   let caption = "";
   if (pool?.playback) caption = "";
-  else if (mine && scene.placing) caption = state.isBreak ? "Set the cue ball behind the spot" : "Put the cue ball anywhere";
-  else if (mine) caption = scene.pulling ? "Let go to shoot" : state.isBreak ? "Your break" : `Your shot${aimAt ? ` · ${aimAt}` : ""}`;
-  else if (shooter && !summary) caption = shooter.kind === "human" && !shooter.connected ? `Waiting for ${shooter.nickname}` : `${shooter.nickname} is lining one up`;
+  else if (mine && scene.placing)
+    caption = state.isBreak
+      ? "Set the cue ball behind the spot"
+      : "Put the cue ball anywhere";
+  else if (mine)
+    caption = scene.pulling
+      ? "Let go to shoot"
+      : state.isBreak
+        ? "Your break"
+        : `Your shot${aimAt ? ` · ${aimAt}` : ""}`;
+  else if (shooter && !summary)
+    caption =
+      shooter.kind === "human" && !shooter.connected
+        ? `Waiting for ${shooter.nickname}`
+        : `${shooter.nickname} is lining one up`;
 
   function setSpin(event: PointerEvent<HTMLButtonElement>) {
     if (event.type === "pointermove" && !event.buttons) return;
     const box = event.currentTarget.getBoundingClientRect();
-    scene.spinTo(((event.clientX - box.left) / box.width - 0.5) * 2.3, -((event.clientY - box.top) / box.height - 0.5) * 2.3);
+    scene.spinTo(
+      ((event.clientX - box.left) / box.width - 0.5) * 2.3,
+      -((event.clientY - box.top) / box.height - 0.5) * 2.3,
+    );
   }
 
   return (
@@ -137,12 +225,37 @@ export function PoolHud({ room, playerId, act, disabled, scene, sendAim }: { roo
       {summary && !finished && <Announcement summary={summary} />}
       {mine && !scene.placing && (
         <aside className="cue-desk" aria-label="Cue">
-          <button type="button" className="spin" aria-label="Spin" title="Click where the tip should strike" onPointerDown={setSpin} onPointerMove={setSpin} onDoubleClick={() => scene.spinTo(0, 0)}>
-            <i style={{ left: `${50 + scene.tip.x * 42}%`, top: `${50 - scene.tip.y * 42}%` }} />
+          <button
+            type="button"
+            className="spin"
+            aria-label="Spin"
+            title="Click where the tip should strike"
+            onPointerDown={setSpin}
+            onPointerMove={setSpin}
+            onDoubleClick={() => scene.spinTo(0, 0)}
+          >
+            <i
+              style={{
+                left: `${50 + scene.tip.x * 42}%`,
+                top: `${50 - scene.tip.y * 42}%`,
+              }}
+            />
           </button>
           <label className="gauge">
             <span className="sr-only">Power</span>
-            <input type="range" min="5" max="100" value={Math.round((scene.pulling ? scene.power : scene.setting) * 100)} onChange={(event) => { scene.setting = event.currentTarget.valueAsNumber / 100; event.currentTarget.blur(); scene.spinTo(scene.tip.x, scene.tip.y); }} />
+            <input
+              type="range"
+              min="5"
+              max="100"
+              value={Math.round(
+                (scene.pulling ? scene.power : scene.setting) * 100,
+              )}
+              onChange={(event) => {
+                scene.setting = event.currentTarget.valueAsNumber / 100;
+                event.currentTarget.blur();
+                scene.spinTo(scene.tip.x, scene.tip.y);
+              }}
+            />
             <PowerBar scene={scene} />
           </label>
         </aside>
@@ -157,18 +270,34 @@ export function PoolHud({ room, playerId, act, disabled, scene, sendAim }: { roo
           {mine && !scene.pulling && (
             <div className="bar-actions">
               {scene.placing ? (
-                <Button kind="go" disabled={disabled || !scene.legalSpot} hint="Enter" onClick={() => scene.confirmSpot()}>
+                <Button
+                  kind="go"
+                  disabled={disabled || !scene.legalSpot}
+                  hint="Enter"
+                  onClick={() => scene.confirmSpot()}
+                >
                   Set it down
                 </Button>
               ) : (
                 <>
-                  <Button aria-pressed={scene.down} hint="Space" onClick={() => scene.getDown(!scene.down)}>
+                  <Button
+                    aria-pressed={scene.down}
+                    hint="Space"
+                    onClick={() => scene.getDown(!scene.down)}
+                  >
                     {scene.down ? "Stand up" : "Get down"}
                   </Button>
                   {scene.canPlace && (
-                    <Button onClick={() => scene.pickUp()}>Move the cue ball</Button>
+                    <Button onClick={() => scene.pickUp()}>
+                      Move the cue ball
+                    </Button>
                   )}
-                  <Button kind="warm" disabled={disabled} hint="Enter" onClick={() => scene.shoot(scene.setting)}>
+                  <Button
+                    kind="warm"
+                    disabled={disabled}
+                    hint="Enter"
+                    onClick={() => scene.shoot(scene.setting)}
+                  >
                     Shoot
                   </Button>
                 </>
@@ -183,14 +312,29 @@ export function PoolHud({ room, playerId, act, disabled, scene, sendAim }: { roo
           playerId={playerId}
           act={act}
           disabled={disabled}
-          title={state.winnerId === playerId ? "You win the rack" : `${room.players.find(({ id }) => id === state.winnerId)?.nickname ?? "Nobody"} wins the rack`}
+          title={
+            state.winnerId === playerId
+              ? "You win the rack"
+              : `${room.players.find(({ id }) => id === state.winnerId)?.nickname ?? "Nobody"} wins the rack`
+          }
           rows={[...room.players]
-            .sort((a, b) => Number(b.id === state.winnerId) - Number(a.id === state.winnerId))
-            .map((player) => ({ id: player.id, name: player.nickname, score: player.id === state.winnerId ? "Winner" : "", place: player.id === state.winnerId ? 1 : 2 }))}
+            .sort(
+              (a, b) =>
+                Number(b.id === state.winnerId) -
+                Number(a.id === state.winnerId),
+            )
+            .map((player) => ({
+              id: player.id,
+              name: player.nickname,
+              score: player.id === state.winnerId ? "Winner" : "",
+              place: player.id === state.winnerId ? 1 : 2,
+            }))}
         />
       )}
       <table className="sr-only">
-        <caption>Ball positions in centimetres from the head and right cushions</caption>
+        <caption>
+          Ball positions in centimetres from the head and right cushions
+        </caption>
         <tbody>
           {state.balls.map(({ number, position }) => (
             <tr key={number}>
@@ -213,10 +357,13 @@ function PowerBar({ scene }: { scene: PoolScene }) {
     const bar = document.querySelector<HTMLElement>(".power");
     const tick = () => {
       frame = requestAnimationFrame(tick);
-      const next = Math.round((scene.pulling ? scene.power : scene.setting) * 12);
+      const next = Math.round(
+        (scene.pulling ? scene.power : scene.setting) * 12,
+      );
       if (next === shown || !bar) return;
       shown = next;
-      for (const [index, lamp] of [...bar.children].entries()) lamp.toggleAttribute("data-on", 12 - index <= next);
+      for (const [index, lamp] of [...bar.children].entries())
+        lamp.toggleAttribute("data-on", 12 - index <= next);
       bar.toggleAttribute("data-live", scene.pulling);
     };
     tick();

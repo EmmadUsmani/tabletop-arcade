@@ -11,13 +11,23 @@ import {
   SRGBColorSpace,
   Vector2,
 } from "three";
-import { lacquer, matte, surface, tiled, underWindows } from "../stage/materials";
+import {
+  lacquer,
+  matte,
+  surface,
+  tiled,
+  underWindows,
+} from "../stage/materials";
 import { drawSuit } from "./cards";
 import { arcProfile, panel, roundedPath, sweep } from "./shapes";
 
 /** Size of the cloth in metres. The dealer stands at the far (negative z) side. */
 export const cloth = { width: 2.9, depth: 1.34, radius: 0.6 };
-export function clothMaterial(color: string, print?: CanvasTexture, sheen = 0.5) {
+export function clothMaterial(
+  color: string,
+  print?: CanvasTexture,
+  sheen = 0.5,
+) {
   const material = new MeshPhysicalMaterial({
     color: print ? "#ffffff" : color,
     map: print ?? null,
@@ -73,19 +83,40 @@ function printCloth() {
   const w = cloth.width;
   const d = cloth.depth;
   c.beginPath();
-  c.roundRect(-w / 2 + 0.05, -d / 2 + 0.05, w - 0.1, d - 0.1, cloth.radius - 0.05);
+  c.roundRect(
+    -w / 2 + 0.05,
+    -d / 2 + 0.05,
+    w - 0.1,
+    d - 0.1,
+    cloth.radius - 0.05,
+  );
   c.stroke();
   c.lineWidth = 0.0025;
   c.beginPath();
-  c.roundRect(-w / 2 + 0.064, -d / 2 + 0.064, w - 0.128, d - 0.128, cloth.radius - 0.064);
+  c.roundRect(
+    -w / 2 + 0.064,
+    -d / 2 + 0.064,
+    w - 0.128,
+    d - 0.128,
+    cloth.radius - 0.064,
+  );
   c.stroke();
   // Lettering on two shallow arcs across the middle.
-  const curved = (text: string, size: number, radius: number, y: number, fill: string, spacing: number) => {
+  const curved = (
+    text: string,
+    size: number,
+    radius: number,
+    y: number,
+    fill: string,
+    spacing: number,
+  ) => {
     c.font = `${size}px Limelight, serif`;
     c.fillStyle = fill;
     c.textAlign = "center";
     c.textBaseline = "middle";
-    const widths = [...text].map((letter) => c.measureText(letter).width + spacing);
+    const widths = [...text].map(
+      (letter) => c.measureText(letter).width + spacing,
+    );
     const total = widths.reduce((a, b) => a + b, 0);
     let at = -total / 2;
     for (const [i, letter] of [...text].entries()) {
@@ -102,9 +133,18 @@ function printCloth() {
   curved("BLACKJACK PAYS 3 TO 2", 0.062, 2.6, -0.075, gold, 0.011);
   curved("DEALER STANDS ON ALL 17s", 0.03, 2.6, -0.014, pale, 0.008);
   for (const side of [-1, 1])
-    for (const [k, suit] of (["spades", "hearts", "clubs", "diamonds"] as const).entries()) {
+    for (const [k, suit] of (
+      ["spades", "hearts", "clubs", "diamonds"] as const
+    ).entries()) {
       c.fillStyle = gold;
-      drawSuit(c, suit, side * (0.3 + k * 0.07), 0.155 - k * 0.006, 0.036, side * -0.1);
+      drawSuit(
+        c,
+        suit,
+        side * (0.3 + k * 0.07),
+        0.155 - k * 0.006,
+        0.036,
+        side * -0.1,
+      );
     }
   // Your betting circle. The others move with the number of players.
   c.strokeStyle = gold;
@@ -125,7 +165,13 @@ function printCloth() {
   return texture;
 }
 
-export const brass = () => lacquer({ color: "#d8a24c", metalness: 1, roughness: 0.24, envMapIntensity: 1.3 });
+export const brass = () =>
+  lacquer({
+    color: "#d8a24c",
+    metalness: 1,
+    roughness: 0.24,
+    envMapIntensity: 1.3,
+  });
 
 export function buildBlackjackTable() {
   const group = new Group();
@@ -144,7 +190,9 @@ export function buildBlackjackTable() {
   felt.normalMap = tiled("wool-n", 9, 9, true);
 
   // Brass bead, lacquered racetrack, second bead, padded leather rail.
-  add(new Mesh(sweep(edge, arcProfile(0.004, 0, 0.0055, Math.PI, 0, 8)), brass()));
+  add(
+    new Mesh(sweep(edge, arcProfile(0.004, 0, 0.0055, Math.PI, 0, 8)), brass()),
+  );
   const wood = lacquer({
     map: tiled("rosewood", 1.1, 5.4),
     color: "#c98a78",
@@ -154,11 +202,23 @@ export function buildBlackjackTable() {
   });
   add(
     new Mesh(
-      sweep(edge, [[0.008, 0.001], [0.0095, 0.006], [0.013, 0.0085], [0.05, 0.0095], [0.092, 0.0085], [0.096, 0.006]]),
+      sweep(edge, [
+        [0.008, 0.001],
+        [0.0095, 0.006],
+        [0.013, 0.0085],
+        [0.05, 0.0095],
+        [0.092, 0.0085],
+        [0.096, 0.006],
+      ]),
       wood,
     ),
   );
-  add(new Mesh(sweep(edge, arcProfile(0.1, 0.004, 0.0055, Math.PI, 0, 8)), brass()));
+  add(
+    new Mesh(
+      sweep(edge, arcProfile(0.1, 0.004, 0.0055, Math.PI, 0, 8)),
+      brass(),
+    ),
+  );
   const leather = lacquer({
     map: tiled("leather", 3.4, 3.4),
     normalMap: tiled("leather-n", 3.4, 3.4, true),
@@ -176,22 +236,48 @@ export function buildBlackjackTable() {
   }
   add(new Mesh(sweep(edge, pad), leather));
   // Piping and stitches along the crown.
-  add(new Mesh(sweep(edge, arcProfile(0.116, 0.032, 0.0032, Math.PI * 1.2, -0.2, 6)), lacquer({ color: "#5b1c22", roughness: 0.6 })), false);
+  add(
+    new Mesh(
+      sweep(edge, arcProfile(0.116, 0.032, 0.0032, Math.PI * 1.2, -0.2, 6)),
+      lacquer({ color: "#5b1c22", roughness: 0.6 }),
+    ),
+    false,
+  );
   // Apron.
   add(
     new Mesh(
-      sweep(edge, [[0.2, -0.03], [0.2, -0.05], [0.18, -0.06], [0.18, -0.22], [0.2, -0.23], [0.2, -0.26], [0.12, -0.27]], true),
+      sweep(
+        edge,
+        [
+          [0.2, -0.03],
+          [0.2, -0.05],
+          [0.18, -0.06],
+          [0.18, -0.22],
+          [0.2, -0.23],
+          [0.2, -0.26],
+          [0.12, -0.27],
+        ],
+        true,
+      ),
       wood,
     ),
   );
   // Cup holders sunk in the racetrack.
   const cup = brass();
   const inside = matte({ color: "#1a1410", roughness: 0.8 });
-  for (const [x, z] of [[-0.62, 0.722], [0.62, 0.722], [0.86, -0.722], [-0.86, -0.722]] as const) {
+  for (const [x, z] of [
+    [-0.62, 0.722],
+    [0.62, 0.722],
+    [0.86, -0.722],
+    [-0.86, -0.722],
+  ] as const) {
     const lip = new Mesh(new CylinderGeometry(0.036, 0.036, 0.004, 40), cup);
     lip.position.set(x, 0.0105, z);
     add(lip);
-    const well = new Mesh(new CylinderGeometry(0.0305, 0.0305, 0.0045, 40), inside);
+    const well = new Mesh(
+      new CylinderGeometry(0.0305, 0.0305, 0.0045, 40),
+      inside,
+    );
     well.position.set(x, 0.0107, z);
     add(well, false);
   }
@@ -201,11 +287,32 @@ export function buildBlackjackTable() {
 /** The dealing shoe: a lacquered wedge with a brass lip. */
 export function buildShoe() {
   const group = new Group();
-  const black = lacquer({ color: "#1d1519", roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.08 });
+  const black = lacquer({
+    color: "#1d1519",
+    roughness: 0.3,
+    clearcoat: 1,
+    clearcoatRoughness: 0.08,
+  });
   const profile = new Shape();
-  profile.moveTo(-0.17, 0).lineTo(0.085, 0).lineTo(0.085, 0.022).lineTo(0.04, 0.042).lineTo(-0.15, 0.115).lineTo(-0.17, 0.112).closePath();
+  profile
+    .moveTo(-0.17, 0)
+    .lineTo(0.085, 0)
+    .lineTo(0.085, 0.022)
+    .lineTo(0.04, 0.042)
+    .lineTo(-0.15, 0.115)
+    .lineTo(-0.17, 0.112)
+    .closePath();
   for (const side of [-1, 1]) {
-    const wall = new Mesh(new ExtrudeGeometry(profile, { depth: 0.008, bevelEnabled: true, bevelSize: 0.002, bevelThickness: 0.002, bevelSegments: 2 }), black);
+    const wall = new Mesh(
+      new ExtrudeGeometry(profile, {
+        depth: 0.008,
+        bevelEnabled: true,
+        bevelSize: 0.002,
+        bevelThickness: 0.002,
+        bevelSegments: 2,
+      }),
+      black,
+    );
     wall.position.z = side * 0.058 - 0.004;
     wall.castShadow = wall.receiveShadow = true;
     group.add(wall);

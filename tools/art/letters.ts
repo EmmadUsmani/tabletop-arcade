@@ -36,7 +36,16 @@ const glyphs: Record<string, string> = {
   "-": "00000000000000011111000000000000000",
 };
 
-export function write(p: Pixels, text: string, x: number, y: number, ramp: number, tone: number, scale = 1, shadow?: [number, number]) {
+export function write(
+  p: Pixels,
+  text: string,
+  x: number,
+  y: number,
+  ramp: number,
+  tone: number,
+  scale = 1,
+  shadow?: [number, number],
+) {
   let at = x;
   for (const letter of text.toUpperCase()) {
     const glyph = glyphs[letter];
@@ -49,8 +58,17 @@ export function write(p: Pixels, text: string, x: number, y: number, ramp: numbe
       }
     if (glyph)
       for (let k = 0; k < 35; k++)
-        if (glyph[k] === "1") p.rect(at + (k % 5) * scale, y + Math.floor(k / 5) * scale, scale, scale, ramp, tone + (k < 5 ? 0.6 : k > 29 ? -0.6 : 0));
+        if (glyph[k] === "1")
+          p.rect(
+            at + (k % 5) * scale,
+            y + Math.floor(k / 5) * scale,
+            scale,
+            scale,
+            ramp,
+            tone + (k < 5 ? 0.6 : k > 29 ? -0.6 : 0),
+          );
     at += (letter === " " ? 4 : 6) * scale;
   }
 }
-export const measure = (text: string, scale = 1) => [...text].reduce((w, letter) => w + (letter === " " ? 4 : 6), -1) * scale;
+export const measure = (text: string, scale = 1) =>
+  [...text].reduce((w, letter) => w + (letter === " " ? 4 : 6), -1) * scale;

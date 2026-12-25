@@ -10,7 +10,7 @@ import {
   Mesh,
   NearestFilter,
   NoToneMapping,
-  Object3D,
+  type Object3D,
   OrthographicCamera,
   PCFShadowMap,
   PerspectiveCamera,
@@ -139,7 +139,9 @@ export class Stage {
   readonly scene = new Scene();
   readonly camera = new PerspectiveCamera(32, 1.6, 0.05, 40);
   /** Always three, so that no scene change recompiles a material. */
-  readonly lamps = [0, 1, 2].map(() => new SpotLight("#ffd39a", 0, 6, 0.8, 0.7, 2)) as [SpotLight, SpotLight, SpotLight];
+  readonly lamps = [0, 1, 2].map(
+    () => new SpotLight("#ffd39a", 0, 6, 0.8, 0.7, 2),
+  ) as [SpotLight, SpotLight, SpotLight];
   readonly sun = new DirectionalLight("#ffb45e", 2);
   readonly table: WebGLRenderTarget;
   /** Device pixels per art pixel. */
@@ -174,7 +176,12 @@ export class Stage {
   private readonly flat = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
   constructor(readonly canvas: HTMLCanvasElement) {
-    this.renderer = new WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: "high-performance" });
+    this.renderer = new WebGLRenderer({
+      canvas,
+      antialias: false,
+      alpha: false,
+      powerPreference: "high-performance",
+    });
     this.renderer.outputColorSpace = LinearSRGBColorSpace;
     this.renderer.toneMapping = NoToneMapping;
     this.renderer.shadowMap.enabled = true;
@@ -207,9 +214,17 @@ export class Stage {
     reach.far = 9;
     this.scene.add(this.sun, this.sun.target);
 
-    this.table = new WebGLRenderTarget(4, 4, { type: HalfFloatType, samples: 4 });
+    this.table = new WebGLRenderTarget(4, 4, {
+      type: HalfFloatType,
+      samples: 4,
+    });
     const small = () =>
-      new WebGLRenderTarget(4, 4, { type: HalfFloatType, depthBuffer: false, minFilter: LinearFilter, magFilter: LinearFilter });
+      new WebGLRenderTarget(4, 4, {
+        type: HalfFloatType,
+        depthBuffer: false,
+        minFilter: LinearFilter,
+        magFilter: LinearFilter,
+      });
     this.glow = [small(), small()];
     this.haze = [small(), small()];
     const pass = (fragmentShader: string, uniforms: Record<string, unknown>) =>
@@ -219,11 +234,21 @@ export class Stage {
         fragmentShader,
         depthTest: false,
         depthWrite: false,
-        uniforms: Object.fromEntries(Object.entries(uniforms).map(([name, value]) => [name, { value }])),
+        uniforms: Object.fromEntries(
+          Object.entries(uniforms).map(([name, value]) => [name, { value }]),
+        ),
       });
     this.passes = {
-      glow: pass(glowFragment, { uBack: this.world.back.texture, uTable: this.table.texture, uSize: new Vector2() }),
-      blur: pass(blurFragment, { uFrom: null, uStep: new Vector2(), uSize: new Vector2() }),
+      glow: pass(glowFragment, {
+        uBack: this.world.back.texture,
+        uTable: this.table.texture,
+        uSize: new Vector2(),
+      }),
+      blur: pass(blurFragment, {
+        uFrom: null,
+        uStep: new Vector2(),
+        uSize: new Vector2(),
+      }),
       final: pass(finalFragment, {
         uBack: this.world.back.texture,
         uFront: this.world.front.texture,
@@ -238,7 +263,10 @@ export class Stage {
       }),
     };
     const triangle = new BufferGeometry();
-    triangle.setAttribute("position", new Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
+    triangle.setAttribute(
+      "position",
+      new Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3),
+    );
     this.screen = new Mesh(triangle, this.passes.final);
     this.screen.frustumCulled = false;
     this.world.back.texture.magFilter = NearestFilter;
@@ -248,7 +276,10 @@ export class Stage {
     this.ratio = ratio;
     this.width = Math.max(1, Math.round(cssWidth * ratio));
     this.height = Math.max(1, Math.round(cssHeight * ratio));
-    this.pixel = Math.max(1, Math.min(Math.round(this.height / 300), Math.floor(this.width / 400)));
+    this.pixel = Math.max(
+      1,
+      Math.min(Math.round(this.height / 300), Math.floor(this.width / 400)),
+    );
     this.renderer.setPixelRatio(1);
     this.renderer.setSize(this.width, this.height, false);
     const artWidth = Math.ceil(this.width / this.pixel);
@@ -256,7 +287,8 @@ export class Stage {
     this.world.resize(artWidth, artHeight);
     this.sizeTable();
     for (const target of this.glow) target.setSize(artWidth, artHeight);
-    for (const target of this.haze) target.setSize(Math.ceil(artWidth / 4), Math.ceil(artHeight / 4));
+    for (const target of this.haze)
+      target.setSize(Math.ceil(artWidth / 4), Math.ceil(artHeight / 4));
     this.camera.aspect = this.width / this.height;
     this.camera.updateProjectionMatrix();
   }
@@ -265,7 +297,10 @@ export class Stage {
     // Past about 1.6 device pixels per CSS pixel the multisampling already
     // hides the difference, and the fill cost doesn't.
     const scale = Math.min(1, 1.6 / this.ratio) * this.quality;
-    this.table.setSize(Math.round(this.width * scale), Math.round(this.height * scale));
+    this.table.setSize(
+      Math.round(this.width * scale),
+      Math.round(this.height * scale),
+    );
   }
 
   setQuality(quality: number) {
@@ -280,7 +315,12 @@ export class Stage {
       const rig = rigs[index];
       lamp.intensity = rig?.intensity ?? 0;
       lamp.shadow.autoUpdate = !!rig && live;
-      this.world.shades[index]?.set(rig?.at.x ?? 0, rig?.at.z ?? 0, rig?.shade ?? 0.2, rig ? (rig.gleam ?? 11) : 0);
+      this.world.shades[index]?.set(
+        rig?.at.x ?? 0,
+        rig?.at.z ?? 0,
+        rig?.shade ?? 0.2,
+        rig ? (rig.gleam ?? 11) : 0,
+      );
       if (!rig) continue;
       lamp.position.copy(rig.at);
       lamp.target.position.set(rig.at.x + (rig.lean ?? 0), 0, rig.at.z);
@@ -343,23 +383,42 @@ export class Stage {
       (material.uniforms[name] as { value: unknown }).value = value;
     };
     const { glow, blur, final } = this.passes;
-    const blurInto = (from: WebGLRenderTarget, pair: [WebGLRenderTarget, WebGLRenderTarget], spread: number) => {
+    const blurInto = (
+      from: WebGLRenderTarget,
+      pair: [WebGLRenderTarget, WebGLRenderTarget],
+      spread: number,
+    ) => {
       const [out, other] = pair;
-      (blur.uniforms.uSize as { value: Vector2 }).value.set(out.width, out.height);
+      (blur.uniforms.uSize as { value: Vector2 }).value.set(
+        out.width,
+        out.height,
+      );
       set(blur, "uFrom", from.texture);
-      (blur.uniforms.uStep as { value: Vector2 }).value.set(spread / out.width, 0);
+      (blur.uniforms.uStep as { value: Vector2 }).value.set(
+        spread / out.width,
+        0,
+      );
       this.draw(blur, other);
       set(blur, "uFrom", other.texture);
-      (blur.uniforms.uStep as { value: Vector2 }).value.set(0, spread / out.height);
+      (blur.uniforms.uStep as { value: Vector2 }).value.set(
+        0,
+        spread / out.height,
+      );
       this.draw(blur, out);
     };
-    (glow.uniforms.uSize as { value: Vector2 }).value.set(this.glow[0].width, this.glow[0].height);
+    (glow.uniforms.uSize as { value: Vector2 }).value.set(
+      this.glow[0].width,
+      this.glow[0].height,
+    );
     this.draw(glow, this.glow[0]);
     blurInto(this.glow[0], this.glow, 1);
     blurInto(this.glow[0], this.haze, 1);
     blurInto(this.haze[0], this.haze, 1.6);
 
-    (final.uniforms.uSize as { value: Vector2 }).value.set(this.width, this.height);
+    (final.uniforms.uSize as { value: Vector2 }).value.set(
+      this.width,
+      this.height,
+    );
     set(final, "uPixel", this.pixel);
     set(final, "uExposure", this.exposure);
     set(final, "uWipe", this.wipe);

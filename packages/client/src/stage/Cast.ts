@@ -3,7 +3,17 @@ import { Vector3 } from "three";
 import type { Sheet } from "../world/art";
 import type { SpriteDraw } from "../world/World";
 
-const rows = ["badger", "fox", "bear", "hare", "owl", "cat", "frog", "walrus", "mouse"] as const;
+const rows = [
+  "badger",
+  "fox",
+  "bear",
+  "hare",
+  "owl",
+  "cat",
+  "frog",
+  "walrus",
+  "mouse",
+] as const;
 export type Look = Passenger | "badger";
 export type Mood = "calm" | "happy" | "sad";
 export type Pose = "rest" | "cheer" | "think" | "stand";
@@ -15,7 +25,24 @@ const bodyCell = [116, 112] as const;
 const neck = [58, 16] as const;
 const bodiesFrom = headCell * 12;
 
-export const bitNames = ["puff0", "puff1", "puff2", "puff3", "spark", "star", "dot", "square", "heart", "note", "bang", "sweat", "zzz", "dots", "hand", "flash"] as const;
+export const bitNames = [
+  "puff0",
+  "puff1",
+  "puff2",
+  "puff3",
+  "spark",
+  "star",
+  "dot",
+  "square",
+  "heart",
+  "note",
+  "bang",
+  "sweat",
+  "zzz",
+  "dots",
+  "hand",
+  "flash",
+] as const;
 export type Bit = (typeof bitNames)[number];
 
 /** One passenger. Scenes move them around; the cast decides how they fidget. */
@@ -87,12 +114,20 @@ export class Actor {
     }
   }
 
-  draw(out: SpriteDraw[], bubbles: SpriteDraw[], critters: Sheet, bits: Sheet, clock: number, sway: number) {
+  draw(
+    out: SpriteDraw[],
+    bubbles: SpriteDraw[],
+    critters: Sheet,
+    bits: Sheet,
+    clock: number,
+    sway: number,
+  ) {
     if (this.present <= 0.02) return;
     const row = rows.indexOf(this.look);
     const pose = this.reaction ?? (this.thinking ? "think" : this.pose);
     const breath = Math.sin(clock * 1.7 + this.phase) > 0.35 ? 1 : 0;
-    const jump = this.hop > 0 ? Math.round(Math.abs(Math.sin(this.hop * 9)) * 5) : 0;
+    const jump =
+      this.hop > 0 ? Math.round(Math.abs(Math.sin(this.hop * 9)) * 5) : 0;
     const x = Math.round(this.x + sway * 60);
     const y = Math.round(this.y - jump);
     const fade = this.present >= 1 ? 1.1 : this.present;
@@ -101,14 +136,24 @@ export class Actor {
       u: bodiesFrom + poses.indexOf(pose) * bodyCell[0],
       v: row * bodyCell[1],
       w: bodyCell[0],
-      h: Math.max(0, Math.min(bodyCell[1], this.floor - (y - neck[1] + breath))),
+      h: Math.max(
+        0,
+        Math.min(bodyCell[1], this.floor - (y - neck[1] + breath)),
+      ),
       x: x - neck[0],
       y: y - neck[1] + breath,
       at: this.at,
       fade,
       lift: this.lift,
     });
-    const face = this.mood === "happy" ? 2 : this.mood === "sad" ? 3 : this.blink < 0 ? 1 : 0;
+    const face =
+      this.mood === "happy"
+        ? 2
+        : this.mood === "sad"
+          ? 3
+          : this.blink < 0
+            ? 1
+            : 0;
     const nod = this.mood === "sad" ? 2 : 0;
     out.push({
       sheet: critters,
@@ -130,10 +175,44 @@ export class Actor {
       const by = y - 84 + pop - (Math.sin(clock * 4) > 0 ? 1 : 0);
       const bit = bitNames.indexOf(this.bubble.bit) * 16;
       // A paper bubble made of two puffs, with the sign on top.
-      for (const [dx, dy] of [[-3, 0], [3, 0], [0, -2], [0, 2]] as const)
-        bubbles.push({ sheet: bits, u: 48, v: 0, w: 16, h: 16, x: bx + dx, y: by + dy, lift: 3, unlit: true });
-      bubbles.push({ sheet: bits, u: 0, v: 0, w: 16, h: 16, x: bx - 9, y: by + 9, lift: 3, unlit: true });
-      bubbles.push({ sheet: bits, u: bit, v: 0, w: 16, h: 16, x: bx, y: by, unlit: true });
+      for (const [dx, dy] of [
+        [-3, 0],
+        [3, 0],
+        [0, -2],
+        [0, 2],
+      ] as const)
+        bubbles.push({
+          sheet: bits,
+          u: 48,
+          v: 0,
+          w: 16,
+          h: 16,
+          x: bx + dx,
+          y: by + dy,
+          lift: 3,
+          unlit: true,
+        });
+      bubbles.push({
+        sheet: bits,
+        u: 0,
+        v: 0,
+        w: 16,
+        h: 16,
+        x: bx - 9,
+        y: by + 9,
+        lift: 3,
+        unlit: true,
+      });
+      bubbles.push({
+        sheet: bits,
+        u: bit,
+        v: 0,
+        w: 16,
+        h: 16,
+        x: bx,
+        y: by,
+        unlit: true,
+      });
     }
   }
 }

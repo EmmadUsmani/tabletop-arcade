@@ -10,12 +10,16 @@ import {
   type ClientMessage,
   type CpuPersonality,
   createPoolGame,
+  type Passenger,
   type PoolPlayback,
+  type PoolRoomSettings,
   type PoolRoomSnapshot,
   type PoolShot,
   type PoolShotSummary,
   type PoolState,
   type PoolView,
+  passengerNames,
+  passengers,
   placePoolCueBall,
   poolRecentTurnLimit,
   poolSeatCount,
@@ -29,10 +33,6 @@ import {
   roomCodeLength,
   roomGameLabels,
   type ServerMessage,
-  passengerNames,
-  passengers,
-  type Passenger,
-  type PoolRoomSettings,
 } from "@tabletop-arcade/shared";
 import { RoomAirHockey } from "./air-hockey";
 import { type BlackjackRequest, RoomBlackjack } from "./blackjack";
@@ -542,13 +542,7 @@ export class RoomDirectory {
         } else if (room.players.length >= roomCapacity[room.game]) {
           return fail("room_full");
         }
-        this.join(
-          connection,
-          room,
-          request.nickname,
-          requestId,
-          request.look,
-        );
+        this.join(connection, room, request.nickname, requestId, request.look);
         break;
       }
       case "rejoin_room": {
@@ -826,9 +820,7 @@ export class RoomDirectory {
           : 1;
     if (
       room.players.length >= seats &&
-      room.players.every(
-        (player) => player.kind === "cpu" || player.connected,
-      )
+      room.players.every((player) => player.kind === "cpu" || player.connected)
     ) {
       startGame(room, this.fastMotion);
       if (room.game === "air_hockey") this.resumeAirHockey(room);

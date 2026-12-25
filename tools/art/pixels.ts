@@ -44,31 +44,81 @@ export class Pixels {
     );
   }
 
-  rect(x: number, y: number, w: number, h: number, ramp: number, tone: number, nx = 0, ny = 0) {
+  rect(
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    ramp: number,
+    tone: number,
+    nx = 0,
+    ny = 0,
+  ) {
     for (let j = 0; j < h; j++)
       for (let i = 0; i < w; i++) this.set(x + i, y + j, ramp, tone, nx, ny);
   }
 
   /** A raised (or sunken) panel with one-pixel chamfers that catch the light. */
-  bevel(x: number, y: number, w: number, h: number, ramp: number, tone: number, depth = 1) {
+  bevel(
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    ramp: number,
+    tone: number,
+    depth = 1,
+  ) {
     this.rect(x, y, w, h, ramp, tone);
     for (let i = 0; i < w; i++) {
       this.set(x + i, y, ramp, tone + depth, 0, 0.8 * Math.sign(depth));
-      this.set(x + i, y + h - 1, ramp, tone - depth, 0, -0.8 * Math.sign(depth));
+      this.set(
+        x + i,
+        y + h - 1,
+        ramp,
+        tone - depth,
+        0,
+        -0.8 * Math.sign(depth),
+      );
     }
     for (let j = 1; j < h - 1; j++) {
       this.set(x, y + j, ramp, tone + depth * 0.4, -0.8 * Math.sign(depth), 0);
-      this.set(x + w - 1, y + j, ramp, tone - depth * 0.6, 0.8 * Math.sign(depth), 0);
+      this.set(
+        x + w - 1,
+        y + j,
+        ramp,
+        tone - depth * 0.6,
+        0.8 * Math.sign(depth),
+        0,
+      );
     }
   }
 
-  line(x0: number, y0: number, x1: number, y1: number, ramp: number, tone: number) {
+  line(
+    x0: number,
+    y0: number,
+    x1: number,
+    y1: number,
+    ramp: number,
+    tone: number,
+  ) {
     const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
     for (let i = 0; i <= steps; i++)
-      this.set(x0 + ((x1 - x0) * i) / steps, y0 + ((y1 - y0) * i) / steps, ramp, tone);
+      this.set(
+        x0 + ((x1 - x0) * i) / steps,
+        y0 + ((y1 - y0) * i) / steps,
+        ramp,
+        tone,
+      );
   }
 
-  ellipse(cx: number, cy: number, rx: number, ry: number, ramp: number, tone: number) {
+  ellipse(
+    cx: number,
+    cy: number,
+    rx: number,
+    ry: number,
+    ramp: number,
+    tone: number,
+  ) {
     for (let y = Math.floor(cy - ry); y <= cy + ry; y++)
       for (let x = Math.floor(cx - rx); x <= cx + rx; x++)
         if (((x - cx) / (rx + 0.3)) ** 2 + ((y - cy) / (ry + 0.3)) ** 2 <= 1)
@@ -76,7 +126,12 @@ export class Pixels {
   }
 
   /** Reads a small drawing from text. Each character maps to a ramp and tone. */
-  stamp(x: number, y: number, rows: string[], key: Record<string, [number, number]>) {
+  stamp(
+    x: number,
+    y: number,
+    rows: string[],
+    key: Record<string, [number, number]>,
+  ) {
     for (const [j, row] of rows.entries())
       for (const [i, letter] of [...row].entries()) {
         const ink = key[letter];
@@ -92,7 +147,10 @@ export class Pixels {
         const tx = x + i;
         const ty = y + j;
         if (tx < 0 || ty < 0 || tx >= this.width || ty >= this.height) continue;
-        this.data.set(from.data.subarray(at, at + 3), (ty * this.width + tx) * 3);
+        this.data.set(
+          from.data.subarray(at, at + 3),
+          (ty * this.width + tx) * 3,
+        );
       }
   }
 
@@ -101,16 +159,27 @@ export class Pixels {
   }
 
   /** A colour preview, for checking the art outside the game. */
-  preview(path: string, palette: Uint8Array, scale = 1, background = [40, 34, 60]) {
+  preview(
+    path: string,
+    palette: Uint8Array,
+    scale = 1,
+    background = [40, 34, 60],
+  ) {
     const w = this.width * scale;
     const out = new Uint8Array(w * this.height * scale * 3);
     for (let y = 0; y < this.height * scale; y++)
       for (let x = 0; x < w; x++) {
-        const at = (Math.floor(y / scale) * this.width + Math.floor(x / scale)) * 3;
+        const at =
+          (Math.floor(y / scale) * this.width + Math.floor(x / scale)) * 3;
         const ramp = this.data[at] as number;
-        const row = (ramp * 8 + Math.min(7, Math.round((this.data[at + 1] as number) / 32))) * 4;
+        const row =
+          (ramp * 8 +
+            Math.min(7, Math.round((this.data[at + 1] as number) / 32))) *
+          4;
         for (let c = 0; c < 3; c++)
-          out[(y * w + x) * 3 + c] = ramp ? (palette[row + c] as number) : (background[c] as number);
+          out[(y * w + x) * 3 + c] = ramp
+            ? (palette[row + c] as number)
+            : (background[c] as number);
       }
     writeFileSync(path, encodePng(w, this.height * scale, out, 2));
   }
@@ -121,7 +190,12 @@ function packNormal(nx: number, ny: number) {
   return q(nx) * 16 + q(ny);
 }
 
-export function encodePng(width: number, height: number, data: Uint8Array, colorType: 2 | 6) {
+export function encodePng(
+  width: number,
+  height: number,
+  data: Uint8Array,
+  colorType: 2 | 6,
+) {
   const stride = width * (colorType === 2 ? 3 : 4);
   const raw = new Uint8Array((stride + 1) * height);
   for (let y = 0; y < height; y++)

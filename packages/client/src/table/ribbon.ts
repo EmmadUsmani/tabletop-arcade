@@ -1,4 +1,10 @@
-import { BufferAttribute, BufferGeometry, DynamicDrawUsage, Mesh, MeshBasicMaterial } from "three";
+import {
+  BufferAttribute,
+  BufferGeometry,
+  DynamicDrawUsage,
+  Mesh,
+  MeshBasicMaterial,
+} from "three";
 
 /** A flat line on the cloth, like a chalk mark or a streak of light. */
 export class Ribbon {
@@ -11,22 +17,39 @@ export class Ribbon {
     private readonly y = 0.0014,
   ) {
     const geometry = new BufferGeometry();
-    this.position = new BufferAttribute(new Float32Array(max * 6), 3).setUsage(DynamicDrawUsage) as BufferAttribute;
-    this.color = new BufferAttribute(new Float32Array(max * 8), 4).setUsage(DynamicDrawUsage) as BufferAttribute;
+    this.position = new BufferAttribute(new Float32Array(max * 6), 3).setUsage(
+      DynamicDrawUsage,
+    ) as BufferAttribute;
+    this.color = new BufferAttribute(new Float32Array(max * 8), 4).setUsage(
+      DynamicDrawUsage,
+    ) as BufferAttribute;
     geometry.setAttribute("position", this.position);
     geometry.setAttribute("color", this.color);
     const index: number[] = [];
-    for (let i = 0; i < max - 1; i++) index.push(i * 2, i * 2 + 2, i * 2 + 1, i * 2 + 1, i * 2 + 2, i * 2 + 3);
+    for (let i = 0; i < max - 1; i++)
+      index.push(i * 2, i * 2 + 2, i * 2 + 1, i * 2 + 1, i * 2 + 2, i * 2 + 3);
     geometry.setIndex(index);
     this.mesh = new Mesh(
       geometry,
-      new MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, ...(additive && { blending: 2 }) }),
+      new MeshBasicMaterial({
+        vertexColors: true,
+        transparent: true,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -3,
+        ...(additive && { blending: 2 }),
+      }),
     );
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 2;
   }
   /** Points run from first to last with a width and an opacity each. */
-  draw(points: readonly { x: number; z: number }[], width: (t: number) => number, tint: [number, number, number], alpha: (t: number) => number) {
+  draw(
+    points: readonly { x: number; z: number }[],
+    width: (t: number) => number,
+    tint: [number, number, number],
+    alpha: (t: number) => number,
+  ) {
     const n = Math.min(points.length, this.max);
     if (n < 2) {
       this.mesh.geometry.setDrawRange(0, 0);

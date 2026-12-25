@@ -83,7 +83,11 @@ class ArcadeSound {
         limiter.threshold.value = -10;
         this.output.connect(limiter).connect(context.destination);
         this.context = context;
-        const noise = context.createBuffer(1, context.sampleRate * 2, context.sampleRate);
+        const noise = context.createBuffer(
+          1,
+          context.sampleRate * 2,
+          context.sampleRate,
+        );
         const data = noise.getChannelData(0);
         for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
         this.noise = noise;
@@ -125,12 +129,24 @@ class ArcadeSound {
 
   private ready() {
     const { context, output, noise } = this;
-    if (!this.gain || !context || !output || !noise || context.state !== "running") return;
+    if (
+      !this.gain ||
+      !context ||
+      !output ||
+      !noise ||
+      context.state !== "running"
+    )
+      return;
     return { context, output, noise, now: context.currentTime };
   }
 
   /** One struck object: a few decaying partials and a breath of noise. */
-  private strike(partials: [number, number, number][], hiss: [number, number, number], volume: number, delay = 0) {
+  private strike(
+    partials: [number, number, number][],
+    hiss: [number, number, number],
+    volume: number,
+    delay = 0,
+  ) {
     const audio = this.ready();
     if (!audio) return;
     const { context, output, noise } = audio;
@@ -165,7 +181,11 @@ class ArcadeSound {
   }
 
   /** Square-wave notes, for the interface and the scoreboard. */
-  chip(notes: [number, number][], volume = 0.07, wave: OscillatorType = "square") {
+  chip(
+    notes: [number, number][],
+    volume = 0.07,
+    wave: OscillatorType = "square",
+  ) {
     const audio = this.ready();
     if (!audio) return;
     const { context, output } = audio;
@@ -191,16 +211,48 @@ class ArcadeSound {
     this.chip([[880, 0.025]], 0.035);
   }
   press() {
-    this.chip([[523, 0.04], [784, 0.05]], 0.05);
+    this.chip(
+      [
+        [523, 0.04],
+        [784, 0.05],
+      ],
+      0.05,
+    );
   }
   refuse() {
-    this.chip([[196, 0.07], [147, 0.1]], 0.06);
+    this.chip(
+      [
+        [196, 0.07],
+        [147, 0.1],
+      ],
+      0.06,
+    );
   }
   fanfare() {
-    this.chip([[523, 0.1], [659, 0.1], [784, 0.1], [1047, 0.18], [0, 0.04], [784, 0.1], [1047, 0.32]], 0.07);
+    this.chip(
+      [
+        [523, 0.1],
+        [659, 0.1],
+        [784, 0.1],
+        [1047, 0.18],
+        [0, 0.04],
+        [784, 0.1],
+        [1047, 0.32],
+      ],
+      0.07,
+    );
   }
   lament() {
-    this.chip([[392, 0.16], [370, 0.16], [349, 0.16], [330, 0.4]], 0.06, "triangle");
+    this.chip(
+      [
+        [392, 0.16],
+        [370, 0.16],
+        [349, 0.16],
+        [330, 0.4],
+      ],
+      0.06,
+      "triangle",
+    );
   }
 
   ballClick(force: number) {
@@ -208,33 +260,110 @@ class ArcadeSound {
     if (now - this.lastKnock < 9) return;
     this.lastKnock = now;
     const f = 2350 + Math.random() * 260;
-    this.strike([[f, 0.8, 0.045], [f * 1.72, 0.5, 0.028], [f * 2.63, 0.28, 0.018]], [5200, 0.7, 0.012], 0.06 + 0.5 * Math.min(1, force) ** 1.2);
+    this.strike(
+      [
+        [f, 0.8, 0.045],
+        [f * 1.72, 0.5, 0.028],
+        [f * 2.63, 0.28, 0.018],
+      ],
+      [5200, 0.7, 0.012],
+      0.06 + 0.5 * Math.min(1, force) ** 1.2,
+    );
   }
   cueStrike(power: number) {
-    this.strike([[880, 0.5, 0.05], [1460, 0.35, 0.035], [310, 0.4, 0.07]], [2600, 0.9, 0.022], 0.16 + 0.5 * power);
+    this.strike(
+      [
+        [880, 0.5, 0.05],
+        [1460, 0.35, 0.035],
+        [310, 0.4, 0.07],
+      ],
+      [2600, 0.9, 0.022],
+      0.16 + 0.5 * power,
+    );
   }
   cushion(force: number) {
-    this.strike([[128, 0.9, 0.11], [212, 0.4, 0.07]], [420, 0.7, 0.06], 0.07 + 0.42 * Math.min(1, force));
+    this.strike(
+      [
+        [128, 0.9, 0.11],
+        [212, 0.4, 0.07],
+      ],
+      [420, 0.7, 0.06],
+      0.07 + 0.42 * Math.min(1, force),
+    );
   }
   pocket() {
-    this.strike([[96, 0.8, 0.16], [173, 0.4, 0.1]], [700, 0.8, 0.09], 0.42);
+    this.strike(
+      [
+        [96, 0.8, 0.16],
+        [173, 0.4, 0.1],
+      ],
+      [700, 0.8, 0.09],
+      0.42,
+    );
     this.strike([[2100, 0.3, 0.03]], [3400, 0.4, 0.02], 0.2, 0.12);
     this.strike([[150, 0.5, 0.12]], [360, 0.9, 0.26], 0.24, 0.17);
   }
   malletHit(force: number) {
     const f = 720 + Math.random() * 60;
-    this.strike([[f, 0.8, 0.05], [f * 2.1, 0.5, 0.035], [f * 3.4, 0.2, 0.02]], [3000, 0.8, 0.018], 0.1 + 0.5 * Math.min(1, force));
+    this.strike(
+      [
+        [f, 0.8, 0.05],
+        [f * 2.1, 0.5, 0.035],
+        [f * 3.4, 0.2, 0.02],
+      ],
+      [3000, 0.8, 0.018],
+      0.1 + 0.5 * Math.min(1, force),
+    );
   }
   railHit(force: number) {
-    this.strike([[540, 0.5, 0.06], [1230, 0.4, 0.05], [2480, 0.3, 0.07]], [1900, 0.6, 0.02], 0.06 + 0.32 * Math.min(1, force));
+    this.strike(
+      [
+        [540, 0.5, 0.06],
+        [1230, 0.4, 0.05],
+        [2480, 0.3, 0.07],
+      ],
+      [1900, 0.6, 0.02],
+      0.06 + 0.32 * Math.min(1, force),
+    );
   }
   goal(mine: boolean) {
-    this.strike([[140, 0.9, 0.22], [230, 0.5, 0.16]], [500, 0.9, 0.2], 0.5);
-    if (mine) this.chip([[659, 0.07], [784, 0.07], [988, 0.07], [1319, 0.22]], 0.08);
-    else this.chip([[440, 0.09], [349, 0.09], [262, 0.24]], 0.07);
+    this.strike(
+      [
+        [140, 0.9, 0.22],
+        [230, 0.5, 0.16],
+      ],
+      [500, 0.9, 0.2],
+      0.5,
+    );
+    if (mine)
+      this.chip(
+        [
+          [659, 0.07],
+          [784, 0.07],
+          [988, 0.07],
+          [1319, 0.22],
+        ],
+        0.08,
+      );
+    else
+      this.chip(
+        [
+          [440, 0.09],
+          [349, 0.09],
+          [262, 0.24],
+        ],
+        0.07,
+      );
   }
   punch() {
-    this.strike([[1900, 0.4, 0.02], [320, 0.7, 0.04]], [3800, 1, 0.03], 0.4);
+    this.strike(
+      [
+        [1900, 0.4, 0.02],
+        [320, 0.7, 0.04],
+      ],
+      [3800, 1, 0.03],
+      0.4,
+    );
     this.strike([[240, 0.6, 0.05]], [1500, 0.6, 0.03], 0.3, 0.07);
   }
 
@@ -242,7 +371,12 @@ class ArcadeSound {
     const audio = this.ready();
     if (!audio) return;
     const { context, output, noise, now } = audio;
-    const blasts = long ? [[0, 0.34], [0.46, 1.1]] : [[0, 0.5]];
+    const blasts = long
+      ? [
+          [0, 0.34],
+          [0.46, 1.1],
+        ]
+      : [[0, 0.5]];
     for (const [start, length] of blasts as [number, number][]) {
       const level = context.createGain();
       const at = now + start;

@@ -1,15 +1,15 @@
 import type { Passenger, RoomGame } from "@tabletop-arcade/shared";
 import type { Group, Mesh, Object3D } from "three";
-import { Vector2, Vector3 } from "three";
+import { type Vector2, Vector3 } from "three";
+import { sound } from "../sound";
 import { Actor, type Look } from "../stage/Cast";
 import { Journey } from "../stage/Journey";
 import { Sparks } from "../stage/Sparks";
 import { Stage } from "../stage/Stage";
-import { sound } from "../sound";
-import type { ContactLayer } from "../table/contact";
 import type { CardLayer } from "../table/cards";
 import type { ChipLayer } from "../table/chips";
-import { loadCountry, loadSheet, type Country, type Sheet } from "../world/art";
+import type { ContactLayer } from "../table/contact";
+import { type Country, loadCountry, loadSheet, type Sheet } from "../world/art";
 import type { CarriageName } from "../world/ramps";
 
 export type Pointer = {
@@ -48,14 +48,36 @@ const countryOf: Record<CarriageName, string> = {
 };
 
 export type Sheets = Record<
-  "critters" | "bits" | "lamps" | "floors" | "numerals" | "shells" | "engine" | "platform" | "wall-card" | "wall-billiard" | "wall-hockey" | "end-hockey",
+  | "critters"
+  | "bits"
+  | "lamps"
+  | "floors"
+  | "numerals"
+  | "shells"
+  | "engine"
+  | "platform"
+  | "wall-card"
+  | "wall-billiard"
+  | "wall-hockey"
+  | "end-hockey",
   Sheet
 >;
 
 export type Props = {
-  card: { table: Group; cards: CardLayer; chips: ChipLayer; contact: ContactLayer };
+  card: {
+    table: Group;
+    cards: CardLayer;
+    chips: ChipLayer;
+    contact: ContactLayer;
+  };
   billiard: { table: Group; balls: Mesh[]; cue: Group; contact: ContactLayer };
-  hockey: { table: Group; goalLights: Mesh[]; puck: Mesh; mallets: [Group, Group]; contact: ContactLayer };
+  hockey: {
+    table: Group;
+    goalLights: Mesh[];
+    puck: Mesh;
+    mallets: [Group, Group];
+    contact: ContactLayer;
+  };
 };
 
 /** Runs the one canvas the whole app draws on, from the platform to every table. */
@@ -78,6 +100,8 @@ export class Theatre {
   private last = 0;
   private running = 0;
   private slow = 0;
+  private steady = 0;
+  private recoveries = 0;
   private readonly cleanup: (() => void)[] = [];
 
   constructor(readonly canvas: HTMLCanvasElement) {
@@ -90,15 +114,40 @@ export class Theatre {
   }
 
   async load() {
-    const names = ["critters", "bits", "lamps", "floors", "numerals", "shells", "engine", "platform", "wall-card", "wall-billiard", "wall-hockey", "end-hockey"] as const;
-    const fonts = ["Limelight", "Bodoni"].map((font) => document.fonts.load(`40px ${font}`));
+    const names = [
+      "critters",
+      "bits",
+      "lamps",
+      "floors",
+      "numerals",
+      "shells",
+      "engine",
+      "platform",
+      "wall-card",
+      "wall-billiard",
+      "wall-hockey",
+      "end-hockey",
+    ] as const;
+    const fonts = ["Limelight", "Bodoni"].map((font) =>
+      document.fonts.load(`40px ${font}`),
+    );
     const [sheets, countries] = await Promise.all([
       Promise.all(names.map(loadSheet)),
-      Promise.all((["card", "billiard", "hockey"] as const).map((car) => loadCountry(countryOf[car]))),
+      Promise.all(
+        (["card", "billiard", "hockey"] as const).map((car) =>
+          loadCountry(countryOf[car]),
+        ),
+      ),
       ...fonts,
     ]);
-    this.sheets = Object.fromEntries(names.map((name, i) => [name, sheets[i]])) as Sheets;
-    this.countries = { card: countries[0] as Country, billiard: countries[1] as Country, hockey: countries[2] as Country };
+    this.sheets = Object.fromEntries(
+      names.map((name, i) => [name, sheets[i]]),
+    ) as Sheets;
+    this.countries = {
+      card: countries[0] as Country,
+      billiard: countries[1] as Country,
+      hockey: countries[2] as Country,
+    };
     this.ready = true;
   }
 
@@ -134,7 +183,8 @@ export class Theatre {
     }
     this.next = { make, at: 0, swapped: false };
     const { width, height } = this.stage.world;
-    for (let k = 0; k < 9; k++) this.sparks.steam((k / 8) * width, height + 6, 7, 70, 190, 1);
+    for (let k = 0; k < 9; k++)
+      this.sparks.steam((k / 8) * width, height + 6, 7, 70, 190, 1);
     sound.chuff(0.28);
   }
 
@@ -149,7 +199,11 @@ export class Theatre {
   resize() {
     const { clientWidth, clientHeight } = this.canvas;
     if (!clientWidth || !clientHeight) return;
-    this.stage.resize(clientWidth, clientHeight, Math.min(3, window.devicePixelRatio || 1));
+    this.stage.resize(
+      clientWidth,
+      clientHeight,
+      Math.min(3, window.devicePixelRatio || 1),
+    );
     this.pixel = this.stage.pixel / this.stage.ratio;
     document.documentElement.style.setProperty("--px", `${this.pixel}px`);
   }
@@ -159,7 +213,7 @@ export class Theatre {
     const frame = (now: number) => {
       this.running = requestAnimationFrame(frame);
       const seconds = Math.min(0.1, Math.max(0.0005, (now - this.last) / 1000));
-      this.frameMs += ((now - this.last) - this.frameMs) * 0.05;
+      this.frameMs += (now - this.last - this.frameMs) * 0.05;
       this.last = now;
       if (this.scene) this.update(seconds, now);
     };
@@ -184,10 +238,20 @@ export class Theatre {
       }
     }
     // Give up some sharpness on the real half before giving up smoothness.
-    this.slow = this.frameMs > 21 ? this.slow + seconds : Math.max(0, this.slow - seconds * 0.5);
-    if (this.slow > 2.5 && stage.quality > 0.62) {
-      stage.setQuality(stage.quality - 0.13);
+    // It comes back if things settle, but only so often, so it can't flicker.
+    this.slow =
+      this.frameMs > 24
+        ? this.slow + seconds
+        : Math.max(0, this.slow - seconds * 0.5);
+    this.steady = this.frameMs < 17.5 ? this.steady + seconds : 0;
+    if (this.slow > 3 && stage.quality > 0.75) {
+      stage.setQuality(Math.max(0.74, stage.quality - 0.13));
       this.slow = 0;
+      this.steady = 0;
+    } else if (this.steady > 12 && stage.quality < 1 && this.recoveries < 3) {
+      stage.setQuality(Math.min(1, stage.quality + 0.13));
+      this.recoveries++;
+      this.steady = 0;
     }
     journey.update(seconds);
     journey.apply(stage.world);
@@ -211,14 +275,22 @@ export class Theatre {
     if (element.dataset.at === key) return;
     element.dataset.at = key;
     element.style.visibility = visible ? "" : "hidden";
-    if (visible) element.style.transform = `translate(${Math.round(x) * this.pixel}px, ${Math.round(y) * this.pixel}px)`;
+    if (visible)
+      element.style.transform = `translate(${Math.round(x) * this.pixel}px, ${Math.round(y) * this.pixel}px)`;
   }
 
   drawCast(actors: Iterable<Actor>, seconds: number) {
     const { world } = this.stage;
     for (const actor of actors) {
       actor.update(seconds);
-      actor.draw(world.sprites, world.overlays, this.sheets.critters, this.sheets.bits, this.journey.clock, this.journey.sway);
+      actor.draw(
+        world.sprites,
+        world.overlays,
+        this.sheets.critters,
+        this.sheets.bits,
+        this.journey.clock,
+        this.journey.sway,
+      );
     }
   }
 

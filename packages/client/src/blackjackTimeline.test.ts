@@ -304,9 +304,8 @@ describe("blackjack table animations", () => {
     const double = steps[0];
     if (!double) throw new Error("Missing double step");
     expect(
-      cardLayout(double.after, "Rae").find(
-        ({ key }) => key === "Rae:0:2",
-      )?.turn,
+      cardLayout(double.after, "Rae").find(({ key }) => key === "Rae:0:2")
+        ?.turn,
     ).toBe(Math.PI / 2);
     expect(steps[4]?.transfers).toMatchObject([
       { from: "wager", to: "stack", amount: 20 },

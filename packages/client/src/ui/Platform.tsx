@@ -20,10 +20,25 @@ import type { RoomAction } from "../useRooms";
 import { Button, Choice, Icon, Pin } from "./kit";
 import { readLook, readNickname, saveLook, saveNickname } from "./preferences";
 
-const carriages: Record<RoomGame, { car: string; line: string; seats: string }> = {
-  blackjack: { car: "The Card Car", line: "Most chips at the last stop wins", seats: "1–7 players" },
-  pool: { car: "The Billiard Car", line: "8-ball for two, 9-ball for more", seats: "2–6 players" },
-  air_hockey: { car: "The Hockey Car", line: "First to seven", seats: "2 players" },
+const carriages: Record<
+  RoomGame,
+  { car: string; line: string; seats: string }
+> = {
+  blackjack: {
+    car: "The Card Car",
+    line: "Most chips at the last stop wins",
+    seats: "1–7 players",
+  },
+  pool: {
+    car: "The Billiard Car",
+    line: "8-ball for two, 9-ball for more",
+    seats: "2–6 players",
+  },
+  air_hockey: {
+    car: "The Hockey Car",
+    line: "First to seven",
+    seats: "2 players",
+  },
 };
 
 type Desk = "solo" | "friends" | "join" | null;
@@ -52,7 +67,11 @@ export function Platform({
   const [look, setLook] = useState<Passenger>(readLook);
   const [nickname, setNickname] = useState(readNickname);
   const [error, setError] = useState("");
-  const [cpus, setCpus] = useState<Record<RoomGame, number>>({ blackjack: 3, pool: 1, air_hockey: 1 });
+  const [cpus, setCpus] = useState<Record<RoomGame, number>>({
+    blackjack: 3,
+    pool: 1,
+    air_hockey: 1,
+  });
   const [hands, setHands] = useState<(typeof blackjackHandCounts)[number]>(10);
   const [autoStand, setAutoStand] = useState(false);
   const [aimGuide, setAimGuide] = useState(true);
@@ -95,7 +114,10 @@ export function Platform({
   });
 
   function changeLook(by: number) {
-    const next = passengers[(passengers.indexOf(look) + by + passengers.length) % passengers.length] ?? "fox";
+    const next =
+      passengers[
+        (passengers.indexOf(look) + by + passengers.length) % passengers.length
+      ] ?? "fox";
     setLook(next);
     saveLook(next);
     sound.tick();
@@ -184,11 +206,21 @@ export function Platform({
       <h1 className="sr-only">Tabletop Arcade</h1>
       <Pin name="you" className="you">
         <div className="you-tag">
-          <button type="button" className="nudge" aria-label="Previous passenger" onClick={() => changeLook(-1)}>
+          <button
+            type="button"
+            className="nudge"
+            aria-label="Previous passenger"
+            onClick={() => changeLook(-1)}
+          >
             ‹
           </button>
           <span className="you-name">{passengerNames[look]}</span>
-          <button type="button" className="nudge" aria-label="Next passenger" onClick={() => changeLook(1)}>
+          <button
+            type="button"
+            className="nudge"
+            aria-label="Next passenger"
+            onClick={() => changeLook(1)}
+          >
             ›
           </button>
         </div>
@@ -196,10 +228,22 @@ export function Platform({
 
       {!desk && (
         <>
-          <button type="button" className="walk walk-left" aria-label="Previous carriage" disabled={selected === 0} onClick={() => walk(-1)}>
+          <button
+            type="button"
+            className="walk walk-left"
+            aria-label="Previous carriage"
+            disabled={selected === 0}
+            onClick={() => walk(-1)}
+          >
             ‹
           </button>
-          <button type="button" className="walk walk-right" aria-label="Next carriage" disabled={selected === 2} onClick={() => walk(1)}>
+          <button
+            type="button"
+            className="walk walk-right"
+            aria-label="Next carriage"
+            disabled={selected === 2}
+            onClick={() => walk(1)}
+          >
             ›
           </button>
           <section className="desk" aria-label={car}>
@@ -217,19 +261,6 @@ export function Platform({
                 With friends
               </Button>
             </div>
-            <div className="stops" role="radiogroup" aria-label="Choose a carriage">
-              {homeGames.map((option, index) => (
-                <button
-                  key={option}
-                  type="button"
-                  role="radio"
-                  aria-checked={index === selected}
-                  aria-label={roomGameLabels[option]}
-                  className="stop"
-                  onClick={() => walk(index - selected)}
-                />
-              ))}
-            </div>
           </section>
           <section className="departures" aria-label="Departures">
             <h2>
@@ -241,20 +272,39 @@ export function Platform({
                 <li key={room.code}>
                   <button
                     type="button"
-                    disabled={disabled || room.status !== "waiting" || room.seatsTaken >= room.seatCount}
+                    disabled={
+                      disabled ||
+                      room.status !== "waiting" ||
+                      room.seatsTaken >= room.seatCount
+                    }
                     onClick={() => {
                       setCode(room.code);
                       setDesk("join");
                     }}
                   >
                     <span className="flap-name">{room.name}</span>
-                    <span>{room.status === "waiting" ? `${room.seatsTaken}/${room.seatCount}` : "gone"}</span>
+                    <span>
+                      {room.status === "waiting"
+                        ? `${room.seatsTaken}/${room.seatCount}`
+                        : "gone"}
+                    </span>
                   </button>
                 </li>
               ))}
-              {(rooms?.length ?? 0) === 0 && <li className="flap-empty">{browserError || "No open trains yet"}</li>}
+              {(rooms?.length ?? 0) === 0 && (
+                <li className="flap-empty">
+                  {browserError || "No open trains yet"}
+                </li>
+              )}
             </ul>
-            <Button kind="plain" className="small" onClick={() => { setCode(""); setDesk("join"); }}>
+            <Button
+              kind="plain"
+              className="small"
+              onClick={() => {
+                setCode("");
+                setDesk("join");
+              }}
+            >
               I have a ticket
             </Button>
           </section>
@@ -262,10 +312,24 @@ export function Platform({
       )}
 
       {desk && (
-        <form className="ticket" data-game={game} onSubmit={board} aria-label="Ticket" noValidate>
+        <form
+          className="ticket"
+          data-game={game}
+          onSubmit={board}
+          aria-label="Ticket"
+          noValidate
+        >
           <header>
-            <span className="ticket-line">{desk === "join" ? "Boarding pass" : car}</span>
-            <strong>{desk === "join" ? "Join a friend" : desk === "solo" ? `${roomGameLabels[game]}, solo` : `${roomGameLabels[game]} with friends`}</strong>
+            <span className="ticket-line">
+              {desk === "join" ? "Boarding pass" : car}
+            </span>
+            <strong>
+              {desk === "join"
+                ? "Join a friend"
+                : desk === "solo"
+                  ? `${roomGameLabels[game]}, solo`
+                  : `${roomGameLabels[game]} with friends`}
+            </strong>
           </header>
           <div className="ticket-body">
             {nameInput}
@@ -280,7 +344,9 @@ export function Platform({
                   autoComplete="off"
                   maxLength={roomCodeLength}
                   value={code}
-                  onChange={(event) => setCode(event.currentTarget.value.toUpperCase())}
+                  onChange={(event) =>
+                    setCode(event.currentTarget.value.toUpperCase())
+                  }
                 />
               </label>
             )}
@@ -288,25 +354,58 @@ export function Platform({
               <Choice
                 legend="CPU opponents"
                 name="cpus"
-                options={Array.from({ length: max - min + 1 }, (_, i) => min + i)}
+                options={Array.from(
+                  { length: max - min + 1 },
+                  (_, i) => min + i,
+                )}
                 value={cpus[game]}
                 onChange={(value) => setCpus({ ...cpus, [game]: value })}
               />
             )}
             {desk !== "join" && game === "blackjack" && (
               <>
-                <Choice legend="Hands" name="hands" options={blackjackHandCounts} value={hands} onChange={setHands} />
-                <Choice legend="Slow players" name="autoStand" options={["wait", "stand after 30s"]} value={autoStand ? "stand after 30s" : "wait"} onChange={(value) => setAutoStand(value !== "wait")} />
+                <Choice
+                  legend="Hands"
+                  name="hands"
+                  options={blackjackHandCounts}
+                  value={hands}
+                  onChange={setHands}
+                />
+                <Choice
+                  legend="Slow players"
+                  name="autoStand"
+                  options={["wait", "stand after 30s"]}
+                  value={autoStand ? "stand after 30s" : "wait"}
+                  onChange={(value) => setAutoStand(value !== "wait")}
+                />
               </>
             )}
             {desk !== "join" && game === "pool" && (
-              <Choice legend="Aim guide" name="aimGuide" options={["on", "off"]} value={aimGuide ? "on" : "off"} onChange={(value) => setAimGuide(value === "on")} />
+              <Choice
+                legend="Aim guide"
+                name="aimGuide"
+                options={["on", "off"]}
+                value={aimGuide ? "on" : "off"}
+                onChange={(value) => setAimGuide(value === "on")}
+              />
             )}
             {desk !== "join" && game === "air_hockey" && (
-              <Choice legend="CPU skill" name="difficulty" options={["easy", "medium", "hard"] as const} value={difficulty} onChange={setDifficulty} />
+              <Choice
+                legend="CPU skill"
+                name="difficulty"
+                options={["easy", "medium", "hard"] as const}
+                value={difficulty}
+                onChange={setDifficulty}
+              />
             )}
             {desk === "friends" && (
-              <Choice legend="Who can board" name="visibility" options={["anyone with the ticket", "anyone at all"]} value={open ? "anyone at all" : "anyone with the ticket"} onChange={(value) => setOpen(value === "anyone at all")} />
+              <Choice
+                legend="Who can board"
+                name="visibility"
+                options={["anyone with the ticket", "anyone at all"]}
+                value={open ? "anyone at all" : "anyone with the ticket"}
+                onChange={(value) => setOpen(value === "anyone at all")}
+              />
             )}
           </div>
           {(error || notice) && (
@@ -315,11 +414,21 @@ export function Platform({
             </p>
           )}
           <footer>
-            <Button kind="quiet" onClick={() => { setDesk(null); setError(""); }}>
+            <Button
+              kind="quiet"
+              onClick={() => {
+                setDesk(null);
+                setError("");
+              }}
+            >
               Back
             </Button>
             <Button kind="go" type="submit" disabled={disabled}>
-              {desk === "friends" ? "Open the carriage" : desk === "join" ? "Board" : "All aboard"}
+              {desk === "friends"
+                ? "Open the carriage"
+                : desk === "join"
+                  ? "Board"
+                  : "All aboard"}
             </Button>
           </footer>
           <span className="ticket-stamp" aria-hidden="true">

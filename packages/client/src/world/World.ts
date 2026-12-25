@@ -25,7 +25,14 @@ import {
 } from "three";
 import type { Country, Sheet } from "./art";
 import { beam, beamPars } from "./beam";
-import { type CarriageName, fillPalette, type HourName, hours, rampCount, toneCount } from "./ramps";
+import {
+  type CarriageName,
+  fillPalette,
+  type HourName,
+  hours,
+  rampCount,
+  toneCount,
+} from "./ramps";
 
 /** One carriage and the camera that looks at it, in art pixels and metres. */
 export type WorldView = {
@@ -216,7 +223,7 @@ vec4 art(sampler2D sheet, ivec2 at, int lod, vec3 p, vec3 face, vec3 side, float
   float packed = floor(t.b + 0.5);
   vec2 n = (vec2(floor(packed / 16.0), mod(packed, 16.0)) - 8.0) / 7.0;
   vec3 normal = normalize(face * sqrt(max(0.15, 1.0 - dot(n, n))) + side * n.x + vec3(0.0, 1.0, 0.0) * n.y);
-  return ink(ramp, tone + lightTone(p, normal, beamAmount) + bayer(ditherAt) * 0.7);
+  return ink(ramp, tone + lightTone(p, normal, beamAmount) + bayer(ditherAt.x >= 0 ? ditherAt : uHasEnd ? ivec2(gl_FragCoord.xy) : at >> lod) * 0.7);
 }
 
 vec4 floorAt(vec3 p, float beamAmount, int lod, ivec2 ditherAt) {
@@ -283,7 +290,7 @@ void main() {
   } else if (t == far.x && uHasEnd) {
     float s = sign(dir.x);
     ivec2 at = ivec2(int(floor(p.z * uEndScale * s)) + 240, int(floor((uWallTopY - p.y) * uEndScale)));
-    color = art(uEnd, clamp(at, ivec2(0), ivec2(479, 263)), smaller(uEndScale, t, 1.0), p, vec3(-s, 0.0, 0.0), vec3(0.0, 0.0, s), windowBeam(p) * 0.6, px, hole);
+    color = art(uEnd, clamp(at, ivec2(0), ivec2(479, 263)), smaller(uEndScale, t, 1.0), p, vec3(-s, 0.0, 0.0), vec3(0.0, 0.0, s), windowBeam(p) * 0.6, ivec2(-1), hole);
   } else {
     float s = t == far.z ? (dir.z < 0.0 ? 1.0 : -1.0) : 1.0;
     float along = t == far.z ? p.x * s : p.z;
@@ -291,7 +298,7 @@ void main() {
     int width = int(uWallTiles) * 176;
     ivec2 at = ivec2(int(floor(along * uWallScale)) + int(uFlat.x), int(floor((uWallTopY - p.y) * uWallScale)));
     ivec2 wall = ivec2(((at.x % width) + width) % width, clamp(at.y, 0, 263));
-    color = art(uWall, wall, smaller(uWallScale, t, abs(dot(dir, face))), p, face, vec3(s, 0.0, 0.0), dir.z > 0.0 ? windowBeam(p) * 0.8 : 0.0, px, hole);
+    color = art(uWall, wall, smaller(uWallScale, t, abs(dot(dir, face))), p, face, vec3(s, 0.0, 0.0), dir.z > 0.0 ? windowBeam(p) * 0.8 : 0.0, ivec2(-1), hole);
     if (hole) {
       // The country is anchored to the world, so it holds still when the
       // camera turns and streams past on both sides when it looks ahead.
@@ -378,11 +385,19 @@ void main() {
 `;
 
 const maxSprites = 512;
-const quad = new Float32BufferAttribute([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0], 3);
+const quad = new Float32BufferAttribute(
+  [0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0],
+  3,
+);
 
 export class World {
   readonly palette = new Uint8Array(rampCount * toneCount * 4);
-  private paletteTexture = new DataTexture(this.palette, toneCount, rampCount, RGBAFormat);
+  private paletteTexture = new DataTexture(
+    this.palette,
+    toneCount,
+    rampCount,
+    RGBAFormat,
+  );
   readonly back: WebGLRenderTarget;
   readonly front: WebGLRenderTarget;
   readonly environment: WebGLRenderTarget;
@@ -401,7 +416,11 @@ export class World {
   readonly scroll = new Vector4();
   readonly orb = new Vector4(120, 60, 0, 7);
   /** Lamp shades as the table sees them: x, z, radius and brightness. */
-  readonly shades = [new Vector4(0, 0, 0.2, 0), new Vector4(0, 0, 0.2, 0), new Vector4(0, 0, 0.2, 0)];
+  readonly shades = [
+    new Vector4(0, 0, 0.2, 0),
+    new Vector4(0, 0, 0.2, 0),
+    new Vector4(0, 0, 0.2, 0),
+  ];
   readonly tableBox = new Vector4(1.5, 0.8, 0, 0);
   readonly boxMin = new Vector3(-6, -0.8, -1.9);
   readonly boxMax = new Vector3(6, 1.6, 1.9);
@@ -422,9 +441,14 @@ export class World {
   private readonly attributes: InstancedBufferAttribute[];
 
   constructor(private readonly renderer: WebGLRenderer) {
-    this.paletteTexture.magFilter = this.paletteTexture.minFilter = NearestFilter;
+    this.paletteTexture.magFilter = this.paletteTexture.minFilter =
+      NearestFilter;
     const target = () =>
-      new WebGLRenderTarget(4, 4, { magFilter: NearestFilter, minFilter: NearestFilter, depthBuffer: false });
+      new WebGLRenderTarget(4, 4, {
+        magFilter: NearestFilter,
+        minFilter: NearestFilter,
+        depthBuffer: false,
+      });
     this.back = target();
     this.front = target();
     this.environment = new WebGLRenderTarget(512, 256, {
@@ -481,7 +505,10 @@ export class World {
       },
     });
     const triangle = new BufferGeometry();
-    triangle.setAttribute("position", new Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
+    triangle.setAttribute(
+      "position",
+      new Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3),
+    );
     const screen = new Mesh(triangle, this.room);
     screen.frustumCulled = false;
     this.roomScene.add(screen);
@@ -498,7 +525,10 @@ export class World {
     const geometry = new InstancedBufferGeometry();
     geometry.setAttribute("position", quad);
     this.attributes = ["aRect", "aCell", "aAt", "aLook"].map((name) => {
-      const attribute = new InstancedBufferAttribute(new Float32Array(maxSprites * 4), 4);
+      const attribute = new InstancedBufferAttribute(
+        new Float32Array(maxSprites * 4),
+        4,
+      );
       attribute.setUsage(DynamicDrawUsage);
       geometry.setAttribute(name, attribute);
       return attribute;
@@ -513,7 +543,12 @@ export class World {
   }
 
   resize(width: number, height: number) {
-    if (width === this.width && height === this.height && this.back.width === width) return;
+    if (
+      width === this.width &&
+      height === this.height &&
+      this.back.width === width
+    )
+      return;
     this.width = width;
     this.height = height;
     this.back.setSize(width, height);
@@ -528,7 +563,13 @@ export class World {
     beam.uBeamTrees.value = country.trees;
   }
 
-  dress(art: { wall: Sheet; end?: Sheet; floor: Sheet; floorCell: number; country: Country }) {
+  dress(art: {
+    wall: Sheet;
+    end?: Sheet;
+    floor: Sheet;
+    floorCell: number;
+    country: Country;
+  }) {
     this.uniform("uWall").value = art.wall.texture;
     this.uniform("uWallTiles").value = art.wall.width / 176;
     this.uniform("uEnd").value = (art.end ?? art.wall).texture;
@@ -553,9 +594,12 @@ export class World {
   }
 
   private update(view: WorldView) {
-    this.shared.uLampPower!.value = this.lampPower;
-    this.shared.uFill!.value = this.fill * (1 - this.tunnel * 0.75);
-    this.shared.uFlash!.value = this.flash;
+    const share = (name: string, value: number) => {
+      (this.shared[name] as { value: unknown }).value = value;
+    };
+    share("uLampPower", this.lampPower);
+    share("uFill", this.fill * (1 - this.tunnel * 0.75));
+    share("uFlash", this.flash);
     this.uniform("uClock").value = this.clock;
     this.uniform("uTunnel").value = this.tunnel > 0.5 ? 1 : 0;
     this.uniform("uRain").value = this.rain;
@@ -564,7 +608,12 @@ export class World {
     (this.uniform("uEye").value as Vector3).copy(view.eye);
     (this.uniform("uTurn").value as Vector2).set(view.yaw, view.pitch);
     this.uniform("uFocal").value = view.focal;
-    (this.uniform("uFlat").value as Vector4).set(view.wallCenter, view.wallTop, view.land, view.horizon ?? 0);
+    (this.uniform("uFlat").value as Vector4).set(
+      view.wallCenter,
+      view.wallTop,
+      view.land,
+      view.horizon ?? 0,
+    );
     (this.uniform("uShift").value as Vector2).set(view.shiftX, view.shiftY);
     this.uniform("uWallScale").value = this.wallScale;
     this.uniform("uWallTopY").value = this.wallTopY;
@@ -577,7 +626,10 @@ export class World {
     this.uniform("uMode").value = 1;
     const tiles = this.uniform("uWallTiles").value;
     this.uniform("uWallTiles").value = 2;
-    (this.uniform("uRes").value as Vector2).set(this.environment.width, this.environment.height);
+    (this.uniform("uRes").value as Vector2).set(
+      this.environment.width,
+      this.environment.height,
+    );
     this.renderer.setRenderTarget(this.environment);
     this.renderer.render(this.roomScene, this.camera);
     this.uniform("uMode").value = 0;
@@ -602,7 +654,12 @@ export class World {
     while (start < list.length) {
       const sheet = (list[start] as SpriteDraw).sheet;
       let end = start;
-      while (end < list.length && end - start < maxSprites && (list[end] as SpriteDraw).sheet === sheet) end++;
+      while (
+        end < list.length &&
+        end - start < maxSprites &&
+        (list[end] as SpriteDraw).sheet === sheet
+      )
+        end++;
       const [rect, cell, at, look] = this.attributes as [
         InstancedBufferAttribute,
         InstancedBufferAttribute,
@@ -615,12 +672,25 @@ export class World {
         const scale = s.scale ?? 1;
         rect.setXYZW(n, s.x, s.y, s.w * scale, s.h * scale);
         cell.setXYZW(n, s.u, s.v, s.w, s.h);
-        at.setXYZW(n, s.at?.x ?? 0, s.at?.y ?? 0, s.at?.z ?? 0, s.unlit || !s.at ? 1 : 0);
-        look.setXYZW(n, s.flip ? 1 : 0, s.fade ?? 1.1, s.lift ?? 0, (s.swap ? s.swap[0] * 64 + s.swap[1] : 0) + (s.bank ?? 0) * 4096);
+        at.setXYZW(
+          n,
+          s.at?.x ?? 0,
+          s.at?.y ?? 0,
+          s.at?.z ?? 0,
+          s.unlit || !s.at ? 1 : 0,
+        );
+        look.setXYZW(
+          n,
+          s.flip ? 1 : 0,
+          s.fade ?? 1.1,
+          s.lift ?? 0,
+          (s.swap ? s.swap[0] * 64 + s.swap[1] : 0) + (s.bank ?? 0) * 4096,
+        );
       }
       for (const attribute of this.attributes) attribute.needsUpdate = true;
       this.spriteMesh.geometry.instanceCount = end - start;
-      (this.spriteMaterial.uniforms.uSheet as { value: Texture }).value = sheet.texture;
+      (this.spriteMaterial.uniforms.uSheet as { value: Texture }).value =
+        sheet.texture;
       this.renderer.render(this.spriteScene, this.camera);
       start = end;
     }

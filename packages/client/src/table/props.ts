@@ -7,13 +7,16 @@ import { ContactLayer } from "./contact";
 import { buildHockeyTable, buildMallet, buildPuck } from "./hockeyTable";
 import { buildBalls, buildCue, buildPoolTable } from "./poolTable";
 
-export function buildProps(name: keyof Props, critters: Sheet): Props[keyof Props] {
+export function buildProps(
+  name: keyof Props,
+  critters: Sheet,
+): Props[keyof Props] {
   if (name === "card")
     return {
       table: buildBlackjackTable(),
       cards: new CardLayer(critters.pixels),
       chips: new ChipLayer(),
-      contact: new ContactLayer(40, 0.5),
+      contact: new ContactLayer(160, 0.5),
     };
   if (name === "billiard")
     return {

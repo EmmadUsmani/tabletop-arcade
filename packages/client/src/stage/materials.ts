@@ -16,13 +16,14 @@ import { beam, beamPars } from "../world/beam";
 // Wider, smoother shadow filtering: the lamps are big and close to the table.
 const taps = 14;
 const oldSum = /shadow = \(\s*(?:texture\([^;]+?\)\s*\+?\s*)+\) \* 0\.2;/;
-ShaderChunk.shadowmap_pars_fragment = ShaderChunk.shadowmap_pars_fragment.replace(
-  oldSum,
-  `shadow = 0.0;
+ShaderChunk.shadowmap_pars_fragment =
+  ShaderChunk.shadowmap_pars_fragment.replace(
+    oldSum,
+    `shadow = 0.0;
   for (int tap = 0; tap < ${taps}; tap++)
     shadow += texture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( tap, ${taps}, phi ) * radius, shadowCoord.z ) );
   shadow /= float(${taps});`,
-);
+  );
 
 const loader = new TextureLoader();
 const textures = new Map<string, Texture>();
@@ -38,7 +39,13 @@ export function surface(name: string, data = false) {
   }
   return texture;
 }
-export function tiled(name: string, x: number, y: number, data = false, turn = 0) {
+export function tiled(
+  name: string,
+  x: number,
+  y: number,
+  data = false,
+  turn = 0,
+) {
   const key = `${name}:${x}:${y}:${turn}`;
   let texture = textures.get(key);
   if (!texture) {
@@ -57,7 +64,11 @@ export function tiled(name: string, x: number, y: number, data = false, turn = 0
 /** Makes a material receive the light that falls through the carriage windows. */
 export function underWindows<T extends Material>(
   material: T,
-  more?: (shader: { fragmentShader: string; vertexShader: string; uniforms: Record<string, { value: unknown }> }) => void,
+  more?: (shader: {
+    fragmentShader: string;
+    vertexShader: string;
+    uniforms: Record<string, { value: unknown }>;
+  }) => void,
   key = "",
 ): T {
   material.onBeforeCompile = (shader) => {

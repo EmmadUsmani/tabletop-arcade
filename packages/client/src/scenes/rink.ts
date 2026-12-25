@@ -23,12 +23,26 @@ export class Rink {
   private carry = 0;
   private trusted = 0;
   private rivalStep: Vector2 = { x: 0, y: 0 };
-  onKnock?: (kind: "mallet" | "rail", force: number, at: Vector2, seat?: AirHockeySeat) => void;
+  onKnock?: (
+    kind: "mallet" | "rail",
+    force: number,
+    at: Vector2,
+    seat?: AirHockeySeat,
+  ) => void;
 
-  receive(frame: AirHockeyFrame, seat: AirHockeySeat, now: number, mine = true) {
+  receive(
+    frame: AirHockeyFrame,
+    seat: AirHockeySeat,
+    now: number,
+    mine = true,
+  ) {
     const rival = otherAirHockeySeat(seat);
     const last = this.state;
-    if (frame.rally !== last.rally || frame.serveTicks > 0 || frame.winner !== null) {
+    if (
+      frame.rally !== last.rally ||
+      frame.serveTicks > 0 ||
+      frame.winner !== null
+    ) {
       this.state = { ...frame, cornerStallTicks: 0 };
       this.drift.x = this.drift.y = 0;
       this.trusted = 0;
@@ -48,11 +62,17 @@ export class Rink {
     }
     this.drift.x += last.puck.x - frame.puck.x;
     this.drift.y += last.puck.y - frame.puck.y;
-    if (Math.hypot(this.drift.x, this.drift.y) > 0.3) this.drift.x = this.drift.y = 0;
+    if (Math.hypot(this.drift.x, this.drift.y) > 0.3)
+      this.drift.x = this.drift.y = 0;
     this.state = { ...frame, mallets, cornerStallTicks: 0 };
   }
 
-  advance(seconds: number, seat: AirHockeySeat, target: Vector2 | undefined, now: number) {
+  advance(
+    seconds: number,
+    seat: AirHockeySeat,
+    target: Vector2 | undefined,
+    now: number,
+  ) {
     const fade = Math.exp(-seconds * 16);
     this.drift.x *= fade;
     this.drift.y *= fade;
@@ -65,20 +85,40 @@ export class Rink {
       const rival = otherAirHockeySeat(seat);
       const targets: [Vector2, Vector2] = [...before.mallets];
       targets[seat] = target ?? before.mallets[seat];
-      targets[rival] = { x: before.mallets[rival].x + this.rivalStep.x, y: before.mallets[rival].y + this.rivalStep.y };
+      targets[rival] = {
+        x: before.mallets[rival].x + this.rivalStep.x,
+        y: before.mallets[rival].y + this.rivalStep.y,
+      };
       const next = stepAirHockey(before, targets);
       // Only the server scores. Let the puck rest in the slot until it does.
       if (next.rally !== before.rally) {
-        this.state = { ...before, mallets: next.mallets, velocity: { x: 0, y: 0 } };
+        this.state = {
+          ...before,
+          mallets: next.mallets,
+          velocity: { x: 0, y: 0 },
+        };
         continue;
       }
-      const jolt = Math.hypot(next.velocity.x - before.velocity.x, next.velocity.y - before.velocity.y);
+      const jolt = Math.hypot(
+        next.velocity.x - before.velocity.x,
+        next.velocity.y - before.velocity.y,
+      );
       if (jolt > 0.14) {
         const near = ([0, 1] as const).find(
-          (index) => Math.hypot(next.puck.x - next.mallets[index].x, next.puck.y - next.mallets[index].y) < malletRadius + puckRadius + 0.03,
+          (index) =>
+            Math.hypot(
+              next.puck.x - next.mallets[index].x,
+              next.puck.y - next.mallets[index].y,
+            ) <
+            malletRadius + puckRadius + 0.03,
         );
         if (near === seat) this.trusted = now + 110;
-        this.onKnock?.(near === undefined ? "rail" : "mallet", Math.min(1, jolt / 4.5), next.puck, near);
+        this.onKnock?.(
+          near === undefined ? "rail" : "mallet",
+          Math.min(1, jolt / 4.5),
+          next.puck,
+          near,
+        );
       }
       this.state = next;
     }

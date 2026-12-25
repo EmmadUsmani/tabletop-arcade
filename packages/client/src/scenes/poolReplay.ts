@@ -19,7 +19,10 @@ const { ballRadius, length, width } = poolTable;
  * change speed together clicked, a ball that turns at the edge met a cushion,
  * and a ball that disappears went down.
  */
-export function readKnocks({ frames, durationMs }: Pick<PoolPlayback, "frames" | "durationMs">): Knock[] {
+export function readKnocks({
+  frames,
+  durationMs,
+}: Pick<PoolPlayback, "frames" | "durationMs">): Knock[] {
   const knocks: Knock[] = [];
   const steps = frames.length - 1;
   const stepMs = durationMs / steps;
@@ -34,7 +37,14 @@ export function readKnocks({ frames, durationMs }: Pick<PoolPlayback, "frames" |
       const b = after[ball];
       if (!a) continue;
       if (!b) {
-        knocks.push({ at: step * stepMs, kind: "pocket", ball, force: 1, x: a[0] / unit, y: a[1] / unit });
+        knocks.push({
+          at: step * stepMs,
+          kind: "pocket",
+          ball,
+          force: 1,
+          x: a[0] / unit,
+          y: a[1] / unit,
+        });
         speeds.delete(ball);
         continue;
       }
@@ -43,13 +53,15 @@ export function readKnocks({ frames, durationMs }: Pick<PoolPlayback, "frames" |
       const [ox, oy] = speeds.get(ball) ?? [0, 0];
       speeds.set(ball, [vx, vy]);
       const jolt = Math.hypot(vx - ox, vy - oy);
-      if (jolt > 0.12 && !(step === 1 && ball === 0)) jolted.push({ ball, x: b[0] / unit, y: b[1] / unit, force: jolt });
+      if (jolt > 0.12 && !(step === 1 && ball === 0))
+        jolted.push({ ball, x: b[0] / unit, y: b[1] / unit, force: jolt });
     }
     const paired = new Set<number>();
     for (const [index, one] of jolted.entries())
       for (const two of jolted.slice(index + 1)) {
         if (paired.has(one.ball) && paired.has(two.ball)) continue;
-        if (Math.hypot(one.x - two.x, one.y - two.y) > ballRadius * 2 + 0.05) continue;
+        if (Math.hypot(one.x - two.x, one.y - two.y) > ballRadius * 2 + 0.05)
+          continue;
         paired.add(one.ball).add(two.ball);
         knocks.push({
           at: (step - 0.5) * stepMs,
@@ -64,7 +76,14 @@ export function readKnocks({ frames, durationMs }: Pick<PoolPlayback, "frames" |
       if (paired.has(one.ball) || one.force < 0.2) continue;
       const edge = Math.min(one.x, length - one.x, one.y, width - one.y);
       if (edge < ballRadius + 0.06)
-        knocks.push({ at: (step - 0.5) * stepMs, kind: "cushion", ball: one.ball, force: Math.min(1, one.force / 5), x: one.x, y: one.y });
+        knocks.push({
+          at: (step - 0.5) * stepMs,
+          kind: "cushion",
+          ball: one.ball,
+          force: Math.min(1, one.force / 5),
+          x: one.x,
+          y: one.y,
+        });
     }
   }
   return knocks;

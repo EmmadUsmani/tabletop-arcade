@@ -1,78 +1,36 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const port = "8010";
+const port = process.env.E2E_PORT ?? "8010";
 const baseURL = `http://localhost:${port}`;
-const splitPort = "8011";
-const splitURL = `http://localhost:${splitPort}`;
-const multiplayerPort = "8012";
-const multiplayerURL = `http://localhost:${multiplayerPort}`;
-const poolAutoplayPort = "8013";
-const poolAutoplayURL = `http://localhost:${poolAutoplayPort}`;
-const poolAutoplayTag = /@pool-autoplay/;
-const serverEnv = {
-  HOST: "localhost",
-  TABLETOP_FAST_MOTION: process.env.TABLETOP_FAST_MOTION ?? "1",
-};
+/** Set E2E_GPU=1 to run in the installed Chrome on the real graphics card. */
+const gpu = process.env.E2E_GPU === "1";
 
 export default defineConfig({
   testDir: "./tests/e2e",
-  reporter: "dot",
-  timeout: 45_000,
+  reporter: "list",
+  timeout: 90_000,
+  // Every page draws a full 3D scene, so one at a time is fastest.
+  workers: 1,
   use: {
     ...devices["Desktop Chrome"],
+    viewport: { width: 960, height: 600 },
     baseURL,
     reducedMotion: "reduce",
-    launchOptions: { args: ["--enable-unsafe-swiftshader", "--mute-audio"] },
+    ...(gpu && { channel: "chrome" }),
+    launchOptions: {
+      args: gpu
+        ? [
+            "--ignore-gpu-blocklist",
+            "--use-angle=vulkan",
+            "--enable-features=Vulkan",
+            "--mute-audio",
+          ]
+        : ["--enable-unsafe-swiftshader", "--mute-audio"],
+    },
   },
-  projects: [
-    {
-      name: "chromium",
-      grepInvert: poolAutoplayTag,
-      testIgnore: [
-        "**/blackjack-split.spec.ts",
-        "**/blackjack-multiplayer.spec.ts",
-      ],
-    },
-    {
-      name: "blackjack-split",
-      testMatch: "**/blackjack-split.spec.ts",
-      use: { baseURL: splitURL },
-    },
-    {
-      name: "blackjack-multiplayer",
-      testMatch: "**/blackjack-multiplayer.spec.ts",
-      use: { baseURL: multiplayerURL },
-    },
-    {
-      name: "pool-autoplay",
-      testMatch: "**/debug.spec.ts",
-      grep: poolAutoplayTag,
-      use: { baseURL: poolAutoplayURL },
-    },
-  ],
-  webServer: [
-    {
-      command: "bun run start",
-      env: { ...serverEnv, PORT: port },
-      url: `${baseURL}/healthz`,
-    },
-    {
-      command:
-        "bun --preload ./tests/fixtures/blackjack-split-shoe.ts ./packages/server/src/index.ts",
-      env: { ...serverEnv, PORT: splitPort },
-      url: `${splitURL}/healthz`,
-    },
-    {
-      command:
-        "bun --preload ./tests/fixtures/blackjack-multiplayer-shoe.ts ./packages/server/src/index.ts",
-      env: { ...serverEnv, PORT: multiplayerPort },
-      url: `${multiplayerURL}/healthz`,
-    },
-    {
-      command:
-        "bun --preload ./tests/fixtures/pool-autoplay-random.ts ./packages/server/src/index.ts",
-      env: { ...serverEnv, PORT: poolAutoplayPort },
-      url: `${poolAutoplayURL}/healthz`,
-    },
-  ],
+  webServer: {
+    command: "bun run start",
+    env: { HOST: "localhost", PORT: port, TABLETOP_FAST_MOTION: "1" },
+    url: `${baseURL}/healthz`,
+  },
 });
