@@ -27,9 +27,17 @@ I reversed two earlier home decisions. Instead of choosing a mode first and flyi
 
 ## Gallery
 
-[Betting](after/wager.png) · [Hand](after/cards.png) · [Aim](after/aim.png) · [Plan](after/plan.png) · [Break](after/break.png) · [Rally](after/hockey.png) · [Overhead](after/rink.png)
+[Solo setup](after/solo.png) · [Room creation](after/rooms.png) · [Joining](after/join.png) · [Waiting room](after/waiting.png) · [Friends](after/friends.png) · [Betting](after/wager.png) · [Hand](after/cards.png) · [Aim](after/aim.png) · [Plan](after/plan.png) · [Break](after/break.png) · [Rally](after/hockey.png) · [Overhead](after/rink.png)
 
-Local motion clips are in the ignored video directory. The recordings use normal game speed.
+The invite screenshots use a sample code and address for privacy. Local motion clips are in the ignored video directory. The recordings use normal game speed.
+
+## Playtest notes
+
+The original screen put a mode picker over a single floating practice table. In the first terrace test the pool ball was matte against a flat green bed and the cats barely cleared the rails. The second pass changed the lens, added a window reflection rig and grounded the pieces. In the third pass I split spin from shot controls, adjusted the hockey camera to clear the scoreboard and moved the active blackjack hand beside the decision buttons. Reviewing the clips caught the end of the floor in the overhead view and a cue intersecting the back cushion on the break. I extended the stage and lifted the cue butt.
+
+The production build and type, format and lint checks pass. All 295 unit tests passed. The 57 browser cases passed across the full run and targeted reruns in headless Chrome. The old home playground and flyover tests were retired with that flow. The new landing test starts all three games, wagers and shoots. The camera and pointer tests use the new viewpoints and explicit lock button. The moving scene means comparing a still piece of cloth or the goal rails instead of a whole frame.
+
+I checked 1440 × 900 at device scales 1 and 2. A short scale-2 hockey sample delivered 60 browser animation callbacks per second with no interval over 24 ms across 159 intervals on the build machine. This measures browser pacing, not GPU frame time. At scale 2 the canvas was 2160 pixels wide, and the initial page loaded roughly 1.42 MB of encoded resources in the local browser test.
 
 ## Limits
 
