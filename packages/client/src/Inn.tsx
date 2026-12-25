@@ -133,6 +133,21 @@ function terrace(view: View) {
     }),
   );
   scene.add(sky);
+  // Let the floor fall into shade under the table in the planning view.
+  const shade = new T.Mesh(
+    new T.PlaneGeometry(40, 40),
+    new T.MeshBasicMaterial({
+      color: 0x110c21,
+      transparent: true,
+      opacity: 0,
+      depthTest: false,
+      depthWrite: false,
+      toneMapped: false,
+    }),
+  );
+  shade.renderOrder = 10;
+  shade.rotation.x = -Math.PI / 2;
+  scene.add(shade);
   // Layered ridges. The far skyline is made of vertical basalt steps.
   for (let i = 0; i < 3; i++) {
     const z = -48 + i * 12;
@@ -210,7 +225,7 @@ function terrace(view: View) {
   for (let i = 0; i < 5; i++)
     box(9, 5.15 + 0.19 * i, -18, 0.5 - 0.05 * i, 0.09, 0.4, ink);
   // Lacquer floor with streaks of reflected light.
-  for (let j = -15; j < 27; j++) {
+  for (let j = -15; j < 41; j++) {
     const z = j * 0.39;
     for (let i = -5; i < 5; i++) {
       const x = i * 3.7 + (j % 2) * 1.85;
@@ -236,7 +251,7 @@ function terrace(view: View) {
         );
     }
   }
-  box(0, -1, -0.5, 36, 0.2, 22, ink);
+  box(0, -1, 0, 40, 0.2, 36, ink);
   for (let i = -60; i <= 60; i++) {
     box(i * 0.24, -0.28, -4, 0.075, 1.05, 0.09, 0x8f2932);
   }
@@ -342,7 +357,7 @@ function terrace(view: View) {
   const more = fall.clone();
   scene.add(more);
   scene.add(fall, finish());
-  return { scene, cats, fall, more, sky };
+  return { scene, cats, fall, more, sky, shade };
 }
 
 export function Inn({ view }: { view: View }) {
@@ -394,6 +409,7 @@ export function Inn({ view }: { view: View }) {
         T.MathUtils.clamp(-camera.getWorldDirection(new T.Vector3()).y, 0, 1),
       );
       const overhead = T.MathUtils.smoothstep(pitch, 0.55, 1.56);
+      inn.shade.material.opacity = overhead * 0.8;
       eye.position.set(
         0,
         view === "pool" ? 1.6 + overhead * 6 : 2.52 + overhead * 5,
@@ -435,8 +451,11 @@ export function Inn({ view }: { view: View }) {
         Math.round(2 * Math.sin(t * 2 + i)) * 0.017;
       c.blink(motion && (t + i * 1.35) % 4.3 < 0.18);
       c.visible = view === "hall" || (view === "ice" ? i !== 1 : i === 1);
-      if (view === "pool") c.visible = i === 1 && eye.rotation.x > -0.22;
+      if (view === "pool")
+        c.position.y -=
+          3 * T.MathUtils.smoothstep(-eye.rotation.x, 0.059, 0.33);
     });
+    inn.shade.visible = inn.shade.material.opacity > 0;
     inn.fall.position.set(0.48 * Math.sin(t), (-t * 0.34) % 7, 0);
     inn.more.position.copy(inn.fall.position);
     inn.more.position.y += 7;

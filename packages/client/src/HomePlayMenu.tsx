@@ -54,7 +54,7 @@ export function HomePlayMenu({
   return (
     <section className="hall" aria-label="Choose a game">
       <h1>
-        TABLETOP<span>ARCADE</span>
+        TABLETOP<span className="subtitle">ARCADE</span>
       </h1>
       <div className="stations">
         {games.map((option) => (

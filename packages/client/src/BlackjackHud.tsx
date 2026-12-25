@@ -194,6 +194,7 @@ export function BlackjackHud({
               {[5, 10, 25, 50, 100].map((value) => (
                 <button
                   key={value}
+                  className="wager"
                   type="button"
                   disabled={disabled}
                   aria-label={`Bet ${value} now`}

@@ -68,9 +68,9 @@ async function goalColors(page: Page) {
     context.drawImage(image, 0, 0);
     image.close();
     const bandWidth = Math.floor(width * 0.07);
-    const bandHeight = Math.floor(height * 0.17);
+    const bandHeight = Math.floor(height * (width > height ? 0.064 : 0.165));
     const left = Math.floor((width - bandWidth) / 2);
-    return [0.05, 0.78].map((top) => {
+    return (width > height ? [0.09, 0.84] : [0.13, 0.71]).map((top) => {
       const { data } = context.getImageData(
         left,
         Math.floor(height * top),
@@ -85,7 +85,8 @@ async function goalColors(page: Page) {
           const red = data[index] ?? 0;
           const green = data[index + 1] ?? 0;
           const blue = data[index + 2] ?? 0;
-          if (red > 160 && red - green > 40 && green - blue > 25) orange++;
+          if (red > 210 && green < 126 && red - green > 95 && green - blue > 20)
+            orange++;
           if (blue > 150 && green - red > 45 && blue - red > 45) cyan++;
         }
         if (orange > bandWidth * 0.9) return "orange";

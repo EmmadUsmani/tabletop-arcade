@@ -1,7 +1,13 @@
 import { RoundedBox } from "@react-three/drei";
 import { poolTable } from "@tabletop-arcade/shared";
 import { useEffect, useMemo } from "react";
-import { BackSide, CanvasTexture, SRGBColorSpace, Vector2 } from "three";
+import {
+  BackSide,
+  CanvasTexture,
+  RepeatWrapping,
+  SRGBColorSpace,
+  Vector2,
+} from "three";
 import { grain } from "./Light";
 import {
   poolPocketCaps,
@@ -88,6 +94,32 @@ function CabinetBase() {
   );
 }
 
+function walnut() {
+  const c = document.createElement("canvas");
+  c.width = 1024;
+  c.height = 256;
+  const ctx = c.getContext("2d");
+  if (!ctx) throw new Error("Canvas unavailable");
+  ctx.fillStyle = "#913b23";
+  ctx.fillRect(0, 0, c.width, c.height);
+  for (let i = -16; i < 276; i++) {
+    ctx.beginPath();
+    for (let x = 0; x <= 1024; x += 4) {
+      const angle = (x * Math.PI) / 512;
+      const y =
+        i + Math.sin(angle * 3 + i * 0.13) * 2 + Math.cos(angle + i * 0.06) * 6;
+      ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = i % 5 === 0 ? "#f3aa5340" : "#2b0b243d";
+    ctx.stroke();
+  }
+  grain(ctx, 14);
+  const map = new CanvasTexture(c);
+  map.colorSpace = SRGBColorSpace;
+  map.wrapS = map.wrapT = RepeatWrapping;
+  map.anisotropy = 4;
+  return map;
+}
 function clothTexture() {
   const c = document.createElement("canvas");
   c.width = 2048;
@@ -125,6 +157,8 @@ export default function PoolTable({
   onDraw?: () => void;
   showFloor?: boolean;
 }) {
+  const wood = useMemo(walnut, []);
+  useEffect(() => () => wood.dispose(), [wood]);
   const map = useMemo(clothTexture, []);
   useEffect(() => () => map.dispose(), [map]);
   return (
@@ -158,12 +192,13 @@ export default function PoolTable({
           <extrudeGeometry args={[rail, railDepth]} />
           <meshStandardMaterial
             attach="material-0"
-            color="#832e20"
+            map={wood}
             roughness={0.24}
           />
           <meshStandardMaterial
             attach="material-1"
-            color="#694431"
+            map={wood}
+            color="#c2aca3"
             roughness={0.68}
           />
         </mesh>

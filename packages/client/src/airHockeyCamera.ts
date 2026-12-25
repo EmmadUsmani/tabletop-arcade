@@ -27,7 +27,7 @@ export function positionAirHockeyCamera(
       halfLength + airHockeyGoalDepth,
       (halfWidth + airHockeyRailWidth) / aspect,
     ) /
-      (overheadFov * 0.85) +
+      (overheadFov * (portrait ? 0.7 : 0.79)) +
     0.05;
 
   // Lift around the rink while keeping the player's goal at the bottom.

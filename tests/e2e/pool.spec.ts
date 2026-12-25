@@ -1132,12 +1132,12 @@ test("pool defaults to Immersive and saves camera presets per browser", async ({
     await expect
       .poll(() => aimUpdates.at(-1)?.shot?.direction.y)
       .toBeCloseTo(0.048, 3);
-    const farRail = () =>
-      guest.screenshot({ clip: { x: 20, y: 220, width: 100, height: 58 } });
-    let linedUp = await farRail();
+    const clothEdge = () =>
+      guest.screenshot({ clip: { x: 8, y: 340, width: 36, height: 28 } });
+    let linedUp = await clothEdge();
     await expect
       .poll(async () => {
-        const frame = await farRail();
+        const frame = await clothEdge();
         const settled = linedUp.equals(frame);
         linedUp = frame;
         return settled;
@@ -1157,7 +1157,7 @@ test("pool defaults to Immersive and saves camera presets per browser", async ({
       expect(table(host)).toHaveAttribute("data-shot-phase", "rolling"),
       expect(table(guest)).toHaveAttribute("data-shot-phase", "rolling"),
     ]);
-    expect(linedUp.equals(await farRail())).toBe(true);
+    expect(linedUp.equals(await clothEdge())).toBe(true);
     if (capture) {
       await Promise.all([
         host.screenshot({ path: "docs/screenshots/pool-follow-desktop.png" }),

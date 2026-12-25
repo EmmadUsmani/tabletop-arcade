@@ -688,10 +688,10 @@ export function PoolRoom({
                     }}
                   >
                     <p className="pool-hint">
-                      Drag felt to aim · Drag dot for spin
+                      Drag to aim · Dot for spin · V switches view
                     </p>
                     <div className="charge" data-held={held}>
-                      <span style={{ width: `${power}%` }} />
+                      <span className="level" style={{ width: `${power}%` }} />
                       <strong>
                         {held ? "Release to shoot" : "Hold SPACE for power"} ·{" "}
                         {power}%

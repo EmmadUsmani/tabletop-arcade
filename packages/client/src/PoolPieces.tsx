@@ -7,7 +7,7 @@ import {
 import { type Ref, useEffect, useMemo } from "react";
 import { CanvasTexture, type Group, SRGBColorSpace } from "three";
 import { Shade } from "./Light";
-import { cuePullback, cueSpinPoint } from "./PoolPointer";
+import { cueIncline, cuePullback, cueSpinPoint } from "./PoolPointer";
 import { poolBallColor } from "./poolBallColors";
 
 const { ballRadius } = poolTable;
@@ -129,6 +129,7 @@ export function PoolCueModel({
       )}
       <group
         ref={shaftRef}
+        rotation={[0, 0, -cueIncline]}
         position={[
           -pullback,
           ballRadius * (1 + tipOffset.y * 0.68),

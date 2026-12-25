@@ -36,6 +36,8 @@ type Gesture = { id: number; start: Vector2 } & (
   | { kind: "placement"; offset: PoolVector; initial: PoolVector }
 );
 
+export const cueIncline = 0.08;
+
 export function cuePullback(power: number) {
   return 0.046 + power * 0.071;
 }
@@ -149,7 +151,10 @@ export function PoolPointer(setup: Setup) {
       const height = ballRadius * (1 + tipOffset.y * 0.68);
       const right = tipOffset.x * ballRadius * 0.68;
       const tip = project(local(0.009 - pullback, height, right), rect);
-      const handle = project(local(-0.3, height, right), rect);
+      const handle = project(
+        local(-0.3, height + (0.3 - pullback) * Math.tan(cueIncline), right),
+        rect,
+      );
       const backward = handle.sub(tip);
       const reach = backward.length();
       backward.normalize();

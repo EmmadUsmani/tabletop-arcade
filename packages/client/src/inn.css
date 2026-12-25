@@ -10,9 +10,7 @@
   place-items: center;
   padding: 3vh;
 }
-.menu-screen .masthead {
-  display: none;
-}
+
 .hall {
   position: absolute;
   inset: 0;
@@ -43,7 +41,7 @@
     0 0.046em #d26332,
     0 0.08em #331729;
 }
-.hall h1 span {
+.hall h1 .subtitle {
   display: block;
   color: var(--gold);
   font-size: 0.85em;
@@ -91,21 +89,6 @@
   padding: 0.18em 0.52em 0.27em;
   border-radius: 2px;
 }
-.stations button[data-active="true"] span,
-.hall-footer button.room-button:hover {
-  color: #321529;
-  background: var(--gold);
-  border-color: #fff1a1;
-  box-shadow:
-    0 0 0 4px var(--night),
-    0 6px 0 4px #180f23,
-    inset 0 -6px 0 #f58934;
-}
-.stations button[data-active="true"] span:before {
-  content: "▶ ";
-  font-size: 0.64em;
-  vertical-align: 9%;
-}
 .hall-footer {
   text-align: center;
   margin-bottom: 3.5vh;
@@ -123,6 +106,21 @@
   margin: 0 0.44em;
   text-transform: none;
   border-width: 2px;
+}
+.stations button[data-active="true"] span,
+.hall-footer button.room-button:hover {
+  color: #321529;
+  background: var(--gold);
+  border-color: #fff1a1;
+  box-shadow:
+    0 0 0 4px var(--night),
+    0 6px 0 4px #180f23,
+    inset 0 -6px 0 #f58934;
+}
+.stations button[data-active="true"] span:before {
+  content: "▶ ";
+  font-size: 0.64em;
+  vertical-align: 9%;
 }
 .menu-main:has(.menu-panel) .menu-scene {
   filter: brightness(0.45) blur(4px);
@@ -216,13 +214,13 @@
   filter: brightness(1.25);
   transform: translateY(-2px);
 }
-.room-button:active {
+.room-button:enabled:active {
   transform: translateY(2px);
 }
 .room-form input:not([type="checkbox"]),
 .room-form select,
 .pool-camera-menu select,
-.share-link input {
+.share-link input[readonly] {
   background: #180f22;
   border: 1px solid #94526a;
   border-radius: 1px;
@@ -306,13 +304,13 @@
 .charge strong {
   font-weight: 400;
 }
-.charge span {
+.charge .level {
   position: absolute;
   inset: 0;
   z-index: -1;
   background: repeating-linear-gradient(90deg, #bd4728 0 9px, #682030 9px 12px);
 }
-.charge[data-held="true"] span {
+.charge[data-held="true"] .level {
   background: repeating-linear-gradient(90deg, #e69316 0 9px, #952630 9px 12px);
 }
 input[type="range"] {
@@ -323,7 +321,7 @@ input[type="range"] {
   gap: 7px;
   align-items: center;
 }
-.quick-chips button {
+.quick-chips .wager {
   cursor: pointer;
   background: #b93832;
   color: white;
@@ -397,7 +395,7 @@ input[type="range"] {
   }
   .room-view .air-hockey-board {
     position: absolute;
-    top: 0;
+    top: -8px;
     width: 28vw;
   }
   .air-hockey-controls {
@@ -429,7 +427,7 @@ input[type="range"] {
   .quick-chips {
     width: 100%;
   }
-  .quick-chips button {
+  .quick-chips .wager {
     width: 36px;
     height: 36px;
     font-size: 19px;
@@ -549,7 +547,7 @@ input[type="range"] {
   .quick-chips {
     gap: 4px;
   }
-  .quick-chips button {
+  .quick-chips .wager {
     height: 31px;
     width: 31px;
     border-width: 2px;
@@ -570,7 +568,7 @@ input[type="range"] {
   background: none;
   pointer-events: none;
 }
-.masthead > span:not(.connection-status) {
+.masthead > :not(.connection-status) {
   display: none;
 }
 .masthead .connection-status {
