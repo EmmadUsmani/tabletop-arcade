@@ -44,7 +44,7 @@ float beamTree(float column) {
 float windowBeam(vec3 p) {
   float back = (p.z - uBeamWallZ) / max(0.05, uBeamDir.z);
   vec2 at = p.xy - uBeamDir.xy * back;
-  float soft = 0.03 + back * 0.045;
+  float soft = 0.02 + back * 0.028;
   float cell = abs(fract((at.x + uBeamOffset) / uBeamTile) - 0.5) * uBeamTile;
   float gx = 1.0 - smoothstep(uBeamGlass.x - soft, uBeamGlass.x + soft, cell);
   float gy = 1.0 - smoothstep(uBeamGlass.y - soft, uBeamGlass.y + soft, abs(at.y - uBeamGlassY));

@@ -11,9 +11,9 @@ import {
 
 /** Every level is the same player with different reflexes and aim. */
 export const airHockeyCpuLevels = {
-  easy: { reactionSteps: 21, openingWaitSteps: 60, topSpeed: 1.45, aimError: 0.06 },
+  easy: { reactionSteps: 17, openingWaitSteps: 54, topSpeed: 1.85, aimError: 0.05 },
   medium: { reactionSteps: 12, openingWaitSteps: 36, topSpeed: 2.55, aimError: 0.028 },
-  hard: { reactionSteps: 6, openingWaitSteps: 24, topSpeed: 3.3, aimError: 0.012 },
+  hard: { reactionSteps: 10, openingWaitSteps: 30, topSpeed: 2.85, aimError: 0.022 },
 } as const satisfies Record<AirHockeyDifficulty, object>;
 
 const back = airHockeyTable.length / 2 - airHockeyTable.malletRadius;

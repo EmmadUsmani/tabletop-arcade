@@ -116,7 +116,7 @@ export class Journey {
     beam.uBeamTreeScroll.value = d;
     const power = beam.uBeamPower.value;
     const high = 1 - night;
-    beam.uBeamDir.value.set(0.34 - along * 0.16, -0.36 - high * 0.2, 0.8).normalize();
+    beam.uBeamDir.value.set(0.42 - along * 0.2, -0.24 - high * 0.09, 0.8).normalize();
     world.orb.set(
       -70 + along * 40,
       from === "night" || to === "night" ? 44 : 62 + (1 - high) * 14,
@@ -128,7 +128,7 @@ export class Journey {
       // A lamp beside the track sweeps its window-shaped light down the car.
       const u = this.lampPass * 2 - 1;
       const swell = Math.exp(-((u * 1.9) ** 2));
-      beam.uBeamDir.value.set(u * 1.25, -0.42, 0.8).normalize();
+      beam.uBeamDir.value.set(u * 1.25, -0.32, 0.8).normalize();
       beam.uBeamColor.value.lerp(passingLamp, this.tunnel ? 1 : swell);
       beam.uBeamPower.value = (this.tunnel ? 0 : power * (1 - swell)) + swell * (this.tunnel ? 1.5 : 1.25);
       world.flash = swell * (this.tunnel ? 0.22 : 0.1);

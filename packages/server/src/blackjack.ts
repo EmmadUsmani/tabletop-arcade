@@ -405,8 +405,10 @@ export class RoomBlackjack {
         round,
         turnId,
         startedAt: performance.now(),
+        // Bets come quicker than decisions, so a full table doesn't drag.
         thinkingMs:
-          (700 + index * 70 + Math.floor(Math.random() * 380)) /
+          ((700 + index * 70 + Math.floor(Math.random() * 380)) *
+            (turnId === null ? 0.5 : 1)) /
           blackjackMotionRate(this.fastMotion),
       };
       this.cpuPlan = plan;

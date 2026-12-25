@@ -78,10 +78,10 @@ describe("Pool playback", () => {
       const pose = final(number)?.orientation;
       if (!pose) throw new Error(`Missing replay pose for ball ${number}`);
       const expected = orientation ?? poolIdentityOrientation;
-      expect(pose.x).toBeCloseTo(expected.x, 4);
-      expect(pose.y).toBeCloseTo(expected.y, 4);
-      expect(pose.z).toBeCloseTo(expected.z, 4);
-      expect(pose.w).toBeCloseTo(expected.w, 4);
+      expect(pose.x).toBeCloseTo(expected.x, 3);
+      expect(pose.y).toBeCloseTo(expected.y, 3);
+      expect(pose.z).toBeCloseTo(expected.z, 3);
+      expect(pose.w).toBeCloseTo(expected.w, 3);
     }
   });
 

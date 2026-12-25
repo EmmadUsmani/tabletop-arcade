@@ -90,16 +90,27 @@ function rackPoolBalls(mode: PoolState["mode"], random: () => number) {
   const reserved = new Set(fixed.values());
   const loose = numbers.filter((number) => !reserved.has(number));
   const balls = [createPoolBall(0, { x: headSpot, y: middle })];
-  // The slight clearance keeps every pair separated despite rounding.
-  const spacing = diameter + 0.0001;
+  // Real racks have uneven hairline gaps. In a perfect one, a square break
+  // rings straight through to the corner balls and leaves the rest standing.
+  // Each ball sits up to half the slack off its spot, so none can touch.
+  const slack = 0.0001;
+  const spacing = diameter + slack + 0.000001;
+  const offSpot = () => {
+    const angle = random() * 2 * Math.PI;
+    return {
+      x: (Math.cos(angle) * slack) / 2,
+      y: (Math.sin(angle) * slack) / 2,
+    };
+  };
   for (const [row, size] of rows.entries()) {
     for (let column = 0; column < size; column++) {
       const number = fixed.get(balls.length) ?? loose.shift();
       if (number === undefined) throw new Error("Incomplete pool rack");
+      const off = offSpot();
       balls.push(
         createPoolBall(number, {
-          x: footSpot + (Math.sqrt(3) / 2) * spacing * row,
-          y: middle + spacing * (column - (size - 1) / 2),
+          x: footSpot + (Math.sqrt(3) / 2) * spacing * row + off.x,
+          y: middle + spacing * (column - (size - 1) / 2) + off.y,
         }),
       );
     }
@@ -358,7 +369,7 @@ export function playPoolShot(
   }
   let struck: PoolBall;
   try {
-    struck = strikePoolCueBall(cue, shot);
+    struck = strikePoolCueBall(cue, shot, state.isBreak);
   } catch (error) {
     if (error instanceof RangeError) return null;
     throw error;

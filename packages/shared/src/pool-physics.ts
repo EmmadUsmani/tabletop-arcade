@@ -126,6 +126,8 @@ export const poolTable = {
 export const poolStepSeconds = 1 / 120;
 
 const maxCueSpeed = 6.5;
+/** People hit the break harder than any other shot. */
+const breakBoost = 1.5;
 const tipReach = 0.8;
 const inverseInertia = 5 / 2; // For a solid sphere, I = (2/5) m r².
 const slidingDeceleration = 1.9;
@@ -155,7 +157,11 @@ export function createPoolBall(number: number, position: PoolVector): PoolBall {
 }
 
 /** Applies a cue impulse to a resting cue ball (number 0). */
-export function strikePoolCueBall(ball: PoolBall, shot: PoolShot): PoolBall {
+export function strikePoolCueBall(
+  ball: PoolBall,
+  shot: PoolShot,
+  isBreak = false,
+): PoolBall {
   const directionScale = Math.max(
     Math.abs(shot.direction.x),
     Math.abs(shot.direction.y),
@@ -184,7 +190,7 @@ export function strikePoolCueBall(ball: PoolBall, shot: PoolShot): PoolBall {
     x: scaled.x / directionLength,
     y: scaled.y / directionLength,
   };
-  const speed = shot.power * maxCueSpeed;
+  const speed = shot.power * maxCueSpeed * (isBreak ? breakBoost : 1);
   const spinScale = (inverseInertia * tipReach * speed) / ballRadius;
   const verticalSpin = shot.tipOffset.y * spinScale;
   return {

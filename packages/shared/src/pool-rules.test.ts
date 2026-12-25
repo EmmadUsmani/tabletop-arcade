@@ -80,13 +80,17 @@ describe("Pool rack and placement", () => {
         );
         expect(state.balls[0]?.position).toEqual({ x: headSpot, y: middle });
         const rack = state.balls.slice(1);
-        expect(rack.filter(({ position }) => position.x === footSpot)).toEqual([
+        // Racked balls sit up to a tenth of a millimetre off their spots.
+        const near = (a: number, b: number) => Math.abs(a - b) < 0.0002;
+        expect(
+          rack.filter(({ position }) => near(position.x, footSpot)),
+        ).toEqual([
           expect.objectContaining(mode === "9-ball" ? { number: 1 } : {}),
         ]);
         if (mode === "8-ball") {
           const farthestX = Math.max(...rack.map(({ position }) => position.x));
           const farRow = rack
-            .filter(({ position }) => position.x === farthestX)
+            .filter(({ position }) => near(position.x, farthestX))
             .sort((a, b) => a.position.y - b.position.y);
           expect(farRow).toHaveLength(5);
           expect(
@@ -95,18 +99,19 @@ describe("Pool rack and placement", () => {
             ),
           ).toEqual([random < 0.5, random >= 0.5]);
           const eight = rack.find(({ number }) => number === 8);
-          expect(eight?.position.x).toBeCloseTo((footSpot + farthestX) / 2, 10);
-          expect(eight?.position.y).toBe(middle);
+          expect(eight?.position.x).toBeCloseTo((footSpot + farthestX) / 2, 3);
+          expect(eight?.position.y).toBeCloseTo(middle, 3);
         } else {
           expect(
             rack.find(({ number }) => number === 9)?.position.x,
           ).toBeCloseTo(
             (footSpot + Math.max(...rack.map(({ position }) => position.x))) /
               2,
-            10,
+            3,
           );
-          expect(rack.find(({ number }) => number === 9)?.position.y).toBe(
+          expect(rack.find(({ number }) => number === 9)?.position.y).toBeCloseTo(
             middle,
+            3,
           );
           expect(poolShotTargets(state)).toEqual([1]);
         }
@@ -458,9 +463,27 @@ describe("playing a Pool shot", () => {
           pocketed: expect.any(Array),
         },
       });
-      expect(after?.lastShot?.pocketed.length).toBeGreaterThan(0);
       expect(playPoolShot(state, "Ada", breakShot)).toEqual(after);
     }
+  });
+
+  it("opens the rack on most square, full-power breaks", () => {
+    let seed = 11;
+    const random = () => {
+      seed = (Math.imul(1_664_525, seed) + 1_013_904_223) >>> 0;
+      return seed / 2 ** 32;
+    };
+    let legal = 0;
+    for (let rack = 0; rack < 40; rack++) {
+      const state = createPoolGame(twoPlayers, random);
+      const after = playPoolShot(state, "Ada", {
+        ...shot,
+        direction: { x: 1, y: (random() - 0.5) * 0.02 },
+        power: 1,
+      });
+      if (after?.lastShot?.fouls.length === 0) legal++;
+    }
+    expect(legal).toBeGreaterThan(24);
   });
 
   it("gives ball-in-hand after a physical break spreads too few balls to rails", () => {

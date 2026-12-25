@@ -5,6 +5,7 @@ import {
   blackjackMinBet,
   blackjackTurnMs,
   chipStaggerMs,
+  passengerNames,
   poolShotTargets,
   recordPoolShot,
   type ServerMessage,
@@ -189,9 +190,9 @@ describe("debug rooms", () => {
       autoStand: false,
       players: [
         { id: playerId, kind: "human", connected: true },
-        { kind: "cpu", nickname: "CPU 1", personality: "cautious" },
-        { kind: "cpu", nickname: "CPU 2", personality: "balanced" },
-        { kind: "cpu", nickname: "CPU 3", personality: "bold" },
+        { kind: "cpu", personality: "cautious" },
+        { kind: "cpu", personality: "balanced" },
+        { kind: "cpu", personality: "bold" },
       ],
       blackjack: { phase: "betting", round: 1 },
     });
@@ -346,10 +347,7 @@ describe("debug rooms", () => {
     );
     expect(next).toMatchObject({ phase: "betting", round: 2 });
     expect(next.players.map(({ nickname }) => nickname)).toEqual([
-      "Player",
-      "CPU 1",
-      "CPU 2",
-      "CPU 3",
+      ...room.players.map(({ nickname }) => nickname),
       "Lee",
       "Sam",
     ]);
@@ -467,8 +465,8 @@ describe("debug rooms", () => {
       })),
     });
     // Four wagers, shuffle, opening deal and beats after the deal and before reveal.
-    const twoChipWagerMs = 210 + chipStaggerMs;
-    vi.advanceTimersByTime(4 * twoChipWagerMs + 420 + 555 + 270 + 449);
+    const twoChipWagerMs = 380 + chipStaggerMs;
+    vi.advanceTimersByTime(4 * twoChipWagerMs + 900 + 1_590 + 270 + 449);
     expect(updatedRoom(host.inbox)?.blackjack).toEqual(opening);
     vi.advanceTimersByTime(1);
     checkBoth({ phase: "dealer", dealer: [{ rank: "A" }, { rank: "K" }] });
@@ -477,7 +475,7 @@ describe("debug rooms", () => {
     ).toBeNull();
 
     // Flip, blackjack cue and beats before revealing the payouts.
-    vi.advanceTimersByTime(240 + 340 + 300 + 399);
+    vi.advanceTimersByTime(620 + 620 + 300 + 399);
     checkBoth({ phase: "dealer" });
     vi.advanceTimersByTime(1);
     checkBoth({
@@ -485,14 +483,14 @@ describe("debug rooms", () => {
       players: [{ hands: [{ outcome: "loss" }] }, {}, {}, {}],
     });
     const next = { type: "blackjack_next_round", round: 1 };
-    vi.advanceTimersByTime(4 * twoChipWagerMs + 1_999);
+    vi.advanceTimersByTime(4 * (420 + chipStaggerMs) + 1_999);
     checkBoth({ phase: "results" });
     expect(host.request(next)).toMatchObject({
       code: "blackjack_action_unavailable",
     });
     vi.advanceTimersByTime(1);
     checkBoth({ phase: "clearing", discardedCards: 10, shoeCards: 302 });
-    vi.advanceTimersByTime(619);
+    vi.advanceTimersByTime(759);
     expect(host.request(next)).toMatchObject({
       code: "blackjack_action_unavailable",
     });
@@ -520,7 +518,7 @@ describe("debug rooms", () => {
         fastMotion: speed === "fast",
         bettingPlayerId: playerId,
       });
-      const firstWagerMs = speed === "fast" ? 140 : 700;
+      const firstWagerMs = speed === "fast" ? 70 : 350;
       vi.advanceTimersByTime(firstWagerMs - 1);
       expect(updatedRoom(host.inbox)?.blackjack).toEqual(starting);
       random.mockReturnValueOnce(0.12);
@@ -530,7 +528,7 @@ describe("debug rooms", () => {
         players: [{ hands: [{ bet: 7 }] }, {}, {}, {}],
       });
       const secondWagerMs = Math.ceil(
-        (980 + 2 * chipStaggerMs) / (speed === "fast" ? 5 : 1),
+        (380 + 385 + 2 * chipStaggerMs) / (speed === "fast" ? 5 : 1),
       );
       vi.advanceTimersByTime(secondWagerMs - 1);
       expect(updatedRoom(host.inbox)?.blackjack?.players[1]?.hands).toEqual([]);
@@ -567,7 +565,7 @@ describe("debug rooms", () => {
       speed: "normal",
     });
     const openingAndDecisionMs = Math.ceil(
-      (4 * (210 + chipStaggerMs) + 420 + 555 + 270 + 700) / 5,
+      (4 * (380 + chipStaggerMs) + 900 + 1_590 + 270 + 700) / 5,
     );
     vi.advanceTimersByTime(openingAndDecisionMs - 1);
     expect(updatedRoom(host.inbox)?.blackjack?.players[0]?.hands).toHaveLength(
@@ -621,7 +619,7 @@ describe("debug rooms", () => {
     expect(host.request({ ...action, turnId: oldTurn })).toMatchObject({
       code: "blackjack_action_unavailable",
     });
-    vi.advanceTimersByTime(1_720);
+    vi.advanceTimersByTime(4_100);
     expect(updatedRoom(host.inbox)?.blackjack?.turn?.actions).toContain(
       "split",
     );
@@ -1693,9 +1691,23 @@ describe("blackjack rooms", () => {
       }),
     );
     expect(joined.room.players).toEqual([
-      { id: hidden.playerId, nickname: "Rae", kind: "human", connected: true },
-      { id: joined.playerId, nickname: "Lee", kind: "human", connected: true },
+      {
+        id: hidden.playerId,
+        nickname: "Rae",
+        look: expect.any(String),
+        kind: "human",
+        connected: true,
+      },
+      {
+        id: joined.playerId,
+        nickname: "Lee",
+        look: expect.any(String),
+        kind: "human",
+        connected: true,
+      },
     ]);
+    const [first, second] = joined.room.players;
+    expect(first?.look).not.toBe(second?.look);
     expect(updatedRoom(host.inbox)).toEqual(joined.room);
     expect(JSON.stringify(host.inbox)).not.toContain(joined.token);
     expect(JSON.stringify(guest.inbox)).not.toContain(hidden.token);
@@ -1793,16 +1805,17 @@ describe("blackjack rooms", () => {
     const cpu = fullRoom?.players.find(({ kind }) => kind === "cpu");
     expect(cpu).toEqual({
       id: expect.any(String),
-      nickname: "CPU 1",
+      nickname: expect.any(String),
+      look: expect.any(String),
       kind: "cpu",
       personality: "cautious",
     });
     if (!cpu) throw new Error("Expected a CPU seat");
-    expect(
-      fullRoom?.players
-        .filter(({ kind }) => kind === "cpu")
-        .map(({ nickname }) => nickname),
-    ).toEqual(["CPU 1", "CPU 2", "CPU 3", "CPU 4", "CPU 5"]);
+    // Everyone aboard is a different passenger, and CPUs go by their own names.
+    expect(new Set(fullRoom?.players.map(({ look }) => look)).size).toBe(7);
+    for (const seat of fullRoom?.players ?? [])
+      if (seat.kind === "cpu")
+        expect(seat.nickname).toBe(passengerNames[seat.look]);
     expect(listedRooms(browser.inbox)).toMatchObject([{ seatsTaken: 7 }]);
     expect(host.request({ type: "add_cpu" })).toMatchObject({
       code: "room_full",
@@ -2176,9 +2189,9 @@ describe("Pool rooms", () => {
     });
     const playback = watching?.playback;
     if (!playback) throw new Error("Expected a recorded shot");
-    expect(playback.cameraSettlesAt - performance.now()).toBe(650);
-    expect(playback.startsAt - playback.cameraSettlesAt).toBe(500);
-    vi.advanceTimersByTime(650);
+    expect(playback.cameraSettlesAt - performance.now()).toBe(420);
+    expect(playback.startsAt - playback.cameraSettlesAt).toBe(60);
+    vi.advanceTimersByTime(420);
     guest.close();
     const holdingGuest = player(connect);
     expect(
@@ -2193,7 +2206,7 @@ describe("Pool rooms", () => {
     expect(holdingGuest.request({ ...place, revision: 2 })).toMatchObject({
       code: "pool_action_unavailable",
     });
-    vi.advanceTimersByTime(499);
+    vi.advanceTimersByTime(59);
     expect(currentPool(host).pool?.playback).toEqual(playback);
     vi.advanceTimersByTime(1);
     const half = Math.floor(playback.durationMs / 2);
@@ -2296,10 +2309,7 @@ describe("Pool rooms", () => {
       ({ kind }) => kind === "cpu",
     );
     if (!firstCpu) throw new Error("Expected a CPU seat");
-    expect(firstCpu).toMatchObject({
-      nickname: "CPU 1",
-      personality: "balanced",
-    });
+    expect(firstCpu).toMatchObject({ personality: "balanced" });
     host.request({ type: "remove_cpu", playerId: firstCpu.id });
     expect(host.request(start)).toMatchObject({ code: "pool_seats_not_ready" });
     host.request({ type: "add_cpu" });
@@ -2576,7 +2586,7 @@ describe("Air hockey rooms", () => {
     if (added?.type !== "room_updated" || added.room.game !== "air_hockey")
       throw new Error("Expected Air hockey seats");
     const cpu = added.room.players[1];
-    expect(cpu).toMatchObject({ kind: "cpu", nickname: "CPU 1" });
+    expect(cpu).toMatchObject({ kind: "cpu" });
     expect(host.request(add)).toMatchObject({ code: "room_full" });
     expect(
       observer.request({ type: "join_room", code, nickname: "Lee" }),
@@ -2629,11 +2639,11 @@ describe("Air hockey rooms", () => {
     expect(guest.request(move)).toMatchObject({ type: "air_hockey_move_ack" });
     vi.advanceTimersByTime(1_000);
     expect(frames(guest)).toEqual(frames(host));
-    expect(frames(guest)).toHaveLength(19);
+    expect(frames(guest)).toHaveLength(29);
     expect(frames(host).at(-1)).toMatchObject({
       code,
       frame: {
-        tick: 57,
+        tick: 58,
         mallets: [{ x: 0 }, { x: 0.513, y: -0.087 }],
         score: [0, 0],
       },
@@ -2766,7 +2776,7 @@ describe("Air hockey rooms", () => {
       type: "air_hockey_move_ack",
     });
     vi.advanceTimersByTime(100);
-    expect(frames(host).at(-1)?.frame.mallets[0].y).toBeCloseTo(0.51, 2);
+    expect(frames(host).at(-1)?.frame.mallets[0].y).toBeCloseTo(0.48, 2);
 
     host.request(hostPush);
     guest.request(guestPush);

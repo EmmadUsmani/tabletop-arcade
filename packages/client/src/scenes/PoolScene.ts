@@ -38,9 +38,9 @@ export class PoolScene extends CarriageScene<PoolRoomSnapshot> {
   protected readonly rigs: LampRig[] = [0, -0.66, 0.66].map((x, index) => ({
     at: new Vector3(x, 1.02, 0),
     color: "#ffe4bc",
-    intensity: index === 0 ? 3.5 : 3.1,
-    angle: 1.12,
-    penumbra: 0.9,
+    intensity: index === 0 ? 4 : 3.7,
+    angle: 1.02,
+    penumbra: 1,
     softness: 11,
     lean: x * 0.35,
     shade: 0.17,
@@ -440,8 +440,8 @@ export class PoolScene extends CarriageScene<PoolRoomSnapshot> {
     world.wallTopY = 1.62;
     world.tableBox.set(1.45, 0.8, 0, 0);
     stage.exposure = 1.1;
-    stage.sunStrength = 2.2;
-    stage.environmentStrength = 1.05;
+    stage.sunStrength = 5.5;
+    stage.environmentStrength = 0.8;
     const rail = stage.project(look.set(0, 0.04, -0.82)).y;
     stage.view = {
       deep: t > 0,

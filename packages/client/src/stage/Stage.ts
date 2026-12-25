@@ -99,7 +99,8 @@ void main() {
   // The table sits in the carriage: the art darkens where the two meet.
   world *= 1.0 - 0.42 * smoothstep(0.02, 0.7, far.a) * (0.45 + 0.55 * near.a);
   vec4 table = texture(uTable, uv);
-  vec3 real = table.a > 0.001 ? display(film(table.rgb / table.a)) : vec3(0.0);
+  vec3 real = table.a > 0.001 ? film(table.rgb / table.a) : vec3(0.0);
+  real = display(max(vec3(0.0), mix(vec3(dot(real, vec3(0.2126, 0.7152, 0.0722))), real, 1.14)));
   vec3 color = mix(world, real, table.a);
   vec3 glow = near.rgb * 0.5 + far.rgb * 0.62;
   color = 1.0 - (1.0 - color) * (1.0 - clamp(display(glow * 0.55) * 0.55, 0.0, 1.0));

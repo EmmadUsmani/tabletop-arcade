@@ -84,7 +84,7 @@ describe("blackjack table animations", () => {
       [1, 1, 5],
       [5, 5, 1],
     ]);
-    expect(payout.duration).toBe(230 + 5 * chipStaggerMs);
+    expect(payout.duration).toBe(480 + 5 * chipStaggerMs);
   });
 
   it("models the full chip amount and keeps both halves of a doubled wager", () => {
@@ -190,11 +190,11 @@ describe("blackjack table animations", () => {
     const cues = blackjackSounds(deal);
     expect(
       cues.filter(({ clip }) => clip === "slide").map(({ at }) => at),
-    ).toEqual([0, 35, 70, 105, 140, 175]);
+    ).toEqual([0, 130, 260, 390, 520, 650]);
     expect(
       cues.filter(({ clip }) => clip === "flip").map(({ at }) => at),
-    ).toEqual([120, 155, 190, 225, 260]);
-    expect(blackjackSounds(reveal)).toEqual([{ clip: "flip", at: 72 }]);
+    ).toEqual([210, 340, 470, 600, 730]);
+    expect(blackjackSounds(reveal)).toEqual([{ clip: "flip", at: 186 }]);
   });
 
   it("moves split cards by slot even when the six-deck shoe dealt identical cards", () => {

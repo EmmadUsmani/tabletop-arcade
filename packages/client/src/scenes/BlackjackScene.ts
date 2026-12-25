@@ -120,7 +120,7 @@ export class BlackjackScene extends CarriageScene<BlackjackRoomSnapshot> {
     world.wallTopY = 1.52;
     world.tableBox.set(1.6, 0.85, 0, 0);
     stage.exposure = 1.04;
-    stage.sunStrength = 2.6;
+    stage.sunStrength = 6;
     stage.environmentStrength = 0.72;
     const rail = this.railY(0);
     stage.view = {

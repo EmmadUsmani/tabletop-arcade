@@ -5,9 +5,9 @@ import {
   createAirHockey,
   stepAirHockey,
 } from "@tabletop-arcade/shared";
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { RoomAirHockey } from "./air-hockey";
-import { AirHockeyCpu } from "./air-hockey-cpu";
+import { AirHockeyCpu, airHockeyCpuLevels } from "./air-hockey-cpu";
 
 const seats = [
   { id: "human", nickname: "Rae" },
@@ -131,4 +131,43 @@ it("resumes a CPU shot at the same point after a human reconnects", () => {
     expect(paused.frame).toEqual(continuous.frame);
   }
   expect(paused.frame.score).toEqual([0, 1]);
+});
+
+describe("air hockey CPU levels", () => {
+  /** Plays a level against a steady opponent and counts what it lets in. */
+  function concede(level: "easy" | "medium" | "hard") {
+    const cpu = new AirHockeyCpu(1, airHockeyCpuLevels[level]);
+    const rival = new AirHockeyCpu(0, airHockeyCpuLevels.medium);
+    let conceded = 0;
+    let scored = 0;
+    for (let game = 0; game < 24; game++) {
+      cpu.reset();
+      rival.reset();
+      let state: AirHockeyState = {
+        ...createAirHockey(),
+        // A spread of openings, some to each side.
+        velocity: { x: ((game % 7) - 3) * 0.32, y: game % 2 ? 0.5 : -0.5 },
+      };
+      for (let tick = 0; tick < 60 * 40 && state.winner === null; tick++) {
+        const rally = state.rally;
+        state = stepAirHockey(state, [rival.move(state), cpu.move(state)], 0);
+        if (state.rally !== rally) {
+          cpu.reset();
+          rival.reset();
+        }
+      }
+      conceded += state.score[0];
+      scored += state.score[1];
+    }
+    return conceded / Math.max(1, conceded + scored);
+  }
+
+  it("concedes less at each step from easy to hard, and hard still concedes", () => {
+    const easy = concede("easy");
+    const medium = concede("medium");
+    const hard = concede("hard");
+    expect(easy).toBeGreaterThan(medium);
+    expect(medium).toBeGreaterThan(hard);
+    expect(hard).toBeGreaterThan(0.05);
+  });
 });
